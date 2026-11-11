@@ -1,0 +1,2 @@
+ALTER TABLE "cosmo_account" ADD COLUMN IF NOT EXISTS "abstract_address" citext DEFAULT NULL;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "cosmo_account_abstract_address_idx" ON "cosmo_account" ("abstract_address");

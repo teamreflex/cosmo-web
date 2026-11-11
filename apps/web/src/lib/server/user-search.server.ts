@@ -41,6 +41,7 @@ export async function searchUsers(
           username: r.nickname,
           address: r.address,
           polygonAddress: null,
+          abstractAddress: null,
         })),
       );
     } catch (err) {

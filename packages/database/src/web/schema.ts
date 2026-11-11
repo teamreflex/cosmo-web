@@ -95,12 +95,16 @@ export const cosmoAccounts = pgTable(
     polygonAddress: citext("polygon_address", { length: 42 }).default(
       sql`NULL`,
     ),
+    abstractAddress: citext("abstract_address", { length: 42 }).default(
+      sql`NULL`,
+    ),
     userId: text("user_id").default(sql`NULL`),
     isPrimary: boolean("is_primary").notNull().default(false),
   },
   (t) => [
     uniqueIndex("cosmo_account_address_idx").on(t.address),
     index("cosmo_account_polygon_address_idx").on(t.polygonAddress),
+    index("cosmo_account_abstract_address_idx").on(t.abstractAddress),
     index("cosmo_account_cosmo_id_idx").on(t.cosmoId),
     uniqueIndex("cosmo_account_username_address_idx").on(t.username, t.address),
     index("cosmo_account_user_id_idx").on(t.userId),
