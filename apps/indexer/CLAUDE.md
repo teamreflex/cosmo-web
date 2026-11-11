@@ -30,7 +30,7 @@ Every source is subscribed from `COSMO_START_BLOCK` in `src/processor.ts`, decod
 Everything in a batch runs in one Subsquid transaction and commits together with the new height.
 
 ```
-  Base RPC --> EvmBatchProcessor: blocks since the last height
+  eRPC --> EvmBatchProcessor: blocks since the last height
                           |
   parseBlocks        transfers | operator calls | como | votes | Revealed logs
   assertContractsReviewed   unknown operator grant or upgrade -> Sentry fatal, THROW
@@ -121,6 +121,25 @@ A `Revealed` log has a poll's running total of revealed votes but no candidates:
 - A log claims the one call whose `tokenId`, `pollId` and `offset + data.length` equal its own values, because the running total always lands on the end of the call that emitted it. A reverted reveal, or another poll's reveal in the same bundle, is never applied.
 - A log with no such call throws (fingerprint `indexer-reveal-decoding-failed`). That is what a new kind of wrapper around the call looks like.
 - Reveals don't depend on `OPERATORS`: the log finds the transaction whoever sent it. So gravity's operator grants aren't watched, and a new reveal-only account needs no change here.
+
+## RPC
+
+The processor reads Base only through eRPC, which spreads its requests over free public endpoints ([`apps/erpc/README.md`](../erpc/README.md)).
+
+| Setting            | Value       | Why                                                                                                                        |
+| ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `RPC_RATE_LIMIT`   | 30 a second | the head takes about 6, one block fetch per 200 ms block; the rest is catch-up speed. It is the only cap, as eRPC has none |
+| `RPC_FINALITY`     | 400 blocks  | 80 seconds on Base. Size it by time: hot blocks only cost `hot_change_log` rows                                            |
+| `maxBatchCallSize` | 1           | eRPC answers a batch with HTTP 200 whatever its items hit, and a lone request with 429 when every upstream is rate limited |
+| `requestTimeout`   | 25 seconds  | eRPC gives up after 30 with a JSON-RPC error, so the client has to give up first                                           |
+
+- The Subsquid client retries connection errors and HTTP 408, 429, 502, 503 and 504 without limit, and exits on any JSON-RPC error. The last two settings keep eRPC's failures on the side it retries.
+- Calls from the batch handler go through `ctx._chain.client.call`, so they share the rate limit and the retries.
+- The processor trails the chain by about 10 seconds: Subsquid polls the head every 5, and eRPC reports a head a few seconds old.
+- The root `patches/@subsquid%2Fevm-processor@1.30.2.patch` makes ingestion send the subscribed addresses and topic0s with `eth_getLogs`. Stock Subsquid sends neither, downloads every log on the chain and filters locally.
+- The patch skips Subsquid's logs-bloom check on a filtered answer, which is legitimately empty for most blocks. So an endpoint that answers `eth_getLogs` before it has the block goes unnoticed, and eRPC's `enforceGetLogsBlockRange` is the only guard.
+- It falls back to an unfiltered request whenever a subscription could need other logs: a log request without an address, `transactionLogs`, or `logs` on a transaction or trace request. Don't add one.
+- Don't select a receipt field (`status`, `gasUsed`, …) on transactions or set `transaction: true` on a log request casually: the first fetches every block's receipts, the second needs full-transaction blocks.
 
 ## Writes and the store
 
@@ -229,7 +248,7 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 ## Runtime quirks
 
 - The root `patches/@subsquid%2Fhttp-client@1.9.0.patch` removes `compress: true`, which Bun's fetch reads as "gzip the request body" and RPC nodes reject with `-32700`. Re-create it when bumping the package.
-- The root `patches/@subsquid%2Fevm-processor@1.30.2.patch` makes ingestion send the subscribed addresses and topic0s with `eth_getLogs`, because stock Subsquid sends neither and downloads every log on the chain. It skips the logs-bloom check on a filtered answer and falls back to an unfiltered request when a subscription could need other logs. The package is pinned to an exact version for it: re-cut the patch against `lib/ds-rpc/rpc.js` when bumping.
+- `@subsquid/evm-processor` is pinned to an exact version because its `eth_getLogs` patch ([RPC](#rpc)) is keyed by it. Re-cut the patch against `lib/ds-rpc/rpc.js` when bumping.
 - `squid_processor_base` is the processor's state schema. `squid_processor` holds the height Abstract stopped at and is never read.
 - `glob`, `lru-cache` and `path-scurry` are direct dependencies only to pin Bun-compatible versions; nothing imports them, so keep them when pruning.
 - `pg`, the driver TypeORM loads at startup, is installed only through the dev dependency `@subsquid/typeorm-codegen`, so keep that package when pruning.

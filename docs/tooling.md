@@ -11,7 +11,7 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 | Package                   | The patch                                                                                                                                                                                                                                     |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@subsquid/http-client`   | removes `compress: true`; why is in [`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md)                                                                                                                                                     |
-| `@subsquid/evm-processor` | sends the subscribed addresses and topics with `eth_getLogs`; why is in [`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md)                                                                                                                 |
+| `@subsquid/evm-processor` | sends the subscribed addresses and topics with `eth_getLogs`; why is in [`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#rpc)                                                                                                             |
 | `@effect/platform-bun`    | `BunRedis` gives a closing subscriber a no-op `onclose` instead of `null`                                                                                                                                                                     |
 | `effect`                  | `Jwks.makeRemote` accepts `http:` key-set URLs as well as `https:`, because chat fetches the web app's JWKS over the private network (`AUTH_JWKS_URL`); the response must still come from that exact URL with a 200, so a redirect is refused |
 
@@ -35,24 +35,25 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 
 `//#services` is `dotenv -c -- ./start.sh`: with `DEV_SERVICES=true` it runs `docker compose up` for the services below, otherwise it sleeps so `turbo dev` still works without Docker.
 
-| Service             | Host port | Started by                       | Notes                                                                                   |
-| ------------------- | --------- | -------------------------------- | --------------------------------------------------------------------------------------- |
-| `postgres-web`      | 5435      | always                           | direct connection, for drizzle-kit (`DATABASE_URL_UNPOOLED`)                            |
-| `pgbouncer-web`     | 5433      | always                           | transaction pooling, for the app (`DATABASE_URL`)                                       |
-| `postgres-indexer`  | 5434      | always                           | direct connection                                                                       |
-| `pgbouncer-indexer` | 5432      | always                           | transaction pooling (`INDEXER_DATABASE_URL`)                                            |
-| `valkey`            | 6379      | always                           | Redis                                                                                   |
-| `floci`             | 9000      | always                           | stands in for R2 and SES; bucket `apollo`, public at `localhost:9000/apollo`, CORS open |
-| `mailpit`           | 8025      | always                           | browser inbox for every email floci captures                                            |
-| `browserless`       | 5000      | always                           | Chromium over CDP for the share-data reCAPTCHA (`CDP_ENDPOINT`)                         |
-| `typesense`         | 8108      | `DEV_TYPESENSE`, `DEV_SCHEDULES` | CORS allows only `http://localhost:3000`; the `schedules` service depends on it         |
-| `processor`         | none      | `DEV_PROCESSOR`                  | `apps/indexer`; applies the indexer migrations on boot, connects to Postgres directly   |
-| `schedules`         | none      | `DEV_SCHEDULES`                  | `apps/schedules`                                                                        |
-| `chat`              | 3001      | `DEV_CHAT`                       | `apps/chat`; reaches the host's JWKS through `host.docker.internal`                     |
+| Service             | Host port | Started by                       | Notes                                                                                               |
+| ------------------- | --------- | -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `postgres-web`      | 5435      | always                           | direct connection, for drizzle-kit (`DATABASE_URL_UNPOOLED`)                                        |
+| `pgbouncer-web`     | 5433      | always                           | transaction pooling, for the app (`DATABASE_URL`)                                                   |
+| `postgres-indexer`  | 5434      | always                           | direct connection                                                                                   |
+| `pgbouncer-indexer` | 5432      | always                           | transaction pooling (`INDEXER_DATABASE_URL`)                                                        |
+| `valkey`            | 6379      | always                           | Redis                                                                                               |
+| `floci`             | 9000      | always                           | stands in for R2 and SES; bucket `apollo`, public at `localhost:9000/apollo`, CORS open             |
+| `mailpit`           | 8025      | always                           | browser inbox for every email floci captures                                                        |
+| `browserless`       | 5000      | always                           | Chromium over CDP for the share-data reCAPTCHA (`CDP_ENDPOINT`)                                     |
+| `typesense`         | 8108      | `DEV_TYPESENSE`, `DEV_SCHEDULES` | CORS allows only `http://localhost:3000`; the `schedules` service depends on it                     |
+| `erpc`              | 8545      | `DEV_PROCESSOR`                  | `apps/erpc`; Base mainnet at `localhost:8545/main/evm/8453`, started as a dependency of `processor` |
+| `processor`         | none      | `DEV_PROCESSOR`                  | `apps/indexer`; applies the indexer migrations on boot, connects to Postgres directly               |
+| `schedules`         | none      | `DEV_SCHEDULES`                  | `apps/schedules`                                                                                    |
+| `chat`              | 3001      | `DEV_CHAT`                       | `apps/chat`; reaches the host's JWKS through `host.docker.internal`                                 |
 
 - The web app always runs on the host.
 - No service has a restart policy, so containers run only while `//#services` does. Docker's `on-failure` would start any container that last exited non-zero whenever the daemon starts, even one `docker compose` stopped, and browserless, floci, processor, schedules and chat all exit non-zero when stopped. A crashed container, such as the processor after it throws, stays down until you restart `turbo dev`.
-- Containers get their database, Redis and R2 URLs from `docker-compose.yml`, not from `.env`.
+- Containers get their database, Redis, R2 and RPC URLs from `docker-compose.yml`, not from `.env`.
 - Never run a session `SET` through pgbouncer, because in transaction mode it stays on the shared server connection and every later client inherits it. For read-only checks, connect to Postgres directly with `PGOPTIONS='-c default_transaction_read_only=on'`, or wrap the queries in `BEGIN READ ONLY; … ROLLBACK;`.
 - `docker/floci/ready.sh` runs on every floci boot: it creates the bucket and verifies `MAIL_SES_FROM` in `MAIL_SES_REGION`, because SES refuses mail from unverified senders and identities are per region.
 - Web and schedules send mail (`@apollo/mail`) into floci only when `MAIL_SES_ENDPOINT` points at it, otherwise to real SES. The compose `schedules` service is always pointed at floci with dummy credentials. Floci keeps a copy at `localhost:9000/_aws/ses` and relays it to mailpit; a failed relay is only logged, so mail missing from mailpit is still in floci.
@@ -76,7 +77,7 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 - `COSMO_KEY` is only the fallback: the live COSMO encryption key is the `cosmo-key` Redis key (see below).
 - `VITE_CHAT_URL` unset turns chat off in the web app.
 - `VITE_UMAMI_SCRIPT_INTEGRITY` is the SRI hash of the script at `VITE_UMAMI_SCRIPT_URL`. Each umami release ships a different script, so recompute the hash and rebuild web whenever umami is upgraded. If the hash is stale, browsers refuse to run the script and analytics stop with no visible error. Get the new value with `curl -s <script url> | openssl dgst -sha384 -binary | openssl base64 -A` and prefix it with `sha384-`.
-- `.env.example` names the processor's variables `INDEXER_*` (`INDEXER_RPC_ENDPOINT`, `INDEXER_ENABLE_OBJEKTS`, …), and Compose passes each to the `processor` container without the prefix.
+- `.env.example` names the processor's variables `INDEXER_*` (`INDEXER_RPC_RATE_LIMIT`, `INDEXER_ENABLE_OBJEKTS`, …) and eRPC's provider keys `ERPC_*`, and Compose passes each to its container without the prefix.
 
 ## Lint
 

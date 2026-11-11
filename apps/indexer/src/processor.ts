@@ -65,10 +65,19 @@ console.log(
   `[processor] Starting processor with objekts ${env.ENABLE_OBJEKTS} and gravity ${env.ENABLE_GRAVITY}`,
 );
 
+/**
+ * The client retries HTTP errors and exits on a JSON-RPC error, so both
+ * settings keep eRPC's failures on the HTTP side. eRPC answers a batch with
+ * 200 whatever its items hit, but a lone request with 429 when every
+ * upstream is rate limited. And eRPC's own 30s timeout is a JSON-RPC error,
+ * so the client gives up first.
+ */
 const processor = new EvmBatchProcessor()
   .setRpcEndpoint({
     url: env.RPC_ENDPOINT,
     rateLimit: env.RPC_RATE_LIMIT,
+    maxBatchCallSize: 1,
+    requestTimeout: 25_000,
   })
   .setFields({
     log: {
