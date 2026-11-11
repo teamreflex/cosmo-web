@@ -62,7 +62,7 @@ A missing required variable stops every task at boot. The mail variables are req
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `WEB_DATABASE_URL`                                                               | the web database                                                                                    |
 | `INDEXER_DATABASE_URL`                                                           | the indexer database                                                                                |
-| `ABSTRACT_RPC`                                                                   | the Abstract RPC, for `sync-processor-head`                                                         |
+| `RPC_ENDPOINT`                                                                   | Base through eRPC ([`apps/erpc`](../erpc/README.md)), for `sync-processor-head`                     |
 | `REDIS_URL`                                                                      | job queues, caches and the `trade-events` channel                                                   |
 | `TYPESENSE_URL`                                                                  | the Typesense node, with its scheme and port, for `sync-typesense`                                  |
 | `TYPESENSE_API_KEY`                                                              | the Typesense admin key, which sets the collection up and imports into it                           |

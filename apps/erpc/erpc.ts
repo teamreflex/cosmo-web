@@ -1,6 +1,7 @@
 /**
- * eRPC in front of Base mainnet for the indexer: a paid provider carries the load while its key
- * is set, and free public endpoints take over what it fails. README.md has the why of each choice.
+ * eRPC in front of Base mainnet for the indexer and schedules: a paid provider carries the load
+ * while its key is set, and free public endpoints take over what it fails. README.md has the why
+ * of each choice.
  */
 
 const CHAIN_ID = 8453;

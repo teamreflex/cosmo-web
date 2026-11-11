@@ -259,7 +259,7 @@ services:
       - TYPESENSE_URL=http://typesense:8108
       - TYPESENSE_API_KEY=dev-local-key-do-not-use-in-production
       - EXCHANGERATE_API_KEY=${EXCHANGERATE_API_KEY}
-      - ABSTRACT_RPC
+      - RPC_ENDPOINT=http://erpc:4000/main/evm/8453
       - COSMO_KEY
       - APP_NAME=${VITE_APP_NAME}
       # links in emails open in the host's browser
@@ -282,6 +282,8 @@ services:
       floci:
         condition: service_healthy
       typesense:
+        condition: service_healthy
+      erpc:
         condition: service_healthy
     networks:
       - apollo-network

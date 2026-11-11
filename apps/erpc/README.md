@@ -1,6 +1,6 @@
 # erpc
 
-[eRPC](https://docs.erpc.cloud) in front of Base mainnet. The indexer reaches the chain only through it, at `/main/evm/8453`. `erpc.ts` is the whole configuration, and the Dockerfile bakes it into the pinned image.
+[eRPC](https://docs.erpc.cloud) in front of Base mainnet. The indexer and schedules reach the chain only through it, at `/main/evm/8453`. `erpc.ts` is the whole configuration, and the Dockerfile bakes it into the pinned image.
 
 ## Why it exists
 
@@ -43,7 +43,7 @@
 | 30 seconds pass                            | HTTP 200, JSON-RPC `-32603` | HTTP 200, `-32603`  |
 
 - A batch is always answered with HTTP 200, so only a client sending single requests can tell a rate limit from the status.
-- How the indexer's client is set up around this table is in [`apps/indexer/CLAUDE.md`](../indexer/CLAUDE.md#rpc).
+- How the indexer's client is set up around this table is in [`apps/indexer/CLAUDE.md`](../indexer/CLAUDE.md#rpc), and schedules' in [`apps/schedules/CLAUDE.md`](../schedules/CLAUDE.md#services).
 
 ## Rules
 

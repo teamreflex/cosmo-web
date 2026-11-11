@@ -35,21 +35,21 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 
 `//#services` is `dotenv -c -- ./start.sh`: with `DEV_SERVICES=true` it runs `docker compose up` for the services below, otherwise it sleeps so `turbo dev` still works without Docker.
 
-| Service             | Host port | Started by                       | Notes                                                                                               |
-| ------------------- | --------- | -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `postgres-web`      | 5435      | always                           | direct connection, for drizzle-kit (`DATABASE_URL_UNPOOLED`)                                        |
-| `pgbouncer-web`     | 5433      | always                           | transaction pooling, for the app (`DATABASE_URL`)                                                   |
-| `postgres-indexer`  | 5434      | always                           | direct connection                                                                                   |
-| `pgbouncer-indexer` | 5432      | always                           | transaction pooling (`INDEXER_DATABASE_URL`)                                                        |
-| `valkey`            | 6379      | always                           | Redis                                                                                               |
-| `floci`             | 9000      | always                           | stands in for R2 and SES; bucket `apollo`, public at `localhost:9000/apollo`, CORS open             |
-| `mailpit`           | 8025      | always                           | browser inbox for every email floci captures                                                        |
-| `browserless`       | 5000      | always                           | Chromium over CDP for the share-data reCAPTCHA (`CDP_ENDPOINT`)                                     |
-| `typesense`         | 8108      | `DEV_TYPESENSE`, `DEV_SCHEDULES` | CORS allows only `http://localhost:3000`; the `schedules` service depends on it                     |
-| `erpc`              | 8545      | `DEV_PROCESSOR`                  | `apps/erpc`; Base mainnet at `localhost:8545/main/evm/8453`, started as a dependency of `processor` |
-| `processor`         | none      | `DEV_PROCESSOR`                  | `apps/indexer`; applies the indexer migrations on boot, connects to Postgres directly               |
-| `schedules`         | none      | `DEV_SCHEDULES`                  | `apps/schedules`                                                                                    |
-| `chat`              | 3001      | `DEV_CHAT`                       | `apps/chat`; reaches the host's JWKS through `host.docker.internal`                                 |
+| Service             | Host port | Started by                       | Notes                                                                                                 |
+| ------------------- | --------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `postgres-web`      | 5435      | always                           | direct connection, for drizzle-kit (`DATABASE_URL_UNPOOLED`)                                          |
+| `pgbouncer-web`     | 5433      | always                           | transaction pooling, for the app (`DATABASE_URL`)                                                     |
+| `postgres-indexer`  | 5434      | always                           | direct connection                                                                                     |
+| `pgbouncer-indexer` | 5432      | always                           | transaction pooling (`INDEXER_DATABASE_URL`)                                                          |
+| `valkey`            | 6379      | always                           | Redis                                                                                                 |
+| `floci`             | 9000      | always                           | stands in for R2 and SES; bucket `apollo`, public at `localhost:9000/apollo`, CORS open               |
+| `mailpit`           | 8025      | always                           | browser inbox for every email floci captures                                                          |
+| `browserless`       | 5000      | always                           | Chromium over CDP for the share-data reCAPTCHA (`CDP_ENDPOINT`)                                       |
+| `typesense`         | 8108      | `DEV_TYPESENSE`, `DEV_SCHEDULES` | CORS allows only `http://localhost:3000`; the `schedules` service depends on it                       |
+| `erpc`              | 8545      | `DEV_PROCESSOR`, `DEV_SCHEDULES` | `apps/erpc`; Base mainnet at `localhost:8545/main/evm/8453`; `processor` and `schedules` depend on it |
+| `processor`         | none      | `DEV_PROCESSOR`                  | `apps/indexer`; applies the indexer migrations on boot, connects to Postgres directly                 |
+| `schedules`         | none      | `DEV_SCHEDULES`                  | `apps/schedules`                                                                                      |
+| `chat`              | 3001      | `DEV_CHAT`                       | `apps/chat`; reaches the host's JWKS through `host.docker.internal`                                   |
 
 - The web app always runs on the host.
 - No service has a restart policy, so containers run only while `//#services` does. Docker's `on-failure` would start any container that last exited non-zero whenever the daemon starts, even one `docker compose` stopped, and browserless, floci, processor, schedules and chat all exit non-zero when stopped. A crashed container, such as the processor after it throws, stays down until you restart `turbo dev`.

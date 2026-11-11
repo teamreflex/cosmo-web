@@ -1,4 +1,4 @@
-import { Abstract } from "@/abstract";
+import { Chain } from "@/chain";
 import { DatabaseIndexer } from "@/db-indexer";
 import {
   subsquidHotBlocks,
@@ -28,7 +28,7 @@ export const syncProcessorHeadTask = {
   cron: "* * * * *",
   effect: Effect.gen(function* () {
     const db = yield* DatabaseIndexer;
-    const abstract = yield* Abstract;
+    const chain = yield* Chain;
     const redis = yield* Redis.Redis;
 
     const finalized = db
@@ -48,7 +48,7 @@ export const syncProcessorHeadTask = {
       return yield* new NoIndexedBlockError();
     }
 
-    const timestamp = yield* abstract.blockTimestamp(head.height);
+    const timestamp = yield* chain.blockTimestamp(head.height);
     yield* redis.send(
       "SET",
       processorHeadKey,

@@ -2,7 +2,7 @@ import type { DatabaseWeb } from "@apollo/services/database-web";
 import { Cron, Duration, Effect, Schedule } from "effect";
 import type { HttpClient } from "effect/http";
 import type { Redis } from "effect/persistence";
-import type { Abstract } from "./abstract";
+import type { Chain } from "./chain";
 import type { DatabaseIndexer } from "./db-indexer";
 import type { Discord } from "./discord";
 import type { Exchangerate } from "./exchangerate";
@@ -40,7 +40,7 @@ export interface ScheduledTask<TSuccess = void, TFailure = unknown> {
     | Mailer
     | Discord
     | HttpClient.HttpClient
-    | Abstract
+    | Chain
     | Typesense
   >;
 }
