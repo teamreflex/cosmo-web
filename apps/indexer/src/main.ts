@@ -12,6 +12,7 @@ import { In } from "typeorm";
 import { env } from "./env";
 import { fatal } from "./errors";
 import { mirrorImages } from "./images";
+import { assertLogsComplete } from "./log-check";
 import {
   Collection,
   ComoBalance,
@@ -32,7 +33,12 @@ import {
   type TransferabilityUpdate,
   type VoteEvent,
 } from "./parser";
-import { CHAIN, processor, type ProcessorContext } from "./processor";
+import {
+  CHAIN,
+  LOG_REQUESTS,
+  processor,
+  type ProcessorContext,
+} from "./processor";
 import { numberNewObjekts, startSerialBatch } from "./serials";
 import { readTransferability } from "./transferability";
 
@@ -43,6 +49,8 @@ const db = new TypeormDatabase({
 });
 
 processor.run(db, async (ctx) => {
+  await assertLogsComplete(ctx, LOG_REQUESTS);
+
   const {
     transfers,
     operatorCalls,

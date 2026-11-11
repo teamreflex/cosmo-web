@@ -31,7 +31,7 @@ Everything in a batch runs in one Subsquid transaction and commits together with
 
 ```
   eRPC --> EvmBatchProcessor: blocks since the last height
-                          |
+  assertLogsComplete   an empty block its header can't clear -> asked by hash, THROW
   parseBlocks        transfers | operator calls | como | votes | Revealed logs
   assertContractsReviewed   unknown operator grant or upgrade -> Sentry fatal, THROW
                           |
@@ -137,9 +137,20 @@ The processor reads Base only through eRPC, which spreads its requests over free
 - Calls from the batch handler go through `ctx._chain.client.call`, so they share the rate limit and the retries.
 - The processor trails the chain by about 10 seconds: Subsquid polls the head every 5, and eRPC reports a head a few seconds old.
 - The root `patches/@subsquid%2Fevm-processor@1.30.2.patch` makes ingestion send the subscribed addresses and topic0s with `eth_getLogs`. Stock Subsquid sends neither, downloads every log on the chain and filters locally.
-- The patch skips Subsquid's logs-bloom check on a filtered answer, which is legitimately empty for most blocks. So an endpoint that answers `eth_getLogs` before it has the block goes unnoticed, and eRPC's `enforceGetLogsBlockRange` is the only guard.
+- The patch skips Subsquid's logs-bloom check on a filtered answer, which is legitimately empty for most blocks. [Empty log answers](#empty-log-answers) is what catches an endpoint that answers before it has the block.
 - It falls back to an unfiltered request whenever a subscription could need other logs: a log request without an address, `transactionLogs`, or `logs` on a transaction or trace request. Don't add one.
 - Don't select a receipt field (`status`, `gasUsed`, …) on transactions or set `transaction: true` on a log request casually: the first fetches every block's receipts, the second needs full-transaction blocks.
+
+## Empty log answers
+
+The log query is filtered to the subscribed contracts, so an endpoint that answers before it has a block returns nothing for it, and that reads the same as a block with no COSMO activity.
+
+- `assertLogsComplete` (`src/log-check.ts`) runs first in every batch and proves every block that arrived with no logs. A block that arrived with any was answered by a node that had it.
+- The header's `logsBloom` settles most of them: a bloom never misses what was logged, so one that rules out every entry of `LOG_REQUESTS` proves the empty answer without a request.
+- An entry the bloom can't rule out is asked again with `eth_getLogs` by block hash, which a node without that block answers with an error, never an empty list. That is about 10 requests a minute at the head.
+- A log found that way, or a check that can't finish, throws (fingerprint `indexer-log-check-failed`) and the batch is fetched again.
+- Add a log subscription to `LOG_REQUESTS` (`src/processor.ts`), never as an `addLog` of its own, because the check only covers that list.
+- An entry with an empty topic list matches nothing and is never asked about, because a node reads an empty list in a query as "any topic".
 
 ## Writes and the store
 
@@ -257,7 +268,7 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 
 ## Where to start
 
-- New on-chain source: subscription in `src/processor.ts`, decoder in `src/parser.ts`, handler in `src/main.ts`, then the schema change steps.
+- New on-chain source: an entry in `LOG_REQUESTS` or an `addTransaction` in `src/processor.ts`, decoder in `src/parser.ts`, handler in `src/main.ts`, then the schema change steps.
 - The indexer stopped on an operator grant or an upgrade: [Operator calls](#operator-calls).
 - A reveal or operator call arrives in a shape `src/calls.ts` can't read: add the decoder there with the transaction's calldata as a fixture in `tests/`.
 - New collection column from metadata: `normalizeV3` in `packages/cosmo`, `handleCollection`, then the schema change steps.

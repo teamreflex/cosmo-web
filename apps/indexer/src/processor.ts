@@ -17,6 +17,7 @@ import {
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
 import { env } from "./env";
+import type { LogRequest } from "./log-check";
 
 /**
  * TODO: the first Base block after MODHAUS' re-mint has finished, so the
@@ -80,6 +81,9 @@ const processor = new EvmBatchProcessor()
     requestTimeout: 25_000,
   })
   .setFields({
+    block: {
+      logsBloom: true,
+    },
     log: {
       topics: true,
       data: true,
@@ -93,56 +97,52 @@ const processor = new EvmBatchProcessor()
   })
   .setFinalityConfirmation(env.RPC_FINALITY);
 
-processor
+/**
+ * Every log the processor asks for. `assertLogsComplete` reads the same list
+ * to tell which logs a block that came back empty has to be proven free of.
+ */
+export const LOG_REQUESTS: LogRequest[] = [
   // objekt transfers
-  .addLog({
+  {
     address: [Addresses.OBJEKT],
     topic0: [ABI_OBJEKT.events.Transfer.topic],
-    range: { from: COSMO_START_BLOCK },
-  })
-  // single como transfers
-  .addLog({
+  },
+  // single and batch como transfers
+  {
     address: [Addresses.COMO],
-    topic0: [ABI_COMO.events.TransferSingle.topic],
-    range: { from: COSMO_START_BLOCK },
-  })
-  // batch como transfers
-  .addLog({
-    address: [Addresses.COMO],
-    topic0: [ABI_COMO.events.TransferBatch.topic],
-    range: { from: COSMO_START_BLOCK },
-  })
-  // gravity votes
-  .addLog({
+    topic0: [
+      ABI_COMO.events.TransferSingle.topic,
+      ABI_COMO.events.TransferBatch.topic,
+    ],
+  },
+  // gravity votes and reveals
+  {
     address: [Addresses.GRAVITY],
-    topic0: [ABI_GRAVITY.events.Voted.topic],
-    range: { from: COSMO_START_BLOCK },
-  })
-  // gravity reveals
-  .addLog({
-    address: [Addresses.GRAVITY],
-    topic0: [ABI_GRAVITY.events.Revealed.topic],
-    range: { from: COSMO_START_BLOCK },
-  })
+    topic0: [ABI_GRAVITY.events.Voted.topic, ABI_GRAVITY.events.Revealed.topic],
+  },
   // operator grants
-  .addLog({
+  {
     address: [Addresses.OBJEKT],
     topic0: [ABI_OBJEKT.events.RoleGranted.topic],
     topic1: [OPERATOR_ROLE],
-    range: { from: COSMO_START_BLOCK },
-  })
+  },
   // implementation upgrades
-  .addLog({
+  {
     address: [Addresses.OBJEKT, Addresses.GRAVITY],
     topic0: [ABI_OBJEKT.events.Upgraded.topic],
-    range: { from: COSMO_START_BLOCK },
-  })
+  },
   // user operations of operator accounts
-  .addLog({
+  {
     address: [ENTRY_POINT],
     ...UserOperationEvent.topicSelection({ sender: [...OPERATORS] }),
-    range: { from: COSMO_START_BLOCK },
-  })
+  },
+];
+
+for (const request of LOG_REQUESTS) {
+  processor.addLog({ ...request, range: { from: COSMO_START_BLOCK } });
+}
+
+processor
   // transferability updates sent straight to the objekt contract
   .addTransaction({
     to: [Addresses.OBJEKT],
