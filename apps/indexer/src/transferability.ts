@@ -1,9 +1,9 @@
 import { Addresses } from "@apollo/util";
-import * as Sentry from "@sentry/bun";
 import { address, array, bool, bytes, struct } from "@subsquid/evm-codec";
 import type { Store } from "@subsquid/typeorm-store";
 import { func } from "./abi/abi.support";
 import * as ABI_OBJEKT from "./abi/objekt";
+import { fatal } from "./errors";
 import type { ProcessorContext } from "./processor";
 
 /* multicall3.com deployment address */
@@ -73,15 +73,10 @@ export async function readTransferability(
       `Unable to read transferability for ${tokenIds.length} tokens at block ${head.height}: ${tokenIds.join(", ")}`,
     );
 
-    // flush before throwing to avoid dropping queued events
-    const error = new Error("transferability read failed", { cause });
-    Sentry.captureException(error, {
-      level: "fatal",
-      fingerprint: ["indexer-transferability-read-failed"],
-      tags: { failure: "transferability" },
+    throw await fatal(new Error("transferability read failed", { cause }), {
+      fingerprint: "indexer-transferability-read-failed",
+      tag: "transferability",
       extra: { tokenIds, block: head.height, blockHash: head.hash },
     });
-    await Sentry.flush(2000);
-    throw error;
   }
 }

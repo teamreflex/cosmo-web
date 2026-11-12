@@ -8,6 +8,7 @@
     "start": "squid-typeorm-migration apply && bun run --preload ./lib/instrument.js lib/main.js",
     "lint": "bun --bun oxlint --type-aware --type-check --report-unused-disable-directives-severity=error",
     "lint:fix": "bun --bun oxlint --type-aware --type-check --report-unused-disable-directives-severity=error --fix",
+    "test": "bun test",
     "typecheck": "bun check",
     "typegen": "squid-evm-typegen src/abi ./abi/*.json && bun fmt src/abi",
     "format": "bun fmt"
@@ -20,7 +21,7 @@
     "@sentry/bun": "catalog:",
     "@subsquid/evm-abi": "^1.0.0",
     "@subsquid/evm-codec": "^1.0.0",
-    "@subsquid/evm-processor": "^1.30.2",
+    "@subsquid/evm-processor": "1.30.2",
     "@subsquid/typeorm-migration": "^1.4.1",
     "@subsquid/typeorm-store": "^1.9.3",
     "glob": "^14.0.4",

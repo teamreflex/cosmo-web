@@ -1,27 +1,28 @@
 # apps/indexer
 
-A Subsquid `EvmBatchProcessor` that follows MODHAUS' objekt, COMO and gravity contracts on Abstract and writes the indexer database, which is the source of truth for ownership. [README.md](README.md) has the overview and how to run it, [`docs/cosmo.md`](../../docs/cosmo.md) the domain concepts, and [`docs/database.md`](../../docs/database.md) how other apps read this database.
+A Subsquid `EvmBatchProcessor` that follows MODHAUS' objekt, COMO and gravity contracts on Base and writes the indexer database, which is the source of truth for ownership. [README.md](README.md) has the overview and how to run it, [`docs/cosmo.md`](../../docs/cosmo.md) the domain concepts, and [`docs/database.md`](../../docs/database.md) how other apps read this database.
 
 ## Data sources
 
 Every source is subscribed from `COSMO_START_BLOCK` in `src/processor.ts`, decoded in `src/parser.ts` and handled in `src/main.ts`.
 
-| Source                                                | Kind              | Becomes                                                   |
-| ----------------------------------------------------- | ----------------- | --------------------------------------------------------- |
-| `Addresses.OBJEKT` `Transfer`                         | log               | `transfer`, `objekt`, `collection`, outbox `transfer` row |
-| `Addresses.OBJEKT` `isObjektTransferable`             | contract read     | `objekt.transferable` of a minted objekt                  |
-| `Addresses.OBJEKT` `batchUpdateObjektTransferability` | transaction input | `objekt.transferable`, outbox `transferability` row       |
-| `Addresses.COMO` `TransferSingle` / `TransferBatch`   | log               | `como_balance`                                            |
-| `Addresses.GRAVITY` `Voted`                           | log               | `vote` with `candidate_id` null                           |
-| `Addresses.GRAVITY` `reveal`                          | transaction input | `vote.candidate_id`                                       |
+| Source                                                             | Kind                             | Becomes                                                   |
+| ------------------------------------------------------------------ | -------------------------------- | --------------------------------------------------------- |
+| `Addresses.OBJEKT` `Transfer`                                      | log                              | `transfer`, `objekt`, `collection`, outbox `transfer` row |
+| `Addresses.OBJEKT` `isObjektTransferable`                          | contract read                    | `objekt.transferable` of a minted objekt                  |
+| `Addresses.OBJEKT` `batchUpdateObjektTransferability`              | [operator call](#operator-calls) | `objekt.transferable`, outbox `transferability` row       |
+| `Addresses.COMO` `TransferSingle` / `TransferBatch`                | log                              | `como_balance`                                            |
+| `Addresses.GRAVITY` `Voted`                                        | log                              | `vote` with `candidate_id` null                           |
+| `Addresses.GRAVITY` `Revealed`                                     | log, then its transaction        | `vote.candidate_id` ([Reveals](#reveals))                 |
+| objekt `RoleGranted(OPERATOR_ROLE)`; objekt and gravity `Upgraded` | log                              | nothing; an unreviewed one stops the indexer              |
 
-- A log or input that fails to decode is skipped silently by the parser.
+- A transfer, COMO or vote log that fails to decode is skipped silently by the parser. A reveal or operator call that can't be read throws.
 - Addresses are lowercased with `addr()` at parse time; never store a raw address.
 - `vote` holds the votes of every chain COSMO has run on ([how a poll's rows are found](../../docs/cosmo.md)). The processor writes `CHAIN` (`src/processor.ts`) on its votes and reveals only that chain's rows.
 
 ## Feature flags
 
-- `ENABLE_OBJEKTS` gates transfers, transferability and COMO balances. `ENABLE_GRAVITY` gates votes and reveals.
+- `ENABLE_OBJEKTS` gates transfers, transferability and COMO balances. `ENABLE_GRAVITY` gates votes and reveals. The operator and upgrade check runs whatever they say.
 - The processor subscribes to every source and advances its height whatever the flags say, so blocks processed with a flag off are never revisited for that data.
 
 ## A batch
@@ -29,9 +30,10 @@ Every source is subscribed from `COSMO_START_BLOCK` in `src/processor.ts`, decod
 Everything in a batch runs in one Subsquid transaction and commits together with the new height.
 
 ```
-  Abstract RPC --> EvmBatchProcessor: blocks since the last height
+  Base RPC --> EvmBatchProcessor: blocks since the last height
                           |
-  parseBlocks        transfers | transferability | como | votes | reveals
+  parseBlocks        transfers | operator calls | como | votes | Revealed logs
+  assertContractsReviewed   unknown operator grant or upgrade -> Sentry fatal, THROW
                           |
   [ENABLE_OBJEKTS]        v
   startSerialBatch   batch starts <= last height? hot-block rollback: clear tops, frontier
@@ -47,16 +49,15 @@ Everything in a batch runs in one Subsquid transaction and commits together with
   |  upsert collection -> objekt -> transfer                                     |
   |  insert list_event_outbox  type=transfer, mints excluded                     |
   +------------------------------------------------------------------------------+
-                          |
-  transferability    set objekt.transferable, insert outbox type=transferability
+  transferability    fetch operator bundles and receipts by hash, read the updates;
+                     set objekt.transferable, insert outbox type=transferability
   COMO balances      chunks of 2000; from -= value, to += value; skip Addresses.*
                           |
   [ENABLE_GRAVITY]        v
   votes              one vote row per Voted log
-  reveals            reveal offset + i = position in the poll's (block_number,
-                     log_index) order; only fills a null candidate_id
-                          |
-                          v
+  reveals            fetch each Revealed log's transaction, match its reveal call;
+                     offset + i = position in the poll's (block_number, log_index)
+                     order; only fills a null candidate_id
   commit: rows + height; objekt triggers update collection_stats and the leaderboard
 ```
 
@@ -81,15 +82,45 @@ The objekt contract sets `isObjektTransferable` at mint and changes it through `
 | Objekt               | `transferable` comes from                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------- |
 | minted in this chunk | `readTransferability` (`src/transferability.ts`): `isObjektTransferable` through Multicall3 |
-| already stored       | `handleTransferabilityUpdates`, from the input of each `batchUpdateObjektTransferability`   |
+| already stored       | `handleTransferabilityUpdates`, from each [operator call](#operator-calls) to the contract  |
 
 - The read is pinned to the batch's last block, because a batch applies its transferability updates after its transfers: the state at that block is what the batch commits, even when a mint and an update to the same token share a batch.
 - It is pinned by block hash with `requireCanonical`, so a hot block is never answered from another fork.
 - It runs while the chunk's metadata is fetched, so it adds no round trip to the chunk.
 - A chunk's mints go in one `eth_call`, so `COSMO_PARALLEL_COUNT` bounds its size; 500 calls in one `aggregate3` is known to work.
 - `handleObjekt` throws on a token the store doesn't know whose transfer isn't a mint, because a token's first transfer is its mint and nothing else was read.
-- A stored objekt is never re-read, because one locked after its mint doesn't transfer again and so never reaches a chunk: only the transaction input reports a lock.
+- A stored objekt is never re-read, because one locked after its mint doesn't transfer again and so never reaches a chunk: only an operator call reports a lock.
 - A failed read throws under the [error rules](#errors), with the Sentry fingerprint `indexer-transferability-read-failed`. It is not retried here, because the processor's RPC client already retries connection errors and rate limits.
+
+## Operator calls
+
+`reveal` and `batchUpdateObjektTransferability` are open only to accounts holding `OPERATOR_ROLE`, and MODHAUS sends them from ERC-4337 smart accounts: the call sits inside an EntryPoint `handleOps` transaction, where no filter on a transaction's `to` and selector finds it.
+
+| Route                                                            | Found by                                                    | Read from                           | Known to have run by  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------- | --------------------- |
+| user operation of an operator account, bundled by the EntryPoint | `UserOperationEvent` whose `sender` is in `OPERATORS`       | the bundle's input, fetched by hash | the event's `success` |
+| transaction straight to the objekt contract                      | `addTransaction` on `Addresses.OBJEKT` and the selector     | the block's own transaction         | its receipt, by hash  |
+| transaction straight to an operator account                      | `addTransaction` on `OPERATORS`, `execute` / `executeBatch` | the block's own transaction         | its receipt, by hash  |
+| call routed through any other contract                           | nothing                                                     |                                     |                       |
+
+- `OPERATORS` (`src/processor.ts`) lists every account holding the role on the objekt contract, because an account missing from it has its updates dropped silently.
+- `assertContractsReviewed` (`src/operators.ts`) throws on an objekt `RoleGranted(OPERATOR_ROLE)` to an account outside `OPERATORS` (fingerprint `indexer-unknown-operator`). A grant lands in an earlier block than the account's first call, so the batch that stops has lost nothing: add the account and redeploy.
+- It throws the same way on an `Upgraded` log whose implementation isn't in `REVIEWED_IMPLEMENTATIONS` (`indexer-contract-upgraded`), because a new implementation can change any signature in `src/abi`. Check the ABIs against it, then add it.
+- An account's calls are read from `execute` and `executeBatch` only (`forwardedCalls` in `src/calls.ts`). A successful operator user operation with any other input throws (`indexer-operator-call-decoding-failed`), because one of its unreadable calls may be an update.
+- A direct call is applied only when its receipt says it succeeded, because anyone can send a reverting one to the objekt contract or to an operator account.
+- A fetched transaction or receipt must come from the block the batch saw it in, so a hot block is never answered from another fork. A failed fetch throws (`indexer-transaction-fetch-failed`).
+- Updates apply in chain order: `parseOperatorCalls` sorts a block's calls by transaction index, then log index.
+- The two `addTransaction` filters are why every block is fetched with its transactions, which is most of the processor's bandwidth.
+- `ENTRY_POINT` (`src/abi/erc4337.ts`) is EntryPoint v0.7. An operator account on another EntryPoint version is invisible.
+
+## Reveals
+
+A `Revealed` log has a poll's running total of revealed votes but no candidates: those are in the calldata of the `reveal` call that emitted it.
+
+- `readReveals` fetches each log's transaction by hash, and `matchReveals` (`src/calls.ts`) collects the `reveal` calls to gravity its input shows: the transaction itself, what `execute` / `executeBatch` forwards, and the same for each user operation of a `handleOps` bundle.
+- A log claims the one call whose `tokenId`, `pollId` and `offset + data.length` equal its own values, because the running total always lands on the end of the call that emitted it. A reverted reveal, or another poll's reveal in the same bundle, is never applied.
+- A log with no such call throws (fingerprint `indexer-reveal-decoding-failed`). That is what a new kind of wrapper around the call looks like.
+- Reveals don't depend on `OPERATORS`: the log finds the transaction whoever sent it. So gravity's operator grants aren't watched, and a new reveal-only account needs no change here.
 
 ## Writes and the store
 
@@ -130,7 +161,7 @@ The drain spots a rolled-back transfer by its missing `transfer` row (see [`docs
 - Throwing is safe: Subsquid rolls the batch back, exits, and redoes the same blocks on restart.
 - Before throwing, settle every call (`Promise.allSettled`) and log `failed/total` with the ids, so one bad item and a COSMO outage can be told apart.
 - Capture one Sentry event with a fixed `fingerprint` and the first rejection as `cause`, so every failed batch lands in one issue and alerts count batches.
-- `await Sentry.flush(2000)` before the throw, because Subsquid exits on the way out and drops queued events.
+- Flush before the throw, because Subsquid exits on the way out and drops queued events. `fatal()` (`src/errors.ts`) captures and flushes: throw what it returns.
 - Log-and-continue is only for work that leaves nothing wrong behind: a transferability update for an unknown objekt, and image mirroring.
 - Sentry initialises only when `SENTRY_DSN` is set (`src/instrument.ts`).
 
@@ -198,6 +229,8 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 ## Runtime quirks
 
 - The root `patches/@subsquid%2Fhttp-client@1.9.0.patch` removes `compress: true`, which Bun's fetch reads as "gzip the request body" and RPC nodes reject with `-32700`. Re-create it when bumping the package.
+- The root `patches/@subsquid%2Fevm-processor@1.30.2.patch` makes ingestion send the subscribed addresses and topic0s with `eth_getLogs`, because stock Subsquid sends neither and downloads every log on the chain. It skips the logs-bloom check on a filtered answer and falls back to an unfiltered request when a subscription could need other logs. The package is pinned to an exact version for it: re-cut the patch against `lib/ds-rpc/rpc.js` when bumping.
+- `squid_processor_base` is the processor's state schema. `squid_processor` holds the height Abstract stopped at and is never read.
 - `glob`, `lru-cache` and `path-scurry` are direct dependencies only to pin Bun-compatible versions; nothing imports them, so keep them when pruning.
 - `pg`, the driver TypeORM loads at startup, is installed only through the dev dependency `@subsquid/typeorm-codegen`, so keep that package when pruning.
 - `bun run build` uses `tsc -p tsconfig.build.json`, because the TypeORM models need decorator metadata emit.
@@ -206,6 +239,8 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 ## Where to start
 
 - New on-chain source: subscription in `src/processor.ts`, decoder in `src/parser.ts`, handler in `src/main.ts`, then the schema change steps.
+- The indexer stopped on an operator grant or an upgrade: [Operator calls](#operator-calls).
+- A reveal or operator call arrives in a shape `src/calls.ts` can't read: add the decoder there with the transaction's calldata as a fixture in `tests/`.
 - New collection column from metadata: `normalizeV3` in `packages/cosmo`, `handleCollection`, then the schema change steps.
 - Serial rule change, coupon set or claim block: [`packages/serial-estimation/README.md`](../../packages/serial-estimation/README.md).
 - Mark a collection unobtainable: [`docs/cosmo.md`](../../docs/cosmo.md#unobtainable-collections).

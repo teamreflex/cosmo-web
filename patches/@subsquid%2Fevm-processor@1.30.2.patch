@@ -1,0 +1,98 @@
+diff --git a/lib/ds-rpc/rpc.js b/lib/ds-rpc/rpc.js
+index 0a7b54838adbce81110ae6b5490666eaedd6b172..33d3602e17de55daf3ee81900583141084a33778 100644
+--- a/lib/ds-rpc/rpc.js
++++ b/lib/ds-rpc/rpc.js
+@@ -14,6 +14,40 @@ const schema_1 = require("../mapping/schema");
+ const rpc_data_1 = require("./rpc-data");
+ const util_1 = require("./util");
+ const NO_LOGS_BLOOM = '0x' + Buffer.alloc(256).toString('hex');
++/**
++ * eth_getLogs filter covering every subscribed log, so the node returns only candidate logs
++ * instead of the whole chain's. The local item filter still applies afterwards, so a superset is fine.
++ * Returns undefined (unfiltered) when some request could need logs outside the subscribed addresses:
++ * a log request without an address, sibling logs of a matched log, or logs of a matched tx/trace.
++ */
++function getLogFilter(dataRequest) {
++    if (dataRequest?.transactions?.some(tx => tx.logs))
++        return undefined;
++    if (dataRequest?.traces?.some(trace => trace.transactionLogs))
++        return undefined;
++    let requests = dataRequest?.logs ?? [];
++    if (requests.length == 0)
++        return undefined;
++    let addresses = new Set();
++    let topics = new Set();
++    let everyRequestHasTopic0 = true;
++    for (let req of requests) {
++        if (!req.address?.length || req.transactionLogs)
++            return undefined;
++        for (let address of req.address)
++            addresses.add(address.toLowerCase());
++        if (req.topic0?.length) {
++            for (let topic of req.topic0)
++                topics.add(topic.toLowerCase());
++        }
++        else {
++            everyRequestHasTopic0 = false;
++        }
++    }
++    return everyRequestHasTopic0
++        ? { address: [...addresses], topics: [[...topics]] }
++        : { address: [...addresses] };
++}
+ function getResultValidator(validator) {
+     return function (result) {
+         let err = validator.validate(result);
+@@ -167,7 +201,7 @@ class Rpc {
+             return;
+         let subtasks = [];
+         if (req.logs) {
+-            subtasks.push(this.addLogs(blocks));
++            subtasks.push(this.addLogs(blocks, getLogFilter(req.dataRequest)));
+         }
+         if (req.receipts) {
+             subtasks.push(this.addReceipts(blocks));
+@@ -177,16 +211,17 @@ class Rpc {
+         }
+         await Promise.all(subtasks);
+     }
+-    async addLogs(blocks) {
++    async addLogs(blocks, filter) {
+         if (blocks.length == 0)
+             return;
+-        let logs = await this.getLogs(blocks[0].height, (0, util_internal_1.last)(blocks).height);
++        let logs = await this.getLogs(blocks[0].height, (0, util_internal_1.last)(blocks).height, filter);
+         let logsByBlock = (0, util_internal_1.groupBy)(logs, log => log.blockHash);
+         let settlementBlocks = [];
+         for (let block of blocks) {
+             let logs = logsByBlock.get(block.hash) || [];
+             block.logs = logs;
+-            if (this.validation.disableLogsBloomCheck)
++            // A filtered response is legitimately empty for most blocks, so emptiness is only checked unfiltered.
++            if (filter != null || this.validation.disableLogsBloomCheck)
+                 continue;
+             if (block.block.settledHeight != null) {
+                 // Avalanche C-Chain since Helicon (ACP-194): header logsBloom commits
+@@ -237,10 +272,11 @@ class Rpc {
+             }
+         }
+     }
+-    getLogs(from, to) {
++    getLogs(from, to, filter) {
+         return this.call('eth_getLogs', [{
+                 fromBlock: (0, util_1.toQty)(from),
+-                toBlock: (0, util_1.toQty)(to)
++                toBlock: (0, util_1.toQty)(to),
++                ...filter
+             }], {
+             validateResult: getResultValidator((0, util_internal_validation_1.array)(rpc_data_1.Log)),
+             validateError: info => {
+@@ -255,7 +291,7 @@ class Rpc {
+                     range = { from, to: Math.floor(from + (to - from) / 2) };
+                 }
+                 if (range.from == from && from <= range.to && to > range.to) {
+-                    let result = await Promise.all([this.getLogs(range.from, range.to), this.getLogs(range.to + 1, to)]);
++                    let result = await Promise.all([this.getLogs(range.from, range.to, filter), this.getLogs(range.to + 1, to, filter)]);
+                     return result[0].concat(result[1]);
+                 }
+                 else {

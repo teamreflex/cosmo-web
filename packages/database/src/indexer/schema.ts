@@ -19,7 +19,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 // subsquid metadata
-export const subsquidSchema = pgSchema("squid_processor");
+export const subsquidSchema = pgSchema("squid_processor_base");
 export const subsquidStatus = subsquidSchema.table("status", {
   id: integer("id").notNull(),
   height: integer("height").notNull(),

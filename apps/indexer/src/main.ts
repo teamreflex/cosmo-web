@@ -6,11 +6,11 @@ import {
   normalizeV3,
 } from "@apollo/cosmo/types/metadata";
 import { addr, Addresses, chunk, slugifyObjekt } from "@apollo/util";
-import * as Sentry from "@sentry/bun";
 import { type Store, TypeormDatabase } from "@subsquid/typeorm-store";
 import { randomUUID } from "crypto";
 import { In } from "typeorm";
 import { env } from "./env";
+import { fatal } from "./errors";
 import { mirrorImages } from "./images";
 import {
   Collection,
@@ -20,6 +20,11 @@ import {
   type Transfer,
   Vote,
 } from "./model";
+import {
+  assertContractsReviewed,
+  readReveals,
+  readTransferabilityUpdates,
+} from "./operators";
 import {
   type ComoBalanceEvent,
   parseBlocks,
@@ -31,11 +36,24 @@ import { CHAIN, processor, type ProcessorContext } from "./processor";
 import { numberNewObjekts, startSerialBatch } from "./serials";
 import { readTransferability } from "./transferability";
 
-const db = new TypeormDatabase({ supportHotBlocks: true });
+// Base's height is kept apart from `squid_processor`, which still holds Abstract's
+const db = new TypeormDatabase({
+  supportHotBlocks: true,
+  stateSchema: "squid_processor_base",
+});
 
 processor.run(db, async (ctx) => {
-  const { transfers, transferability, comoBalanceUpdates, votes, reveals } =
-    parseBlocks(ctx.blocks);
+  const {
+    transfers,
+    operatorCalls,
+    comoBalanceUpdates,
+    votes,
+    revealed,
+    roleGrants,
+    upgrades,
+  } = parseBlocks(ctx.blocks);
+
+  await assertContractsReviewed(ctx, roleGrants, upgrades);
 
   if (env.ENABLE_OBJEKTS) {
     startSerialBatch(ctx);
@@ -91,16 +109,14 @@ processor.run(db, async (ctx) => {
           `Unable to fetch metadata for ${failedTokenIds.length}/${chunk.length} tokens: ${failedTokenIds.join(", ")}`,
         );
 
-        // flush before throwing to avoid dropping queued events
-        const error = new Error("metadata fetch failed", { cause: failure });
-        Sentry.captureException(error, {
-          level: "fatal",
-          fingerprint: ["indexer-metadata-fetch-failed"],
-          tags: { failure: "metadata" },
-          extra: { failedTokenIds, chunkSize: chunk.length },
-        });
-        await Sentry.flush(2000);
-        throw error;
+        throw await fatal(
+          new Error("metadata fetch failed", { cause: failure }),
+          {
+            fingerprint: "indexer-metadata-fetch-failed",
+            tag: "metadata",
+            extra: { failedTokenIds, chunkSize: chunk.length },
+          },
+        );
       }
 
       // iterate over each objekt metadata request
@@ -182,6 +198,10 @@ processor.run(db, async (ctx) => {
     });
 
     // process transferability updates separately from transfers
+    const transferability = await readTransferabilityUpdates(
+      ctx,
+      operatorCalls,
+    );
     if (transferability.length > 0) {
       ctx.log.info(
         `Handling ${transferability.length} transferability updates`,
@@ -239,6 +259,7 @@ processor.run(db, async (ctx) => {
     // #endregion
 
     // #region reveals
+    const reveals = await readReveals(ctx, revealed);
     if (reveals.length > 0) {
       ctx.log.info(`Processing ${reveals.length} gravity reveals`);
       await handleReveals(ctx, reveals);
