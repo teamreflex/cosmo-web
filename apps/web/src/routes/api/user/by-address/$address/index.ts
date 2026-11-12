@@ -53,7 +53,7 @@ export const Route = createFileRoute("/api/user/by-address/$address/")({
 });
 
 /**
- * Get the cosmo account for a given Abstract address.
+ * Get the cosmo account for a given address.
  */
 async function getCosmoAccount(address: string) {
   return await db.query.cosmoAccounts.findFirst({

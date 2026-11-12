@@ -234,7 +234,7 @@ function SubstituteCopies({
                 </span>
               </span>
               <a
-                href={txUrl(copy.hash)}
+                href={txUrl(copy.hash, copy.at)}
                 target="_blank"
                 rel="noopener"
                 aria-label={m.trade_page_view_transfer()}

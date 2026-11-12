@@ -178,9 +178,10 @@ Gravity events are polls where users place COMO on candidates, such as the next 
 - A Polygon vote with a null `candidate_id` was never revealed and never will be, so Polygon summaries leave those votes out.
 - tripleS poll 59 (`Quaterfinal #1`) has 20 such votes, because the operator revealed positions 2721-2740 twice and the contract counted itself done. Apollo's total for it is 29 COMO below the on-chain result.
 - 44 Polygon polls in `vote` match no COSMO poll: they are MODHAUS' test polls, and nothing reads them.
-- COSMO doesn't say which chain a poll ran on, so it follows from when its gravity ended (`chainAt()` in `@apollo/util`).
+- COSMO doesn't say which chain a poll ran on, so it follows from when its gravity ended (`chainAt()` in `@apollo/util`). No gravity is open across the move from Abstract to Base, so a poll's votes are all on one chain.
 - A poll's rows in `vote` are found by `(chain, token_id, poll_id)`, because poll ids restart per chain and, on Polygon, per artist (`indexedPoll()` in `apps/web/src/lib/server/gravity.server.ts`).
-- On Abstract, the on-chain poll id is COSMO's poll id.
+- `block_number` and `log_index` order votes within one chain only, because Base's block heights are below Abstract's. Every vote query stays inside one poll's `(chain, token_id, poll_id)`.
+- On Abstract and Base, the on-chain poll id is COSMO's poll id.
 - On Polygon, the on-chain id differs: gravity 2 uses COSMO's id minus 1, gravities up to 11 use COSMO's id, and later gravities use `pollIdOnChain` (`polygonPollId()` in `apps/web/src/lib/server/gravity.server.ts`).
 - Gravities are always posted within a day or two of their start; far-future poll dates never occur.
 - The web implementation (era branching, aggregation, slot model) lives in `apps/web/src/lib/server/gravity.server.ts` and `apps/web/src/lib/client/gravity/`.

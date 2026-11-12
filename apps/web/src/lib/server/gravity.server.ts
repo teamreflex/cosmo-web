@@ -36,7 +36,9 @@ export type PollSource = {
 
 /**
  * Where a poll's votes are in the indexer's `vote` table. Poll ids restart
- * per chain, and on Polygon per artist, so all three are needed.
+ * per chain, and on Polygon per artist, so all three are needed. Block
+ * heights restart per chain too, so `block_number` orders votes only within
+ * one poll.
  */
 export type IndexedPoll = {
   chain: Chain;
@@ -105,6 +107,7 @@ export async function indexedPoll(
   return {
     chain,
     tokenId: artist.comoTokenId,
+    // Abstract and Base number polls by COSMO's id
     pollId: chain === "polygon" ? polygonPollId(poll) : poll.cosmoId,
   };
 }
@@ -115,7 +118,7 @@ export async function indexedPoll(
  */
 export async function fetchIndexedPoll(cosmoPollId: number) {
   return await remember(
-    `gravity-indexed-poll:v1:${cosmoPollId}`,
+    `gravity-indexed-poll:v2:${cosmoPollId}`,
     60 * 60 * 24,
     async () => {
       const poll = await db.query.gravityPolls.findFirst({
@@ -148,7 +151,7 @@ export async function fetchAggregatedGravityData(
   const summary =
     chainAt(poll.gravity.endDate) === "polygon"
       ? await remember(
-          `polygon-poll-summary:v2:${poll.cosmoId}`,
+          `polygon-poll-summary:v3:${poll.cosmoId}`,
           60 * 60 * 24 * 30,
           summarize,
         )

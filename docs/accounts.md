@@ -1,6 +1,6 @@
 # Accounts
 
-An Apollo account is a Better Auth user ([`auth.md`](auth.md)) that may link up to five COSMO accounts, proving control of each through its bio; one of them is the primary. This file covers links, a user's profiles, what others may see of a user, profile pictures, how staff name users, and account deletion.
+An Apollo account is a Better Auth user ([`auth.md`](auth.md)) that may link up to five COSMO accounts, proving control of each through its bio; one of them is the primary. This file covers links, a user's profiles, the addresses an account had on earlier chains, what others may see of a user, profile pictures, how staff name users, and account deletion.
 
 ## COSMO links
 
@@ -134,6 +134,20 @@ Each linked account has its own profile at `/@{username}`, and every one of them
 - A lock needs that account to own the objekt (`objekt_not_owned`); an unlock doesn't, so a lock a transfer left behind can always be removed.
 - Binder placement and have and sale list entries take an objekt any of the user's accounts owns, because lists and binders belong to the user, as does the [profile picture](#profile-pictures).
 - A change to a binder clears the pin cache of every account its owner links (`clearOwnerPinCaches()`), since any of their profiles may pin it.
+
+## Earlier addresses
+
+COSMO gave every account a new address each time it moved chains, and `cosmo_account` keeps the earlier ones.
+
+| Column             | Holds                                                                 |
+| ------------------ | --------------------------------------------------------------------- |
+| `address`          | the account's current address, on Base                                |
+| `abstract_address` | its address on Abstract, null for an account that never had one       |
+| `polygon_address`  | its address on Polygon, null where it never had one or it isn't known |
+
+- The app never writes the two earlier columns: inserts leave them null, and the upserts in `cacheAccounts()` and `linkAccount()` don't touch them.
+- Every lookup matches `address` alone, so an earlier address finds nothing: a profile URL holding an Abstract address (`/@0x…`) renders as an unknown address.
+- `/api/user/by-addresses` and `/api/user/by-address/$address` return `abstractAddress` and `polygonAddress` with the account, and nothing else reads either column.
 
 ## Public users
 

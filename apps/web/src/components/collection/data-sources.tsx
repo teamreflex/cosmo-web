@@ -1,6 +1,7 @@
 import { m } from "@/i18n/messages";
 import { Addresses, isEqual } from "@apollo/util";
 import type { CollectionDataSource } from "@apollo/util";
+import { IconCards, IconStack2 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
 export type Source = {
@@ -18,11 +19,7 @@ export function getSources(): Source[] {
       subtitle: m.data_source_blockchain_groups_subtitle(),
       label: m.data_source_blockchain_groups_label(),
       shortLabel: m.data_source_blockchain_groups_short(),
-      icon: (
-        <div className="relative size-6 rounded-full bg-abstract" data-icon>
-          <img src="/abstract.svg" alt="Abstract" className="absolute" />
-        </div>
-      ),
+      icon: <IconStack2 className="size-6 text-muted-foreground" data-icon />,
       value: "blockchain-groups",
       /**
        * prevent collection groups being used on the spin account.
@@ -36,11 +33,7 @@ export function getSources(): Source[] {
       subtitle: m.data_source_blockchain_subtitle(),
       label: m.data_source_blockchain_label(),
       shortLabel: m.data_source_blockchain_short(),
-      icon: (
-        <div className="relative size-6 rounded-full bg-abstract" data-icon>
-          <img src="/abstract.svg" alt="Abstract" className="absolute" />
-        </div>
-      ),
+      icon: <IconCards className="size-6 text-muted-foreground" data-icon />,
       value: "blockchain",
       isAvailable: () => true,
     },

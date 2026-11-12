@@ -436,11 +436,11 @@ function TransferRow({
       <ItemBadge
         {...(item.substitute === null ? statusBadges[status] : substituteBadge)}
       />
-      {item.txHash === null ? (
+      {item.txHash === null || item.transferredAt === null ? (
         <span className="size-8 shrink-0 @max-lg:hidden" />
       ) : (
         <a
-          href={txUrl(item.txHash)}
+          href={txUrl(item.txHash, item.transferredAt)}
           target="_blank"
           rel="noopener"
           aria-label={m.trade_page_view_transfer()}

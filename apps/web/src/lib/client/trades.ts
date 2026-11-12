@@ -6,7 +6,13 @@ import type {
 } from "@/lib/universal/trades";
 import type { TradeSide } from "@apollo/database/web/types";
 import { otherSide, type TradePart } from "@apollo/trades/lifecycle";
-import { accountName, formatSerial, shortAddress } from "@apollo/util";
+import {
+  accountName,
+  type Chain,
+  chainAt,
+  formatSerial,
+  shortAddress,
+} from "@apollo/util";
 import { formatError } from "./errors";
 import {
   formatPartnerTokenRefusal,
@@ -97,9 +103,18 @@ export function substituteSourceName(
   }
 }
 
-// a transfer on the chain's block explorer
-export function txUrl(hash: string) {
-  return `https://abscan.org/tx/${hash}`;
+const explorers = {
+  polygon: "https://polygonscan.com",
+  abstract: "https://abscan.org",
+  base: "https://basescan.org",
+} satisfies Record<Chain, string>;
+
+/**
+ * A transfer on the block explorer of the chain it happened on. A hash
+ * doesn't say which chain it belongs to, so that follows from the time.
+ */
+export function txUrl(hash: string, at: Date) {
+  return `${explorers[chainAt(at)]}/tx/${hash}`;
 }
 
 // "1:14 PM" in the app locale, for a chat message or marker

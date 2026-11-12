@@ -250,7 +250,9 @@ export const $fetchCachedPoll = createServerFn({ method: "GET" })
 
 /**
  * Fetch revealed votes (candidateId != null) from the indexer.
- * Cursor-based for incremental fetching during reveal polling.
+ * Cursor-based for incremental fetching during reveal polling. The cursor is
+ * a block height on the poll's chain, and the poll filter keeps every row on
+ * that chain.
  */
 export const $fetchRevealedVotes = createServerFn({ method: "GET" })
   .validator(

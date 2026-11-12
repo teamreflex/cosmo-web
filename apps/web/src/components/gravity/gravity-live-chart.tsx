@@ -35,7 +35,7 @@ export type Props = {
   pollId: number;
 };
 
-export default function AbstractLiveChart(props: Props) {
+export default function GravityLiveChart(props: Props) {
   const { poll, aggregated } = useGravityData({
     artistName: props.artist.id,
     tokenId: props.artist.comoTokenId,
