@@ -106,12 +106,12 @@ The objekt contract sets `isObjektTransferable` at mint and changes it through `
 - `OPERATORS` (`src/processor.ts`) lists every account holding the role on the objekt contract, because an account missing from it has its updates dropped silently.
 - `assertContractsReviewed` (`src/operators.ts`) throws on an objekt `RoleGranted(OPERATOR_ROLE)` to an account outside `OPERATORS` (fingerprint `indexer-unknown-operator`). A grant lands in an earlier block than the account's first call, so the batch that stops has lost nothing: add the account and redeploy.
 - It throws the same way on an `Upgraded` log whose implementation isn't in `REVIEWED_IMPLEMENTATIONS` (`indexer-contract-upgraded`), because a new implementation can change any signature in `src/abi`. Check the ABIs against it, then add it.
-- An account's calls are read from `execute` and `executeBatch` only (`forwardedCalls` in `src/calls.ts`). A successful operator user operation with any other input throws (`indexer-operator-call-decoding-failed`), because one of its unreadable calls may be an update.
+- An account's calls are read from `execute` and `executeBatch` only, in both SimpleAccount v0.7's form (parallel arrays) and v0.8's (an array of calls) (`forwardedCalls` in `src/calls.ts`). A successful operator user operation with any other input throws (`indexer-operator-call-decoding-failed`), because one of its unreadable calls may be an update.
 - A direct call is applied only when its receipt says it succeeded, because anyone can send a reverting one to the objekt contract or to an operator account.
 - A fetched transaction or receipt must come from the block the batch saw it in, so a hot block is never answered from another fork. A failed fetch throws (`indexer-transaction-fetch-failed`).
 - Updates apply in chain order: `parseOperatorCalls` sorts a block's calls by transaction index, then log index.
 - The two `addTransaction` filters are why every block is fetched with its transactions, which is most of the processor's bandwidth.
-- `ENTRY_POINT` (`src/abi/erc4337.ts`) is EntryPoint v0.7. An operator account on another EntryPoint version is invisible.
+- `ENTRY_POINTS` (`src/abi/erc4337.ts`) is EntryPoint v0.7 and v0.8, which share `handleOps` and `UserOperationEvent`. MODHAUS moved its Base Sepolia accounts from v0.7 to v0.8 between deployment rounds, and an operator account on any other EntryPoint is invisible.
 
 ## Reveals
 

@@ -9,9 +9,10 @@ import {
 } from "@subsquid/evm-processor";
 import * as ABI_COMO from "./abi/como";
 import {
-  ENTRY_POINT,
+  ENTRY_POINTS,
   execute,
-  executeBatch,
+  executeBatchV7,
+  executeBatchV8,
   UserOperationEvent,
 } from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
@@ -133,7 +134,7 @@ export const LOG_REQUESTS: LogRequest[] = [
   },
   // user operations of operator accounts
   {
-    address: [ENTRY_POINT],
+    address: [...ENTRY_POINTS],
     ...UserOperationEvent.topicSelection({ sender: [...OPERATORS] }),
   },
 ];
@@ -152,7 +153,7 @@ processor
   // calls sent straight to an operator account, skipping the EntryPoint
   .addTransaction({
     to: [...OPERATORS],
-    sighash: [execute.sighash, executeBatch.sighash],
+    sighash: [execute.sighash, executeBatchV7.sighash, executeBatchV8.sighash],
     range: { from: COSMO_START_BLOCK },
   });
 

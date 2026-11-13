@@ -1,5 +1,11 @@
 import { addr } from "@apollo/util";
-import { ENTRY_POINT, execute, executeBatch, handleOps } from "./abi/erc4337";
+import {
+  ENTRY_POINTS,
+  execute,
+  executeBatchV7,
+  executeBatchV8,
+  handleOps,
+} from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
 import type { RevealedEvent, RevealFunction } from "./parser";
@@ -17,8 +23,8 @@ export type Call = { to: string; input: string };
 export type TransactionInput = { to: string | null; input: string };
 
 /**
- * The calls a SimpleAccount forwards when its input is execute or
- * executeBatch, and undefined for any other input.
+ * The calls a SimpleAccount forwards when its input is execute or either
+ * version's executeBatch, and undefined for any other input.
  */
 export function forwardedCalls(input: string): Call[] | undefined {
   if (execute.is(input)) {
@@ -26,12 +32,18 @@ export function forwardedCalls(input: string): Call[] | undefined {
     return [{ to: addr(dest), input: func }];
   }
 
-  if (executeBatch.is(input)) {
-    const { dest, func } = executeBatch.decode(input);
+  if (executeBatchV7.is(input)) {
+    const { dest, func } = executeBatchV7.decode(input);
     return dest.flatMap((to, index) => {
       const input = func[index];
       return input === undefined ? [] : [{ to: addr(to), input }];
     });
+  }
+
+  if (executeBatchV8.is(input)) {
+    return executeBatchV8
+      .decode(input)
+      .calls.map((call) => ({ to: addr(call.target), input: call.data }));
   }
 
   return undefined;
@@ -61,7 +73,7 @@ export function transactionCalls(tx: TransactionInput): Call[] {
 
 /**
  * The calls one user operation made its account forward. Throws when they
- * can't be read: the transaction isn't a handleOps bundle sent to the
+ * can't be read: the transaction isn't a handleOps bundle sent to an
  * EntryPoint, the operation isn't in it, or the account was called through
  * anything but execute or executeBatch.
  */
@@ -70,7 +82,8 @@ export function operationCalls(
   operation: { sender: string; nonce: bigint },
 ): Call[] {
   if (
-    bundle?.to?.toLowerCase() !== ENTRY_POINT ||
+    bundle?.to == null ||
+    !ENTRY_POINTS.includes(addr(bundle.to)) ||
     !handleOps.is(bundle.input)
   ) {
     throw new Error("not a handleOps bundle sent to the EntryPoint");

@@ -2,7 +2,7 @@ import { addr, Addresses } from "@apollo/util";
 import type { BlockData } from "@subsquid/evm-processor";
 import { randomUUID } from "crypto";
 import * as ABI_COMO from "./abi/como";
-import { ENTRY_POINT, UserOperationEvent } from "./abi/erc4337";
+import { ENTRY_POINTS, UserOperationEvent } from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
 import { Transfer } from "./model";
@@ -264,7 +264,10 @@ function parseOperatorCalls({
   };
 
   for (const log of logs) {
-    if (ENTRY_POINT !== addr(log.address) || !UserOperationEvent.is(log)) {
+    if (
+      !ENTRY_POINTS.includes(addr(log.address)) ||
+      !UserOperationEvent.is(log)
+    ) {
       continue;
     }
 
