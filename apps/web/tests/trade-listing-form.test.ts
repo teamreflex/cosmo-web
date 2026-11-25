@@ -40,6 +40,7 @@ const attributes = (slug: string, member: string, artist = "artms") => ({
   slug,
   artist,
   member,
+  members: [member],
   collectionNo: slug.slice(slug.lastIndexOf("-") + 1).toUpperCase(),
   season: "Atom02",
   class: "Special",

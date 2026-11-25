@@ -20,6 +20,7 @@ const attributes = (member: string, number: string): ObjektAttributes => ({
   slug: `atom02-${member.toLowerCase()}-${number.toLowerCase()}`,
   artist: "artms",
   member,
+  members: [member],
   collectionNo: number,
   season: "Atom02",
   class: "First",

@@ -67,6 +67,7 @@ const collectionValues = {
   slug: z.string(),
   artist: z.string(),
   member: z.string(),
+  members: z.array(z.string()).min(1),
   collectionNo: z.string(),
   season: z.string(),
   class: z.string(),
