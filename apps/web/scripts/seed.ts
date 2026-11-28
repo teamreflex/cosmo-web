@@ -1,7 +1,7 @@
 import * as indexerSchema from "@apollo/database/indexer/schema";
 import * as webSchema from "@apollo/database/web/schema";
 import { SQL } from "bun";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 
 // Constants
@@ -420,6 +420,11 @@ async function seed() {
 
   // 3. Seed cosmo account and link to user
   console.log("🎮 Seeding cosmo account...");
+  // a primary switched since the last run would trip cosmo_account_primary_idx below
+  await db
+    .update(webSchema.cosmoAccounts)
+    .set({ isPrimary: false })
+    .where(eq(webSchema.cosmoAccounts.userId, SEED_USER_ID));
   await db
     .insert(webSchema.cosmoAccounts)
     .values({

@@ -10,7 +10,11 @@ import type {
   TradeDispute,
 } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
-import type { NextStep, TradePart } from "@apollo/trades/lifecycle";
+import {
+  isOpenTrade,
+  type NextStep,
+  type TradePart,
+} from "@apollo/trades/lifecycle";
 import type { PaymentStage } from "@apollo/trades/payment";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import {
@@ -52,6 +56,7 @@ import MyTradesColumnHeader from "./my-trades-column-header";
 import MyTradesHeader from "./my-trades-header";
 import MyTradesSkeleton from "./my-trades-skeleton";
 import { EndedBadge, PartyAvatar } from "./trade-header";
+import TradingAs from "./trading-as";
 
 /**
  * My trades: the title and tabs over the open tab, which suspends on its own
@@ -122,6 +127,11 @@ function TradeRow({ row }: { row: MyTradeRow }) {
         >
           <SlipLines lines={itemLines(row.send.items, "compact")} />
           <PaymentCaption side={row.send} />
+          {/* which of several accounts it runs from, as an unlink of one waits on its trades */}
+          <TradingAs
+            name={row.account}
+            ended={!isOpenTrade(row.state.status)}
+          />
         </SlipHalf>
 
         <SlipDivider aria-hidden>

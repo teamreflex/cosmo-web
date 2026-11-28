@@ -1,5 +1,6 @@
 import { isBanActive } from "@apollo/auth/guard";
 import { isEqual } from "@apollo/util";
+import { holdsAddress } from "../../universal/cosmo-accounts";
 import type { AuthErrorCode } from "../../universal/errors/auth";
 
 /**
@@ -61,7 +62,7 @@ export function posterBlocked(
   return (
     poster === null ||
     isBanActive(poster, now) ||
-    heldAddress(poster.cosmoAccounts, fromAddress) === undefined
+    !holdsAddress(poster.cosmoAccounts, fromAddress)
   );
 }
 

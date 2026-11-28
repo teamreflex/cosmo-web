@@ -71,6 +71,7 @@ Apollo matches people who want to swap objekts and records each swap, but never 
 
 - The schedules mechanics (batching, cursor, simulation) are in [apps/schedules/CLAUDE.md](../../apps/schedules/CLAUDE.md).
 - Every multi-row trade write follows the lock order in [docs/locking.md](../locking.md).
+- Wherever a user acts as one of their COSMO accounts (posting, claiming, sending an offer), a user with several links picks it (`AccountPicker`). The trade page, the claim's confirm dialog and the rows of My trades, its Listings tab included, name it as "Trading as" (`TradingAs`); a user with one link sees neither.
 - Two types are called `TradeEvent`: the stored timeline union in `@apollo/database/web/types` and the input `transition()` takes in `@apollo/trades/lifecycle`.
 
 ## Files in this folder

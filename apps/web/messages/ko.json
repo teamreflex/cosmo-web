@@ -135,7 +135,7 @@
   "auth_error_unknown": "알 수 없는 오류가 발생했습니다.",
   "auth_error_not_signed_in": "계속하려면 로그인해 주세요.",
   "auth_error_cosmo_required": "계속하려면 코스모 계정을 연결해 주세요.",
-  "auth_error_cosmo_not_held": "그 COSMO 계정은 더 이상 Apollo 계정에 연결되어 있지 않아요.",
+  "auth_error_cosmo_not_held": "해당 코스모 계정은 더 이상 {appName} 계정에 연결되어 있지 않습니다.",
   "auth_error_forbidden": "이 작업을 수행할 권한이 없습니다.",
   "auth_error_banned": "이 계정은 이용이 정지되었습니다.",
   "auth_error_ban_self": "자기 자신을 정지할 수 없습니다.",
@@ -1320,7 +1320,15 @@
   "delete_account_title": "계정 삭제",
   "delete_account_confirm_title": "계정을 삭제하시겠습니까?",
   "delete_account_confirm_description": "계정, 리스트, 바인더, 고정 항목, API 키가 영구적으로 삭제됩니다.",
-  "delete_account_confirm_cosmo": "코스모 계정은 연결이 해제되므로 나중에 다른 {appName} 계정에 연결할 수 있습니다.",
+  "delete_account_confirm_cosmo": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "연결된 코스모 계정은 연결이 해제되므로 나중에 다른 {appName} 계정에 연결할 수 있습니다."
+      }
+    }
+  ],
   "delete_account_send_email": "확인 이메일 보내기",
   "delete_account_success_title": "이메일의 링크를 클릭하여 계정 삭제를 확인하세요.",
   "delete_account_success_description": "인증 이메일의 링크를 클릭하기 전까지는 계정이 삭제되지 않습니다. 가장 최근 이메일의 링크만 사용할 수 있습니다.",

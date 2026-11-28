@@ -18,6 +18,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../ui/empty";
+import TradingAs from "./trading-as";
 
 /**
  * The viewer's open listings as the Listings feed shows them, a page at a
@@ -50,7 +51,12 @@ export default function MyListings() {
         <ListingFeedHeader end={m.my_listings_column_activity()} />
         <SlipItems>
           {rows.map((row) => (
-            <ListingSlipRow key={row.id} row={row}>
+            <ListingSlipRow
+              key={row.id}
+              row={row}
+              // which of several accounts it posts from, as an unlink of one waits on its listings
+              detail={<TradingAs name={row.account} />}
+            >
               <Activity row={row} />
             </ListingSlipRow>
           ))}

@@ -9,7 +9,7 @@ import type { Permissions } from "@apollo/auth";
 import { isNotFound, isRedirect } from "@tanstack/react-router";
 import { createMiddleware } from "@tanstack/react-start";
 import { auth } from "./auth.server";
-import { getCosmoAddress } from "./cosmo-accounts.server";
+import { getCosmoLinks } from "./cosmo-accounts.server";
 import { db } from "./db";
 
 /**
@@ -93,20 +93,25 @@ export const authenticatedMiddleware = createMiddleware({ type: "function" })
   });
 
 /**
- * Ensures the user has a linked COSMO account.
+ * Ensures the user has a linked COSMO account. Adds the primary as `cosmo`
+ * and every link, primary first, as `cosmoLinks`, for the checks a handler
+ * makes outside a lock. A write that must hold the user's lock reads the
+ * links again under it.
  */
 export const cosmoMiddleware = createMiddleware({ type: "function" })
   .middleware([authenticatedMiddleware])
   .server(async ({ next, context }) => {
-    const link = await getCosmoAddress(db, context.session.user.id);
-    if (link.kind === "none") {
+    const cosmoLinks = await getCosmoLinks(db, context.session.user.id);
+    const primary = cosmoLinks.find((link) => link.isPrimary);
+    if (primary === undefined) {
       throw new ExpectedError("cosmo_not_linked");
     }
 
     return next({
       context: {
         ...context,
-        cosmo: { address: link.address, username: link.username },
+        cosmo: { address: primary.address, username: primary.username },
+        cosmoLinks,
       },
     });
   });

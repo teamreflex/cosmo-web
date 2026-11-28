@@ -1,9 +1,9 @@
 import { useSendOffer } from "@/hooks/use-send-offer";
+import { useLinksSeveral } from "@/hooks/use-user-state";
 import { m } from "@/i18n/messages";
 import { partyName } from "@/lib/client/trade-listings";
 import { itemName } from "@/lib/client/trades";
 import { $counterOffer } from "@/lib/functions/trade-offers";
-import { currentAccountQuery } from "@/lib/queries/core";
 import { counterMatchesQuery } from "@/lib/queries/trades";
 import type { TradeSide } from "@apollo/database/web/types";
 import {
@@ -76,7 +76,7 @@ export default function CounterOfferSheet({
   const original: OfferPicks = { give: copies("to"), get: copies("from") };
   const [picks, setPicks] = useState(original);
   const name = partyName(trade.parties.from);
-  const { data: account } = useSuspenseQuery(currentAccountQuery);
+  const several = useLinksSeveral();
 
   // what the picks drop from the offer and add to it
   const names = (from: OfferPicks, without: OfferPicks) =>
@@ -98,8 +98,6 @@ export default function CounterOfferSheet({
     sent: m.trade_page_counter_sent,
     onSent: () => onOpenChange(false),
     onRefusedToken: (tokenId) => setPicks((prev) => dropToken(prev, tokenId)),
-    // the counter can only run from the account the offer pinned
-    onAccountGone: () => onOpenChange(false),
   });
 
   return (
@@ -107,7 +105,7 @@ export default function CounterOfferSheet({
       title={m.trade_page_counter_title()}
       badge={
         <span className="min-w-0 truncate text-xs text-muted-foreground">
-          {(account?.cosmoAccounts.length ?? 0) > 1
+          {several
             ? m.trade_page_counter_badge_accounts({
                 mine: partyName(trade.parties.to),
                 name,

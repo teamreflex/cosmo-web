@@ -336,29 +336,49 @@ export async function resolveWants(
 }
 
 /**
- * Tokens the address can't give to the wants right now, in one statement:
- * the ones it locked, and every token a live trade holds among the
- * collections the wants can take, matched on the item's copied collection
- * values. A live token can sit with someone other than its sender, so the
- * live side isn't narrowed by address.
+ * Tokens the address can't give to the wants right now, as unusableTokensAt()
+ * reads them.
  */
 export async function unusableTokens(
   address: string,
   wants: readonly TradeWant[],
 ): Promise<TokenFlags> {
+  return (await unusableTokensAt([address], wants))(address);
+}
+
+/**
+ * Tokens each of the addresses can't give to the wants right now, in one
+ * statement: the ones each address locked, and every token a live trade
+ * holds among the collections the wants can take, matched on the item's
+ * copied collection values. A live token can sit with someone other than
+ * its sender, so the live side isn't narrowed by address and every address
+ * shares it. Returns each address's flags.
+ */
+export async function unusableTokensAt(
+  addresses: readonly string[],
+  wants: readonly TradeWant[],
+): Promise<(address: string) => TokenFlags> {
+  if (addresses.length === 0) {
+    return () => ({ locked: new Set(), live: new Set() });
+  }
   const slugs = wantSlugs(wants);
   const rows = await db
     .select({
+      address: sql<string | null>`${lockedObjekts.address}`.as("address"),
       tokenId: sql<number | null>`${lockedObjekts.tokenId}`.as("token_id"),
       flag: sql<"locked" | "live">`'locked'`.as("flag"),
     })
     .from(lockedObjekts)
     .where(
-      and(eq(lockedObjekts.address, address), eq(lockedObjekts.locked, true)),
+      and(
+        inArray(lockedObjekts.address, [...addresses]),
+        eq(lockedObjekts.locked, true),
+      ),
     )
     .unionAll(
       db
         .select({
+          address: sql<string | null>`null`.as("address"),
           tokenId: sql<number | null>`${tradeOfferItems.tokenId}`.as(
             "token_id",
           ),
@@ -379,13 +399,23 @@ export async function unusableTokens(
           ),
         ),
     );
-  const flagged = (flag: "locked" | "live") =>
-    new Set(
-      rows.flatMap((row) =>
-        row.flag === flag && row.tokenId !== null ? [row.tokenId] : [],
-      ),
-    );
-  return { locked: flagged("locked"), live: flagged("live") };
+  const live = new Set(
+    rows.flatMap((row) =>
+      row.flag === "live" && row.tokenId !== null ? [row.tokenId] : [],
+    ),
+  );
+  const locked = Map.groupBy(
+    rows.flatMap((row) =>
+      row.flag === "locked" && row.address !== null && row.tokenId !== null
+        ? [{ address: addr(row.address), tokenId: row.tokenId }]
+        : [],
+    ),
+    (row) => row.address,
+  );
+  return (address) => ({
+    locked: new Set(locked.get(addr(address))?.map((row) => row.tokenId)),
+    live,
+  });
 }
 
 /**

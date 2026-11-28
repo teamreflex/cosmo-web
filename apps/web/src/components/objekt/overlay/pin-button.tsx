@@ -78,6 +78,7 @@ function UnpinButton(props: ButtonProps) {
       );
       toast.success(m.toast_unpinned({ collectionId: props.collectionId }));
     },
+    onError: (error) => toast.error(formatError(error)),
   });
 
   function handleClick() {

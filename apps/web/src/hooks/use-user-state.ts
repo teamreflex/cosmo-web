@@ -39,3 +39,16 @@ export function useOwnsAccount(address: string | undefined) {
   });
   return data;
 }
+
+/**
+ * Whether the viewer links more than one COSMO account, so a trade names
+ * which of them their side runs from. It suspends and re-renders by the same
+ * rules as `useUserState()`.
+ */
+export function useLinksSeveral() {
+  const { data } = useSuspenseQuery({
+    ...currentAccountQuery,
+    select: (account) => (account?.cosmoAccounts.length ?? 0) > 1,
+  });
+  return data;
+}

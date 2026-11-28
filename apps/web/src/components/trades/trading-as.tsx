@@ -1,7 +1,6 @@
+import { useLinksSeveral } from "@/hooks/use-user-state";
 import { m } from "@/i18n/messages";
-import { currentAccountQuery } from "@/lib/queries/core";
 import { cn } from "@/lib/utils";
-import { useSuspenseQuery } from "@tanstack/react-query";
 
 type Props = {
   // the username of the viewer's account pinned on their side, null when it has none
@@ -16,10 +15,7 @@ type Props = {
  * viewer who links one account sees nothing, since it can only be that one.
  */
 export default function TradingAs({ name, ended = false, className }: Props) {
-  const { data: several } = useSuspenseQuery({
-    ...currentAccountQuery,
-    select: (account) => (account?.cosmoAccounts.length ?? 0) > 1,
-  });
+  const several = useLinksSeveral();
   if (!several || name === null) return null;
 
   return (
@@ -29,7 +25,11 @@ export default function TradingAs({ name, ended = false, className }: Props) {
         className,
       )}
     >
-      <img src="/cosmo.webp" alt="" className="size-4 shrink-0 rounded-sm" />
+      <img
+        src="/cosmo.webp"
+        alt=""
+        className="size-4 shrink-0 rounded-sm ring ring-border dark:ring-0"
+      />
       <span className="truncate">
         {ended ? m.trade_traded_as({ name }) : m.trade_trading_as({ name })}
       </span>

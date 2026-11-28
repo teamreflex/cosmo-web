@@ -235,6 +235,8 @@ export type MyTradeRow = {
   endedAt: Date | null;
   listingId: string | null;
   counterparty: TradePartyName;
+  // the username of the viewer's own account their side is pinned to, null when it has none
+  account: string | null;
   send: MyTradeSide;
   get: MyTradeSide;
   nextStep: NextStep | null;
@@ -251,7 +253,7 @@ export type MyTradesPage = {
 };
 
 // the copy of each collection one account would trade, by slug, null when it has none it can offer
-export type AccountSerials = Record<string, SerialPick | null>;
+type AccountSerials = Record<string, SerialPick | null>;
 
 /**
  * One of the other party's accounts a direct offer can take copies from,

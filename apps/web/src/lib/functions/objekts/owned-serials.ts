@@ -1,4 +1,4 @@
-import { getCosmoLinks } from "@/lib/server/cosmo-accounts.server";
+import { linkedOwners } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
 import { cosmoMiddleware } from "@/lib/server/middlewares";
@@ -39,9 +39,7 @@ export const $fetchOwnedSerials = createServerFn({ method: "GET" })
   .middleware([cosmoMiddleware])
   .handler(
     async ({ data, context }): Promise<Record<string, OwnedSerial[]>> => {
-      const addresses = (await getCosmoLinks(db, context.session.user.id)).map(
-        (link) => addr(link.address),
-      );
+      const addresses = linkedOwners(context.cosmoLinks);
       const owned = await indexer
         .select({
           tokenId: objekts.id,

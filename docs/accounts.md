@@ -7,13 +7,13 @@ An Apollo account is a Better Auth user ([`auth.md`](auth.md)) that may link up 
 ### Invariants
 
 - A user links at most `MAX_COSMO_LINKS` (5) COSMO accounts, and a COSMO account belongs to at most one user. `cosmo_account.address` is unique; `user_id` has a plain index.
-- A user with any link has exactly one primary. `cosmo_account_primary_idx` (`UNIQUE (user_id) WHERE is_primary`) allows at most one; the cap and "at least one" are kept by code under the user's row lock, because no constraint can count a user's rows.
-- No check ties `is_primary` to `user_id`, so an unowned row may carry a stale `true`. Every read reaches the flag through `user_id`, and every link writes it explicitly.
+- A user with any link has exactly one primary. `cosmo_account_primary_idx` (`UNIQUE (user_id) WHERE is_primary`) allows at most one; the cap and "at least one" are kept by code under the user's row lock ([`locking.md`](locking.md#user-lock-strength)), because no constraint can count a user's rows.
+- No check ties `is_primary` to `user_id`: every unlink clears the flag with `user_id`, every link writes it, and every read reaches it through `user_id`.
 - `cosmo_account.user_id` has no foreign key to `user`. Deleting a user doesn't unlink their addresses; `purgeAccount()` does it explicitly.
 - `cosmo_account` doubles as a cache of COSMO profiles: `cacheAccounts()` upserts unlinked rows from profile lookups and search results.
 - A link never moves between users directly: its holder unlinks it or deletes their account, and then whoever proves control through the bio links it. Someone who lost access to the Apollo account holding their COSMO account asks staff to delete that account.
 - An address held by a banned account stays with it, because a banned user can neither unlink it nor delete their account.
-- Ratings stay with the address, not the user, through unlinking, deletion and relinking ([`trades/feedback.md`](trades/feedback.md#feedback)).
+- What becomes of an address's ratings when it is unlinked or relinked is in [`trades/feedback.md`](trades/feedback.md#ratings).
 
 ### Link history
 
@@ -54,6 +54,7 @@ An Apollo account is a Better Auth user ([`auth.md`](auth.md)) that may link up 
                                  cosmo_link_audit (linked, verified)
                                  delete the address's pins and locked objekts
                                  importObjektLists (the address's legacy lists)
+                               after commit: clear the address's pin cache
                                clearVerification ---------------> DEL
   router.invalidate() <- ok -
 ```
@@ -64,16 +65,15 @@ An Apollo account is a Better Auth user ([`auth.md`](auth.md)) that may link up 
 - The linked address is `profile.address` from COSMO. The client's `address` is used only for the early check in `$generateVerificationCode`.
 - The profile is fetched through the dummy account's token ([`packages/cosmo/README.md`](../packages/cosmo/README.md#credentials)).
 - A ban is revealed (`cosmo_account_banned`) only after the bio check, to someone who has proven control of the account. Every earlier refusal says `account_linked_elsewhere`.
-- The `FOR NO KEY UPDATE` lock makes one user's links, unlinks and primary switches run one at a time, so two verifies at once can't pass the cap together or both become primary.
-- `linkAccount()` inserts the row with `ON CONFLICT DO NOTHING` and no conflict target, then updates it only `WHERE user_id IS NULL`. With no target every unique index arbitrates, so an insert of the same address in flight is waited on rather than raised; an address another user linked first refuses `account_linked_elsewhere`. `cacheAccounts()` inserts the same way.
+- Linking waits on a concurrent insert of the same address and never raises on it; an address another user linked first refuses `account_linked_elsewhere`.
 - Linking deletes any pins and locked objekts left at the address, so none written as an unlink committed passes to its next holder. Its legacy lists stay, because linking imports them.
 - The client calls `router.invalidate()` after linking, because the links are root-loader data.
 
 ### The primary
 
-The primary is the account that names the user wherever Apollo shows one name: the navbar, [staff surfaces](#staff-names), the Discord dispute alert, Trade Matches partners and the bell's actor.
+The primary is the account that names the user wherever Apollo shows one name: the navbar, [staff surfaces](#staff-names), the Discord dispute alert, Trade Matches partners and the actor of a bell notification. The bell names a trade's counterparty by the account the trade pinned for them instead.
 
-- `$setPrimaryCosmo` locks the caller's row `FOR NO KEY UPDATE`, clears the old primary, then sets the new one. It takes two statements because one `UPDATE` swapping the flag can trip `cosmo_account_primary_idx` partway through.
+- `$setPrimaryCosmo` refuses an address the caller doesn't hold as every write does ([Reading links](#reading-links)).
 - A switch changes no trade, listing, pin or lock, because each keeps the address it was made at. It writes no link history.
 - List and binder routes find their row by the profile's user id and the slug, so `/@{username}/list/$slug` and `/@{username}/binder/$slug` open under any of the owner's usernames, an old primary's included.
 
@@ -84,7 +84,7 @@ The primary is the account that names the user wherever Apollo shows one name: t
 ```
   Unlink dialog            apps/web
   -------------            --------
-  $checkCosmoUnlink -----> checkCosmoUnlink(): not the caller's -> cosmo_not_linked
+  $checkCosmoUnlink -----> checkCosmoUnlink(): not held -> cosmo_not_held | cosmo_not_linked
    {address}                 the primary while others are linked -> cosmo_primary_unlink
                              live trades or open listings at it  -> blocked, listed
   $unlinkCosmo ----------> rate limit; the caller's list and binder entries whose
@@ -96,9 +96,9 @@ The primary is the account that names the user wherever Apollo shows one name: t
          | checkCosmoUnlink() again     -> refused, or blocked and returned       |
          | an offer from an unlocked user -> cosmo_unlink_offer_arrived           |
          | user_id null, is_primary false; history row (unlinked, user-unlinked)  |
-         | closeOpenOffers(by: "unlink") on the address's pending offers          |
-         | clearAddress(): its pins, locked objekts and legacy lists              |
-         | the entries read above, and a binder cover among them                  |
+         | in the drain's order: the list entries read above, clearAddress()      |
+         |   (pins, locked objekts, legacy lists), the binder entries, covers     |
+         | last, closeOpenOffers(by: "unlink") on the address's pending offers    |
          +------------------------------------------------------------------------+
          after commit: clear the pin caches of the address and the user's other
            accounts, publish the ended offers; the client calls router.invalidate()
@@ -111,17 +111,18 @@ The primary is the account that names the user wherever Apollo shows one name: t
 
 ### Reading links
 
-Code asks one of two things of a user's links: which one names the user, or whether they hold an address.
+Code asks one of three things of a user's links: which one is the primary, what they all are, or whether one of them is a given address.
 
-| Question                  | Server                                                                                       | Browser                                 |
-| ------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------- |
-| the primary               | `getCosmoAddress()`, the user's `cosmoAccount` relation, `cosmoMiddleware`'s `context.cosmo` | `currentAccountQuery`'s `cosmo`         |
-| every link, primary first | `getCosmoLinks()`, the user's `cosmoAccounts` relation with `linkedCosmoQuery`               | `currentAccountQuery`'s `cosmoAccounts` |
-| does the user hold it     | `heldAddress()` over the links                                                               | `holdsAddress()`, `useOwnsAccount()`    |
+| Question                  | Server                                                                                                                   | Browser                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| the primary               | `getCosmoAddress()`, the user's `cosmoAccount` relation, `cosmoMiddleware`'s `context.cosmo`                             | `currentAccountQuery`'s `cosmo`         |
+| every link, primary first | `getCosmoLinks()`, the user's `cosmoAccounts` relation with `linkedCosmoQuery`, `cosmoMiddleware`'s `context.cosmoLinks` | `currentAccountQuery`'s `cosmoAccounts` |
+| does the user hold it     | `holdsAddress()` over the links, `heldAddress()` for the address as stored                                               | `holdsAddress()`, `useOwnsAccount()`    |
 
+- A handler behind `cosmoMiddleware` takes the links from its context for the checks it makes outside a lock: `linkedOwners()` maps them for an indexer ownership check, and `clearOwnerPinCaches()` takes them. A write that holds the user's lock reads them again under it (`readLockedLinks()`).
 - A write that acts as one of the caller's accounts takes its address from the input and checks it with `requireLinkedAddress()`, `requireLinkedAccount()` when it needs the username, or `requireHeldAddress()` over links it already read. Each refuses `cosmo_not_held` while the caller holds other links and `cosmo_not_linked` while they hold none (`unheldRefusal()`).
 - A SQL join on `cosmo_account.user_id` returns a row per link. Join with `is_primary` to name a user, or on a trade's pinned address to name its party.
-- An address keeps the case it was stored with, though the column is citext. Compare it with `isEqual()` or `addr()` from `@apollo/util`, never `===`, because indexer rows are lowercase and COSMO sends mixed case.
+- Compare addresses as [`database.md`](database.md#identifiers-across-the-databases) says, since a stored address keeps its case.
 
 ## A user's profiles
 
@@ -208,10 +209,12 @@ A user's picture is a square cropped from the front image of an objekt they own.
            | ban active?           -> account_deletion_banned                 |
            | blockers?             -> blocked, token kept                     |
            | proof fits the step?  consume the token                          |
-           | purgeAccount: unlink every COSMO account, a history row each,    |
-           |   clearAddress() for each: pins, locked objekts, legacy lists,   |
-           |   closeOpenOffers(by: "deletion"), delete verification rows,     |
-           |   delete the user row (foreign keys cascade or set null)         |
+           | purgeAccount: lock the links in id order, unlink each with a     |
+           |   history row; in the drain's order, the user's list entries,    |
+           |   clearAddress() per address (pins, locked objekts, legacy       |
+           |   lists), their binder entries; closeOpenOffers(by: "deletion"), |
+           |   delete verification rows, delete the user row (foreign keys    |
+           |   cascade or set null)                                           |
            +------------------------------------------------------------------+
            after commit: clear each address's pin cache and the link code,
              delete the profile picture from R2, disconnect
@@ -222,7 +225,7 @@ A user's picture is a square cropped from the front image of an objekt they own.
 - The emailed link opens a page that deletes only when its button POSTs the token, so mail link scanners and restored tabs can't delete an account.
 - An actively banned user can't delete their account, because deleting frees their COSMO addresses for a fresh account. The check runs under the row lock, which a ban waits on, so a ban that lands after the email went out still refuses.
 - A live trade at any of the user's addresses blocks the deletion, since `liveTradesBlocker()` matches by user id. What a deletion does to listings, offers and trades is in [`trades/lifecycle.md`](trades/lifecycle.md#bans-unlinking-and-account-deletion).
-- Ratings outlive both parties: `trade_feedback.from_user_id` and `to_user_id` are `SET NULL`, and each address's `user_feedback_stats` row stays.
+- Ratings outlive both parties, because `trade_feedback.from_user_id` and `to_user_id` are `SET NULL` ([`trades/feedback.md`](trades/feedback.md#ratings)).
 - `/api/og/profile/*` responses carry 24-hour cache headers, so a card showing the deleted user's pins can outlive the deletion until they expire.
 
 ### Foreign keys to user

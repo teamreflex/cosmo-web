@@ -4,7 +4,7 @@ import type {
   UserFeedbackStats,
 } from "@apollo/database/web/types";
 import { eq, inArray, sql } from "drizzle-orm";
-import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { ExpectedError } from "../universal/errors/expected";
 import type { FeedbackErrorCode } from "../universal/errors/feedback";
 import { db, type WebTx } from "./db";
@@ -13,27 +13,16 @@ export function refuseFeedback(code: FeedbackErrorCode): never {
   throw new ExpectedError(code);
 }
 
-/**
- * The addresses whose ratings count towards an address's feedback page:
- * every address linked by the user who links it now, or the address alone
- * when nobody does. Only for a profile, whose subject is the address; a
- * named user's badge sums their own links (readUserReps()).
- */
-export async function feedbackPool(address: string) {
-  const rated = alias(cosmoAccounts, "rated");
-  const linked = await db
-    .select({ address: cosmoAccounts.address })
-    .from(rated)
-    .innerJoin(cosmoAccounts, eq(cosmoAccounts.userId, rated.userId))
-    .where(eq(rated.address, address));
-  return linked.length > 0 ? linked.map((row) => row.address) : [address];
-}
-
 // a user's stats, summed over the addresses they link as one stats row
 export type UserFeedbackTotals = Pick<
   UserFeedbackStats,
   "positive" | "neutral" | "negative" | "score" | "percentPositive"
 >;
+
+// the share positive of the stats rows a statement sums, null when none is positive or negative
+export const summedPercentPositive = sql<
+  number | null
+>`sum(${userFeedbackStats.positive})::float8 / nullif(sum(${userFeedbackStats.positive} + ${userFeedbackStats.negative}), 0)`;
 
 /**
  * The feedback of every user a page names, each summed over the addresses
@@ -56,9 +45,7 @@ export async function readUserReps(
       neutral: total(neutral),
       negative: total(negative),
       score: total(score),
-      percentPositive: sql<
-        number | null
-      >`sum(${positive})::float8 / nullif(sum(${positive} + ${negative}), 0)`,
+      percentPositive: summedPercentPositive,
     })
     .from(cosmoAccounts)
     .innerJoin(

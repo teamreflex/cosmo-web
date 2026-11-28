@@ -14,7 +14,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, Suspense, useEffect } from "react";
+import { type ReactNode, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import UserAvatar from "../profile/user-avatar";
 import {
@@ -48,8 +48,6 @@ type Props = {
   offer: MatchOffer | null;
   onExpand: (partner: TradePartner) => void;
   onToggle: OfferSelection["onToggle"];
-  /** the partner no longer offers the account the get picks came from */
-  onPartnerAccountGone: () => void;
 };
 
 export default function ListMatchesContent({
@@ -59,7 +57,6 @@ export default function ListMatchesContent({
   offer,
   onExpand,
   onToggle,
-  onPartnerAccountGone,
 }: Props) {
   const { data } = useSuspenseQuery(listMatchesQuery(id));
 
@@ -87,6 +84,8 @@ export default function ListMatchesContent({
                 {({ reset }) => (
                   <ErrorBoundary
                     onReset={reset}
+                    // another account reads its own copies
+                    resetKeys={[address]}
                     fallbackRender={({ resetErrorBoundary }) => (
                       <OfferColumnsError onRetry={resetErrorBoundary} />
                     )}
@@ -109,7 +108,6 @@ export default function ListMatchesContent({
                           collections={data.collections}
                           picks={picks}
                           onToggle={onToggle}
-                          onPartnerAccountGone={onPartnerAccountGone}
                         />
                       )}
                     </Suspense>
@@ -204,25 +202,16 @@ function PartnerOffer({
   address,
   picks,
   onToggle,
-  onPartnerAccountGone,
   ...props
 }: PartnerMatchesProps & {
   listId: string;
   address: string;
   picks: MatchOffer;
   onToggle: OfferSelection["onToggle"];
-  onPartnerAccountGone: () => void;
 }) {
   const { data: serials } = useSuspenseQuery(
     offerSerialsQuery(listId, props.partner.userId, address),
   );
-  // picks from an account a refetch no longer offers could neither be taken out nor sent
-  const gone =
-    picks.account !== null &&
-    !serials.get.some((account) => account.address === picks.account?.address);
-  useEffect(() => {
-    if (gone) onPartnerAccountGone();
-  }, [gone, onPartnerAccountGone]);
 
   return (
     <PartnerMatches

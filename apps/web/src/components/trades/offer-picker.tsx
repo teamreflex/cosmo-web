@@ -56,7 +56,7 @@ export type OfferAccount = Pick<OfferAccountSerials, "address" | "username">;
  * party's with the account its copy sits at, null only when taking out a
  * copy from an account they no longer offer.
  */
-export type OfferToggle =
+type OfferToggle =
   | { side: "give"; card: OfferCard }
   | { side: "get"; card: OfferCard; account: OfferAccount | null };
 
@@ -82,107 +82,20 @@ export function OfferColumns(props: OfferColumnsProps) {
 
 function OfferColumn({
   side,
-  collections,
   priority,
-  selection,
-  ...sides
+  ...props
 }: OfferColumnsProps & { side: OfferSide }) {
+  const { selection } = props;
   const column = columns[side];
   const tone = offerTones[side];
-  const slugs = sides[side];
-  const picked: ReadonlyMap<string, OfferCard> =
-    selection?.picks[side] ?? new Map();
-  const anyPicked = slugs.some((slug) => picked.has(slug));
-
-  /**
-   * The cards for some of the column's collections, picked from the
-   * viewer's account on `give` and from `account` on `get`, none when the
-   * other party links no account. A first row is three cards on phones and
-   * up to six wider.
-   */
-  const cards = (
-    shown: readonly string[],
-    account: OfferAccountSerials | undefined,
-    first: boolean,
-  ) => (
-    <div className={cardGrid}>
-      {shown.map((slug, index) => {
-        const collection = collections[slug];
-        if (collection === undefined) {
-          return (
-            <span
-              key={slug}
-              className="grid aspect-photocard place-items-center rounded-md bg-muted p-1 text-center font-mono text-xxs break-all text-muted-foreground"
-            >
-              {slug}
-            </span>
-          );
-        }
-        const loads = first && index < 6;
-        if (selection === null) {
-          return (
-            <CollectionCard
-              key={slug}
-              collection={collection}
-              priority={loads}
-            />
-          );
-        }
-        // a `get` copy at another of their accounts than the picks' can't join them
-        const elsewhere =
-          side === "get" &&
-          selection.account !== null &&
-          selection.account.address !== account?.address;
-        const here = elsewhere ? undefined : picked.get(slug);
-        const serials =
-          side === "give" ? selection.serials.give : (account?.serials ?? {});
-        const pick = here ?? serials[slug] ?? null;
-        return (
-          <SelectableCard
-            key={slug}
-            collection={collection}
-            serial={pick?.serial}
-            picked={here !== undefined}
-            blocked={
-              pick === null
-                ? m.list_matches_card_unavailable()
-                : elsewhere
-                  ? m.list_matches_card_other_account()
-                  : null
-            }
-            full={picked.size >= MAX_OFFERED}
-            faded={anyPicked}
-            priority={loads}
-            onToggle={() => {
-              if (pick === null) return;
-              const card = {
-                tokenId: pick.tokenId,
-                serial: pick.serial,
-                slug,
-                collection,
-              };
-              if (side === "give") {
-                selection.onToggle({ side, card });
-              } else if (account !== undefined || here !== undefined) {
-                // a picked copy can always be taken out, even once its account is gone
-                selection.onToggle({
-                  side,
-                  card,
-                  account:
-                    account === undefined
-                      ? null
-                      : {
-                          address: account.address,
-                          username: account.username,
-                        },
-                });
-              }
-            }}
-          />
-        );
-      })}
-    </div>
-  );
+  const slugs = props[side];
+  const picked = selection?.picks[side];
+  const cards = {
+    side,
+    collections: props.collections,
+    selection,
+    faded: slugs.some((slug) => picked?.has(slug)),
+  };
 
   return (
     <div
@@ -204,21 +117,152 @@ function OfferColumn({
       side === "get" &&
       selection.serials.get.length > 1 ? (
         <AccountGroups
+          {...cards}
           slugs={slugs}
-          accounts={selection.serials.get}
-          account={selection.account}
-          picked={picked}
+          selection={selection}
           priority={priority}
-          cards={cards}
         />
       ) : (
-        cards(
-          slugs,
-          side === "get" ? selection?.serials.get[0] : undefined,
-          priority,
-        )
+        <OfferCards
+          {...cards}
+          slugs={slugs}
+          account={side === "get" ? selection?.serials.get[0] : undefined}
+          priority={priority}
+        />
       )}
     </div>
+  );
+}
+
+type OfferCardsProps = {
+  side: OfferSide;
+  /** the collections to show, all or some of the column's */
+  slugs: readonly string[];
+  collections: Record<string, Objekt.Collection>;
+  /**
+   * The other party's account a `get` card's copy sits at: undefined on
+   * `give`, and for the collections no account of theirs can offer.
+   */
+  account: OfferAccountSerials | undefined;
+  /** the column has a pick, which fades the cards that aren't one */
+  faded: boolean;
+  /** the first row's images load first */
+  priority: boolean;
+  selection: OfferSelection | null;
+};
+
+/**
+ * The cards for some of a column's collections. A first row is three cards
+ * on phones and up to six wider.
+ */
+function OfferCards({
+  slugs,
+  collections,
+  priority,
+  selection,
+  ...card
+}: OfferCardsProps) {
+  return (
+    <div className={cardGrid}>
+      {slugs.map((slug, index) => {
+        const collection = collections[slug];
+        if (collection === undefined) {
+          return (
+            <span
+              key={slug}
+              className="grid aspect-photocard place-items-center rounded-md bg-muted p-1 text-center font-mono text-xxs break-all text-muted-foreground"
+            >
+              {slug}
+            </span>
+          );
+        }
+        const loads = priority && index < 6;
+        return selection === null ? (
+          <CollectionCard key={slug} collection={collection} priority={loads} />
+        ) : (
+          <PickableCard
+            {...card}
+            key={slug}
+            slug={slug}
+            collection={collection}
+            selection={selection}
+            priority={loads}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * One card of an offer being picked. It shows the copy picked for its
+ * collection, else the copy a tap would pick: the viewer's on `give`, and
+ * the one at `account` on `get`.
+ */
+function PickableCard({
+  side,
+  slug,
+  collection,
+  account,
+  faded,
+  priority,
+  selection,
+}: Pick<OfferCardsProps, "side" | "account" | "faded" | "priority"> & {
+  slug: string;
+  collection: Objekt.Collection;
+  selection: OfferSelection;
+}) {
+  const picked = selection.picks[side];
+  // a `get` copy at another of their accounts than the picks' can't join them
+  const elsewhere =
+    side === "get" &&
+    selection.account !== null &&
+    selection.account.address !== account?.address;
+  const here = elsewhere ? undefined : picked.get(slug);
+  const serials =
+    side === "give" ? selection.serials.give : (account?.serials ?? {});
+  const pick = here ?? serials[slug] ?? null;
+
+  function toggle() {
+    if (pick === null) return;
+    const card = {
+      tokenId: pick.tokenId,
+      serial: pick.serial,
+      slug,
+      collection,
+    };
+    if (side === "give") {
+      selection.onToggle({ side, card });
+    } else if (account !== undefined || here !== undefined) {
+      // a picked copy can always be taken out, even once its account is gone
+      selection.onToggle({
+        side,
+        card,
+        account:
+          account === undefined
+            ? null
+            : { address: account.address, username: account.username },
+      });
+    }
+  }
+
+  return (
+    <SelectableCard
+      collection={collection}
+      serial={pick?.serial}
+      picked={here !== undefined}
+      blocked={
+        pick === null
+          ? m.list_matches_card_unavailable()
+          : elsewhere
+            ? m.list_matches_card_other_account()
+            : null
+      }
+      full={picked.size >= MAX_OFFERED}
+      faded={faded}
+      priority={priority}
+      onToggle={toggle}
+    />
   );
 }
 
@@ -230,35 +274,23 @@ function OfferColumn({
  */
 function AccountGroups({
   slugs,
-  accounts,
-  account,
-  picked,
   priority,
-  cards,
-}: {
-  slugs: readonly string[];
-  accounts: readonly OfferAccountSerials[];
-  account: OfferAccount | null;
-  picked: ReadonlyMap<string, OfferCard>;
-  priority: boolean;
-  cards: (
-    shown: readonly string[],
-    account: OfferAccountSerials | undefined,
-    first: boolean,
-  ) => ReactNode;
+  ...cards
+}: Omit<OfferCardsProps, "account" | "selection"> & {
+  selection: OfferSelection;
 }) {
+  const { account, picks, serials } = cards.selection;
   // a picked copy stays in its account's group even once a refetch finds another
-  const held = accounts.flatMap((holder) => {
+  const held = serials.get.flatMap((holder) => {
     const shown = slugs.filter(
       (slug) =>
         (holder.serials[slug] ?? null) !== null ||
-        (account?.address === holder.address && picked.has(slug)),
+        (account?.address === holder.address && picks.get.has(slug)),
     );
     return shown.length === 0 ? [] : [{ holder, shown }];
   });
-  const none = slugs.filter((slug) =>
-    held.every(({ shown }) => !shown.includes(slug)),
-  );
+  const grouped = new Set(held.flatMap(({ shown }) => shown));
+  const none = slugs.filter((slug) => !grouped.has(slug));
 
   return (
     <div className="flex flex-col gap-3">
@@ -270,7 +302,7 @@ function AccountGroups({
               <img
                 src="/cosmo.webp"
                 alt=""
-                className="aspect-square size-4 shrink-0 rounded-sm"
+                className="aspect-square size-4 shrink-0 rounded-sm ring ring-border dark:ring-0"
               />
               <span className="truncate">@{accountName(holder.username)}</span>
             </span>
@@ -284,12 +316,22 @@ function AccountGroups({
               : null
           }
         >
-          {cards(shown, holder, priority && index === 0)}
+          <OfferCards
+            {...cards}
+            slugs={shown}
+            account={holder}
+            priority={priority && index === 0}
+          />
         </AccountGroup>
       ))}
       {none.length > 0 && (
         <AccountGroup heading={m.list_matches_account_none()} reason={null}>
-          {cards(none, undefined, priority && held.length === 0)}
+          <OfferCards
+            {...cards}
+            slugs={none}
+            account={undefined}
+            priority={priority && held.length === 0}
+          />
         </AccountGroup>
       )}
     </div>

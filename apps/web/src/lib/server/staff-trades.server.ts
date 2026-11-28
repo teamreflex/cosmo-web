@@ -1,3 +1,4 @@
+import { getCosmoLinks } from "@/lib/server/cosmo-accounts.server";
 import { db, type WebTx } from "@/lib/server/db";
 import { resolveTargetReports } from "@/lib/server/reports.server";
 import { recordStaffAudit } from "@/lib/server/staff-audit.server";
@@ -12,6 +13,7 @@ import {
   notifyUsers,
   refuseTrade,
 } from "@/lib/server/trades/trade.server";
+import { holdsAddress } from "@/lib/universal/cosmo-accounts";
 import type { StaffAuditDetail } from "@apollo/database/web/types";
 import {
   type TradeEvent,
@@ -31,13 +33,38 @@ type StaffTradeAction =
     };
 
 /**
- * Runs a staff action on a trade, which staff can't take on their own
- * trades: locks its parties, then the trade, refuses the event when the
- * trade's status no longer allows it, and lets `act` write the state it
- * moves to and name its audit entry. The trade must still be under the
- * dispute report the action was taken from (none for an undisputed trade),
- * or it is refused as changed. Every open or escalated report on the trade
- * is resolved with it, and the trade is published once that commits.
+ * Refuses a staff member acting on a trade or a rating they're a party to, by
+ * user id or by any address they link, which the row keeps after its party
+ * unlinks it or deletes their account.
+ */
+export async function refuseOwnTrade(
+  staffId: string,
+  parties: {
+    fromUserId: string | null;
+    toUserId: string | null;
+    fromAddress: string;
+    toAddress: string | null;
+  },
+) {
+  const links = await getCosmoLinks(db, staffId);
+  if (
+    parties.fromUserId === staffId ||
+    parties.toUserId === staffId ||
+    holdsAddress(links, parties.fromAddress) ||
+    holdsAddress(links, parties.toAddress ?? undefined)
+  ) {
+    refuseTrade("trade_own");
+  }
+}
+
+/**
+ * Runs a staff action on a trade, which staff can't take on their own trades,
+ * by user id or by any address they link: locks its parties, then the trade,
+ * refuses the event when the trade's status no longer allows it, and lets `act`
+ * write the state it moves to and name its audit entry. The trade must still be
+ * under the dispute report the action was taken from (none for an undisputed
+ * trade), or it is refused as changed. Every open or escalated report on the
+ * trade is resolved with it, and the trade is published once that commits.
  * Returns the audit action, which says what the action did.
  */
 export async function actOnTrade(
@@ -56,12 +83,15 @@ export async function actOnTrade(
 ) {
   const parties = await db.query.tradeOffers.findFirst({
     where: { id: tradeId, kind: "trade" },
-    columns: { fromUserId: true, toUserId: true },
+    columns: {
+      fromUserId: true,
+      toUserId: true,
+      fromAddress: true,
+      toAddress: true,
+    },
   });
   if (!parties) refuseTrade("trade_not_found");
-  if (parties.fromUserId === staffId || parties.toUserId === staffId) {
-    refuseTrade("trade_own");
-  }
+  await refuseOwnTrade(staffId, parties);
 
   const { action } = await db.transaction(async (tx) => {
     const users = await lockParties(tx, [parties.fromUserId, parties.toUserId]);

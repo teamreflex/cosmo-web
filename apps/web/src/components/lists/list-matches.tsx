@@ -3,15 +3,17 @@ import { m } from "@/i18n/messages";
 import { $sendOffer } from "@/lib/functions/trade-offers";
 import { currentAccountQuery } from "@/lib/queries/core";
 import { listMatchesQuery } from "@/lib/queries/objekt-queries";
+import { offerSerialsQuery } from "@/lib/queries/trades";
 import { cn } from "@/lib/utils";
 import type { ObjektList } from "@apollo/database/web/types";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconHeartBroken, IconRefresh, IconUsers } from "@tabler/icons-react";
 import {
   QueryErrorResetBoundary,
+  useQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import ResponsiveSheet from "../responsive-sheet";
 import AccountPicker from "../trade-listings/account-picker";
@@ -49,11 +51,7 @@ export default function ListMatches({ list }: Props) {
   const address =
     accounts.find((link) => link.address === picked)?.address ??
     accounts[0]?.address;
-  // the open partner and the copies picked from them, reset when another opens
-  const [offer, setOffer] = useState<MatchOffer | null>(null);
-  const picker = useRef<HTMLButtonElement>(null);
-  // the picker takes focus once a send refused for a gone account has settled, as Send is then disabled
-  const refocus = useRef(false);
+  const [offer, setOffer] = useMatchOffer(list.id, address);
   const send = useSendOffer({
     mutationFn: $sendOffer,
     picks: offer,
@@ -62,20 +60,7 @@ export default function ListMatches({ list }: Props) {
       setOffer((prev) =>
         prev === null ? null : withPartnerAccount(dropToken(prev, tokenId)),
       ),
-    // the next account the viewer links, primary first, gives from now on, and what was given came from the gone one
-    onAccountGone: () => {
-      setPicked(accounts.find((link) => link.address !== address)?.address);
-      setOffer((prev) => (prev === null ? null : { ...prev, give: new Map() }));
-      refocus.current = true;
-    },
   });
-  useEffect(() => {
-    if (!refocus.current || send.isPending) return;
-    refocus.current = false;
-    // the select enables its trigger in a render of its own, so focus waits a frame for it
-    const frame = requestAnimationFrame(() => picker.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [send.isPending]);
 
   return (
     <>
@@ -163,18 +148,11 @@ export default function ListMatches({ list }: Props) {
       >
         {address !== undefined && (
           <AccountPicker
-            ref={picker}
             accounts={accounts}
             value={address}
             // what's being sent gives from this account
             disabled={send.isPending}
-            onChange={(next) => {
-              setPicked(next);
-              // what the viewer gives belongs to the account it was picked from
-              setOffer((prev) =>
-                prev === null ? null : { ...prev, give: new Map() },
-              );
-            }}
+            onChange={setPicked}
             label={m.list_matches_offer_from()}
             className="border-b border-border bg-muted/40 px-4 py-3"
           />
@@ -224,14 +202,6 @@ export default function ListMatches({ list }: Props) {
                             });
                       })
                     }
-                    // a refetch no longer offers the account the get picks came from, so they go
-                    onPartnerAccountGone={() =>
-                      setOffer((prev) =>
-                        prev === null
-                          ? null
-                          : { ...prev, account: null, get: new Map() },
-                      )
-                    }
                   />
                 </Suspense>
               </ErrorBoundary>
@@ -241,6 +211,39 @@ export default function ListMatches({ list }: Props) {
       </ResponsiveSheet>
     </>
   );
+}
+
+/**
+ * The open partner and the copies picked from them, reset when another
+ * opens. Each side's picks belong to the account they were picked from, so
+ * they go when it does: the viewer's when they give from another account,
+ * and the partner's when a refetch of their copies no longer offers it, as
+ * those could neither be taken out nor sent.
+ */
+function useMatchOffer(listId: string, address: string | undefined) {
+  const [offer, setOffer] = useState<MatchOffer | null>(null);
+  const [givesFrom, setGivesFrom] = useState(address);
+  if (givesFrom !== address) {
+    setGivesFrom(address);
+    setOffer((prev) => (prev === null ? null : { ...prev, give: new Map() }));
+  }
+
+  // the open partner's copies, which their columns suspend on
+  const { data: serials } = useQuery({
+    ...offerSerialsQuery(listId, offer?.partner.userId ?? "", address ?? ""),
+    enabled: offer !== null && address !== undefined,
+  });
+  const getsFrom = offer?.account?.address;
+  if (
+    offer !== null &&
+    getsFrom !== undefined &&
+    serials !== undefined &&
+    !serials.get.some((account) => account.address === getsFrom)
+  ) {
+    setOffer({ ...offer, account: null, get: new Map() });
+  }
+
+  return [offer, setOffer] as const;
 }
 
 // the partner's account goes with the last copy picked from it

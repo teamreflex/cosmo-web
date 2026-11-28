@@ -397,6 +397,8 @@ export type ListingFeedRow = ListingSlip & {
  * it: the pending offers to answer and the trades under way.
  */
 export type MyListingRow = ListingSlip & {
+  // the username of the viewer's account the listing posts from, null when it has none
+  account: string | null;
   offers: number;
   liveTrades: number;
 };

@@ -12,8 +12,14 @@ import { ExpectedError } from "@/lib/universal/errors/expected";
 import type { DeletionProof } from "@/lib/universal/schema/account";
 import { isBanActive } from "@apollo/auth/guard";
 import * as authSchema from "@apollo/database/auth";
-import { cosmoAccounts } from "@apollo/database/web/schema";
-import { and, eq, gt, like } from "drizzle-orm";
+import {
+  binderEntries,
+  binders,
+  cosmoAccounts,
+  objektListEntries,
+  objektLists,
+} from "@apollo/database/web/schema";
+import { and, asc, eq, gt, inArray, like } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { deleteAvatar } from "./avatar.server";
 import { clearBinderPinCache } from "./binders.server";
@@ -202,6 +208,13 @@ export async function deleteAccount(
  * COSMO links the user had, whose pin caches the caller clears after commit.
  */
 async function purgeAccount(tx: WebTx, userId: string) {
+  // a multi-row update locks in scan order, so the links are locked in id order first
+  await tx
+    .select({ id: cosmoAccounts.id })
+    .from(cosmoAccounts)
+    .where(eq(cosmoAccounts.userId, userId))
+    .orderBy(asc(cosmoAccounts.id))
+    .for("update");
   const unlinked = await tx
     .update(cosmoAccounts)
     .set({ userId: null, isPrimary: false })
@@ -221,9 +234,36 @@ async function purgeAccount(tx: WebTx, userId: string) {
   if (first !== undefined) {
     await recordCosmoLinkChanges(tx, [first, ...rest]);
   }
+  /**
+   * The user's list and binder entries would go with the user row, but are
+   * deleted here in the drain-outbox task's table order (list entries, pins,
+   * binder entries), before the offers, so the two never deadlock.
+   */
+  await tx
+    .delete(objektListEntries)
+    .where(
+      inArray(
+        objektListEntries.objektListId,
+        tx
+          .select({ id: objektLists.id })
+          .from(objektLists)
+          .where(eq(objektLists.userId, userId)),
+      ),
+    );
   for (const link of unlinked) {
     await clearAddress(tx, link.address);
   }
+  await tx
+    .delete(binderEntries)
+    .where(
+      inArray(
+        binderEntries.binderId,
+        tx
+          .select({ id: binders.id })
+          .from(binders)
+          .where(eq(binders.userId, userId)),
+      ),
+    );
 
   await closeOpenOffers(tx, userId, { by: "deletion" });
 

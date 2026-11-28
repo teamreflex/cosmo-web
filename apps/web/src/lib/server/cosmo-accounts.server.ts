@@ -23,6 +23,7 @@ import { and, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 import {
   type CosmoLink,
   type FullAccount,
+  holdsAddress,
   type LinkedCosmo,
   MAX_COSMO_LINKS,
   type PublicCosmo,
@@ -80,6 +81,14 @@ export async function getCosmoLinks(
     where: { userId },
     ...linkedCosmoQuery,
   });
+}
+
+/**
+ * The addresses of a user's links, lowercased as the indexer stores an
+ * objekt's owner, to ask whether they own one at any of their accounts.
+ */
+export function linkedOwners(links: readonly { address: string }[]) {
+  return links.map((link) => addr(link.address));
 }
 
 /**
@@ -237,29 +246,40 @@ export async function recordCosmoLinkChanges(
 }
 
 /**
- * Upsert a COSMO account into the database, link it to a user, record the
- * link and clear any pins and locks left at the address. Used when
- * verifying ownership of a COSMO account. The upsert only takes an unlinked
- * address, and writes `is_primary` in both branches, because an unlinked
- * row can keep a stale flag from an older build's deletion.
+ * Make sure a COSMO account has a row, link it to a user, record the link
+ * and clear any pins and locks left at the address. Used when verifying
+ * ownership of a COSMO account. The link only takes an unlinked row, and
+ * writes `is_primary` explicitly, because an unlinked row can keep a stale
+ * flag from an older build's deletion.
  */
 export async function linkAccount(
   tx: WebTx,
   account: Omit<CosmoAccount, "id" | "userId"> & { userId: string },
 ) {
-  const [result] = await tx
+  // no conflict target: every unique index arbitrates, so a row another insert is adding at the same time is waited for, not raised on
+  await tx
     .insert(cosmoAccounts)
-    .values(account)
-    .onConflictDoUpdate({
-      target: cosmoAccounts.address,
-      set: {
-        username: account.username,
-        cosmoId: account.cosmoId,
-        userId: account.userId,
-        isPrimary: account.isPrimary,
-      },
-      setWhere: isNull(cosmoAccounts.userId),
+    .values({
+      address: account.address,
+      username: account.username,
+      cosmoId: account.cosmoId,
+      polygonAddress: account.polygonAddress,
     })
+    .onConflictDoNothing();
+  const [result] = await tx
+    .update(cosmoAccounts)
+    .set({
+      username: account.username,
+      cosmoId: account.cosmoId,
+      userId: account.userId,
+      isPrimary: account.isPrimary,
+    })
+    .where(
+      and(
+        eq(cosmoAccounts.address, account.address),
+        isNull(cosmoAccounts.userId),
+      ),
+    )
     .returning();
 
   if (!result) {
@@ -303,7 +323,7 @@ function linkLimitRefusal(
   links: readonly Pick<LinkedCosmo, "address">[],
   address: string,
 ): AccountErrorCode | null {
-  if (links.some((link) => isEqual(link.address, address))) {
+  if (holdsAddress(links, address)) {
     return "cosmo_already_linked";
   }
   return links.length >= MAX_COSMO_LINKS ? "cosmo_link_limit" : null;
@@ -348,13 +368,14 @@ export async function refuseLinkCode(userId: string, address: string) {
  * bio, and copy the address's legacy lists onto them. Having proven control,
  * the user may learn that the address belongs to a banned user. The caller's
  * row is locked `FOR NO KEY UPDATE`, so their links, unlinks and primary
- * switches run one at a time and the cap and the one primary hold.
+ * switches run one at a time and the cap and the one primary hold. Returns
+ * the link, whose pin cache the caller clears after commit.
  */
 export async function linkVerifiedAccount(
   userId: string,
   account: Pick<CosmoAccount, "address" | "username" | "cosmoId">,
 ) {
-  await db.transaction(async (tx) => {
+  return await db.transaction(async (tx) => {
     const [caller] = await lockParties(tx, [userId], "no key update");
     if (!caller) {
       throw new ExpectedError("not_signed_in");
@@ -388,6 +409,7 @@ export async function linkVerifiedAccount(
     });
 
     await importObjektLists(tx, userId, linked.address);
+    return linked;
   });
 }
 
@@ -427,10 +449,7 @@ export async function checkCosmoUnlink(
     ...linkedCosmoQuery,
     columns: { id: true, ...linkedCosmoQuery.columns },
   });
-  const link = links.find((candidate) => isEqual(candidate.address, address));
-  if (link === undefined) {
-    throw new ExpectedError("cosmo_not_linked");
-  }
+  const link = requireHeldLink(links, address);
   if (link.isPrimary && links.length > 1) {
     throw new ExpectedError("cosmo_primary_unlink");
   }
@@ -506,11 +525,12 @@ type UnlinkOutcome =
  * an actively banned user is refused, since unlinking frees the address, and
  * live trades and open listings at the address block it. An offer from a user
  * the lock missed refuses with a retry. Then the link goes, with its history
- * row, the offers close as the user's own withdrawal or decline, and the
- * address's pins, locks, legacy lists and the user's entries for its tokens
- * are deleted, and a binder cover among those tokens is cleared. The caller
- * clears the pin caches of the address and the user's other links after
- * commit.
+ * row; the user's entries for its tokens, the address's pins, locks and
+ * legacy lists are deleted and a binder cover among those tokens is cleared,
+ * in the drain-outbox task's table order so the two never deadlock; and only
+ * then do the offers close, as the user's own withdrawal or decline. The
+ * caller clears the pin caches of the address and the user's other links
+ * after commit.
  */
 export async function unlinkCosmo(
   userId: string,
@@ -580,13 +600,7 @@ export async function unlinkCosmo(
       },
     ]);
 
-    const endedOfferIds = await closeOpenOffers(tx, userId, {
-      by: "unlink",
-      address: link.address,
-      notify: users,
-    });
-
-    await clearAddress(tx, link.address);
+    // the drain's order: list entries, pins, binder entries, covers, then offers
     if (entryTokens.length > 0) {
       await tx
         .delete(objektListEntries)
@@ -602,6 +616,9 @@ export async function unlinkCosmo(
             ),
           ),
         );
+    }
+    await clearAddress(tx, link.address);
+    if (entryTokens.length > 0) {
       await tx
         .delete(binderEntries)
         .where(
@@ -628,6 +645,12 @@ export async function unlinkCosmo(
         );
     }
 
+    const endedOfferIds = await closeOpenOffers(tx, userId, {
+      by: "unlink",
+      address: link.address,
+      notify: users,
+    });
+
     return { status: "unlinked", link, endedOfferIds };
   });
 }
@@ -644,12 +667,7 @@ export async function setPrimaryCosmo(userId: string, address: string) {
       throw new ExpectedError("not_signed_in");
     }
 
-    const target = (await getCosmoLinks(tx, userId)).find((link) =>
-      isEqual(link.address, address),
-    );
-    if (target === undefined) {
-      throw new ExpectedError("cosmo_not_linked");
-    }
+    const target = requireHeldLink(await getCosmoLinks(tx, userId), address);
     if (target.isPrimary) {
       return;
     }

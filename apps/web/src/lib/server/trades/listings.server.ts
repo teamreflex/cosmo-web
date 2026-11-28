@@ -85,8 +85,10 @@ export async function lockPoster(
 
 /**
  * Locks the poster, and any claimers, as lockPoster does, and returns the
- * actor's address as stored with the locked rows, refusing `cosmo_not_linked`
- * once the poster no longer holds it. The links are read after the lock, so
+ * actor's address as stored with the locked rows, refusing as
+ * requireLinkedAddress() does once the poster no longer holds it:
+ * `cosmo_not_held` while they link others, `cosmo_not_linked` while they link
+ * none. The links are read after the lock, so
  * an unlink of the address waits for the write or refuses it.
  */
 export async function lockLinkedPoster(

@@ -90,7 +90,7 @@ export default function ProfileIdentity({
         {verified && (
           <img
             aria-hidden
-            className="size-4 rounded-sm"
+            className="size-4 rounded-sm ring ring-border dark:ring-0"
             src="/cosmo.webp"
             alt=""
           />
@@ -204,13 +204,16 @@ function CosmoAccounts({
       >
         {m.profile_cosmo_accounts({ count: accounts.length })}
       </div>
-      {accounts.map((account) =>
-        isEqual(account.address, address) ? (
+      {accounts.map((account) => {
+        const label = (
+          <AccountLabel
+            account={account}
+            pill={account.isPrimary && accounts.length > 1}
+          />
+        );
+        return isEqual(account.address, address) ? (
           <div key={account.address} className={row}>
-            <AccountLabel
-              account={account}
-              pill={account.isPrimary && accounts.length > 1}
-            />
+            {label}
           </div>
         ) : (
           <Link
@@ -220,17 +223,14 @@ function CosmoAccounts({
             className={linkRow}
             onClick={onNavigate}
           >
-            <AccountLabel
-              account={account}
-              pill={account.isPrimary && accounts.length > 1}
-            />
+            {label}
             <IconChevronRight
               aria-hidden
               className="size-4 shrink-0 text-muted-foreground"
             />
           </Link>
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }
@@ -246,7 +246,7 @@ function AccountLabel({
   return (
     <>
       <img
-        className="size-4 shrink-0 rounded-sm"
+        className="size-4 shrink-0 rounded-sm ring ring-border dark:ring-0"
         src="/cosmo.webp"
         alt={m.common_cosmo()}
       />

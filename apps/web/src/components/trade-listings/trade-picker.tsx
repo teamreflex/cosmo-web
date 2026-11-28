@@ -8,8 +8,13 @@ import { m } from "@/i18n/messages";
 import { offerBlock } from "@/lib/client/trade-listings";
 import { tradeTokenStatesQuery } from "@/lib/queries/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { IconHeartBroken, IconRefresh } from "@tabler/icons-react";
+import {
+  QueryErrorResetBoundary,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { type ReactNode, Suspense } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 import { useEventCallback } from "usehooks-ts";
 import { Button } from "../ui/button";
 import ComposerPickerCard from "./composer-picker-card";
@@ -39,7 +44,8 @@ type Props = {
 /**
  * Picks objekts to trade from the viewer's collection, for the composer's
  * offer or a listing's want row. Objekts that can't be traded right now
- * stay in the grid, greyed with why.
+ * stay in the grid, greyed with why. A failed read stays inside the picker,
+ * so the form around it keeps what was entered.
  */
 export default function TradePicker({
   address,
@@ -57,9 +63,30 @@ export default function TradePicker({
         </Button>
       </div>
 
-      <Suspense fallback={<PickerFallback />}>
-        <PickerWithStates address={address} picked={picked} {...props} />
-      </Suspense>
+      <QueryErrorResetBoundary>
+        {({ reset }) => (
+          <ErrorBoundary
+            onReset={reset}
+            // another account reads its own states
+            resetKeys={[address]}
+            fallbackRender={({ resetErrorBoundary }) => (
+              <div className="flex flex-col items-center gap-2 py-12">
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <IconHeartBroken className="size-5" />
+                  {m.error_loading_objekts()}
+                </p>
+                <Button variant="outline" onClick={resetErrorBoundary}>
+                  <IconRefresh /> {m.common_retry()}
+                </Button>
+              </div>
+            )}
+          >
+            <Suspense fallback={<PickerFallback />}>
+              <PickerWithStates address={address} picked={picked} {...props} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </QueryErrorResetBoundary>
     </SheetFill>
   );
 }

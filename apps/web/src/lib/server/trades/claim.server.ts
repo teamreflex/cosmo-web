@@ -25,6 +25,7 @@ import { toNumeric } from "@apollo/trades/payment";
 import { CLAIM_WINDOW, OFFER_WINDOW } from "@apollo/trades/timers";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type * as z from "zod";
+import { holdsAddress } from "../../universal/cosmo-accounts";
 import type { AuthErrorCode } from "../../universal/errors/auth";
 import { ExpectedError } from "../../universal/errors/expected";
 import type {
@@ -50,7 +51,6 @@ import {
 } from "./holdings.server";
 import type { ListingActor } from "./listings.server";
 import {
-  heldAddress,
   partyLinksColumns,
   posterBlocked,
   posterRefusal,
@@ -170,10 +170,7 @@ export async function preflightClaim(
   });
   if (!row) refuse("listing_not_found");
   // theirs, or posted from an address they hold now under another user id, as a relinked one is
-  if (
-    row.fromUserId === actor.userId ||
-    heldAddress(links, row.fromAddress) !== undefined
-  ) {
+  if (row.fromUserId === actor.userId || holdsAddress(links, row.fromAddress)) {
     refuse("listing_own");
   }
   const stale = statusRefusal(row, input.seen);

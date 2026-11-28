@@ -54,7 +54,6 @@ import {
 } from "@/lib/server/trades/listings.server";
 import {
   partyLinksColumns,
-  posterBlocked,
   posterRefusal,
 } from "@/lib/server/trades/poster.server";
 import { refusePoster } from "@/lib/server/trades/trade.server";
@@ -151,15 +150,15 @@ export const $postListing = createServerFn({ method: "POST" })
  * or a buy listing's most units, the note, its items and its wants. It stays
  * pinned to the account it was posted from, whose objekts it offers, and the
  * poster must still hold it. Refusals follow a fixed order: the poster, then
- * the listing (missing or not theirs, closed), then the wants, then, under
- * the poster's lock, the account, then, under the listing's lock, a change
- * of kind or most units its trades rule out (refuseUnitsChange()), then the
- * offered tokens. Its live trades keep their own copies of the objekts they
- * took, whatever the edit drops, but its pending offers were made on the old
- * terms, so they turn stale and their claimers hear of it. They are locked
- * before the listing (docs/locking.md), so one sent after they were read
- * refuses the edit with `listing_updated`. `bumped_at` never changes, so the
- * listing keeps its place in the feed.
+ * the listing (missing or not theirs, closed), then the account, then the
+ * wants, then, under the poster's lock, the account again, then, under the
+ * listing's lock, a change of kind or most units its trades rule out
+ * (refuseUnitsChange()), then the offered tokens. Its live trades keep their
+ * own copies of the objekts they took, whatever the edit drops, but its
+ * pending offers were made on the old terms, so they turn stale and their
+ * claimers hear of it. They are locked before the listing (docs/locking.md),
+ * so one sent after they were read refuses the edit with `listing_updated`.
+ * `bumped_at` never changes, so the listing keeps its place in the feed.
  */
 export const $editListing = createServerFn({ method: "POST" })
   .validator(editListingInputSchema)
@@ -506,10 +505,16 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
       if (!row) return null;
       const units = listingSize(row);
 
-      const {
-        listings: [listing],
-        states,
-      } = await hydrateListings([row]);
+      const [
+        {
+          listings: [listing],
+          states,
+        },
+        reps,
+      ] = await Promise.all([
+        hydrateListings([row]),
+        readUserReps([row.fromUserId].flatMap((id) => id ?? [])),
+      ]);
       if (!listing) return null;
       const state = toListingState(row);
       const flags = poolFlags(row.items);
@@ -535,10 +540,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
             ]
           : [],
       );
-      const posterRefused = posterBlocked(
-        listing.fromUser,
-        listing.fromAddress,
-      );
+      const refusal = posterRefusal(listing.fromUser, listing.fromAddress);
       return {
         listing: {
           id: listing.id,
@@ -548,13 +550,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
           note: listing.note,
           poster: listing.fromUser && toPublicUser(listing.fromUser),
           cosmoUsername: listing.fromCosmo?.username ?? null,
-          rep:
-            listing.fromUser &&
-            toFeedbackRep(
-              (await readUserReps([listing.fromUser.id])).get(
-                listing.fromUser.id,
-              ),
-            ),
+          rep: listing.fromUser && toFeedbackRep(reps.get(listing.fromUser.id)),
           units,
           items,
           options: listing.options,
@@ -562,7 +558,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
           // only an open listing can be claimed, so only an open one is judged
           stop:
             state.status === "open"
-              ? listingStop(items, units, posterRefused)
+              ? listingStop(items, units, refusal !== null)
               : null,
         },
         viewer: await readListingViewer(
@@ -576,7 +572,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
             pool: poolItems({ items }).map((item) => item.tokenId),
             free: items.filter((item) => item.availability.kind === "free")
               .length,
-            posterRefusal: posterRefusal(listing.fromUser, listing.fromAddress),
+            posterRefusal: refusal,
           },
           context.session?.user.id,
           data.address,

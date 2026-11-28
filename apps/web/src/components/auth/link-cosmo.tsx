@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useInvalidateLinks } from "@/hooks/use-invalidate-links";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { env } from "@/lib/env/client";
@@ -17,20 +18,14 @@ import {
   $generateVerificationCode,
   $verifyCosmoBio,
 } from "@/lib/functions/auth";
-import { artistsQuery, currentAccountQuery } from "@/lib/queries/core";
-import { feedbackPrefix } from "@/lib/queries/feedback";
+import { artistsQuery } from "@/lib/queries/core";
 import type { SearchedCosmoUser } from "@/lib/universal/cosmo-accounts";
 import { isAccountErrorCode } from "@/lib/universal/errors/accounts";
 import { artistColors, cn, track } from "@/lib/utils";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
 import { IconCheck, IconCircleCheck, IconLoader2 } from "@tabler/icons-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
-import { type ReactElement, type Ref, Suspense, useState } from "react";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { type ReactElement, Suspense, useState } from "react";
 import { toast } from "sonner";
 import CosmoUserCombobox from "./cosmo-user-combobox";
 
@@ -56,25 +51,22 @@ type Props =
       trigger: ReactElement;
       label?: undefined;
       disabled?: undefined;
-      ref?: undefined;
     }
   | {
       trigger?: undefined;
       // the Link COSMO button's text
       label?: string;
       disabled?: boolean;
-      // the Link COSMO button, for a caller that moves focus to it
-      ref?: Ref<HTMLButtonElement>;
     };
 
-export default function LinkCosmo({ trigger, label, disabled, ref }: Props) {
+export default function LinkCosmo({ trigger, label, disabled }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger === undefined ? (
         <DialogTrigger
-          render={<Button ref={ref} variant="cosmo" className="max-sm:h-11" />}
+          render={<Button variant="cosmo" className="max-sm:h-11" />}
           disabled={disabled}
         >
           <img
@@ -107,20 +99,12 @@ type LinkCosmoWizardProps = {
 };
 
 function LinkCosmoWizard({ onClose }: LinkCosmoWizardProps) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
+  const invalidateLinks = useInvalidateLinks();
   const [state, setState] = useState<WizardState>({ step: "info" });
 
   function handleClose() {
     toast.success(m.link_cosmo_success());
-    void router.invalidate();
-    void queryClient.invalidateQueries({
-      queryKey: currentAccountQuery.queryKey,
-    });
-    // a profile opened before the link cached its target without the user
-    queryClient.removeQueries({ queryKey: ["target-account"] });
-    // the linked address's ratings count towards the user's total
-    void queryClient.invalidateQueries({ queryKey: feedbackPrefix });
+    void invalidateLinks();
     onClose();
   }
 

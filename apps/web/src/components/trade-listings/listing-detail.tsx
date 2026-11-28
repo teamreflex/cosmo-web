@@ -6,9 +6,9 @@ import {
   type TradeListing,
 } from "@/lib/universal/trade-listings";
 import { isEqual } from "@apollo/util";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useState } from "react";
 import type { Notice } from "./listing-status";
 import ListingView, { type ListingRole } from "./listing-view";
 
@@ -25,7 +25,6 @@ type Props = {
  * answer on screen, its actions held, until the new one arrives.
  */
 export default function ListingDetail({ id }: Props) {
-  const queryClient = useQueryClient();
   const { data: account } = useSuspenseQuery(currentAccountQuery);
   const accounts = account?.cosmoAccounts ?? [];
   const [pickedAccount, setAccount] = useState<string>();
@@ -42,23 +41,6 @@ export default function ListingDetail({ id }: Props) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [picked, setOption] = useState<number | null>(null);
   const loading = address !== readAs;
-  /**
-   * The server reads an account the viewer no longer holds, as one unlinked
-   * in another tab, as their primary; the account list then refetches, which
-   * drops the stale pick.
-   */
-  const stale =
-    !loading &&
-    readAs !== undefined &&
-    page?.viewer.role === "candidate" &&
-    !isEqual(page.viewer.address, readAs);
-  useEffect(() => {
-    if (stale) {
-      void queryClient.invalidateQueries({
-        queryKey: currentAccountQuery.queryKey,
-      });
-    }
-  }, [stale, queryClient]);
   if (page === null) throw notFound();
 
   const { listing, viewer } = page;
@@ -66,8 +48,12 @@ export default function ListingDetail({ id }: Props) {
   const option = shownOption(listing, viewer, picked);
   return (
     <ListingView
-      // the picks start over inside the view, so new data never closes a dialog
-      key={role.role}
+      // new terms, another option, a different most units or another account start the picks over
+      key={
+        role.role === "picker"
+          ? `${listing.updatedAt.toISOString()}:${option}:${role.viewer.options[option]?.units}:${role.viewer.address}`
+          : role.role
+      }
       listing={listing}
       role={role}
       option={option}

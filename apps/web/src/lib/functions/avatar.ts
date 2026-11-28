@@ -1,6 +1,5 @@
 import { createAvatar, replaceAvatar } from "@/lib/server/avatar.server";
-import { getCosmoLinks } from "@/lib/server/cosmo-accounts.server";
-import { db } from "@/lib/server/db";
+import { linkedOwners } from "@/lib/server/cosmo-accounts.server";
 import { indexer } from "@/lib/server/db/indexer";
 import {
   authenticatedMiddleware,
@@ -11,7 +10,6 @@ import { getRequestSignal } from "@/lib/server/request.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { setProfileImageSchema } from "@/lib/universal/schema/avatar";
 import { isSourceFailure } from "@apollo/image/errors";
-import { addr } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
 
 /**
@@ -34,9 +32,7 @@ export const $setProfileImage = createServerFn({ method: "POST" })
       where: {
         id: String(data.tokenId),
         owner: {
-          in: (await getCosmoLinks(db, userId)).map((link) =>
-            addr(link.address),
-          ),
+          in: linkedOwners(context.cosmoLinks),
         },
       },
       columns: { id: true },

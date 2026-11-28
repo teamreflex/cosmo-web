@@ -119,7 +119,7 @@ The repo runs Drizzle 1.0 with the relational query builder v2. For the full ope
 - `staff_audit` and `cosmo_link_audit` are only ever inserted into, and must outlive the accounts they name.
 - Their user columns are plain text ids with no foreign key. The relation is declared only in `relations.ts`, and a deleted user reads back as null.
 - Order their rows by `id`, because `defaultNow()` is the transaction's start time and every row one transaction writes shares a `created_at`.
-- `report_messages` also skips the user foreign key, and `user_feedback_stats` is keyed by COSMO address with no user column, so the evidence and the stats survive deletion.
+- `report_messages` also skips the user foreign key, so the evidence survives deletion; `user_feedback_stats` has no user column at all ([trades/feedback.md](trades/feedback.md#ratings)).
 
 ## Benchmarking queries
 

@@ -62,8 +62,8 @@ One `reports` table holds every report. `target_type` says what was reported, an
 
 - The filter applies to the counts, the queue, the detail, and to resolve, dismiss and escalate.
 - A hidden id answers `report_about_you` when the report is about the caller, else `report_not_found`.
-- The address check covers a staff member who deleted their account and relinked the same COSMO account, because trades and ratings keep their pinned addresses. `$fetchTrade` and chat refuse them such a trade the same way (`tradeReadViewer()`, `canJoinChat()`).
-- Staff can't act on their own trades or ratings either: `actOnTrade()` refuses `trade_own` to a party by user id, and `$removeFeedback` to a party by user id or by any address they link.
+- The address check covers a staff member who links a COSMO account whose party unlinked it or deleted their account, because trades and ratings keep their pinned addresses. `$fetchTrade` and chat refuse them such a trade the same way (`tradeReadViewer()`, `canJoinChat()`).
+- Staff can't act on their own trades or ratings either: `actOnTrade()` and `$removeFeedback` refuse `trade_own` to a party by user id or by any address they link.
 - The web hides a report about the caller's own message first, so the report page never asks chat for it; chat's own `ReportedMessage` rule is in [apps/chat/README.md](../apps/chat/README.md#who-may-do-what).
 
 ### Disputes

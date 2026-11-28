@@ -5,7 +5,7 @@ import {
   lockOwnedBinder,
 } from "@/lib/server/binders.server";
 import {
-  getCosmoLinks,
+  linkedOwners,
   requireLinkedAccount,
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
@@ -48,7 +48,7 @@ import {
 } from "@/lib/universal/schema/binder";
 import { createSlug } from "@/lib/utils";
 import { binderEntries, binders, pins } from "@apollo/database/web/schema";
-import { addr, slugifyObjekt } from "@apollo/util";
+import { slugifyObjekt } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
 import { and, between, eq, gte, lt, or, sql } from "drizzle-orm";
 import * as z from "zod";
@@ -291,7 +291,7 @@ export const $updateBinder = createServerFn({ method: "POST" })
       return row;
     });
 
-    await clearOwnerPinCaches(context.session.user.id);
+    await clearOwnerPinCaches(context.cosmoLinks);
     return result;
   });
 
@@ -313,7 +313,7 @@ export const $deleteBinder = createServerFn({ method: "POST" })
       .returning({ id: binders.id });
 
     if (deleted.length > 0) {
-      await clearOwnerPinCaches(context.session.user.id);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -330,9 +330,7 @@ export const $placeObjekt = createServerFn({ method: "POST" })
       where: {
         id: String(data.tokenId),
         owner: {
-          in: (await getCosmoLinks(db, context.session.user.id)).map((link) =>
-            addr(link.address),
-          ),
+          in: linkedOwners(context.cosmoLinks),
         },
       },
       columns: { id: true },
@@ -398,7 +396,7 @@ export const $placeObjekt = createServerFn({ method: "POST" })
     });
 
     if (changesPreview) {
-      await clearOwnerPinCaches(context.session.user.id);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -420,9 +418,7 @@ export const $addToBinder = createServerFn({ method: "POST" })
         where: {
           id: String(data.tokenId),
           owner: {
-            in: (await getCosmoLinks(db, context.session.user.id)).map((link) =>
-              addr(link.address),
-            ),
+            in: linkedOwners(context.cosmoLinks),
           },
         },
         columns: { id: true },
@@ -481,7 +477,7 @@ export const $addToBinder = createServerFn({ method: "POST" })
         placement.kind === "new-page" ||
         (placement.kind === "existing" && placement.page === 0)
       ) {
-        await clearOwnerPinCaches(context.session.user.id);
+        await clearOwnerPinCaches(context.cosmoLinks);
       }
       return placement;
     },
@@ -526,7 +522,7 @@ export const $clearPocket = createServerFn({ method: "POST" })
     });
 
     if (changesPreview) {
-      await clearOwnerPinCaches(context.session.user.id);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -591,7 +587,7 @@ export const $swapPockets = createServerFn({ method: "POST" })
     });
 
     if (changesPreview) {
-      await clearOwnerPinCaches(context.session.user.id);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -645,7 +641,7 @@ export const $movePage = createServerFn({ method: "POST" })
     });
 
     if (changesPreview) {
-      await clearOwnerPinCaches(context.session.user.id);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -681,7 +677,7 @@ export const $addBinderPage = createServerFn({ method: "POST" })
     }
 
     // the cover label shows the page count
-    await clearOwnerPinCaches(context.session.user.id);
+    await clearOwnerPinCaches(context.cosmoLinks);
     return result;
   });
 
@@ -731,7 +727,7 @@ export const $removeLastBinderPage = createServerFn({ method: "POST" })
 
     if (result !== undefined) {
       // the cover label shows the page count
-      await clearOwnerPinCaches(context.session.user.id);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
     return result;
   });

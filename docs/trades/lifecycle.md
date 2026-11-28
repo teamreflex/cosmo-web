@@ -142,7 +142,7 @@ A ban and an account deletion act on every address the user links; unlinking act
 - All three run `closeOpenOffers()` inside their transaction, after the users are locked.
 - An unlink ends offers as the user's own side, so their timelines carry the ordinary `withdrawn` and `declined` events.
 - A completed trade at an unlinked address stays the user's by user id, so it stays in My trades and both parties can still rate it.
-- How a ban works, and when it is refused `ban_trade_party`, is in [docs/auth.md](../auth.md#ban). How unlinking and deletion work is in [docs/accounts.md](../accounts.md#unlinking).
+- How a ban works, and when it is refused `ban_trade_party`, is in [docs/auth.md](../auth.md#ban). How unlinking and deletion work is in [docs/accounts.md](../accounts.md#unlinking) and [its deletion section](../accounts.md#account-deletion).
 
 ## Item status and next steps
 

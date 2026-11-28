@@ -27,6 +27,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
+import { holdsAddress } from "../../universal/cosmo-accounts";
 import {
   type CandidateOption,
   type CandidateRow,
@@ -275,12 +276,7 @@ function claimer(
   row: ListingTradeRow,
   reps: ReadonlyMap<string, UserFeedbackTotals>,
 ) {
-  return toTradeParty(
-    row.toUserId,
-    row.toUser,
-    row.toCosmo,
-    row.toUserId === null ? undefined : reps.get(row.toUserId),
-  );
+  return toTradeParty(row.toUserId, row.toUser, row.toCosmo, reps);
 }
 
 /**
@@ -587,7 +583,7 @@ export async function readListingViewer(
         ? { ...listing.units, free: listing.free }
         : listing.units,
     ),
-    ownAddress: heldAddress(links, listing.fromAddress) !== undefined,
+    ownAddress: holdsAddress(links, listing.fromAddress),
     endedOffer: trade === undefined ? null : endedOffer(trade.status),
   };
 }

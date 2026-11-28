@@ -13,34 +13,29 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { useInvalidateLinks } from "@/hooks/use-invalidate-links";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { env } from "@/lib/env/client";
 import { $setPrimaryCosmo, $unlinkCosmo } from "@/lib/functions/auth";
 import { cosmoUnlinkQuery } from "@/lib/queries/account";
-import { currentAccountQuery } from "@/lib/queries/core";
-import { feedbackPrefix } from "@/lib/queries/feedback";
-import { tradeListingKey } from "@/lib/queries/trade-listings";
 import { tradesKey } from "@/lib/queries/trades";
 import {
   type LinkedCosmo,
   MAX_COSMO_LINKS,
   type UnlinkBlocker,
 } from "@/lib/universal/cosmo-accounts";
-import type { AccountErrorCode } from "@/lib/universal/errors/accounts";
-import type { AuthErrorCode } from "@/lib/universal/errors/auth";
 import { isExpectedError } from "@/lib/universal/errors/expected";
 import { cn } from "@/lib/utils";
 import { IconUnlink } from "@tabler/icons-react";
 import {
   QueryErrorResetBoundary,
-  type UseMutateFunction,
   useMutation,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Suspense, useId, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { toast } from "sonner";
 import DeletionBlockerRows from "./deletion-blockers";
@@ -55,26 +50,13 @@ type Props = {
  * beside the button that links another.
  */
 export default function CosmoAccounts({ accounts }: Props) {
-  // where focus goes once an unlinked account's row is gone
-  const linkButton = useRef<HTMLButtonElement>(null);
-  // the empty state's button, which mounts only once the last account is gone
-  const emptyLinkButton = useRef<HTMLButtonElement>(null);
-  const focusEmpty = useRef(false);
-  // the last unlink may refresh the list before or after it hands focus over
-  useEffect(() => {
-    if (focusEmpty.current && emptyLinkButton.current !== null) {
-      focusEmpty.current = false;
-      emptyLinkButton.current.focus();
-    }
-  });
-
   if (accounts.length === 0) {
     return (
       <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-6 sm:px-6">
         <span className="text-sm text-muted-foreground">
           {m.account_cosmo_empty()}
         </span>
-        <LinkCosmo ref={emptyLinkButton} />
+        <LinkCosmo />
       </div>
     );
   }
@@ -86,12 +68,6 @@ export default function CosmoAccounts({ accounts }: Props) {
           key={account.address}
           account={account}
           alone={accounts.length === 1}
-          onUnlinked={() => {
-            if (accounts.length > 1) linkButton.current?.focus();
-            else if (emptyLinkButton.current !== null) {
-              emptyLinkButton.current.focus();
-            } else focusEmpty.current = true;
-          }}
         />
       ))}
       <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-6 sm:px-6">
@@ -102,7 +78,6 @@ export default function CosmoAccounts({ accounts }: Props) {
           })}
         </span>
         <LinkCosmo
-          ref={linkButton}
           label={m.link_cosmo_another()}
           disabled={accounts.length >= MAX_COSMO_LINKS}
         />
@@ -111,64 +86,10 @@ export default function CosmoAccounts({ accounts }: Props) {
   );
 }
 
-/**
- * Refreshes everything that names the viewer by their links: the current
- * account, the root loader, profiles cached with the old links, and the
- * feedback totals their links sum to.
- */
-function useInvalidateLinks() {
-  const queryClient = useQueryClient();
-  const router = useRouter();
-  return async () => {
-    queryClient.removeQueries({ queryKey: ["target-account"] });
-    await queryClient.invalidateQueries({
-      queryKey: currentAccountQuery.queryKey,
-    });
-    // a link's ratings count towards its user's total
-    await queryClient.invalidateQueries({ queryKey: feedbackPrefix });
-    await router.invalidate();
-  };
-}
-
-/**
- * Starts a mutation that takes no variables once per click: a second click
- * before the pending state renders sends nothing, as in ConfirmActionDialog.
- */
-function useSubmitOnce(mutate: UseMutateFunction) {
-  const submitting = useRef(false);
-  return () => {
-    if (submitting.current) return;
-    submitting.current = true;
-    mutate(undefined, {
-      onSettled: () => {
-        submitting.current = false;
-      },
-    });
-  };
-}
-
-/**
- * The unlink check refused because the account was unlinked elsewhere, such
- * as in another tab.
- */
-function isUnlinkedElsewhere(error: Error) {
-  return error.message === ("cosmo_not_linked" satisfies AuthErrorCode);
-}
-
-/**
- * The unlink was refused because the account became the primary elsewhere,
- * such as in another tab, which the list shown here doesn't know yet.
- */
-function isPrimaryElsewhere(error: Error) {
-  return error.message === ("cosmo_primary_unlink" satisfies AccountErrorCode);
-}
-
 type RowProps = {
   account: LinkedCosmo;
   // the only link, which may be unlinked although it is the primary
   alone: boolean;
-  // runs once the row's account is unlinked and the list refreshed
-  onUnlinked: () => void;
 };
 
 /**
@@ -176,10 +97,8 @@ type RowProps = {
  * Unlink. On a phone the address takes its own line and the buttons stretch
  * below it. The primary can't be unlinked while other accounts are linked.
  */
-function CosmoAccountRow({ account, alone, onUnlinked }: RowProps) {
+function CosmoAccountRow({ account, alone }: RowProps) {
   const hintId = useId();
-  // where focus goes once Make primary, which had it, is gone
-  const accountLink = useRef<HTMLAnchorElement>(null);
   const invalidateLinks = useInvalidateLinks();
   const makePrimary = useMutation({
     mutationFn: () => $setPrimaryCosmo({ data: { address: account.address } }),
@@ -187,26 +106,22 @@ function CosmoAccountRow({ account, alone, onUnlinked }: RowProps) {
       toast.success(
         m.account_cosmo_primary_switched({ name: account.username }),
       );
+      // Make primary stays pending until the list no longer shows it
       await invalidateLinks();
-      accountLink.current?.focus();
     },
-    onError: (error) => {
-      toast.error(formatError(error));
-    },
+    onError: (error) => toast.error(formatError(error)),
   });
-  const submitMakePrimary = useSubmitOnce(makePrimary.mutate);
   const locked = account.isPrimary && !alone;
 
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-y-0 sm:px-6">
       <img
-        className="size-9 shrink-0 rounded-md sm:row-span-2"
+        className="size-9 shrink-0 rounded-md ring ring-border sm:row-span-2 dark:ring-0"
         src="/cosmo.webp"
         alt={m.common_cosmo()}
       />
       <div className="flex min-w-0 items-center gap-2 sm:self-end">
         <Link
-          ref={accountLink}
           to="/@{$username}"
           params={{ username: account.username }}
           className="truncate text-base font-medium hover:underline"
@@ -246,7 +161,7 @@ function CosmoAccountRow({ account, alone, onUnlinked }: RowProps) {
             aria-label={m.account_cosmo_make_primary_aria({
               name: account.username,
             })}
-            onClick={submitMakePrimary}
+            onClick={() => makePrimary.mutate()}
           >
             {makePrimary.isPending && <Spinner />}
             {m.account_cosmo_make_primary()}
@@ -266,7 +181,7 @@ function CosmoAccountRow({ account, alone, onUnlinked }: RowProps) {
             <IconUnlink />
           </Button>
         ) : (
-          <UnlinkCosmo account={account} onUnlinked={onUnlinked} />
+          <UnlinkCosmo account={account} />
         )}
       </div>
     </div>
@@ -278,18 +193,9 @@ function CosmoAccountRow({ account, alone, onUnlinked }: RowProps) {
  * behind each time it opens: a confirmation listing what goes with the link,
  * or what blocks it.
  */
-function UnlinkCosmo({
-  account,
-  onUnlinked,
-}: {
-  account: LinkedCosmo;
-  onUnlinked: () => void;
-}) {
+function UnlinkCosmo({ account }: { account: LinkedCosmo }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  // a refusal showed the list is stale; it refreshes once the dialog closes, which the row may not outlive
-  const stale = useRef(false);
-  const invalidateLinks = useInvalidateLinks();
 
   return (
     <AlertDialog
@@ -301,10 +207,6 @@ function UnlinkCosmo({
           return;
         }
         setOpen(next);
-        if (!next && stale.current) {
-          stale.current = false;
-          void invalidateLinks();
-        }
       }}
     >
       <AlertDialogTrigger
@@ -325,32 +227,15 @@ function UnlinkCosmo({
           {({ reset }) => (
             <ErrorBoundary
               onReset={reset}
-              // unlinked elsewhere: there is nothing to confirm, so the list refreshes instead
-              onError={async (error) => {
-                if (!isExpectedError(error)) return;
-                if (isPrimaryElsewhere(error)) stale.current = true;
-                if (!isUnlinkedElsewhere(error)) return;
-                setOpen(false);
-                await invalidateLinks();
-                onUnlinked();
-              }}
-              fallbackRender={({ error }) =>
-                isExpectedError(error) && isUnlinkedElsewhere(error) ? (
-                  <Pending name={account.username} />
-                ) : (
-                  <CheckFailed name={account.username} error={error} />
-                )
-              }
+              fallbackRender={({ error }) => (
+                <CheckFailed name={account.username} error={error} />
+              )}
             >
               <Suspense fallback={<Pending name={account.username} />}>
                 <UnlinkContent
                   account={account}
                   onPendingChange={setPending}
-                  onStale={() => {
-                    stale.current = true;
-                  }}
                   onClose={() => setOpen(false)}
-                  onUnlinked={onUnlinked}
                 />
               </Suspense>
             </ErrorBoundary>
@@ -364,10 +249,7 @@ function UnlinkCosmo({
 type UnlinkContentProps = {
   account: LinkedCosmo;
   onPendingChange: (pending: boolean) => void;
-  // the refusal showed the list is stale
-  onStale: () => void;
   onClose: () => void;
-  onUnlinked: () => void;
 };
 
 /**
@@ -376,9 +258,7 @@ type UnlinkContentProps = {
 function UnlinkContent({
   account,
   onPendingChange,
-  onStale,
   onClose,
-  onUnlinked,
 }: UnlinkContentProps) {
   const { data: check } = useSuspenseQuery(cosmoUnlinkQuery(account.address));
   const queryClient = useQueryClient();
@@ -396,16 +276,10 @@ function UnlinkContent({
       onClose();
       // the unlink closed the address's pending offers
       void queryClient.invalidateQueries({ queryKey: tradesKey });
-      void queryClient.invalidateQueries({ queryKey: tradeListingKey });
       await invalidateLinks();
-      onUnlinked();
     },
-    onError: (error) => {
-      if (isPrimaryElsewhere(error)) onStale();
-      toast.error(formatError(error));
-    },
+    onError: (error) => toast.error(formatError(error)),
   });
-  const submitUnlink = useSubmitOnce(unlink.mutate);
 
   if (check.status === "blocked") {
     return <Blocked name={account.username} blockers={check.blockers} />;
@@ -438,7 +312,7 @@ function UnlinkContent({
           variant="destructive"
           className="max-sm:h-11"
           disabled={unlink.isPending}
-          onClick={submitUnlink}
+          onClick={() => unlink.mutate()}
         >
           {unlink.isPending && <Spinner />}
           {m.account_cosmo_unlink()}

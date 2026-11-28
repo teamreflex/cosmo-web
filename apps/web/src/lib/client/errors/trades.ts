@@ -236,7 +236,7 @@ export function formatOfferRefusal(
     case "cosmo_not_linked":
       return m.auth_error_cosmo_required();
     case "cosmo_not_held":
-      return m.auth_error_cosmo_not_held();
+      return m.auth_error_cosmo_not_held({ appName: env.VITE_APP_NAME });
     case "offer_unavailable":
       return token === null
         ? m.trade_error_offer_unavailable()

@@ -105,9 +105,7 @@ function RouteComponent() {
                 account
                   ? {
                       userId: account.user.id,
-                      addresses: account.cosmoAccounts.map(
-                        (link) => link.address,
-                      ),
+                      accounts: account.cosmoAccounts,
                       canRemove: hasPermission({ feedback: ["remove"] }),
                     }
                   : null

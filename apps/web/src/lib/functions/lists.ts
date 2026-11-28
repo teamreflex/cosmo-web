@@ -2,6 +2,7 @@ import { toPublicUser } from "@/lib/server/auth.server";
 import {
   getCosmoAddress,
   getCosmoLinks,
+  linkedOwners,
   requireLinkedAddress,
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
@@ -589,7 +590,7 @@ export const $addObjektsToSaleList = createServerFn({ method: "POST" })
     const userId = context.session.user.id;
 
     const entries = await withOwnedTokenSlugs(
-      (await getCosmoLinks(db, userId)).map((link) => link.address),
+      linkedOwners(context.cosmoLinks),
       data.entries,
     );
 
@@ -643,7 +644,7 @@ export const $addObjektsToHaveList = createServerFn({ method: "POST" })
 
     // verify ownership against the indexer first, at any of the caller's accounts
     const owned = await withOwnedTokenSlugs(
-      (await getCosmoLinks(db, userId)).map((link) => link.address),
+      linkedOwners(context.cosmoLinks),
       data.objekts,
     );
 

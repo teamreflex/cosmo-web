@@ -98,13 +98,13 @@ A prefetch only helps when the component subscribes with exactly the key the loa
 - A handler may `throw redirect(...)` after a write (the list functions in `lib/functions/lists.ts`), which `handleRedirects` turns into a navigation.
 - Return values are serialized; raw Postgres aggregates arrive as `BigInt` and break that ([database.md](database.md)).
 
-| Middleware (`lib/server/middlewares.ts`) | Adds to `context`                                              | Refuses with                        |
-| ---------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
-| `sessionMiddleware` (request)            | `getSession()`, one lazy lookup per request                    | nothing                             |
-| `authMiddleware`                         | `session`, possibly null                                       | nothing                             |
-| `authenticatedMiddleware`                | `session`                                                      | `not_signed_in`                     |
-| `cosmoMiddleware`                        | `session`, `cosmo`: the primary link's `{ address, username }` | `not_signed_in`, `cosmo_not_linked` |
-| `staffMiddleware(permissions)`           | `session`, `role`                                              | `not_signed_in`, `forbidden`        |
+| Middleware (`lib/server/middlewares.ts`) | Adds to `context`                                                                                                      | Refuses with                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `sessionMiddleware` (request)            | `getSession()`, one lazy lookup per request                                                                            | nothing                             |
+| `authMiddleware`                         | `session`, possibly null                                                                                               | nothing                             |
+| `authenticatedMiddleware`                | `session`                                                                                                              | `not_signed_in`                     |
+| `cosmoMiddleware`                        | `session`, `cosmo`: the primary link's `{ address, username }`; `cosmoLinks`: every link, primary first, from one read | `not_signed_in`, `cosmo_not_linked` |
+| `staffMiddleware(permissions)`           | `session`, `role`                                                                                                      | `not_signed_in`, `forbidden`        |
 
 - `sessionMiddleware` runs once per request from `start.ts`, so the server functions a page render calls in-process share one session lookup, and each browser call makes its own.
 - A function middleware that reads a request middleware's context lists it in `.middleware([...])`, because the context is only typed that way. Start skips a request middleware that already ran for the request, so the two share one context.
@@ -154,6 +154,8 @@ A prefetch only helps when the component subscribes with exactly the key the loa
 - A mutation whose server function answers with a `redirect()` invalidates in `onMutate`, because the redirect navigates before `onSuccess` runs and the page it lands on would read the cache first.
 - The optimistic `onSuccess` doesn't await its invalidation, because the next change in the scope would wait on the refetch.
 - `removeViewerQueries()` (`lib/queries/core.ts`) removes every query whose answer depends on the viewer although its key doesn't name them. A new query like that goes under one of its prefixes or into the function, because one tab reuses the `QueryClient` across sign-ins.
+- A link, unlink or primary switch refreshes what names the viewer by their links through `useInvalidateLinks()` (`hooks/use-invalidate-links.ts`), which also posts on a `BroadcastChannel` (`lib/client/links-channel.ts`). The browser's other tabs hear it and refresh the same way, so their account pickers fall back to an account still linked.
+- A tab the broadcast can't reach, as on another device, keeps its stale links until it reloads: a write for an account unlinked there is refused `cosmo_not_held` or `cosmo_not_linked` and toasts like any other refusal.
 
 ## Client and server module boundary
 

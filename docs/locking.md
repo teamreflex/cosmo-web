@@ -12,16 +12,21 @@ Every web-database transaction that locks more than one kind of row takes them i
          |                web: lockParties()   schedules: lockUsers()
          v
   2  cosmo_account        written by linking, unlinking, the primary switch and account
-         |                deletion, after they lock the user; trade writes read the links
-         |                without a lock (readLockedLinks())
+         |                deletion after they lock the user, deletion locking the links in
+         |                id order; cacheAccounts() upserts usernames with no user lock;
+         |                trade writes read links (readLockedLinks())
          v
-  3  trade rows           live trades, then pending offers, ORDER BY id
+  3  address rows         objekt_list_entries, then pins and locked_objekts, then
+         |                binder_entries, then binder covers: unlinking and account deletion;
+         |                drain-outbox deletes them in this order right after the cursor
+         v
+  4  trade rows           live trades, then pending offers, ORDER BY id
          |
          v
-  4  listing rows         ORDER BY id, in a statement of their own
+  5  listing rows         ORDER BY id, in a statement of their own
          |
          v
-  5  trade_feedback  ->  user_feedback_stats   (one upsert, addFeedbackStats())
+  6  trade_feedback  ->  user_feedback_stats   (one upsert, addFeedbackStats())
 ```
 
 A writer skips the steps it doesn't touch. A claim, for example, locks users, then the listing, and inserts its trade.
@@ -48,6 +53,7 @@ A writer skips the steps it doesn't touch. A claim, for example, locks users, th
 - Lock trade rows and listing rows in separate statements, trades first. Both kinds live in `trade_offers`, so one statement would lock them in id order across kinds.
 - Read COSMO links after the user lock, in a statement of their own (`readLockedLinks()`). A lock that waited on a link change re-reads only the locked row, so links joined into the locking statement would be the ones from before the wait.
 - Unlinking finds its counterparties by reading the address's pending offers before the lock, then locks them with the user in one statement. An offer from a user it didn't lock that appears meanwhile refuses `cosmo_unlink_offer_arrived`, where [the ban](#the-bans-two-batches) locks such users in a second batch.
+- drain-outbox deletes address rows before it locks users. Unlinking deletes them in the same table order and closes its offers only after them, and its user lock never blocks the drain's `FOR KEY SHARE`, so the two can't wait on each other in a cycle.
 - Read a buy listing's taken units after the listing lock, in a statement of its own (`readTakenUnits()` in `claim.server.ts`), for the same reason: claims and accepts on one listing serialise on that lock and none moves its `updated_at`, so a sum in the locking statement would miss the trade the one before it committed and let both pass `max_units`.
 - A write that ends a listing's pending offers locks them before the listing. Edit and withdraw read the offers first (`listingOffers()`), lock their claimers with the poster, then the offers (`lockListingOffers()`), then the listing.
 - An edit re-reads the offers under the listing's lock and refuses with `listing_updated` if one appeared. A withdrawal leaves that offer to trade-timers ([docs/trades/listings.md](trades/listings.md#posting-editing-withdrawing)).
@@ -73,10 +79,11 @@ Web paths are under `apps/web/src/lib/`.
 
 | Writer                         | Code                                                                                         | Users                                                     | Then                                                                                              |
 | ------------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Account deletion               | `deleteAccount()`, `server/account-deletion.server.ts`                                       | `FOR UPDATE`                                              | every `cosmo_account` link, pending offers, open listings (`closeOpenOffers()`)                   |
+| Account deletion               | `deleteAccount()`, `server/account-deletion.server.ts`                                       | `FOR UPDATE`                                              | its links in id order, address rows, pending offers, open listings (`closeOpenOffers()`)          |
 | Deletion-link request          | `createDeletionToken()`, same file                                                           | `FOR UPDATE`                                              | its `verification` rows                                                                           |
 | COSMO link                     | `linkVerifiedAccount()`, `server/cosmo-accounts.server.ts`                                   | `FOR NO KEY UPDATE`, the caller                           | `cosmo_account` insert, then update                                                               |
-| Unlink                         | `unlinkCosmo()`, same file                                                                   | `FOR NO KEY UPDATE`, the caller and their offers' parties | `cosmo_account`, then the address's pending offers (`closeOpenOffers()`)                          |
+| Unlink                         | `unlinkCosmo()`, same file                                                                   | `FOR NO KEY UPDATE`, the caller and their offers' parties | `cosmo_account`, address rows, then the address's pending offers (`closeOpenOffers()`)            |
+| COSMO profile cache            | `cacheAccounts()`, same file                                                                 | none                                                      | `cosmo_account` upsert                                                                            |
 | Primary switch                 | `setPrimaryCosmo()`, same file                                                               | `FOR NO KEY UPDATE`, the caller                           | `cosmo_account`, the old primary then the new                                                     |
 | Ban                            | `banAndSweep()`, `server/staff-users.server.ts`                                              | `FOR NO KEY UPDATE`, two batches                          | accepted trades, pending offers, open listings                                                    |
 | Set role                       | `$setRole`, `functions/staff-users.ts`                                                       | `FOR NO KEY UPDATE`                                       | nothing                                                                                           |
@@ -97,7 +104,7 @@ Web paths are under `apps/web/src/lib/`.
 | Leave feedback                 | `$leaveFeedback`, `functions/feedback.ts`                                                    | `FOR SHARE`, both                                         | the trade, `trade_feedback`, stats                                                                |
 | Remove feedback (staff)        | `$removeFeedback`, same file                                                                 | none                                                      | the trade, `trade_feedback`, stats                                                                |
 | Staff complete, cancel, extend | `actOnTrade()`, `server/staff-trades.server.ts`                                              | `FOR SHARE`, both                                         | the trade, then its listings                                                                      |
-| drain-outbox                   | `applyTrades()`, `apps/schedules/src/functions/drain-outbox.ts`                              | `FOR KEY SHARE`, everyone it may notify, after the cursor | live trades, pending offers, their listings (`breakOffers`), then each completed trade's listings |
+| drain-outbox                   | `applyPlan()`, then `applyTrades()`, `apps/schedules/src/functions/drain-outbox.ts`          | `FOR KEY SHARE`, everyone it may notify, after the cursor | live trades, pending offers, their listings (`breakOffers`), then each completed trade's listings |
 | trade-timers, offer passes     | `apps/schedules/src/functions/trade-timers.ts`                                               | `FOR KEY SHARE`, both                                     | the offers, never a listing                                                                       |
 | trade-timers, deadline pass    | same file                                                                                    | `FOR KEY SHARE`, both, after the cursor                   | live trades, then their listings                                                                  |
 | chat Send                      | `insertMessage`, `apps/chat/src/store.ts`                                                    | `FOR KEY SHARE`, sender and recipients                    | the trade                                                                                         |

@@ -135,7 +135,7 @@
   "auth_error_unknown": "不明なエラーが発生しました。",
   "auth_error_not_signed_in": "続行するにはログインしてください。",
   "auth_error_cosmo_required": "続行するにはCOSMOアカウントを連携してください。",
-  "auth_error_cosmo_not_held": "そのCOSMOアカウントはApolloアカウントとの連携が解除されています。",
+  "auth_error_cosmo_not_held": "そのCOSMOアカウントは{appName}アカウントとの連携が解除されています。",
   "auth_error_forbidden": "この操作を実行する権限がありません。",
   "auth_error_banned": "このアカウントは利用停止されています。",
   "auth_error_ban_self": "自分自身を利用停止することはできません。",
@@ -1320,7 +1320,15 @@
   "delete_account_title": "アカウント削除",
   "delete_account_confirm_title": "アカウントを削除しますか？",
   "delete_account_confirm_description": "アカウント、リスト、バインダー、ピン、APIキーは完全に削除されます。",
-  "delete_account_confirm_cosmo": "COSMOアカウントの連携は解除されるため、後で別の{appName}アカウントに連携できます。",
+  "delete_account_confirm_cosmo": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "連携中のCOSMOアカウントは連携が解除されるため、後で別の{appName}アカウントに連携できます。"
+      }
+    }
+  ],
   "delete_account_send_email": "確認メールを送信",
   "delete_account_success_title": "メール内のリンクをクリックして削除を確定してください。",
   "delete_account_success_description": "確認メールのリンクが押されるまで、アカウントは削除されません。有効なのは最新のメールのリンクのみです。",

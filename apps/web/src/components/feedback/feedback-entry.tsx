@@ -6,9 +6,10 @@ import {
 } from "@/lib/client/feedback";
 import { partyName } from "@/lib/client/trade-listings";
 import { feedbackPrefix } from "@/lib/queries/feedback";
+import { holdsAddress } from "@/lib/universal/cosmo-accounts";
 import type { FeedbackProfileEntry } from "@/lib/universal/feedback";
 import { cn } from "@/lib/utils";
-import { accountName, isEqual } from "@apollo/util";
+import { accountName } from "@apollo/util";
 import { IconDots } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -34,8 +35,8 @@ import RemoveFeedbackDialog from "./remove-feedback-dialog";
  */
 export type FeedbackViewer = {
   userId: string;
-  // the COSMO addresses they link, which a rating keeps after its party relinks
-  addresses: readonly string[];
+  // the COSMO accounts they link, whose addresses a rating keeps after its party relinks
+  accounts: readonly { address: string }[];
   canRemove: boolean;
 } | null;
 
@@ -103,7 +104,7 @@ export default function FeedbackEntry({
     viewer.canRemove &&
     !isRater &&
     viewer.userId !== entry.ratedUserId &&
-    !viewer.addresses.some((linked) => isEqual(linked, address));
+    !holdsAddress(viewer.accounts, address);
   const { rater } = entry;
   const score = rater.score === null ? null : formatScore(rater.score);
   const columns = entryColumns[showRole ? "role" : "plain"];

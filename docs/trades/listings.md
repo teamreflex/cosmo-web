@@ -44,7 +44,9 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 ## Posting, editing, withdrawing
 
-- **Post** (`$postListing`, `{ address, listing }`): the listing is posted from one of the poster's linked accounts, which `requireLinkedAddress()` checks and the listing pins as `from_address`. `checkTerms()` refuses a payment currency without a rate (`unsupported_currency`), resolves the wants and checks every offered token against the indexer before the transaction. It refuses `listing_range_empty` when any one range matches no collection, so a dead range can't hide behind a live one in its row. The transaction locks the poster, re-checks the tokens for locks and live trades (`recheckTokens()`) and inserts the listing, its pool rows and its wants.
+- **Post** (`$postListing`): the listing is posted from one of the poster's linked accounts, checked with `requireLinkedAddress()` and pinned as `from_address`.
+- Before the transaction, `checkTerms()` refuses a payment currency without a rate (`unsupported_currency`), resolves the wants and checks every offered token against the indexer. It refuses `listing_range_empty` when any one range matches no collection, so a dead range can't hide behind a live one in its row.
+- The transaction locks the poster, re-checks the tokens for locks and live trades (`recheckTokens()`) and inserts the listing, its pool rows and its wants.
 - A token the poster can't offer comes back as a `token_unavailable` result naming it, not as a thrown error, so the composer can show the serial.
 - A token may sit in several open listings at once. Only a live trade reserves it.
 - **Edit** (`$editListing`): replaces the listing arrays, unit size or most units, note, payment columns, the pool rows still in the pool and the wants in one transaction. It leaves `bumped_at` alone, so the listing keeps its place in the feed.
@@ -70,7 +72,7 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 `components/trade-listings/listing-composer.tsx`, with its form helpers in `lib/universal/trade-listing-form.ts`, edits the posting input directly, and its UI speaks in ratios, never units.
 
-- A poster with several links picks the account at the top, primary first. Changing it clears the picked objekts, and the composer's reads (`$fetchTradeTokenStates`, `$fetchOfferedTokenRefusals`) take its address.
+- Changing the account at the top clears the picked objekts, and the composer's reads (`$fetchTradeTokenStates`, `$fetchOfferedTokenRefusals`) take its address.
 - The Ratio control shows once the want rows ask for something and two or more objekts are offered, or when an edit's ratio takes more than the pool holds. The poster steps their side, the unit size, from 1 to the pool's size; the other side is the want rows' total, shown with how many trades the pool makes.
 - The form's unit size is none, a bundle that takes the whole pool however the pool changes, or a number, and Post and Save send it. A new listing starts as a bundle, and stepping the ratio up to the pool's size makes it one again (`stepUnitSize()`).
 - A number never grows: removing objekts holds it to the smaller pool, but not below 1, and adding them leaves it be (`followUnitSize()`), so a ratio that met the pool stays a ratio when the poster restocks.

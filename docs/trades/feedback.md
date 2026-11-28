@@ -20,7 +20,7 @@ Windows are constants in `packages/trades/src/timers.ts`, listing limits in `cap
 
 The limits on posting, editing, claiming, cancelling, disputing and rating are in the table in [docs/tooling.md](../tooling.md#rate-limits). Direct offers, counters and offer answers have none ([offers.md](offers.md)).
 
-## Feedback
+## Ratings
 
 - The parties of a completed trade, or of one staff cancelled, can rate each other for `FEEDBACK_WINDOW_DAYS` (14) after it ends (`feedbackOpening()`). The window equals `CHAT_RETENTION_DAYS`, so it closes as the chat is blanked.
 - A party-cancelled trade can't be rated: a party cancels alone only before anything is sent, and a cancel both parties agreed to (`both`) blames neither.
@@ -28,17 +28,26 @@ The limits on posting, editing, claiming, cancelling, disputing and rating are i
 - A disputed trade waits for staff to end it.
 - Each party rates once per trade (`trade_feedback_trade_side_idx`). A rating shows at once, can't be edited, and notifies the rated party.
 - A rating counts toward the score only when the trade completed, a token arrived or a payment was confirmed (`feedbackScored()`), so a staff-cancelled trade with nothing sent stays on record without farming score.
-- Ratings and `user_feedback_stats` are keyed by the rated party's pinned COSMO address, so they follow the address through unlinking, account deletion and relinking ([docs/accounts.md](../accounts.md#invariants)). Whoever links an address next inherits its ratings, negatives included.
+- Ratings and `user_feedback_stats` are keyed by the rated party's pinned COSMO address, so they follow the address through unlinking, account deletion and relinking. Whoever links an address next inherits its ratings, negatives included.
 - The stats are updated by one atomic upsert in the rating's transaction (`addFeedbackStats()`), so concurrent ratings of one address queue on its row. The score is positives minus negatives.
 - Staff with `feedback: ["remove"]` remove a rating by stamping `removed_at`, which takes a scored rating back out of the stats.
-- Ratings show on `/@{username}/feedback`, with badges on listings and trades.
-- Reads sum over the addresses a user links now. The feedback page and the chip read the profile's pool (`feedbackPool()`), every address its user links or the address alone when nobody does, so each of their profiles shows the same list and totals.
+
+## Totals
+
+Ratings show on `/@{username}/feedback`, with badges on listings and trades, each summed over the addresses a user links now.
+
+- The feedback page reads the profile's pool (`feedbackPool()`, a CTE in each of its two statements): every address its user links, or the address alone when nobody does, so each of their profiles shows the same list and totals.
 - An entry on the feedback page names the account it was for while the pool holds more than one.
-- A badge beside a named user (on the feed, a listing or trade page, or a rater's score on the feedback page) is their total from `readUserReps()`: one grouped statement per page, run once the page's rows are known.
+- A badge beside a named user (on the feed, a listing or trade page) is their total from `readUserReps()`: one grouped statement per page, run once the page's rows are known. A rater's score on the feedback page is the same sum, taken laterally in the entries statement (`readFeedbackEntries()`).
 - The share positive is taken from the summed counts, never averaged over the addresses' shares.
-- The profile header links to that page with a chip (`components/feedback/profile-feedback-chip.tsx`) that shows each rating's count until the pool has `FEEDBACK_ESTABLISHED` positive and negative ratings, then the share positive, because one negative swings a short history's share too far.
-- The chip tags the profile "new" while its pool has fewer than `FEEDBACK_NEW_RATINGS` visible ratings and the first is under `FEEDBACK_NEW_DAYS` old (`feedbackReadsNew()`). `$fetchFeedbackSummary` decides it on the server, because a clock read during render could differ between the server's HTML and hydration.
-- The chip's hover card opens only on a pointer that hovers; on a touch screen a tap follows the link.
+
+## The profile chip
+
+The profile header links to the feedback page with a chip (`components/feedback/profile-feedback-chip.tsx`) that reads the profile's pool.
+
+- It shows each rating's count until the pool has `FEEDBACK_ESTABLISHED` positive and negative ratings, then the share positive, because one negative swings a short history's share too far.
+- It tags the profile "new" while its pool has fewer than `FEEDBACK_NEW_RATINGS` visible ratings and the first is under `FEEDBACK_NEW_DAYS` old (`feedbackReadsNew()`). `$fetchFeedbackSummary` decides it on the server, because a clock read during render could differ between the server's HTML and hydration.
+- Its hover card opens only on a pointer that hovers; on a touch screen a tap follows the link.
 
 ## Notices
 

@@ -135,7 +135,7 @@
   "auth_error_unknown": "An unknown error occurred.",
   "auth_error_not_signed_in": "Please sign in to continue.",
   "auth_error_cosmo_required": "Please link your COSMO account to continue.",
-  "auth_error_cosmo_not_held": "That COSMO account is no longer linked to your Apollo account.",
+  "auth_error_cosmo_not_held": "That COSMO account is no longer linked to your {appName} account.",
   "auth_error_forbidden": "You are not authorized to perform this action.",
   "auth_error_banned": "This account has been banned.",
   "auth_error_ban_self": "You can't ban yourself.",
@@ -1347,7 +1347,16 @@
   "delete_account_title": "Delete account",
   "delete_account_confirm_title": "Delete your account?",
   "delete_account_confirm_description": "Your account, lists, binders, pins and API keys are permanently deleted.",
-  "delete_account_confirm_cosmo": "Your COSMO account is unlinked, so it can be linked to another {appName} account later.",
+  "delete_account_confirm_cosmo": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Your COSMO account is unlinked, so it can be linked to another {appName} account later.",
+        "countPlural=other": "Your {count} COSMO accounts are unlinked, so each can be linked to another {appName} account later."
+      }
+    }
+  ],
   "delete_account_send_email": "Send confirmation email",
   "delete_account_success_title": "Click the link in the email to confirm the deletion of your account.",
   "delete_account_success_description": "Your account will not be deleted until the link in the verification email is clicked. Only the newest email's link works.",

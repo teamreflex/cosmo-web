@@ -115,10 +115,10 @@ export const $fetchListingFeed = createServerFn({ method: "GET" })
       orderBy: { bumpedAt: "desc", id: "desc" },
     });
     const { page, nextCursor } = toPage(rows);
-    const { listings } = await hydrateListings(page);
-    const reps = await readUserReps(
-      page.flatMap((listing) => listing.fromUserId ?? []),
-    );
+    const [{ listings }, reps] = await Promise.all([
+      hydrateListings(page),
+      readUserReps(page.flatMap((listing) => listing.fromUserId ?? [])),
+    ]);
 
     return {
       rows: listings.map((listing) => ({
@@ -171,7 +171,7 @@ export const $fetchMyListings = createServerFn({ method: "GET" })
         pendingOffers: (t) => listingTradeCount(t, ["pending"]),
         liveTrades: (t) => listingTradeCount(t, liveTradeStatuses),
       },
-      with: slipColumns.with,
+      with: { ...slipColumns.with, fromCosmo: { columns: { username: true } } },
       orderBy: { bumpedAt: "desc", id: "desc" },
     });
     const { page, nextCursor } = toPage(rows);
@@ -185,6 +185,7 @@ export const $fetchMyListings = createServerFn({ method: "GET" })
         options: listing.options,
         units: listingSize(listing),
         posted: listing.posted,
+        account: listing.fromCosmo?.username ?? null,
         offers: listing.pendingOffers,
         liveTrades: listing.liveTrades,
       })),

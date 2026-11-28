@@ -122,15 +122,11 @@ export default function ListingView({
     trade: toTradeWant(want),
   }));
   const acceptance = acceptanceOf(chosen);
-  const viewerOption =
-    role.role === "picker" ? (role.viewer.options[option] ?? null) : null;
   const picks = useListingPicks(
     chosen,
-    viewerOption,
+    role.role === "picker" ? (role.viewer.options[option] ?? null) : null,
     rows,
     acceptance,
-    // new terms, another option, a different most units or another account start the picks over
-    `${listing.updatedAt.toISOString()}:${option}:${viewerOption?.units}:${role.role === "picker" ? role.viewer.address : ""}`,
   );
   const poster = usePosterSections(
     role.role === "poster" ? role : null,

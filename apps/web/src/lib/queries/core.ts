@@ -1,5 +1,6 @@
 import type { CosmoMemberBFF } from "@apollo/cosmo/types/artists";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import type { AnyRouter } from "@tanstack/react-router";
 import { $fetchArtists } from "../functions/artists";
 import {
   $fetchCurrentAccount,
@@ -8,10 +9,12 @@ import {
   $fetchTargetAccount,
 } from "../functions/core";
 import { accountDeletionQuery, cosmoUnlinkKey } from "./account";
+import { feedbackPrefix } from "./feedback";
 import {
   notificationsListQuery,
   unreadNotificationsQuery,
 } from "./notifications";
+import { pinsKey } from "./profile";
 import { tradeListingKey } from "./trade-listings";
 import { tradesKey } from "./trades";
 
@@ -54,13 +57,46 @@ export function removeViewerQueries(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: tradesKey });
 }
 
+// every profile's account, each keyed under it by the lowercased route param
+const targetAccountKey = ["target-account"] as const;
+
+/**
+ * Refreshes everything that names the viewer by their links, after a link,
+ * unlink or primary switch here or in another tab: the current account,
+ * every profile's owner and linked accounts, the feedback totals their links
+ * sum to, the pins an unlink deleted, the listing pages, which read a
+ * candidate as their primary, and then the loaders that returned them.
+ * Profiles, pins and listing pages off screen are dropped rather than marked
+ * stale, since their loaders read them as "static".
+ */
+export async function refetchLinks(
+  queryClient: QueryClient,
+  router: Pick<AnyRouter, "invalidate">,
+) {
+  for (const queryKey of [targetAccountKey, pinsKey, tradeListingKey]) {
+    queryClient.removeQueries({ queryKey, type: "inactive" });
+  }
+  await queryClient.invalidateQueries({
+    queryKey: currentAccountQuery.queryKey,
+  });
+  for (const queryKey of [
+    targetAccountKey,
+    feedbackPrefix,
+    pinsKey,
+    tradeListingKey,
+  ]) {
+    await queryClient.invalidateQueries({ queryKey });
+  }
+  await router.invalidate();
+}
+
 /**
  * Fetch the target account.
  */
 export const targetAccountQuery = (identifier: string) => {
   const lower = identifier.toLowerCase();
   return queryOptions({
-    queryKey: ["target-account", lower],
+    queryKey: [...targetAccountKey, lower],
     queryFn: ({ signal }) =>
       $fetchTargetAccount({ signal, data: { identifier: lower } }),
     staleTime: Infinity,

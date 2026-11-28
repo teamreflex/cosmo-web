@@ -70,7 +70,6 @@ export const $fetchCurrentAccount = createServerFn({ method: "GET" })
     const result = await db.query.user.findFirst({
       where: { id: session.session.userId },
       with: {
-        cosmoAccount: { columns: { address: true, username: true } },
         cosmoAccounts: linkedCosmoQuery,
         objektLists: true,
         fxRates: {
@@ -86,12 +85,12 @@ export const $fetchCurrentAccount = createServerFn({ method: "GET" })
       return null;
     }
 
-    const { cosmoAccount, cosmoAccounts, objektLists, fxRates, ...user } =
-      result;
+    const { cosmoAccounts, objektLists, fxRates, ...user } = result;
+    const primary = cosmoAccounts.find((link) => link.isPrimary);
     return {
       user: toCurrentUser(user),
       role: user.role,
-      cosmo: cosmoAccount ? toPublicCosmo(cosmoAccount) : undefined,
+      cosmo: primary ? toPublicCosmo(primary) : undefined,
       cosmoAccounts,
       objektLists,
       fxRateToUsd: fxRates[0]?.rateToUsd ?? null,

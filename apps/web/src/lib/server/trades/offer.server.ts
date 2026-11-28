@@ -23,6 +23,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { OfferAccountSerials, OfferSerials } from "../../universal/trades";
+import { requireHeldAddress } from "../cosmo-accounts.server";
 import { db, type WebTx } from "../db";
 import { tradePair } from "../objekts/lists.server";
 import {
@@ -31,10 +32,10 @@ import {
   readWebTokenFlags,
   type TokenHoldings,
   type TokenState,
-  unusableTokens,
+  unusableTokensAt,
 } from "./holdings.server";
 import type { ListingActor } from "./listings.server";
-import { heldAddress, unheldRefusal } from "./poster.server";
+import { heldAddress } from "./poster.server";
 import {
   insertTradeEvent,
   type LockedUser,
@@ -147,11 +148,7 @@ export async function recheckOffer(
 ) {
   const linksOf = await readLockedLinks(tx, [actor.userId, preflight.toUserId]);
   // the actor's account as their input or the offer named it
-  const actorLinks = linksOf(actor.userId);
-  const fromAddress = heldAddress(actorLinks, actor.address);
-  if (fromAddress === undefined) {
-    throw new ExpectedError(unheldRefusal(actorLinks));
-  }
+  const fromAddress = requireHeldAddress(linksOf(actor.userId), actor.address);
   // the counterparty as the preflight judged them
   const recipient = users.find((row) => row.id === preflight.toUserId);
   const toAddress = heldAddress(
@@ -318,6 +315,19 @@ export async function readOfferSerials(
     ? await readIndexerTokens(ids)
     : new Map<number, TokenState>();
 
+  const exact = (some: readonly string[]) =>
+    some.map((slug): TradeWant => ({ kind: "exact", slug, count: 1 }));
+  // every account's locks, with the live tokens among both sides' collections
+  const unusableAt = await unusableTokensAt(
+    [
+      ...(slugs.give.length ? [caller.address] : []),
+      ...(slugs.get.length
+        ? partner.accounts.map((account) => account.address)
+        : []),
+    ],
+    exact([...new Set([...slugs.give, ...slugs.get])]),
+  );
+
   /**
    * One side's named token for each collection while it can still offer
    * it, else its highest-serial usable copy, which is read only for the
@@ -329,9 +339,7 @@ export async function readOfferSerials(
     sideNamed: ReadonlyMap<string, readonly number[]>,
   ) => {
     if (side.length === 0) return {};
-    const exact = (some: readonly string[]) =>
-      some.map((slug): TradeWant => ({ kind: "exact", slug, count: 1 }));
-    const unusable = await unusableTokens(address, exact(side));
+    const unusable = unusableAt(address);
     const covered = pickSerials(
       side,
       sideNamed,
@@ -361,7 +369,7 @@ export async function readOfferSerials(
     );
   };
   const give = await pick(caller.address, slugs.give, mine);
-  // one account at a time, since each reads the web database
+  // one account at a time, since each reads the indexer
   const get: OfferAccountSerials[] = [];
   for (const { address, username } of partner.accounts) {
     get.push({

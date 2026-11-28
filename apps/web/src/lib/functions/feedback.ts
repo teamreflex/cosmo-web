@@ -1,4 +1,3 @@
-import { getCosmoLinks } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import {
   readFeedbackEntries,
@@ -12,13 +11,13 @@ import {
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { resolveTargetReports } from "@/lib/server/reports.server";
 import { recordStaffAudit } from "@/lib/server/staff-audit.server";
+import { refuseOwnTrade } from "@/lib/server/staff-trades.server";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
 import {
   insertTradeEvent,
   lockPartyTrade,
   notifyUsers,
   partyTrade,
-  refuseTrade,
 } from "@/lib/server/trades/trade.server";
 import {
   feedbackEntriesInputSchema,
@@ -33,7 +32,6 @@ import {
   feedbackScored,
 } from "@apollo/trades/feedback";
 import { otherSide } from "@apollo/trades/lifecycle";
-import { isEqual } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, isNull, sql } from "drizzle-orm";
 
@@ -146,19 +144,7 @@ export const $removeFeedback = createServerFn({ method: "POST" })
       },
     });
     if (!target) refuseFeedback("feedback_not_found");
-    const links = await getCosmoLinks(db, staffId);
-    // by address too, which a rating keeps after its party's account is deleted and relinked
-    if (
-      target.fromUserId === staffId ||
-      target.toUserId === staffId ||
-      links.some(
-        (link) =>
-          isEqual(target.fromAddress, link.address) ||
-          isEqual(target.toAddress, link.address),
-      )
-    ) {
-      refuseTrade("trade_own");
-    }
+    await refuseOwnTrade(staffId, target);
 
     const { feedbackId, reportId } = data;
     const { tradeId } = target;

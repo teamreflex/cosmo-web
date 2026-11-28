@@ -1,16 +1,6 @@
 import { m } from "@/i18n/messages";
-import {
-  type AuthErrorCode,
-  isAuthErrorCode,
-} from "@/lib/universal/errors/auth";
-
-/**
- * A write named one of the viewer's accounts that they no longer link, as
- * one unlinked in another tab, while they still link others.
- */
-export function isAccountNotHeld(error: Error) {
-  return error.message === ("cosmo_not_held" satisfies AuthErrorCode);
-}
+import { env } from "@/lib/env/client";
+import { isAuthErrorCode } from "@/lib/universal/errors/auth";
 
 /**
  * Maps an auth/session error code to a localized message, or null when the
@@ -27,7 +17,7 @@ export function formatAuthError(code: string): string | null {
     case "cosmo_not_linked":
       return m.auth_error_cosmo_required();
     case "cosmo_not_held":
-      return m.auth_error_cosmo_not_held();
+      return m.auth_error_cosmo_not_held({ appName: env.VITE_APP_NAME });
     case "forbidden":
       return m.auth_error_forbidden();
     case "EXPIRED":

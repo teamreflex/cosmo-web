@@ -147,12 +147,14 @@ export const $verifyCosmoBio = createServerFn({ method: "POST" })
       throw new ExpectedError("NOT_FOUND");
     }
 
-    await linkVerifiedAccount(userId, {
+    const linked = await linkVerifiedAccount(userId, {
       address: profile.address,
       username: profile.nickname,
       cosmoId: profile.id,
     });
 
+    // linking deleted any pins left at the address
+    await clearBinderPinCache(linked);
     await clearVerification(userId);
   });
 
@@ -194,7 +196,7 @@ export const $unlinkCosmo = createServerFn({ method: "POST" })
 
     // the unlink took entries out of binders the user's other profiles may pin
     await clearBinderPinCache(result.link);
-    await clearOwnerPinCaches(userId);
+    await clearOwnerPinCaches(await getCosmoLinks(db, userId));
     await publishTradeUpdates(result.endedOfferIds);
     return { status: "unlinked" };
   });

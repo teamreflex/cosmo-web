@@ -5,7 +5,6 @@ import { useInvalidateListing } from "@/hooks/use-invalidate-listing";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
-import { isAccountNotHeld } from "@/lib/client/errors/auth";
 import { formatTokenRefusal } from "@/lib/client/errors/trades";
 import {
   collectionShown,
@@ -17,7 +16,6 @@ import {
   withPayment,
 } from "@/lib/client/trade-listings";
 import { $editListing, $postListing } from "@/lib/functions/trade-listings";
-import { currentAccountQuery } from "@/lib/queries/core";
 import { dismissedNoticesQuery } from "@/lib/queries/market";
 import {
   offeredTokenRefusalsQuery,
@@ -156,7 +154,21 @@ export default function ListingComposer({
   });
   const [view, setView] = useState<"form" | "picker">("form");
   const [address, setAddress] = useState(initialAddress);
-  const picker = useRef<HTMLButtonElement>(null);
+  /**
+   * An account unlinked in another tab leaves the accounts, and a new
+   * listing moves to the primary, which stays the choice if the gone one
+   * returns. The objekts picked from the gone account stay in the draft,
+   * where the offered check marks each as one the primary can't offer.
+   */
+  const [primary] = accounts;
+  if (
+    open &&
+    mode.kind === "create" &&
+    primary !== undefined &&
+    !accounts.some((account) => account.address === address)
+  ) {
+    setAddress(primary.address);
+  }
   // each opening starts from the account the parent names now, as the primary may have changed while it was closed
   const [opened, setOpened] = useState(open);
   if (open !== opened) {
@@ -243,20 +255,6 @@ export default function ListingComposer({
       }
 
       toast.error(formatError(error));
-      // the account was unlinked elsewhere, so the draft keeps everything but its objekts and moves to the primary the refetched accounts name
-      if (mode.kind === "create" && isAccountNotHeld(error)) {
-        setOffered([]);
-        void queryClient
-          .invalidateQueries({ queryKey: currentAccountQuery.queryKey })
-          .then(() => {
-            const [primary] =
-              queryClient.getQueryData(currentAccountQuery.queryKey)
-                ?.cosmoAccounts ?? [];
-            if (primary !== undefined) setAddress(primary.address);
-            // Create may be disabled with the objekts gone, so focus goes to the account that changed
-            picker.current?.focus();
-          });
-      }
       // the listing moved on while the dialog was open, so its terms are gone
       if (
         mode.kind === "edit" &&
@@ -485,11 +483,12 @@ export default function ListingComposer({
         <>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <AccountPicker
-              ref={picker}
               accounts={accounts}
               value={address}
               onChange={pickAccount}
               label={m.listing_account_post_from()}
+              // what's being posted posts from this account
+              disabled={mutation.isPending}
               fixed={
                 mode.kind === "edit" ? m.listing_account_fixed() : undefined
               }
