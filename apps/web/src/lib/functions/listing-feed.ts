@@ -1,6 +1,6 @@
 import { toPublicUser } from "@/lib/server/auth.server";
 import { db } from "@/lib/server/db";
-import { feedbackRepColumns } from "@/lib/server/feedback.server";
+import { readUserReps } from "@/lib/server/feedback.server";
 import { authenticatedMiddleware } from "@/lib/server/middlewares";
 import { fetchRosters } from "@/lib/server/objekts/filter-data.server";
 import {
@@ -111,12 +111,14 @@ export const $fetchListingFeed = createServerFn({ method: "GET" })
         ...slipColumns.with,
         fromUser: true,
         fromCosmo: { columns: { username: true } },
-        fromStats: { columns: feedbackRepColumns },
       },
       orderBy: { bumpedAt: "desc", id: "desc" },
     });
     const { page, nextCursor } = toPage(rows);
     const { listings } = await hydrateListings(page);
+    const reps = await readUserReps(
+      page.flatMap((listing) => listing.fromUserId ?? []),
+    );
 
     return {
       rows: listings.map((listing) => ({
@@ -124,7 +126,7 @@ export const $fetchListingFeed = createServerFn({ method: "GET" })
         createdAt: listing.createdAt,
         poster: listing.fromUser && toPublicUser(listing.fromUser),
         cosmoUsername: listing.fromCosmo?.username ?? null,
-        rep: listing.fromUser && toFeedbackRep(listing.fromStats),
+        rep: listing.fromUser && toFeedbackRep(reps.get(listing.fromUser.id)),
         items: listing.items,
         options: listing.options,
         units: listingSize(listing),

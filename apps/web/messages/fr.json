@@ -476,6 +476,8 @@
   "feedback_entry_removed": "Supprimée par un modérateur",
   "feedback_entry_unscored": "Ne compte pas",
   "feedback_entry_unscored_title": "Rien n'a été échangé, cette évaluation ne compte donc pas dans le score.",
+  "feedback_entry_account": "pour {name}",
+  "feedback_entry_account_title": "Le compte COSMO concerné par cette évaluation",
   "feedback_report": "Signaler",
   "feedback_report_title": "Signaler l'évaluation",
   "feedback_report_description": "Les modérateurs de {appName} voient l'évaluation et l'échange. {name} ne saura pas qui l'a signalée.",

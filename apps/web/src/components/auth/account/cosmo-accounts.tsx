@@ -19,6 +19,7 @@ import { env } from "@/lib/env/client";
 import { $setPrimaryCosmo, $unlinkCosmo } from "@/lib/functions/auth";
 import { cosmoUnlinkQuery } from "@/lib/queries/account";
 import { currentAccountQuery } from "@/lib/queries/core";
+import { feedbackPrefix } from "@/lib/queries/feedback";
 import { tradeListingKey } from "@/lib/queries/trade-listings";
 import { tradesKey } from "@/lib/queries/trades";
 import {
@@ -112,7 +113,8 @@ export default function CosmoAccounts({ accounts }: Props) {
 
 /**
  * Refreshes everything that names the viewer by their links: the current
- * account, the root loader, and profiles cached with the old links.
+ * account, the root loader, profiles cached with the old links, and the
+ * feedback totals their links sum to.
  */
 function useInvalidateLinks() {
   const queryClient = useQueryClient();
@@ -122,6 +124,8 @@ function useInvalidateLinks() {
     await queryClient.invalidateQueries({
       queryKey: currentAccountQuery.queryKey,
     });
+    // a link's ratings count towards its user's total
+    await queryClient.invalidateQueries({ queryKey: feedbackPrefix });
     await router.invalidate();
   };
 }

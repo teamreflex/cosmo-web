@@ -469,6 +469,8 @@
   "feedback_entry_removed": "已被版主移除",
   "feedback_entry_unscored": "不计分",
   "feedback_entry_unscored_title": "此交换没有实际交换任何 Objekt，因此此评价不计入得分。",
+  "feedback_entry_account": "对象：{name}",
+  "feedback_entry_account_title": "此评价所针对的 COSMO 账号",
   "feedback_report": "举报",
   "feedback_report_title": "举报评价",
   "feedback_report_description": "{appName} 版主会看到此评价及相关交换。{name} 不会知道是谁举报的。",

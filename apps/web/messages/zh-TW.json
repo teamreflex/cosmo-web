@@ -469,6 +469,8 @@
   "feedback_entry_removed": "已被版主移除",
   "feedback_entry_unscored": "不計分",
   "feedback_entry_unscored_title": "這筆交換沒有實際交換任何 Objekt，因此這則評價不計入分數。",
+  "feedback_entry_account": "對象：{name}",
+  "feedback_entry_account_title": "這則評價所針對的 COSMO 帳號",
   "feedback_report": "檢舉",
   "feedback_report_title": "檢舉評價",
   "feedback_report_description": "{appName} 管理團隊會看到這則評價及相關交換。{name} 不會得知是誰檢舉的。",

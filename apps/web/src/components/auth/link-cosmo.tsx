@@ -18,6 +18,7 @@ import {
   $verifyCosmoBio,
 } from "@/lib/functions/auth";
 import { artistsQuery, currentAccountQuery } from "@/lib/queries/core";
+import { feedbackPrefix } from "@/lib/queries/feedback";
 import type { SearchedCosmoUser } from "@/lib/universal/cosmo-accounts";
 import { isAccountErrorCode } from "@/lib/universal/errors/accounts";
 import { artistColors, cn, track } from "@/lib/utils";
@@ -118,6 +119,8 @@ function LinkCosmoWizard({ onClose }: LinkCosmoWizardProps) {
     });
     // a profile opened before the link cached its target without the user
     queryClient.removeQueries({ queryKey: ["target-account"] });
+    // the linked address's ratings count towards the user's total
+    void queryClient.invalidateQueries({ queryKey: feedbackPrefix });
     onClose();
   }
 

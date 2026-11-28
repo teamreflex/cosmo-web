@@ -41,7 +41,7 @@ import {
 import { type ServerUser, toPublicUser } from "../auth.server";
 import { fetchKnownAddresses } from "../cosmo-accounts.server";
 import { db } from "../db";
-import { feedbackRepColumns } from "../feedback.server";
+import { readUserReps } from "../feedback.server";
 import { readIndexed } from "./feed.server";
 import type { TokenState } from "./holdings.server";
 
@@ -278,16 +278,11 @@ export async function readTradeView(
         columns: { id: true, event: true, createdAt: true },
         orderBy: { id: "asc" },
       },
-      /**
-       * Both parties' users, and the COSMO accounts and feedback stats
-       * behind their pinned addresses.
-       */
+      // both parties' users, and the COSMO accounts behind their pinned addresses
       fromUser: true,
       toUser: true,
       fromCosmo: { columns: { username: true, userId: true } },
       toCosmo: { columns: { username: true, userId: true } },
-      fromStats: { columns: feedbackRepColumns },
-      toStats: { columns: feedbackRepColumns },
       disputeReport: { columns: { id: true, status: true } },
     },
   });
@@ -328,6 +323,10 @@ export async function readTradeView(
   // the accounts behind the addresses accepted copies came from
   const known = await fetchKnownAddresses(
     row.items.flatMap((item) => item.substituteFrom ?? []),
+  );
+  // both parties' feedback over the accounts they link now, for their badges
+  const reps = await readUserReps(
+    [row.fromUserId, row.toUserId].flatMap((id) => id ?? []),
   );
   const toNamedItem = (item: {
     tokenId: number | null;
@@ -397,9 +396,14 @@ export async function readTradeView(
         row.fromUserId,
         row.fromUser,
         row.fromCosmo,
-        row.fromStats,
+        row.fromUserId === null ? undefined : reps.get(row.fromUserId),
       ),
-      to: toTradeParty(row.toUserId, row.toUser, row.toCosmo, row.toStats),
+      to: toTradeParty(
+        row.toUserId,
+        row.toUser,
+        row.toCosmo,
+        row.toUserId === null ? undefined : reps.get(row.toUserId),
+      ),
     },
     items: row.items.flatMap((item, index): TradeItemView[] => {
       if (item.kind === "payment") return [];

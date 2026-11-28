@@ -476,6 +476,8 @@
   "feedback_entry_removed": "Removed by a moderator",
   "feedback_entry_unscored": "Doesn't count",
   "feedback_entry_unscored_title": "Nothing was traded, so this rating doesn't count towards the score.",
+  "feedback_entry_account": "for {name}",
+  "feedback_entry_account_title": "The COSMO account this rating was for",
   "feedback_report": "Report",
   "feedback_report_title": "Report feedback",
   "feedback_report_description": "{appName} moderators see the rating and the trade. {name} isn't told who reported it.",

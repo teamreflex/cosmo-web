@@ -469,6 +469,8 @@
   "feedback_entry_removed": "모더레이터가 삭제함",
   "feedback_entry_unscored": "점수 미반영",
   "feedback_entry_unscored_title": "교환된 것이 없어 이 평가는 평가 점수에 반영되지 않습니다.",
+  "feedback_entry_account": "대상: {name}",
+  "feedback_entry_account_title": "이 평가가 남겨진 COSMO 계정",
   "feedback_report": "신고",
   "feedback_report_title": "평가 신고",
   "feedback_report_description": "{appName} 모더레이터는 평가와 교환을 확인합니다. {name}님에게 신고자는 알려지지 않습니다.",

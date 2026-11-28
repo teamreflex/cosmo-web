@@ -5,10 +5,10 @@ import {
   roleListingTypes,
 } from "@/lib/client/feedback";
 import { partyName } from "@/lib/client/trade-listings";
-import { feedbackKey } from "@/lib/queries/feedback";
+import { feedbackPrefix } from "@/lib/queries/feedback";
 import type { FeedbackProfileEntry } from "@/lib/universal/feedback";
 import { cn } from "@/lib/utils";
-import { isEqual } from "@apollo/util";
+import { accountName, isEqual } from "@apollo/util";
 import { IconDots } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -34,14 +34,14 @@ import RemoveFeedbackDialog from "./remove-feedback-dialog";
  */
 export type FeedbackViewer = {
   userId: string;
-  // the COSMO address they link, which a rating keeps after its party relinks
-  address: string | null;
+  // the COSMO addresses they link, which a rating keeps after its party relinks
+  addresses: readonly string[];
   canRemove: boolean;
 } | null;
 
 type Props = {
   entry: FeedbackProfileEntry;
-  /** the profile's address, whose page refetches after an action */
+  /** the profile's address, whose user's accounts the page lists */
   address: string;
   /** the profile's name, who was rated */
   ownerName: string;
@@ -73,10 +73,11 @@ const entryColumns = {
 };
 
 /**
- * One rating on the feedback page: its sign, any comment, whether it counts,
- * when it was left, who left it with their own score, the role the profile
- * was rated in and its listing. Its menu holds what the viewer may do with
- * it. One line from lg, two below it.
+ * One rating on the feedback page: its sign, any comment, the account it was
+ * for when the profile's user links several, whether it counts, when it was
+ * left, who left it with their own score, the role the profile was rated in
+ * and its listing. Its menu holds what the viewer may do with it. One line
+ * from lg, two below it.
  */
 export default function FeedbackEntry({
   entry,
@@ -90,9 +91,10 @@ export default function FeedbackEntry({
   const queryClient = useQueryClient();
 
   /**
-   * A rating's rater can't report it, and neither party may remove it. The
-   * viewer's own address counts as the rated party too, which they still
-   * are after relinking it to a new account.
+   * A rating's rater can't report it, and neither party may remove it. A
+   * viewer who links the profile's address counts as the rated party too,
+   * which they still are after relinking it to a new account, since the
+   * page lists the ratings of every account they link.
    */
   const isRater = viewer !== null && viewer.userId === entry.rater.user?.id;
   const canReport = viewer !== null && !isRater;
@@ -101,7 +103,7 @@ export default function FeedbackEntry({
     viewer.canRemove &&
     !isRater &&
     viewer.userId !== entry.ratedUserId &&
-    (viewer.address === null || !isEqual(viewer.address, address));
+    !viewer.addresses.some((linked) => isEqual(linked, address));
   const { rater } = entry;
   const score = rater.score === null ? null : formatScore(rater.score);
   const columns = entryColumns[showRole ? "role" : "plain"];
@@ -120,6 +122,16 @@ export default function FeedbackEntry({
         />
         <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <FeedbackComment text={entry.comment} className="min-w-0 text-sm" />
+          {entry.account !== null && (
+            <span
+              title={m.feedback_entry_account_title()}
+              className="text-xs whitespace-nowrap text-muted-foreground"
+            >
+              {m.feedback_entry_account({
+                name: `@${accountName(entry.account)}`,
+              })}
+            </span>
+          )}
           {!entry.scored && (
             <span
               title={m.feedback_entry_unscored_title()}
@@ -205,7 +217,7 @@ export default function FeedbackEntry({
           onClose={() => setRemoving(false)}
           onSettled={() =>
             void queryClient.invalidateQueries({
-              queryKey: feedbackKey(address),
+              queryKey: feedbackPrefix,
             })
           }
         />

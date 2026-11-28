@@ -46,7 +46,7 @@ import {
 } from "../../universal/trade-listings";
 import { getCosmoLinks } from "../cosmo-accounts.server";
 import { db } from "../db";
-import { feedbackRepColumns } from "../feedback.server";
+import { readUserReps, type UserFeedbackTotals } from "../feedback.server";
 import { feedItem, readIndexed } from "./feed.server";
 import { readCandidates, readSharedTokenFlags } from "./holdings.server";
 import { heldAddress, partyLinksColumns } from "./poster.server";
@@ -128,10 +128,10 @@ export function toListingState(listing: {
  * offers on it and every trade a claim or an accepted offer started, so an
  * offer that was declined, withdrawn, expired or went stale never shows.
  * Each comes with its items in id order and its claimer: their user and
- * COSMO links, the COSMO account behind the address it pinned and that
- * address's rating. A disputed one comes with the event that froze it, and
- * each with the drain's watermark, which says whether an accepted one's
- * deadline has passed.
+ * COSMO links, and the COSMO account behind the address it pinned. A
+ * disputed one comes with the event that froze it, and each with the
+ * drain's watermark, which says whether an accepted one's deadline has
+ * passed.
  */
 function readListingTrades(listingId: string) {
   return db.query.tradeOffers.findMany({
@@ -169,7 +169,6 @@ function readListingTrades(listingId: string) {
       },
       toUser: { with: { cosmoAccounts: partyLinksColumns } },
       toCosmo: { columns: { username: true } },
-      toStats: { columns: feedbackRepColumns },
     },
     orderBy: { createdAt: "desc", id: "desc" },
   });
@@ -271,8 +270,17 @@ async function offerSides(row: { items: readonly TradeOfferItem[] }) {
   };
 }
 
-function claimer(row: ListingTradeRow) {
-  return toTradeParty(row.toUserId, row.toUser, row.toCosmo, row.toStats);
+// a trade's claimer, rated by their feedback over the accounts they link now
+function claimer(
+  row: ListingTradeRow,
+  reps: ReadonlyMap<string, UserFeedbackTotals>,
+) {
+  return toTradeParty(
+    row.toUserId,
+    row.toUser,
+    row.toCosmo,
+    row.toUserId === null ? undefined : reps.get(row.toUserId),
+  );
 }
 
 /**
@@ -290,6 +298,7 @@ async function readPosterSide(listing: {
   posterRefusal: PosterRefusal | null;
 }): Promise<{ offers: ListingOfferSummary[]; trades: ListingTrade[] }> {
   const rows = await readListingTrades(listing.id);
+  const reps = await readUserReps(rows.flatMap((row) => row.toUserId ?? []));
   const pending = rows.flatMap((row) => {
     if (row.status !== "pending") return [];
     // trade_offers_trade_chk: every pending offer expires
@@ -336,7 +345,7 @@ async function readPosterSide(listing: {
         const payment = tradePayment(row.items);
         return {
           tradeId: row.id,
-          claimer: claimer(row),
+          claimer: claimer(row, reps),
           option,
           picks: sides.from.map((item) => feedItem(item, indexed)),
           given: sides.to.map((item) => feedItem(item, indexed)),
@@ -372,7 +381,7 @@ async function readPosterSide(listing: {
       const { to } = tradeSides(row);
       const trade = {
         tradeId: row.id,
-        claimer: claimer(row),
+        claimer: claimer(row, reps),
         acceptedAt: row.acceptedAt,
         // a pick and any copy its receiver accepted in its place, which may have come from the pool
         tokenIds: row.items.flatMap((item) =>

@@ -30,9 +30,10 @@ import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { Suspense } from "react";
 
 /**
- * The feedback a profile's COSMO address received, so it shows the
- * address's history whichever Apollo account links it now. The profile
- * header's feedback chip links here.
+ * The feedback a profile's COSMO address received, pooled with every other
+ * account its Apollo user links now, so each of their profiles shows the
+ * same list; an address nobody links shows its own. The profile header's
+ * feedback chip links here.
  */
 export const Route = createFileRoute("/@{$username}/feedback")({
   component: RouteComponent,
@@ -104,7 +105,9 @@ function RouteComponent() {
                 account
                   ? {
                       userId: account.user.id,
-                      address: account.cosmo?.address ?? null,
+                      addresses: account.cosmoAccounts.map(
+                        (link) => link.address,
+                      ),
                       canRemove: hasPermission({ feedback: ["remove"] }),
                     }
                   : null

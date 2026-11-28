@@ -36,16 +36,19 @@ export type FeedbackRep = {
 };
 
 /**
- * An address's stats row as badges read it, or null when it has no scored
- * rating, so a badge shows nothing rather than "0%".
+ * A user's summed stats as badges read them (readUserReps()), or null when
+ * none of their linked addresses has a scored rating (no stats), so a badge
+ * shows nothing rather than "0%".
  */
 export function toFeedbackRep(
-  stats: Pick<
-    UserFeedbackStats,
-    "positive" | "neutral" | "negative" | "percentPositive"
-  > | null,
+  stats:
+    | Pick<
+        UserFeedbackStats,
+        "positive" | "neutral" | "negative" | "percentPositive"
+      >
+    | undefined,
 ): FeedbackRep | null {
-  if (stats === null) return null;
+  if (stats === undefined) return null;
   const count = stats.positive + stats.neutral + stats.negative;
   return count === 0 ? null : { count, percent: stats.percentPositive };
 }
@@ -195,11 +198,12 @@ export const feedbackSearchDefaults = {
 } satisfies FeedbackSearch;
 
 /**
- * An address's received feedback as its feedback page shows it. `total` and
- * `counts` are its visible ratings, scored or not; `score` and `percent`
- * follow the scored ones alone. `roles` counts the visible ratings by the
- * role the address was rated in. `isNew` is `feedbackReadsNew()` as of the
- * fetch.
+ * The feedback an address's pool received, as its feedback page shows it:
+ * summed over every account its user links, or the address's own when
+ * nobody links it. `total` and `counts` are the visible ratings, scored or
+ * not; `score` and `percent` follow the scored ones alone. `roles` counts
+ * the visible ratings by the role rated in. `isNew` is `feedbackReadsNew()`
+ * as of the fetch.
  */
 export type FeedbackSummary = {
   total: number;
@@ -279,8 +283,10 @@ export function feedbackChipView(summary: FeedbackSummary): FeedbackChipView {
  * A visible rating on the feedback page. `role` is the rated party's.
  * `rater` is named as a trade names its parties, with their own feedback
  * score, null once their account is gone. `scored` says whether the rating
- * counts towards the profile's score. `listingId` is the listing the trade
- * came from, null when it didn't come from one.
+ * counts towards the profile's score. `account` is the COSMO username the
+ * rating was for while the rated user links more than one account, else
+ * null. `listingId` is the listing the trade came from, null when it didn't
+ * come from one.
  */
 export type FeedbackProfileEntry = {
   id: string;
@@ -291,6 +297,7 @@ export type FeedbackProfileEntry = {
   createdAt: Date;
   rater: TradePartyName & { score: number | null };
   ratedUserId: string | null;
+  account: string | null;
   listingId: string | null;
 };
 

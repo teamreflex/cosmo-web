@@ -469,6 +469,8 @@
   "feedback_entry_removed": "モデレーターにより削除されました",
   "feedback_entry_unscored": "スコア対象外",
   "feedback_entry_unscored_title": "何も取引されなかったため、この評価は評価スコアに含まれません。",
+  "feedback_entry_account": "対象: {name}",
+  "feedback_entry_account_title": "この評価の対象の COSMO アカウント",
   "feedback_report": "報告",
   "feedback_report_title": "評価を報告",
   "feedback_report_description": "{appName}のモデレーターは評価と取引を確認します。{name}さんに報告者は知らされません。",

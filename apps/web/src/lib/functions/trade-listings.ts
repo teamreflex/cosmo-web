@@ -5,7 +5,7 @@ import {
   requireLinkedAddress,
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
-import { feedbackRepColumns } from "@/lib/server/feedback.server";
+import { readUserReps } from "@/lib/server/feedback.server";
 import {
   authenticatedMiddleware,
   authMiddleware,
@@ -501,7 +501,6 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
           wants: storedWants,
           fromUser: { with: { cosmoAccounts: partyLinksColumns } },
           fromCosmo: { columns: { username: true } },
-          fromStats: { columns: feedbackRepColumns },
         },
       });
       if (!row) return null;
@@ -549,7 +548,13 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
           note: listing.note,
           poster: listing.fromUser && toPublicUser(listing.fromUser),
           cosmoUsername: listing.fromCosmo?.username ?? null,
-          rep: listing.fromUser && toFeedbackRep(listing.fromStats),
+          rep:
+            listing.fromUser &&
+            toFeedbackRep(
+              (await readUserReps([listing.fromUser.id])).get(
+                listing.fromUser.id,
+              ),
+            ),
           units,
           items,
           options: listing.options,
