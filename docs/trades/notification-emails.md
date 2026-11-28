@@ -68,7 +68,7 @@
 - The subject is the most urgent item's (`URGENCY`: a started 48 h send deadline first), with " (+N more)" when the email covers more rows; the same item's line is the inbox preview.
 - Items are listed most urgent first, each with a button to `/trade/<id>`. The footer links to `/account#notifications`, the only opt-out, since the mail is transactional and carries no `List-Unsubscribe` header.
 - Times are shown in UTC and say so, because users' timezones aren't stored.
-- The other party is named as the bell names them: their COSMO username, shortened when it is an address (`accountName()` in `@apollo/util`), or "Deleted user". A null `actor_id` means staff acted, as the bell reads it.
+- The other party is named as the bell names them: the COSMO username of the account the trade pinned for them, shortened when it is an address (`accountName()` in `@apollo/util`), or "Deleted user". A null `actor_id` means staff acted, as the bell reads it.
 
 ## Testing locally
 

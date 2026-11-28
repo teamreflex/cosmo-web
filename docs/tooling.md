@@ -178,6 +178,8 @@ Web limits are fixed windows consumed through `consumeRateLimit()` in `apps/web/
 | `cosmo-link-code:<user>`            | 10 / 1 hour | `$generateVerificationCode`                                                                                                       |
 | `cosmo-link-target:<cosmo user id>` | 30 / 1 hour | `$generateVerificationCode`, for every caller it would not refuse anyway                                                          |
 | `cosmo-link-verify:<user>`          | 10 / 10 min | `$verifyCosmoBio`, because each call can spend a COSMO request                                                                    |
+| `cosmo-unlink:<user>`               | 10 / 1 hour | `$unlinkCosmo`                                                                                                                    |
+| `cosmo-primary:<user>`              | 10 / 10 min | `$setPrimaryCosmo`                                                                                                                |
 | `change-email:<user>`               | 5 / 1 hour  | `POST /api/auth/change-email`, signed in                                                                                          |
 | `verification-email:<user>`         | 5 / 1 hour  | `POST /api/auth/send-verification-email`, signed in                                                                               |
 | `verification-recipient:<email>`    | 10 / 1 hour | every verification mail to that address; a spent budget skips the send silently ([`auth.md`](auth.md#email-addresses))            |

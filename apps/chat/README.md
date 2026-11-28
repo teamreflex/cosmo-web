@@ -126,7 +126,7 @@ Decided in `packages/chat/src/policy.ts`, from the trade and report rows the han
 - Anyone else, and any trade that isn't accepted or later, gets `ChatNotFound`, so a trade id can't be probed.
 - A staff member who is a party to the trade is treated as a party.
 - Parties are matched by user id, never by pinned address, so a deleted party's side matches no one.
-- A non-party whose linked COSMO account is pinned on the trade gets `ChatNotFound` whatever their role, because they deleted the account that was a party and the trade is still their own (`viewerPinned`).
+- A non-party who links any COSMO account pinned on the trade gets `ChatNotFound` whatever their role, because they deleted the account that was a party and the trade is still their own (`viewerPinned`).
 - An open report is one that is open or escalated, on the trade or one of its messages. `Remove`, and `Send` without `write-chat-global`, need one because they are audited under it. Reading isn't audited.
 - A `Join` re-checks access, with the role and ban read again, on every signal and before every page after the first of a read. Resolving or dismissing a report publishes no signal, so a `read-chat` stream ends at its next page, at the next signal for the trade or at its token's `exp`. A lost `role-changed` event ends a demoted viewer's stream at the same point.
 - The report staff act under is the `reportId` a report page passes while it's open on the trade, else the trade's oldest open report.

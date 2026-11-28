@@ -44,17 +44,18 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 ## Posting, editing, withdrawing
 
-- **Post** (`$postListing`): `checkTerms()` refuses a payment currency without a rate (`unsupported_currency`), resolves the wants and checks every offered token against the indexer before the transaction. It refuses `listing_range_empty` when any one range matches no collection, so a dead range can't hide behind a live one in its row. The transaction locks the poster, re-checks the tokens for locks and live trades (`recheckTokens()`) and inserts the listing, its pool rows and its wants.
+- **Post** (`$postListing`, `{ address, listing }`): the listing is posted from one of the poster's linked accounts, which `requireLinkedAddress()` checks and the listing pins as `from_address`. `checkTerms()` refuses a payment currency without a rate (`unsupported_currency`), resolves the wants and checks every offered token against the indexer before the transaction. It refuses `listing_range_empty` when any one range matches no collection, so a dead range can't hide behind a live one in its row. The transaction locks the poster, re-checks the tokens for locks and live trades (`recheckTokens()`) and inserts the listing, its pool rows and its wants.
 - A token the poster can't offer comes back as a `token_unavailable` result naming it, not as a thrown error, so the composer can show the serial.
 - A token may sit in several open listings at once. Only a live trade reserves it.
-- **Edit** (`$editListing`): replaces the listing arrays, pinned address, unit size or most units, note, payment columns, the pool rows still in the pool and the wants in one transaction. It leaves `bumped_at` alone, so the listing keeps its place in the feed.
+- **Edit** (`$editListing`): replaces the listing arrays, unit size or most units, note, payment columns, the pool rows still in the pool and the wants in one transaction. It leaves `bumped_at` alone, so the listing keeps its place in the feed.
+- An edit keeps `from_address`, so the composer's account picker is disabled, and the poster must still hold that account (`cosmo_not_held`, or `cosmo_not_linked` with no link).
 - Under the listing's lock an edit is judged against its trades (`editUnitsRefusal()`, `refuseUnitsChange()`). A listing with no live or completed trade may turn from a pool listing into a buy listing or back; one with such a trade keeps its kind (`listing_kind_fixed`), because its trades decide how it closes, and a completed buy trade would make a pool that runs dry read as filled.
 - A buy listing's most units can't drop below the units its live and completed trades fill, or to its completed ones alone, which would leave it full with nothing live to close it (`listing_units_taken`).
 - An edit leaves its live trades alone, since they hold their own copies. It may keep a token that is live in one of the listing's own trades (`readWebTokenFlags()` with `editedListing`).
 - The composer's reads, `$fetchOfferedTokenRefusals` and `$fetchTradeTokenStates`, take the edited listing too once the server confirms it is the caller's, so neither flags nor greys out what Save would keep.
 - An edit turns the listing's pending offers `stale` (event `{ type: "stale", reason: "edited" }`, `offer_stale` to each claimer). An offer sent after the edit read them refuses the edit with `listing_updated`.
 - **Withdraw** (`$withdrawListing`): `open -> withdrawn`. Its pending offers are declined `by: "listing"` with `offer_declined` to each claimer, and its live trades carry on. An offer sent after the withdrawal read them is left for `trade-timers` to decline.
-- A ban or an account deletion closes the poster's listings in the same transaction (see [lifecycle.md](lifecycle.md#bans-and-account-deletion)).
+- A ban or an account deletion closes the poster's listings in the same transaction, and open listings from an address block its unlink (see [lifecycle.md](lifecycle.md#bans-unlinking-and-account-deletion)).
 - A listing's `updated_at` moves on an edit, a drain drop and every status change. Claims, offers and completions leave it alone, since the tokens they touch were already out of the free pool, and so does a bump, which changes no terms.
 
 ## Bumping
@@ -69,6 +70,7 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 `components/trade-listings/listing-composer.tsx`, with its form helpers in `lib/universal/trade-listing-form.ts`, edits the posting input directly, and its UI speaks in ratios, never units.
 
+- A poster with several links picks the account at the top, primary first. Changing it clears the picked objekts, and the composer's reads (`$fetchTradeTokenStates`, `$fetchOfferedTokenRefusals`) take its address.
 - The Ratio control shows once the want rows ask for something and two or more objekts are offered, or when an edit's ratio takes more than the pool holds. The poster steps their side, the unit size, from 1 to the pool's size; the other side is the want rows' total, shown with how many trades the pool makes.
 - The form's unit size is none, a bundle that takes the whole pool however the pool changes, or a number, and Post and Save send it. A new listing starts as a bundle, and stepping the ratio up to the pool's size makes it one again (`stepUnitSize()`).
 - A number never grows: removing objekts holds it to the smaller pool, but not below 1, and adding them leaves it be (`followUnitSize()`), so a ratio that met the pool stays a ratio when the poster restocks.
@@ -134,7 +136,7 @@ My trades' Listings tab (`$fetchMyListings`, `components/trades/my-listings.tsx`
 - Every listing-page query sits under `tradeListingKey`, which `removeViewerQueries()` removes on an account change. The route sets `preload: false`, since a candidate's answer reads their holdings.
 - `listing` is public and never names a claimer. It carries its units (`ListingSize`) and every objekt the listing has offered, the ones that left the pool included, each once (one offered again after it left shows as its latest row).
 - Each objekt says where it stands (`poolAvailability()`): `free`, `in_trade` (a live copy, whoever holds it now), `traded` (`left_at` set, with when, shown dimmed) or `blocked` (moved, untransferable or locked).
-- Its `stop` says what stops every claim on an open listing right now (`listingStop()`), and the page disables Accept on either. `blocked` is a fault on the poster's side: `posterBlocked()` holds, or the pool's free and in-trade objekts together come to less than a unit (the rest locked, moved or untransferable). `busy` means a unit is there but trades hold so much of it that less than a unit is free, or hold every unit a buy listing pays for, which the page shows everyone as a note to wait.
+- Its `stop` says what stops every claim on an open listing right now (`listingStop()`), and the page disables Accept on either. `blocked` is a fault on the poster's side: `posterBlocked()` holds (the poster is gone or banned, or doesn't hold `from_address`), or the pool's free and in-trade objekts together come to less than a unit (the rest locked, moved or untransferable). `busy` means a unit is there but trades hold so much of it that less than a unit is free, or hold every unit a buy listing pays for, which the page shows everyone as a note to wait.
 - A buy listing's offering half is its payment, "You get" for the units a candidate takes, "You pay" for its poster and "Paying" for anyone else, with how many units it has left.
 - A filled listing names the COSMO account behind its latest completed trade and counts its completed trades.
 
@@ -145,10 +147,11 @@ My trades' Listings tab (`$fetchMyListings`, `components/trades/my-listings.tsx`
 | `poster`             | the poster, on an open listing                        | the pending offers and every trade the listing started                                                                                |
 | `claimer`, `offerer` | a viewer with a live trade or a pending offer from it | that trade or offer (a claimer holds at most one); an offerer's has both sides' tokens, so the page can say another trade took a pick |
 | `unlinked`           | anyone else without a COSMO link                      | nothing                                                                                                                               |
-| `candidate`          | anyone else                                           | what they can take and what they hold for it                                                                                          |
+| `candidate`          | anyone else                                           | the account it read (`address`), what they can take and what they hold for it there                                                   |
 
 - The poster's offers each carry the claimer, both sides' tokens with serials, the expiry and whether it can be accepted now (`offerRefusal()`, in `$acceptOffer`'s order and with its codes). The page reads the indexer once and the locks by address.
 - The poster's trades come from one query (`readListingTrades()`): each with when it was accepted and the pool tokens it took, a live one with what the poster still has to send and whether it waits on them, a disputed one with the dispute that froze it.
+- A candidate's holdings are read at the account the page's query names, picked above "what you can give" when they hold several, and switching it refetches. An address they don't hold, as from a stale tab, reads as their primary, and `ownAddress` says whether the listing's own address is one of theirs.
 - A candidate gets, for each option, the most units they can take giving it (`allocateUnits()`, bounded by the free pool or a buy listing's units left, `MAX_PER_ROW`, `MAX_TOTAL_WANTED` and their holdings), and per want row how many matching objekts they own and how many it is short. One holdings read covers every option's rows.
 - On a listing with several options the picker starts with an option picker (`option-picker.tsx`), each option saying whether giving it claims or sends an offer; it starts on the first option the candidate can fill. The page reads the listing at the chosen option (`listingAt()`), and switching option starts the picks over. Everyone else sees every option in its own box with "or" between them (`WantList`).
 - A candidate also gets how their latest offer on the listing ended when the poster or the listing ended it (`endedOffer()`: declined, expired or stale), which the page shows over the picker. One read of their latest trade on the listing finds that and any live trade or pending offer.
@@ -178,6 +181,7 @@ The poster's own open listing has Listing, Offers and Trades tabs (`components/t
 
 `$claimListing` runs `preflightClaim()` without locks, then `lockAndRecheck()` and `insertTrade()` in one transaction (`lib/server/trades/claim.server.ts`). Whether the request claims at once or sends an offer is `claimTerms()` ([Offers on listings](#offers-on-listings)). A claim:
 
+- The claimer claims as one of their linked accounts, the input's `address`, which gives their tokens and becomes the trade's `to_address`.
 - The trade records the option it gives in `listing_option`.
 - The claim becomes an `accepted` trade with `deadline_at = now() + CLAIM_WINDOW` (48 h), all its objekt items live, an `accepted` event and `listing_claimed` to the poster.
 - A listing with a payment adds the trade's payment item, the asking price times the units claimed, sent by the listing's `payment_side` and never live ([data-model.md](data-model.md#payments)). A sale's claim gives no tokens, so its `rows` are empty.
@@ -187,15 +191,15 @@ The poster's own open listing has Listing, Offers and Trades tabs (`components/t
 
 Refusals are checked in a fixed order, so the same request always gets the same answer:
 
-1. `listing_not_found`, then `listing_own`, then `listing_closed` or `listing_updated` against the `updated_at` the claimer saw.
-2. `listing_unavailable` when `posterBlocked()` (`lib/server/trades/poster.server.ts`) stops any claim: the poster gone or banned, or their link no longer matching `from_address`.
+1. `cosmo_not_held` (or `cosmo_not_linked` with no link) when the claimer doesn't hold `address`, then `listing_not_found`, then `listing_own` (theirs by user id, or posted from an address they hold), then `listing_closed` or `listing_updated` against the `updated_at` the claimer saw.
+2. `listing_unavailable` when `posterBlocked()` (`lib/server/trades/poster.server.ts`) stops any claim: the poster gone or banned, or not holding `from_address`.
 3. `claim_assignment_invalid` when a pick isn't in the pool, the picks aren't a whole number of units (or are any at all on a buy listing), the listing has no such option, or the request carries an amount the option doesn't take (`claimTerms()` gives null). An option an edit removed is refused earlier, as `listing_updated`.
 4. `listing_pick_unavailable { tokenId }` for a pick the poster can't give now.
 5. `claim_token_unavailable { tokenId, reason: "not_owned" }` for a claimer token the indexer doesn't know.
 6. `claim_assignment_invalid` when the per-row token lists don't fit the option's rows scaled to the units (`validateAssignment()`).
 7. `claim_token_unavailable { tokenId, reason }` for a claimer token that isn't theirs or can't move.
 8. Under the lock: both users are locked `FOR NO KEY UPDATE` and their links re-read, then the listing row is locked behind its status and `updated_at` guard, which refuses as in step 1.
-9. Under the lock: `listing_unavailable` again, `listing_pick_unavailable` for a pick locked or live since, `listing_full` when a buy listing's live and completed trades leave fewer units than the claim takes (`unitsLeft()`, read with the listing's lock), `forbidden` for a banned claimer, `cosmo_not_linked` for one who relinked.
+9. Under the lock: `listing_unavailable` again, `listing_pick_unavailable` for a pick locked or live since, `listing_full` when a buy listing's live and completed trades leave fewer units than the claim takes (`unitsLeft()`, read with the listing's lock), `forbidden` for a banned claimer, `cosmo_not_held` or `cosmo_not_linked` for one who doesn't hold `address`.
 10. Under the lock: `listing_claim_exists`, then `claim_token_unavailable` for a claimer token locked or live since.
 11. Inserting the items maps a live-token index clash to `listing_pick_unavailable` or `claim_token_unavailable` (`refuseLiveClash()`).
 
@@ -226,10 +230,10 @@ Acceptance is decided per option: an option takes offers (`listingAcceptance()` 
 2. `listing_updated` when the option is gone, the picks are no longer in the pool or a whole number of the current units (`offerUnits()`: a buy listing's offer takes the units it recorded and no picks), or the offer's payment no longer fits the listing's: a payment gained or lost, another side or currency, or another amount than a fixed price times the units (`listingOfferRefusal()`, `paymentFits()`).
 3. `offer_unavailable { tokenId }` for a claimer token the indexer doesn't know.
 4. `listing_updated` when the claimer's tokens don't fill the option's current rows scaled to those units exactly. The tokens are allocated afresh with `fillsExactly()`, because the trade doesn't store which row each was for.
-5. `cosmo_not_linked` when `posterBlocked()` holds for the poster.
+5. `cosmo_not_held`, or `cosmo_not_linked` with no link, when the poster doesn't hold `from_address` (`posterRefusal()`).
 6. `listing_full` when a buy listing's live and completed trades leave fewer units than the offer takes, since a pending offer held none.
 7. `listing_pick_unavailable` for a pick live in another trade; `claim_token_unavailable` naming why for any other undeliverable pick.
-8. `offer_unavailable` when the claimer is gone, banned or relinked, without saying which, so the poster learns none of them.
+8. `offer_unavailable` when the claimer is gone, banned or doesn't hold `to_address`, without saying which, so the poster learns none of them.
 9. `offer_unavailable { tokenId }` for a claimer token that is no longer theirs to give, without saying why.
 
 It then becomes `accepted` with the claim window. The poster's picks go live first, so a live-token clash names the right side, then the claimer's. The claimer hears `offer_accepted`.

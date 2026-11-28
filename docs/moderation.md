@@ -53,17 +53,17 @@ One `reports` table holds every report. `target_type` says what was reported, an
 
 `aboutStaff()` decides which reports a staff member may not see, whatever their role. Other staff handle those.
 
-| Report     | Hidden when                                                                            |
-| ---------- | -------------------------------------------------------------------------------------- |
-| `user`     | it is about them                                                                       |
-| `trade`    | they are a party by user id, or the trade is pinned to the COSMO address they link now |
-| `message`  | the message is in such a trade, whoever sent it                                        |
-| `feedback` | the rating is in such a trade, whoever left it                                         |
+| Report     | Hidden when                                                                          |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `user`     | it is about them                                                                     |
+| `trade`    | they are a party by user id, or the trade is pinned to a COSMO address they link now |
+| `message`  | the message is in such a trade, whoever sent it                                      |
+| `feedback` | the rating is in such a trade, whoever left it                                       |
 
 - The filter applies to the counts, the queue, the detail, and to resolve, dismiss and escalate.
 - A hidden id answers `report_about_you` when the report is about the caller, else `report_not_found`.
 - The address check covers a staff member who deleted their account and relinked the same COSMO account, because trades and ratings keep their pinned addresses. `$fetchTrade` and chat refuse them such a trade the same way (`tradeReadViewer()`, `canJoinChat()`).
-- Staff can't act on their own trades or ratings either: `actOnTrade()` and `$removeFeedback` refuse `trade_own`.
+- Staff can't act on their own trades or ratings either: `actOnTrade()` refuses `trade_own` to a party by user id, and `$removeFeedback` to a party by user id or by any address they link.
 - The web hides a report about the caller's own message first, so the report page never asks chat for it; chat's own `ReportedMessage` rule is in [apps/chat/README.md](../apps/chat/README.md#who-may-do-what).
 
 ### Disputes
@@ -138,7 +138,7 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
   - Refetch only fills the form from COSMO's v3 metadata. Nothing is saved until staff submit it.
   - Re-mirror rewrites every image file in R2, so it also repairs a partial mirror ([`packages/image/README.md`](../packages/image/README.md)).
 - **Serials**: a confirmation writes only `serial_confirmation`. apps/schedules applies it within five minutes, and deleting a confirmation leaves the objekt's serial as it is until the next recompute ([`cosmo.md`](cosmo.md)).
-- **Events**: adding collections to an event needs a COSMO link on the staff account, because `collection_data.contributor` stores their address. Editing a collection's description from the objekt page (`$updateCollectionMetadata`) needs one too.
+- **Events**: adding collections to an event needs a COSMO link on the staff account, because `collection_data.contributor` stores their primary account's address. Editing a collection's description from the objekt page (`$updateCollectionMetadata`) needs one too.
 - **Cache**: the COSMO key is the key COSMO's token refresh and profile reads need. A key set here overrides `COSMO_KEY` for apps/web and apps/schedules, with no expiry ([`packages/cosmo/README.md`](../packages/cosmo/README.md#credentials)).
 - **Notice**: the notice is the Redis key `notice`, read by anyone through `$getNotice`. Saving an empty message deletes it.
 - **API keys**: the owner is picked from linked COSMO accounts. The full key is shown once, on create.

@@ -98,13 +98,13 @@ A prefetch only helps when the component subscribes with exactly the key the loa
 - A handler may `throw redirect(...)` after a write (the list functions in `lib/functions/lists.ts`), which `handleRedirects` turns into a navigation.
 - Return values are serialized; raw Postgres aggregates arrive as `BigInt` and break that ([database.md](database.md)).
 
-| Middleware (`lib/server/middlewares.ts`) | Adds to `context`                           | Refuses with                        |
-| ---------------------------------------- | ------------------------------------------- | ----------------------------------- |
-| `sessionMiddleware` (request)            | `getSession()`, one lazy lookup per request | nothing                             |
-| `authMiddleware`                         | `session`, possibly null                    | nothing                             |
-| `authenticatedMiddleware`                | `session`                                   | `not_signed_in`                     |
-| `cosmoMiddleware`                        | `session`, `cosmo: { address, username }`   | `not_signed_in`, `cosmo_not_linked` |
-| `staffMiddleware(permissions)`           | `session`, `role`                           | `not_signed_in`, `forbidden`        |
+| Middleware (`lib/server/middlewares.ts`) | Adds to `context`                                              | Refuses with                        |
+| ---------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
+| `sessionMiddleware` (request)            | `getSession()`, one lazy lookup per request                    | nothing                             |
+| `authMiddleware`                         | `session`, possibly null                                       | nothing                             |
+| `authenticatedMiddleware`                | `session`                                                      | `not_signed_in`                     |
+| `cosmoMiddleware`                        | `session`, `cosmo`: the primary link's `{ address, username }` | `not_signed_in`, `cosmo_not_linked` |
+| `staffMiddleware(permissions)`           | `session`, `role`                                              | `not_signed_in`, `forbidden`        |
 
 - `sessionMiddleware` runs once per request from `start.ts`, so the server functions a page render calls in-process share one session lookup, and each browser call makes its own.
 - A function middleware that reads a request middleware's context lists it in `.middleware([...])`, because the context is only typed that way. Start skips a request middleware that already ran for the request, so the two share one context.

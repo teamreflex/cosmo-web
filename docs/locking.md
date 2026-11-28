@@ -11,8 +11,9 @@ Every web-database transaction that locks more than one kind of row takes them i
   1  user rows            one statement, ORDER BY id, strength per writer (table below)
          |                web: lockParties()   schedules: lockUsers()
          v
-  2  cosmo_account        written by linking and account deletion, after they lock the
-         |                user; trade writes read the link without a lock (readLockedLinks())
+  2  cosmo_account        written by linking, unlinking, the primary switch and account
+         |                deletion, after they lock the user; trade writes read the links
+         |                without a lock (readLockedLinks())
          v
   3  trade rows           live trades, then pending offers, ORDER BY id
          |
@@ -27,25 +28,26 @@ A writer skips the steps it doesn't touch. A claim, for example, locks users, th
 
 ## Why users come first
 
-- Account deletion locks the user `FOR UPDATE`, then writes their `cosmo_account`, offers and listings.
+- Account deletion locks the user `FOR UPDATE`, then writes their `cosmo_account` rows, offers and listings.
 - Every insert that names a user through a foreign key, a notification above all, takes `FOR KEY SHARE` on that user.
 - A writer that locked a trade or listing before its users would wait on a deletion that is waiting on it.
 - So a writer's first statement locks every user it may check or notify. A user whose row is gone by then is refused, or skipped as a recipient.
 
 ## User lock strength
 
-| Strength            | Blocks                            | Taken by                                                                                                                                           | Why                                                                                                                      |
-| ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `FOR UPDATE`        | every other strength              | account deletion, deletion-link request                                                                                                            | nothing may touch the user until the row is gone or the token replaced                                                   |
-| `FOR NO KEY UPDATE` | itself, `FOR SHARE`, `FOR UPDATE` | ban, set role, market invite, claim, offer on a listing, direct offer, counter, accept                                                             | serialises one user's parallel claims (one trade per listing, a token in one live trade) and blocks linking until commit |
-| `FOR SHARE`         | `FOR NO KEY UPDATE`, `FOR UPDATE` | COSMO link, listing post, edit and withdraw, party actions on an existing trade (marking a payment paid or received included), staff trade actions | keeps a ban or deletion from landing halfway, without serialising these writes against each other                        |
-| `FOR KEY SHARE`     | `FOR UPDATE`                      | drain-outbox, trade-timers, chat Send                                                                                                              | only needs the row to outlive the notifications' foreign keys, so it never waits on a party's own action                 |
+| Strength            | Blocks                            | Taken by                                                                                                                               | Why                                                                                                                              |
+| ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `FOR UPDATE`        | every other strength              | account deletion, deletion-link request                                                                                                | nothing may touch the user until the row is gone or the token replaced                                                           |
+| `FOR NO KEY UPDATE` | itself, `FOR SHARE`, `FOR UPDATE` | ban, set role, market invite, COSMO link, unlink, primary switch, claim, offer on a listing, direct offer, counter, accept             | serialises one user's parallel claims (one trade per listing, a token in one live trade) and link changes (the cap, one primary) |
+| `FOR SHARE`         | `FOR NO KEY UPDATE`, `FOR UPDATE` | listing post, edit and withdraw, party actions on an existing trade (marking a payment paid or received included), staff trade actions | keeps a ban, deletion or link change from landing halfway, without serialising these writes against each other                   |
+| `FOR KEY SHARE`     | `FOR UPDATE`                      | drain-outbox, trade-timers, chat Send                                                                                                  | only needs the row to outlive the notifications' foreign keys, so it never waits on a party's own action                         |
 
 ## Rules
 
 - Lock each kind of row with one `SELECT ... ORDER BY id FOR ...` before its guarded update, because a multi-row `UPDATE` locks rows in scan order.
 - Lock trade rows and listing rows in separate statements, trades first. Both kinds live in `trade_offers`, so one statement would lock them in id order across kinds.
-- Read a COSMO link after the user lock, in a statement of its own (`readLockedLinks()`). A lock that waited on a relink re-reads only the locked row, so a link joined into the locking statement would be the one from before the wait.
+- Read COSMO links after the user lock, in a statement of their own (`readLockedLinks()`). A lock that waited on a link change re-reads only the locked row, so links joined into the locking statement would be the ones from before the wait.
+- Unlinking finds its counterparties by reading the address's pending offers before the lock, then locks them with the user in one statement. An offer from a user it didn't lock that appears meanwhile refuses `cosmo_unlink_offer_arrived`, where [the ban](#the-bans-two-batches) locks such users in a second batch.
 - Read a buy listing's taken units after the listing lock, in a statement of its own (`readTakenUnits()` in `claim.server.ts`), for the same reason: claims and accepts on one listing serialise on that lock and none moves its `updated_at`, so a sum in the locking statement would miss the trade the one before it committed and let both pass `max_units`.
 - A write that ends a listing's pending offers locks them before the listing. Edit and withdraw read the offers first (`listingOffers()`), lock their claimers with the poster, then the offers (`lockListingOffers()`), then the listing.
 - An edit re-reads the offers under the listing's lock and refuses with `listing_updated` if one appeared. A withdrawal leaves that offer to trade-timers ([docs/trades/listings.md](trades/listings.md#posting-editing-withdrawing)).
@@ -71,9 +73,11 @@ Web paths are under `apps/web/src/lib/`.
 
 | Writer                         | Code                                                                                         | Users                                                     | Then                                                                                              |
 | ------------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Account deletion               | `deleteAccount()`, `server/account-deletion.server.ts`                                       | `FOR UPDATE`                                              | `cosmo_account`, pending offers, open listings (`closeOpenOffers()`)                              |
+| Account deletion               | `deleteAccount()`, `server/account-deletion.server.ts`                                       | `FOR UPDATE`                                              | every `cosmo_account` link, pending offers, open listings (`closeOpenOffers()`)                   |
 | Deletion-link request          | `createDeletionToken()`, same file                                                           | `FOR UPDATE`                                              | its `verification` rows                                                                           |
-| COSMO link                     | `linkVerifiedAccount()`, `server/cosmo-accounts.server.ts`                                   | `FOR SHARE`, the caller                                   | `cosmo_account` upsert                                                                            |
+| COSMO link                     | `linkVerifiedAccount()`, `server/cosmo-accounts.server.ts`                                   | `FOR NO KEY UPDATE`, the caller                           | `cosmo_account` insert, then update                                                               |
+| Unlink                         | `unlinkCosmo()`, same file                                                                   | `FOR NO KEY UPDATE`, the caller and their offers' parties | `cosmo_account`, then the address's pending offers (`closeOpenOffers()`)                          |
+| Primary switch                 | `setPrimaryCosmo()`, same file                                                               | `FOR NO KEY UPDATE`, the caller                           | `cosmo_account`, the old primary then the new                                                     |
 | Ban                            | `banAndSweep()`, `server/staff-users.server.ts`                                              | `FOR NO KEY UPDATE`, two batches                          | accepted trades, pending offers, open listings                                                    |
 | Set role                       | `$setRole`, `functions/staff-users.ts`                                                       | `FOR NO KEY UPDATE`                                       | nothing                                                                                           |
 | Post a listing                 | `$postListing`, `functions/trade-listings.ts`                                                | `FOR SHARE` (`lockLinkedPoster()`)                        | nothing                                                                                           |
