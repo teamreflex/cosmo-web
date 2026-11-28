@@ -8,22 +8,20 @@ import type {
   DeletionBlocked,
   DeletionBlocker,
 } from "@/lib/universal/account-deletion";
-import type { CosmoLink } from "@/lib/universal/cosmo-accounts";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import type { DeletionProof } from "@/lib/universal/schema/account";
 import { isBanActive } from "@apollo/auth/guard";
 import * as authSchema from "@apollo/database/auth";
-import {
-  cosmoAccounts,
-  lists,
-  lockedObjekts,
-  pins,
-} from "@apollo/database/web/schema";
+import { cosmoAccounts } from "@apollo/database/web/schema";
 import { and, eq, gt, like } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { deleteAvatar } from "./avatar.server";
 import { clearBinderPinCache } from "./binders.server";
-import { recordCosmoLinkChanges } from "./cosmo-accounts.server";
+import {
+  clearAddress,
+  type CosmoLinkChange,
+  recordCosmoLinkChanges,
+} from "./cosmo-accounts.server";
 import { db, type DbOrTx, type WebTx } from "./db";
 import { closeOpenOffers, liveTradesBlocker } from "./trades.server";
 import { publishUserEvent } from "./user-events.server";
@@ -102,7 +100,11 @@ export async function createDeletionToken(userId: string) {
 
 type DeletionOutcome =
   | DeletionBlocked
-  | { status: "deleted"; link: CosmoLink; avatar: string | null };
+  | {
+      status: "deleted";
+      links: { address: string; username: string }[];
+      avatar: string | null;
+    };
 
 /**
  * Delete the account once the proof checks out. The user row is locked first,
@@ -166,7 +168,7 @@ export async function deleteAccount(
 
     return {
       status: "deleted",
-      link: await purgeAccount(tx, userId),
+      links: await purgeAccount(tx, userId),
       avatar: caller.avatar,
     };
   });
@@ -175,8 +177,8 @@ export async function deleteAccount(
     return result;
   }
 
-  if (result.link.kind === "linked") {
-    await clearBinderPinCache(result.link);
+  for (const link of result.links) {
+    await clearBinderPinCache(link);
   }
   await clearVerification(userId);
   if (result.avatar !== null) {
@@ -191,16 +193,16 @@ export async function deleteAccount(
 }
 
 /**
- * Unlink the user's COSMO account, recording it in the link history, delete
- * what the user row's foreign keys don't reach, close their open listings and
- * pending offers, then delete the row and let them cascade to sessions,
- * credentials, API keys, lists, binders and the notifications they received
- * or caused. Reports they filed keep a null reporter, past trades keep a null
- * party, and the audit tables keep their id. Returns the COSMO link the user
- * had, whose pin cache the caller clears after commit.
+ * Unlink every COSMO account the user holds, recording each in the link
+ * history, delete what the user row's foreign keys don't reach, close their
+ * open listings and pending offers, then delete the row and let them cascade
+ * to sessions, credentials, API keys, lists, binders and the notifications
+ * they received or caused. Reports they filed keep a null reporter, past
+ * trades keep a null party, and the audit tables keep their id. Returns the
+ * COSMO links the user had, whose pin caches the caller clears after commit.
  */
-async function purgeAccount(tx: WebTx, userId: string): Promise<CosmoLink> {
-  const [unlinked] = await tx
+async function purgeAccount(tx: WebTx, userId: string) {
+  const unlinked = await tx
     .update(cosmoAccounts)
     .set({ userId: null, isPrimary: false })
     .where(eq(cosmoAccounts.userId, userId))
@@ -210,20 +212,17 @@ async function purgeAccount(tx: WebTx, userId: string): Promise<CosmoLink> {
       username: cosmoAccounts.username,
     });
 
-  if (unlinked) {
-    await recordCosmoLinkChanges(tx, [
-      {
-        cosmoAccountId: unlinked.id,
-        userId,
-        event: "unlinked",
-        reason: "account-deleted",
-      },
-    ]);
-    await tx.delete(pins).where(eq(pins.address, unlinked.address));
-    await tx
-      .delete(lockedObjekts)
-      .where(eq(lockedObjekts.address, unlinked.address));
-    await tx.delete(lists).where(eq(lists.userAddress, unlinked.address));
+  const [first, ...rest] = unlinked.map((link): CosmoLinkChange => ({
+    cosmoAccountId: link.id,
+    userId,
+    event: "unlinked",
+    reason: "account-deleted",
+  }));
+  if (first !== undefined) {
+    await recordCosmoLinkChanges(tx, [first, ...rest]);
+  }
+  for (const link of unlinked) {
+    await clearAddress(tx, link.address);
   }
 
   await closeOpenOffers(tx, userId, { by: "deletion" });
@@ -235,7 +234,5 @@ async function purgeAccount(tx: WebTx, userId: string): Promise<CosmoLink> {
 
   await tx.delete(authSchema.user).where(eq(authSchema.user.id, userId));
 
-  return unlinked
-    ? { kind: "linked", address: unlinked.address, username: unlinked.username }
-    : { kind: "none" };
+  return unlinked;
 }

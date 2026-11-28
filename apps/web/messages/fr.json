@@ -151,7 +151,7 @@
   "link_cosmo_description": "Associer votre compte COSMO à votre compte {appName}.",
   "link_cosmo_features": "Ceci vous permet d'épingler et de verrouiller des objekts. Toutes listes d'objekts précédemment créées seront importées lors de l'association du compte.",
   "link_cosmo_privacy": "{appName} ne stocke aucune donnée hormis votre ID et adresse de wallet, qui sont utilisées pour afficher les profils.",
-  "link_cosmo_permanent": "Une fois associé, vous ne pourrez pas dissocier le compte vous-même, et votre profil aura un badge \"COSMO vérifié\".",
+  "link_cosmo_permanent": "Une fois associé, votre profil aura un badge \"COSMO vérifié\". Vous pourrez le dissocier plus tard depuis les paramètres de votre compte.",
   "link_cosmo_rate_limit": "Il semble y avoir trop d'essais simultanés. Veuillez réessayer plus tard.",
   "link_cosmo_error_qr": "Erreur lors de l'obtention du QR code. Veuillez réessayer plus tard.",
   "link_cosmo_error_otp_status": "Erreur de vérification du statut OTP",
@@ -173,6 +173,7 @@
   "link_cosmo_error_not_found": "Le code de vérification n'a pas été trouvé dans votre bio.",
   "link_cosmo_how_it_works": "Pour vérifier votre compte, vous devez ajouter un code temporaire dans votre bio COSMO",
   "link_cosmo_remove_code": "Vous pouvez supprimer le code de votre bio.",
+  "link_cosmo_another": "Associer un autre compte",
   "_comment_toast": "Toast notification messages",
   "toast_copied_clipboard": "Copié dans le presse-papier!",
   "toast_wallet_address_copied": "Adresse de wallet copiée dans le presse-papier",
@@ -949,7 +950,7 @@
   "listing_confirm_token_unknown": "Il est verrouillé, dans un autre échange ou a quitté votre compte. Remplacez-le par un autre exemplaire.",
   "listing_confirm_back_to_picker": "Retour à la sélection",
   "account_error_linked_elsewhere": "Ce compte COSMO est déjà associé à un autre compte {appName}. Chaque compte COSMO ne peut appartenir qu'à un seul compte {appName}.",
-  "account_error_already_linked": "Votre compte a déjà un compte COSMO associé.",
+  "account_error_already_linked": "Vous avez déjà associé ce compte COSMO.",
   "account_error_cosmo_banned": "Ce compte COSMO appartient à un compte {appName} banni et ne peut pas être associé.",
   "account_error_deletion_link_invalid": "Ce lien a expiré, a déjà été utilisé, a été remplacé par un email plus récent ou appartient à un autre compte.",
   "account_error_deletion_no_email": "Votre compte n'a pas d'adresse email à laquelle envoyer la confirmation. Ajoutez-en une dans « Adresse email », puis réessayez.",
@@ -957,6 +958,10 @@
   "account_error_deletion_email_required": "Votre compte a une adresse email, sa suppression se confirme donc par un lien envoyé par email. Rouvrez « Supprimer le compte » pour l'envoyer.",
   "account_error_deletion_session_stale": "Reconnectez-vous, puis supprimez votre compte dans les {minutes} minutes.",
   "account_error_avatar_source_unavailable": "L'image de cet objekt n'a pas pu être chargée. Choisissez un autre objekt.",
+  "account_error_cosmo_link_limit": "Vous pouvez associer jusqu'à {count} comptes COSMO. Dissociez-en un pour en associer un autre.",
+  "account_error_cosmo_primary_unlink": "Définissez un autre compte comme principal avant de dissocier celui-ci.",
+  "account_error_cosmo_unlink_banned": "Un compte banni ne peut pas dissocier ses comptes COSMO.",
+  "account_error_cosmo_unlink_offer_arrived": "Une offre pour ce compte est arrivée pendant sa dissociation. Réessayez.",
   "binder_page_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1298,7 +1303,16 @@
   "account_notifications_no_email": "Ajoutez une adresse email à votre profil pour recevoir les notifications par email.",
   "account_username_rules": "3 à 20 lettres et chiffres.",
   "account_password_rules": "8 à 32 caractères.",
-  "account_cosmo_linked": "Lié",
+  "account_cosmo_description": "Associez jusqu'à {count} comptes COSMO et échangez depuis n'importe lequel. Votre compte principal est le nom affiché partout sur {appName} et l'adresse de vos listes et classeurs.",
+  "account_cosmo_empty": "Aucun compte COSMO associé pour l'instant.",
+  "account_cosmo_count": "{count} sur {max} associés",
+  "account_cosmo_primary": "Principal",
+  "account_cosmo_make_primary": "Définir comme principal",
+  "account_cosmo_make_primary_aria": "Définir {name} comme principal",
+  "account_cosmo_primary_switched": "{name} est maintenant votre compte principal.",
+  "account_cosmo_primary_unlink_hint": "Pour dissocier ce compte, définissez d'abord un autre compte comme principal.",
+  "account_cosmo_unlink": "Dissocier",
+  "account_cosmo_unlink_aria": "Dissocier {name}",
   "account_delete_description": "Supprimer définitivement votre compte {appName}.",
   "account_profile_email_verify_resend": "Renvoyer",
   "account_profile_email": "Adresse email",
@@ -1347,6 +1361,38 @@
   "delete_account_sign_in_again_description": "Votre compte n'a pas d'adresse email à laquelle envoyer un lien de confirmation, sa suppression demande donc une connexion récente. Déconnectez-vous depuis le menu de votre avatar, reconnectez-vous, puis supprimez votre compte dans les {minutes} minutes.",
   "delete_account_back_home": "Retour à l'accueil",
   "delete_account_check_failed": "Impossible de vérifier si votre compte peut être supprimé. Réessayez dans un instant.",
+  "cosmo_unlink_title": "Dissocier {name} ?",
+  "cosmo_unlink_description": "{appName} ne considère plus ce compte COSMO comme le vôtre. Vous pourrez l'associer à nouveau plus tard.",
+  "cosmo_unlink_removes_pins": "Ses épingles et ses objekts verrouillés sont supprimés.",
+  "cosmo_unlink_removes_entries": "Les objekts qu'il détient quittent vos listes et classeurs.",
+  "cosmo_unlink_closes_offers": "Les offres en attente faites depuis ce compte ou envoyées à celui-ci sont fermées.",
+  "cosmo_unlink_ratings": "Ses évaluations restent liées au compte COSMO et ne comptent plus dans votre total.",
+  "cosmo_unlink_done": "{name} dissocié.",
+  "cosmo_unlink_check_failed": "Impossible de vérifier si ce compte peut être dissocié. Réessayez dans un instant.",
+  "cosmo_unlink_blocked_title": "{name} ne peut pas encore être dissocié",
+  "cosmo_unlink_blocked_trades": "Terminez d'abord ses échanges en cours.",
+  "cosmo_unlink_blocked_listings": "Retirez d'abord ses annonces ouvertes.",
+  "cosmo_unlink_blocked_both": "Terminez d'abord ses échanges en cours et retirez ses annonces ouvertes.",
+  "cosmo_unlink_blocked_listings_row": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} annonce ouverte",
+        "countPlural=other": "{count} annonces ouvertes"
+      }
+    }
+  ],
+  "cosmo_unlink_blocked_withdraw": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "La retirer",
+        "countPlural=other": "Les retirer"
+      }
+    }
+  ],
   "_comment_linked_accounts": "Linked accounts strings",
   "linked_accounts_unlink": "Désassocier {provider}",
   "linked_accounts_link": "Associer {provider}",

@@ -29,7 +29,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactElement, Suspense, useState } from "react";
+import { type ReactElement, type Ref, Suspense, useState } from "react";
 import { toast } from "sonner";
 import CosmoUserCombobox from "./cosmo-user-combobox";
 
@@ -49,27 +49,39 @@ type WizardState =
       user: SearchedCosmoUser;
     };
 
-type Props = {
-  /**
-   * The button that opens the wizard, in place of the Link COSMO account
-   * button.
-   */
-  trigger?: ReactElement;
-};
+type Props =
+  | {
+      // the button that opens the wizard, in place of the Link COSMO button
+      trigger: ReactElement;
+      label?: undefined;
+      disabled?: undefined;
+      ref?: undefined;
+    }
+  | {
+      trigger?: undefined;
+      // the Link COSMO button's text
+      label?: string;
+      disabled?: boolean;
+      // the Link COSMO button, for a caller that moves focus to it
+      ref?: Ref<HTMLButtonElement>;
+    };
 
-export default function LinkCosmo({ trigger }: Props) {
+export default function LinkCosmo({ trigger, label, disabled, ref }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger === undefined ? (
-        <DialogTrigger render={<Button variant="cosmo" />}>
+        <DialogTrigger
+          render={<Button ref={ref} variant="cosmo" className="max-sm:h-11" />}
+          disabled={disabled}
+        >
           <img
             src="/cosmo.webp"
-            alt={m.common_cosmo()}
+            alt=""
             className="aspect-square size-5 rounded-full"
           />
-          <span>{m.link_cosmo_title()}</span>
+          <span>{label ?? m.link_cosmo_title()}</span>
         </DialogTrigger>
       ) : (
         <DialogTrigger render={trigger} />

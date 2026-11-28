@@ -15,10 +15,16 @@ export const userSearchSchema = z.object({
   query: z.string(),
 });
 
-export const generateVerificationCodeSchema = z.object({
+/**
+ * A COSMO account by its address.
+ */
+export const cosmoAddressSchema = z.object({
+  address: z.string().refine(isAddress),
+});
+
+export const generateVerificationCodeSchema = cosmoAddressSchema.extend({
   userId: z.int().positive(),
   artistId: z.enum(validArtists),
-  address: z.string().refine(isAddress),
 });
 
 export const verifyCosmoBioSchema = z.object({

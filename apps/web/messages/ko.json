@@ -151,7 +151,7 @@
   "link_cosmo_description": "코스모 계정을 {appName} 계정과 연결합니다.",
   "link_cosmo_features": "이를 통해 오브젝트를 고정하고 잠글 수 있습니다. 이전에 생성된 오브젝트 리스트는 계정 연결 시 자동으로 가져옵니다.",
   "link_cosmo_privacy": "{appName}는 프로필 표시에 사용되는 ID 및 지갑 주소 외에는 계정에 대한 정보를 저장하지 않습니다.",
-  "link_cosmo_permanent": "연결 후에는 직접 연결을 해제할 수 없으며, 프로필에 \"코스모 인증됨\" 배지가 표시됩니다.",
+  "link_cosmo_permanent": "연결하면 프로필에 \"코스모 인증됨\" 배지가 표시됩니다. 연결은 나중에 계정 설정에서 해제할 수 있습니다.",
   "link_cosmo_rate_limit": "동시에 너무 많은 시도가 있을 수 있습니다. 나중에 다시 시도해 주세요.",
   "link_cosmo_error_qr": "QR 코드를 가져오는 중 오류가 발생했습니다. 나중에 다시 시도해 주세요.",
   "link_cosmo_error_otp_status": "OTP 상태 확인 중 오류 발생",
@@ -173,6 +173,7 @@
   "link_cosmo_error_not_found": "소개글에서 인증 코드를 찾을 수 없습니다.",
   "link_cosmo_how_it_works": "계정을 인증하려면 코스모 소개글에 임시 코드를 추가해야 합니다.",
   "link_cosmo_remove_code": "이제 소개글에서 코드를 삭제해도 됩니다.",
+  "link_cosmo_another": "다른 계정 연결",
   "_comment_toast": "Toast notification messages",
   "toast_copied_clipboard": "클립보드에 복사되었습니다!",
   "toast_wallet_address_copied": "지갑 주소가 클립보드에 복사되었습니다",
@@ -921,7 +922,7 @@
   "listing_confirm_token_unknown": "잠겼거나, 다른 교환 중이거나, 계정에서 나갔습니다. 다른 복사본으로 바꾸세요.",
   "listing_confirm_back_to_picker": "선택으로 돌아가기",
   "account_error_linked_elsewhere": "이 코스모 계정은 이미 다른 {appName} 계정에 연결되어 있습니다. 코스모 계정은 하나의 {appName} 계정에만 연결할 수 있습니다.",
-  "account_error_already_linked": "이미 코스모 계정이 연결된 계정입니다.",
+  "account_error_already_linked": "이미 연결한 코스모 계정입니다.",
   "account_error_cosmo_banned": "이 코스모 계정은 정지된 {appName} 계정의 것이라 연결할 수 없습니다.",
   "account_error_deletion_link_invalid": "만료되었거나 이미 사용되었거나 새 이메일의 링크로 대체되었거나 다른 계정의 링크입니다.",
   "account_error_deletion_no_email": "확인 메일을 보낼 이메일 주소가 계정에 없습니다. “이메일 주소”에서 추가한 뒤 다시 시도하세요.",
@@ -929,6 +930,10 @@
   "account_error_deletion_email_required": "계정에 이메일 주소가 있으므로 삭제는 이메일로 받은 링크로 확인합니다. 계정 삭제를 다시 열어 링크를 보내세요.",
   "account_error_deletion_session_stale": "다시 로그인한 뒤 {minutes}분 안에 계정을 삭제하세요.",
   "account_error_avatar_source_unavailable": "이 objekt의 이미지를 불러올 수 없습니다. 다른 objekt를 선택해 주세요.",
+  "account_error_cosmo_link_limit": "코스모 계정은 최대 {count}개까지 연결할 수 있습니다. 다른 계정을 연결하려면 하나를 연결 해제하세요.",
+  "account_error_cosmo_primary_unlink": "이 계정을 연결 해제하기 전에 다른 계정을 기본 계정으로 설정하세요.",
+  "account_error_cosmo_unlink_banned": "차단된 계정은 코스모 계정 연결을 해제할 수 없습니다.",
+  "account_error_cosmo_unlink_offer_arrived": "연결을 해제하는 동안 이 계정으로 제안이 도착했습니다. 다시 시도하세요.",
   "binder_page_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1264,7 +1269,16 @@
   "account_notifications_no_email": "이메일 알림을 받으려면 프로필에 이메일 주소를 추가하세요.",
   "account_username_rules": "영문자와 숫자 3~20자.",
   "account_password_rules": "8~32자.",
-  "account_cosmo_linked": "연결됨",
+  "account_cosmo_description": "코스모 계정을 최대 {count}개까지 연결하고 어느 계정으로든 교환할 수 있습니다. 기본 계정은 {appName} 전체에 표시되는 이름이며 리스트와 바인더의 주소가 됩니다.",
+  "account_cosmo_empty": "아직 연결된 코스모 계정이 없습니다.",
+  "account_cosmo_count": "{max}개 중 {count}개 연결됨",
+  "account_cosmo_primary": "기본",
+  "account_cosmo_make_primary": "기본으로 설정",
+  "account_cosmo_make_primary_aria": "{name} 계정을 기본으로 설정",
+  "account_cosmo_primary_switched": "{name} 계정이 기본 계정이 되었습니다.",
+  "account_cosmo_primary_unlink_hint": "이 계정을 연결 해제하려면 먼저 다른 계정을 기본 계정으로 설정하세요.",
+  "account_cosmo_unlink": "연결 해제",
+  "account_cosmo_unlink_aria": "{name} 연결 해제",
   "account_delete_description": "{appName} 계정을 영구적으로 삭제합니다.",
   "account_profile_email_verify_resend": "다시 보내기",
   "account_profile_email": "이메일 주소",
@@ -1312,6 +1326,36 @@
   "delete_account_sign_in_again_description": "계정에 확인 링크를 보낼 이메일 주소가 없어서 삭제하려면 최근 로그인이 필요합니다. 아바타 메뉴에서 로그아웃한 뒤 다시 로그인하고 {minutes}분 안에 계정을 삭제하세요.",
   "delete_account_back_home": "홈으로 돌아가기",
   "delete_account_check_failed": "계정을 삭제할 수 있는지 확인하지 못했습니다. 잠시 후 다시 시도하세요.",
+  "cosmo_unlink_title": "{name} 계정을 연결 해제할까요?",
+  "cosmo_unlink_description": "{appName}에서 이 코스모 계정을 더 이상 내 계정으로 취급하지 않습니다. 나중에 다시 연결할 수 있습니다.",
+  "cosmo_unlink_removes_pins": "이 계정의 고정과 잠근 오브젝트가 삭제됩니다.",
+  "cosmo_unlink_removes_entries": "이 계정이 보유한 오브젝트는 리스트와 바인더에서 빠집니다.",
+  "cosmo_unlink_closes_offers": "이 계정에서 보냈거나 이 계정으로 받은 대기 중인 제안은 종료됩니다.",
+  "cosmo_unlink_ratings": "평가는 코스모 계정에 남고 내 합계에서는 빠집니다.",
+  "cosmo_unlink_done": "{name} 계정의 연결을 해제했습니다.",
+  "cosmo_unlink_check_failed": "이 계정을 연결 해제할 수 있는지 확인하지 못했습니다. 잠시 후 다시 시도하세요.",
+  "cosmo_unlink_blocked_title": "{name} 계정은 아직 연결 해제할 수 없습니다",
+  "cosmo_unlink_blocked_trades": "먼저 진행 중인 교환을 마치세요.",
+  "cosmo_unlink_blocked_listings": "먼저 열려 있는 리스팅을 내리세요.",
+  "cosmo_unlink_blocked_both": "먼저 진행 중인 교환을 마치고 열려 있는 리스팅을 내리세요.",
+  "cosmo_unlink_blocked_listings_row": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "열려 있는 리스팅 {count}개"
+      }
+    }
+  ],
+  "cosmo_unlink_blocked_withdraw": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "내리기"
+      }
+    }
+  ],
   "_comment_linked_accounts": "Linked accounts strings",
   "linked_accounts_unlink": "{provider} 연결 해제",
   "linked_accounts_link": "{provider} 연결",

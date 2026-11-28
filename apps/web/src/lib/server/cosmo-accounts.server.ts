@@ -1,26 +1,47 @@
-import { cosmoLinkRefusal } from "@apollo/auth/guard";
+import { cosmoLinkRefusal, isBanActive } from "@apollo/auth/guard";
 import type { CosmoLinkOwner, CosmoLinkRefusal } from "@apollo/auth/guard";
 import { CosmoApiError, CosmoDecodeError } from "@apollo/cosmo/errors";
 import { runCosmo } from "@apollo/cosmo/runtime";
 import { fetchByNickname } from "@apollo/cosmo/server/user";
 import type { CosmoSearchResult } from "@apollo/cosmo/types/user";
-import * as authSchema from "@apollo/database/auth";
-import { cosmoAccounts, cosmoLinkAudit } from "@apollo/database/web/schema";
+import { objekts } from "@apollo/database/indexer/schema";
+import {
+  binderEntries,
+  binders,
+  cosmoAccounts,
+  cosmoLinkAudit,
+  lists,
+  lockedObjekts,
+  objektListEntries,
+  objektLists,
+  pins,
+  tradeOffers,
+} from "@apollo/database/web/schema";
 import type { CosmoAccount } from "@apollo/database/web/types";
-import { addr, isAddress } from "@apollo/util";
-import { eq, isNull, like, sql } from "drizzle-orm";
-import type {
-  CosmoLink,
-  FullAccount,
-  LinkedCosmo,
-  PublicCosmo,
+import { addr, isAddress, isEqual } from "@apollo/util";
+import { and, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
+import {
+  type CosmoLink,
+  type FullAccount,
+  type LinkedCosmo,
+  MAX_COSMO_LINKS,
+  type PublicCosmo,
+  type UnlinkBlocker,
+  type UnlinkCheck,
 } from "../universal/cosmo-accounts";
 import type { AccountErrorCode } from "../universal/errors/accounts";
 import { ExpectedError } from "../universal/errors/expected";
 import { toPublicUser } from "./auth.server";
 import { db, type DbOrTx, type WebTx } from "./db";
+import { indexer } from "./db/indexer";
 import { importObjektLists } from "./objekts/lists.server";
-import { isPostgresError, prefixPattern } from "./util.server";
+import {
+  addressParty,
+  closeOpenOffers,
+  liveTradesBlocker,
+} from "./trades.server";
+import { lockParties } from "./trades/trade.server";
+import { prefixPattern } from "./util.server";
 
 /**
  * The one place to read a user's primary COSMO address. The address keeps its
@@ -164,68 +185,52 @@ export async function recordCosmoLinkChanges(
 }
 
 /**
- * Upsert a COSMO account into the database, link it to a user as their primary
- * and record the link. Used when verifying ownership of a COSMO account. The
- * upsert only takes an unlinked address, and cosmo_account_primary_idx refuses
- * a second primary for the same user.
+ * Upsert a COSMO account into the database, link it to a user and record the
+ * link. Used when verifying ownership of a COSMO account. The upsert only
+ * takes an unlinked address, and writes `is_primary` in both branches,
+ * because an unlinked row can keep a stale flag from an older build's
+ * deletion.
  */
 export async function linkAccount(
   tx: WebTx,
-  account: Omit<CosmoAccount, "id" | "userId" | "isPrimary"> & {
-    userId: string;
-  },
+  account: Omit<CosmoAccount, "id" | "userId"> & { userId: string },
 ) {
-  try {
-    const [result] = await tx
-      .insert(cosmoAccounts)
-      .values({ ...account, isPrimary: true })
-      .onConflictDoUpdate({
-        target: cosmoAccounts.address,
-        set: {
-          username: account.username,
-          cosmoId: account.cosmoId,
-          userId: account.userId,
-          isPrimary: true,
-        },
-        setWhere: isNull(cosmoAccounts.userId),
-      })
-      .returning();
-
-    if (!result) {
-      // held by another user, or by the caller after a concurrent link
-      const holder = await tx.query.cosmoAccounts.findFirst({
-        where: { address: account.address },
-        columns: { userId: true },
-      });
-      throw new ExpectedError(
-        holder?.userId === account.userId
-          ? "cosmo_already_linked"
-          : "account_linked_elsewhere",
-      );
-    }
-
-    await recordCosmoLinkChanges(tx, [
-      {
-        cosmoAccountId: result.id,
+  const [result] = await tx
+    .insert(cosmoAccounts)
+    .values(account)
+    .onConflictDoUpdate({
+      target: cosmoAccounts.address,
+      set: {
+        username: account.username,
+        cosmoId: account.cosmoId,
         userId: account.userId,
-        event: "linked",
-        reason: "verified",
+        isPrimary: account.isPrimary,
       },
-    ]);
+      setWhere: isNull(cosmoAccounts.userId),
+    })
+    .returning();
 
-    return result;
-  } catch (error) {
-    if (isPostgresError(error, "23505")) {
-      throw new ExpectedError("cosmo_already_linked");
-    }
-    throw error;
+  if (!result) {
+    // taken since the owner check, by another user verifying it at the same time
+    throw new ExpectedError("account_linked_elsewhere");
   }
+
+  await recordCosmoLinkChanges(tx, [
+    {
+      cosmoAccountId: result.id,
+      userId: account.userId,
+      event: "linked",
+      reason: "verified",
+    },
+  ]);
+
+  return result;
 }
 
 /**
  * The owner columns `cosmoLinkRefusal` reads.
  */
-export const linkOwnerColumns = {
+const linkOwnerColumns = {
   id: true,
   banned: true,
   banExpires: true,
@@ -237,21 +242,66 @@ const linkRefusalErrors = {
 } satisfies Record<CosmoLinkRefusal, AccountErrorCode>;
 
 /**
+ * Why the caller can't link the address on top of the links they hold: they
+ * hold it already, or they're at the cap. Null when they may.
+ */
+function linkLimitRefusal(
+  links: readonly Pick<LinkedCosmo, "address">[],
+  address: string,
+): AccountErrorCode | null {
+  if (links.some((link) => isEqual(link.address, address))) {
+    return "cosmo_already_linked";
+  }
+  return links.length >= MAX_COSMO_LINKS ? "cosmo_link_limit" : null;
+}
+
+/**
+ * The early refusals of a link code request: the address is linked to someone
+ * else, which never reveals a ban, the caller holds it already, or they're at
+ * the cap. The checks under the lock in linkVerifiedAccount() decide.
+ */
+export async function refuseLinkCode(userId: string, address: string) {
+  // the caller's own links and the picked address's link, in one read
+  const accounts = await db.query.cosmoAccounts.findMany({
+    where: { OR: [{ userId }, { address }] },
+    columns: { userId: true, address: true },
+    with: { user: { columns: linkOwnerColumns } },
+  });
+
+  // the wizard sends the address in COSMO's mixed case; stored ones are lowercase
+  const owner = accounts.find((account) => isEqual(account.address, address));
+  const refusal = cosmoLinkRefusal({
+    callerId: userId,
+    owner: owner?.user ?? null,
+    now: new Date(),
+  });
+  // a ban is only revealed after the bio check
+  if (refusal !== null) {
+    throw new ExpectedError("account_linked_elsewhere");
+  }
+
+  const limit = linkLimitRefusal(
+    accounts.filter((account) => account.userId === userId),
+    address,
+  );
+  if (limit !== null) {
+    throw new ExpectedError(limit);
+  }
+}
+
+/**
  * Link a COSMO account to a user who has proven they control it through its
  * bio, and copy the address's legacy lists onto them. Having proven control,
- * the user may learn that the address belongs to a banned user.
+ * the user may learn that the address belongs to a banned user. The caller's
+ * row is locked `FOR NO KEY UPDATE`, so their links, unlinks and primary
+ * switches run one at a time and the cap and the one primary hold.
  */
 export async function linkVerifiedAccount(
   userId: string,
   account: Pick<CosmoAccount, "address" | "username" | "cosmoId">,
 ) {
   await db.transaction(async (tx) => {
-    // lock the caller's row, so an account deletion can't run alongside the link
-    const [caller] = await tx
-      .select({ id: authSchema.user.id })
-      .from(authSchema.user)
-      .where(eq(authSchema.user.id, userId))
-      .for("share");
+    const [caller] = await lockParties(tx, [userId], "no key update");
     if (!caller) {
       throw new ExpectedError("not_signed_in");
     }
@@ -270,13 +320,283 @@ export async function linkVerifiedAccount(
       throw new ExpectedError(linkRefusalErrors[refusal]);
     }
 
+    const links = await getCosmoLinks(tx, userId);
+    const limit = linkLimitRefusal(links, account.address);
+    if (limit !== null) {
+      throw new ExpectedError(limit);
+    }
+
     const linked = await linkAccount(tx, {
       ...account,
       userId,
       polygonAddress: null,
+      isPrimary: links.length === 0,
     });
 
     await importObjektLists(tx, userId, linked.address);
+  });
+}
+
+/**
+ * Delete what an address keeps outside its link: its pins, locked objekts and
+ * legacy lists. Account deletion and unlinking run it in the transaction
+ * that unlinks the address, and clear its pin cache after commit.
+ */
+export async function clearAddress(tx: WebTx, address: string) {
+  await tx.delete(pins).where(eq(pins.address, address));
+  await tx.delete(lockedObjekts).where(eq(lockedObjekts.address, address));
+  await tx.delete(lists).where(eq(lists.userAddress, address));
+}
+
+/**
+ * Whether the user may unlink the address right now, refusing an address they
+ * don't hold and a primary while they hold others, then listing the live
+ * trades and open listings pinned to it. Returns the link as stored, with its
+ * row id.
+ */
+export async function checkCosmoUnlink(
+  executor: DbOrTx,
+  userId: string,
+  address: string,
+): Promise<{ link: LinkedCosmo & { id: number }; check: UnlinkCheck }> {
+  const links = await executor.query.cosmoAccounts.findMany({
+    where: { userId },
+    ...linkedCosmoQuery,
+    columns: { id: true, ...linkedCosmoQuery.columns },
+  });
+  const link = links.find((candidate) => isEqual(candidate.address, address));
+  if (link === undefined) {
+    throw new ExpectedError("cosmo_not_linked");
+  }
+  if (link.isPrimary && links.length > 1) {
+    throw new ExpectedError("cosmo_primary_unlink");
+  }
+
+  const trades = await liveTradesBlocker(executor, userId, link.address);
+  const listings = await executor.$count(
+    tradeOffers,
+    and(
+      eq(tradeOffers.fromUserId, userId),
+      eq(tradeOffers.fromAddress, link.address),
+      eq(tradeOffers.kind, "listing"),
+      eq(tradeOffers.status, "open"),
+    ),
+  );
+  const [first, ...rest] = [
+    ...(trades === null ? [] : [trades]),
+    ...(listings > 0
+      ? [{ kind: "open-listings", count: listings } satisfies UnlinkBlocker]
+      : []),
+  ];
+  return {
+    link,
+    check:
+      first === undefined
+        ? { status: "allowed" }
+        : { status: "blocked", blockers: [first, ...rest] },
+  };
+}
+
+/**
+ * The tokens in the user's token-keyed list entries and binder entries that
+ * the address owns, which leave those lists and binders with the address.
+ * Read from the indexer before the unlink's transaction, as indexer text ids.
+ */
+async function entryTokensAt(userId: string, address: string) {
+  const listed = await db
+    .select({ tokenId: objektListEntries.tokenId })
+    .from(objektListEntries)
+    .innerJoin(objektLists, eq(objektListEntries.objektListId, objektLists.id))
+    .where(
+      and(eq(objektLists.userId, userId), isNotNull(objektListEntries.tokenId)),
+    );
+  const placed = await db
+    .select({ tokenId: binderEntries.tokenId })
+    .from(binderEntries)
+    .innerJoin(binders, eq(binderEntries.binderId, binders.id))
+    .where(eq(binders.userId, userId));
+  const tokenIds = new Set([
+    ...listed.flatMap((entry) => entry.tokenId ?? []),
+    ...placed.map((entry) => String(entry.tokenId)),
+  ]);
+  if (tokenIds.size === 0) {
+    return [];
+  }
+
+  const owned = await indexer
+    .select({ id: objekts.id })
+    .from(objekts)
+    .where(
+      and(inArray(objekts.id, [...tokenIds]), eq(objekts.owner, addr(address))),
+    );
+  return owned.map((objekt) => objekt.id);
+}
+
+type UnlinkOutcome =
+  | Extract<UnlinkCheck, { status: "blocked" }>
+  | { status: "unlinked"; link: LinkedCosmo; endedOfferIds: string[] };
+
+/**
+ * Unlink one of the user's COSMO accounts. The pending offers pinned to the
+ * address are read first, so the user and every counterparty can be locked
+ * together `FOR NO KEY UPDATE` in id order (docs/locking.md). Under the lock
+ * an actively banned user is refused, since unlinking frees the address, and
+ * live trades and open listings at the address block it. An offer from a user
+ * the lock missed refuses with a retry. Then the link goes, with its history
+ * row, the offers close as the user's own withdrawal or decline, and the
+ * address's pins, locks, legacy lists and the user's entries for its tokens
+ * are deleted. The caller clears the pin cache after commit.
+ */
+export async function unlinkCosmo(
+  userId: string,
+  address: string,
+): Promise<UnlinkOutcome> {
+  const entryTokens = await entryTokensAt(userId, address);
+
+  return await db.transaction(async (tx): Promise<UnlinkOutcome> => {
+    const pendingOffers = () =>
+      tx
+        .select({
+          fromUserId: tradeOffers.fromUserId,
+          toUserId: tradeOffers.toUserId,
+        })
+        .from(tradeOffers)
+        .where(
+          and(
+            addressParty(userId, address),
+            eq(tradeOffers.kind, "trade"),
+            eq(tradeOffers.status, "pending"),
+          ),
+        );
+    const users = await lockParties(
+      tx,
+      [
+        userId,
+        ...(await pendingOffers()).flatMap((offer) => [
+          offer.fromUserId,
+          offer.toUserId,
+        ]),
+      ],
+      "no key update",
+    );
+    const caller = users.find((row) => row.id === userId);
+    if (caller === undefined) {
+      throw new ExpectedError("not_signed_in");
+    }
+    if (isBanActive(caller)) {
+      throw new ExpectedError("cosmo_unlink_banned");
+    }
+
+    const { link, check } = await checkCosmoUnlink(tx, userId, address);
+    if (check.status === "blocked") {
+      return check;
+    }
+
+    // an offer sent while the lock waited, whose sender isn't locked, can't be closed safely
+    const late = (await pendingOffers()).some((offer) =>
+      [offer.fromUserId, offer.toUserId].some(
+        (id) => id !== null && !users.some((row) => row.id === id),
+      ),
+    );
+    if (late) {
+      throw new ExpectedError("cosmo_unlink_offer_arrived");
+    }
+
+    await tx
+      .update(cosmoAccounts)
+      .set({ userId: null, isPrimary: false })
+      .where(eq(cosmoAccounts.id, link.id));
+    await recordCosmoLinkChanges(tx, [
+      {
+        cosmoAccountId: link.id,
+        userId,
+        event: "unlinked",
+        reason: "user-unlinked",
+      },
+    ]);
+
+    const endedOfferIds = await closeOpenOffers(tx, userId, {
+      by: "unlink",
+      address: link.address,
+      notify: users,
+    });
+
+    await clearAddress(tx, link.address);
+    if (entryTokens.length > 0) {
+      await tx
+        .delete(objektListEntries)
+        .where(
+          and(
+            inArray(objektListEntries.tokenId, entryTokens),
+            inArray(
+              objektListEntries.objektListId,
+              tx
+                .select({ id: objektLists.id })
+                .from(objektLists)
+                .where(eq(objektLists.userId, userId)),
+            ),
+          ),
+        );
+      await tx
+        .delete(binderEntries)
+        .where(
+          and(
+            inArray(binderEntries.tokenId, entryTokens.map(Number)),
+            inArray(
+              binderEntries.binderId,
+              tx
+                .select({ id: binders.id })
+                .from(binders)
+                .where(eq(binders.userId, userId)),
+            ),
+          ),
+        );
+    }
+
+    return { status: "unlinked", link, endedOfferIds };
+  });
+}
+
+/**
+ * Make one of the user's links their primary, under their row lock so a
+ * link or unlink can't run beside it. Two statements, because one `UPDATE`
+ * swapping the flag can trip `cosmo_account_primary_idx` partway through.
+ */
+export async function setPrimaryCosmo(userId: string, address: string) {
+  await db.transaction(async (tx) => {
+    const [caller] = await lockParties(tx, [userId], "no key update");
+    if (!caller) {
+      throw new ExpectedError("not_signed_in");
+    }
+
+    const target = (await getCosmoLinks(tx, userId)).find((link) =>
+      isEqual(link.address, address),
+    );
+    if (target === undefined) {
+      throw new ExpectedError("cosmo_not_linked");
+    }
+    if (target.isPrimary) {
+      return;
+    }
+
+    await tx
+      .update(cosmoAccounts)
+      .set({ isPrimary: false })
+      .where(
+        and(
+          eq(cosmoAccounts.userId, userId),
+          eq(cosmoAccounts.isPrimary, true),
+        ),
+      );
+    await tx
+      .update(cosmoAccounts)
+      .set({ isPrimary: true })
+      .where(
+        and(
+          eq(cosmoAccounts.userId, userId),
+          eq(cosmoAccounts.address, target.address),
+        ),
+      );
   });
 }
 

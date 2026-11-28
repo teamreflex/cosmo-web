@@ -7,7 +7,7 @@ import {
   $fetchSelectedArtists,
   $fetchTargetAccount,
 } from "../functions/core";
-import { accountDeletionQuery } from "./account";
+import { accountDeletionQuery, cosmoUnlinkKey } from "./account";
 import {
   notificationsListQuery,
   unreadNotificationsQuery,
@@ -39,14 +39,15 @@ export const currentAccountQuery = queryOptions({
 
 /**
  * Removes the staff data (every query keyed under "admin"), the viewer's
- * account-deletion check, their notifications, the listing pages and their
- * trades, whose answers depend on who is signed in although their keys
- * don't name them. Sign-in, sign-out and account deletion call it so the
+ * account-deletion and COSMO unlink checks, their notifications, the listing
+ * pages and their trades, whose answers depend on who is signed in although
+ * their keys don't name them. Sign-in, sign-out and account deletion call it so the
  * next account on the tab never reads the previous one's cache.
  */
 export function removeViewerQueries(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: ["admin"] });
   queryClient.removeQueries({ queryKey: accountDeletionQuery.queryKey });
+  queryClient.removeQueries({ queryKey: cosmoUnlinkKey });
   queryClient.removeQueries({ queryKey: notificationsListQuery.queryKey });
   queryClient.removeQueries({ queryKey: unreadNotificationsQuery.queryKey });
   queryClient.removeQueries({ queryKey: tradeListingKey });

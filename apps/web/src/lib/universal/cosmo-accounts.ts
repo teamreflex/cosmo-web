@@ -1,5 +1,30 @@
 import type { CosmoPublicUser } from "@apollo/cosmo/types/user";
+import type { LiveTradesBlocker } from "./account-deletion";
 import type { PublicUser } from "./auth";
+
+/**
+ * How many COSMO accounts one user may link.
+ */
+export const MAX_COSMO_LINKS = 5;
+
+/**
+ * Listings still open from the address being unlinked, which the poster
+ * withdraws first.
+ */
+export type OpenListingsBlocker = { kind: "open-listings"; count: number };
+
+/**
+ * What keeps a COSMO account from being unlinked: live trades and open
+ * listings pinned to its address.
+ */
+export type UnlinkBlocker = LiveTradesBlocker | OpenListingsBlocker;
+
+export type UnlinkCheck =
+  | { status: "allowed" }
+  | { status: "blocked"; blockers: [UnlinkBlocker, ...UnlinkBlocker[]] };
+
+export type UnlinkResult =
+  Extract<UnlinkCheck, { status: "blocked" }> | { status: "unlinked" };
 
 export type PublicCosmo = {
   username: string;

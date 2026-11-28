@@ -124,11 +124,11 @@ export function lockParties(
 
 /**
  * The COSMO link of each user whose row the caller locked `FOR NO KEY
- * UPDATE`, by user id, which keeps a link change, taking `FOR SHARE` on the
- * user, from committing before the write does. Read in a statement of its
- * own once the locks are held: a lock that waited on a relink re-reads only
- * the user row, so a link joined into the locking statement would still be
- * the one from before the wait. An unlinked user has no entry.
+ * UPDATE`, by user id, which keeps a link change, taking `FOR NO KEY UPDATE`
+ * on the user, from committing before the write does. Read in a statement of
+ * its own once the locks are held: a lock that waited on a relink re-reads
+ * only the user row, so a link joined into the locking statement would still
+ * be the one from before the wait. An unlinked user has no entry.
  */
 export async function readLockedLinks(
   tx: WebTx,
