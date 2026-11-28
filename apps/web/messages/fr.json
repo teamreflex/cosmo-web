@@ -3128,5 +3128,8 @@
   ],
   "listing_composer_footer_offers": "{offered} · offres acceptées",
   "listing_offer_amount_invalid": "Saisissez un montant supérieur à 0, avec deux décimales au plus, jusqu'à {max}.",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "Publier depuis",
+  "listing_account_trade_as": "Échanger en tant que",
+  "listing_account_fixed": "Une annonce reste sur le compte depuis lequel elle a été publiée."
 }

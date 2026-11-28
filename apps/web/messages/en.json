@@ -3110,5 +3110,8 @@
   ],
   "listing_composer_footer_offers": "{offered} · taking offers",
   "listing_offer_amount_invalid": "Enter an amount above 0 with at most two decimals, up to {max}.",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "Post from",
+  "listing_account_trade_as": "Trade as",
+  "listing_account_fixed": "A listing stays on the account it was posted from."
 }

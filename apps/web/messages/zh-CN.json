@@ -3043,5 +3043,8 @@
   ],
   "listing_composer_footer_offers": "{offered} · 接受报价",
   "listing_offer_amount_invalid": "请输入大于 0、最多两位小数、不超过 {max} 的金额。",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "发布账号",
+  "listing_account_trade_as": "交易账号",
+  "listing_account_fixed": "挂单会留在发布它的账号上。"
 }

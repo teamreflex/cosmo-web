@@ -925,14 +925,20 @@ export type EndedOfferStatus = "declined" | "expired" | "stale";
  * poster's offers and trades, the viewer's own live trade (`claimer`, its
  * deadline null while disputed) or pending offer (`offerer`), or for anyone
  * else (`candidate`) what they can give for each of the listing's options
- * (CandidateOption) and what limits them; the poster's side stopping
- * claims is the listing's `stop`.
+ * (CandidateOption) from the account `address` and what limits them; the
+ * poster's side stopping claims is the listing's `stop`. The poster's
+ * `address` is the one the listing is posted from, which an edit keeps.
  */
 export type ListingViewer =
   | { role: "anonymous" }
   | { role: "unlinked" }
   | { role: "closed"; tradeId: string | null }
-  | { role: "poster"; offers: ListingOfferSummary[]; trades: ListingTrade[] }
+  | {
+      role: "poster";
+      address: string;
+      offers: ListingOfferSummary[];
+      trades: ListingTrade[];
+    }
   | {
       role: "claimer";
       tradeId: string;
@@ -949,6 +955,7 @@ export type ListingViewer =
     }
   | {
       role: "candidate";
+      address: string;
       options: CandidateOption[];
       ownAddress: boolean;
       endedOffer: EndedOfferStatus | null;

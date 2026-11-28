@@ -30,6 +30,7 @@ import {
   type UnlinkCheck,
 } from "../universal/cosmo-accounts";
 import type { AccountErrorCode } from "../universal/errors/accounts";
+import type { AuthErrorCode } from "../universal/errors/auth";
 import { ExpectedError } from "../universal/errors/expected";
 import { toPublicUser } from "./auth.server";
 import { db, type DbOrTx, type WebTx } from "./db";
@@ -40,6 +41,7 @@ import {
   closeOpenOffers,
   liveTradesBlocker,
 } from "./trades.server";
+import { heldAddress } from "./trades/poster.server";
 import { lockParties } from "./trades/trade.server";
 import { prefixPattern } from "./util.server";
 
@@ -79,6 +81,34 @@ export async function getCosmoLinks(
     where: { userId },
     ...linkedCosmoQuery,
   });
+}
+
+/**
+ * An address an input names as stored, when one of the user's `links` holds
+ * it, refusing `cosmo_not_linked` when none does.
+ */
+export function requireHeldAddress(
+  links: readonly { address: string }[],
+  address: string,
+) {
+  const held = heldAddress(links, address);
+  if (held === undefined) {
+    throw new ExpectedError("cosmo_not_linked" satisfies AuthErrorCode);
+  }
+  return held;
+}
+
+/**
+ * The address an input names as the user's link stores it, refusing
+ * `cosmo_not_linked` when they don't hold it. Every write that acts as a
+ * chosen account checks its address with it.
+ */
+export async function requireLinkedAddress(
+  executor: DbOrTx,
+  userId: string,
+  address: string,
+) {
+  return requireHeldAddress(await getCosmoLinks(executor, userId), address);
 }
 
 /**

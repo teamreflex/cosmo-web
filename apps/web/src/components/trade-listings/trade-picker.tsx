@@ -76,7 +76,7 @@ function PickerWithStates({
   onToggle,
 }: Omit<Props, "heading" | "onDone">) {
   const { data: states } = useSuspenseQuery(
-    tradeTokenStatesQuery(editedListing),
+    tradeTokenStatesQuery(address, editedListing),
   );
   const toggle = useEventCallback(onToggle);
 

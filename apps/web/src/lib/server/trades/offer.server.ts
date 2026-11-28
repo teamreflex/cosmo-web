@@ -11,7 +11,6 @@ import type { NewTradeOfferItem } from "@apollo/database/web/types";
 import type { TradeWant } from "@apollo/trades/allocate";
 import { firstRefusal, pickSerials } from "@apollo/trades/holdings";
 import { OFFER_WINDOW } from "@apollo/trades/timers";
-import { isEqual } from "@apollo/util";
 import { and, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AuthErrorCode } from "../../universal/errors/auth";
@@ -28,6 +27,7 @@ import {
   unusableTokens,
 } from "./holdings.server";
 import type { ListingActor } from "./listings.server";
+import { heldAddress } from "./poster.server";
 import {
   insertTradeEvent,
   type LockedUser,
@@ -108,13 +108,13 @@ export async function preflightOffer(
 
 /**
  * Re-judges an offer under its parties' locks, once the caller has refused
- * an actor who is gone or banned: the actor still linked to the address
- * they're held to (their session's for a send or a counter, the offer's
- * pinned one for an accept), the counterparty unbanned and still linked to
+ * an actor who is gone or banned: the actor still holding the address
+ * they're held to (their primary's for a send or a counter, the offer's
+ * pinned one for an accept), the counterparty unbanned and still holding
  * the address the preflight judged or the offer pinned, then the locks and
- * live trades on each side's tokens, the actor's first. Returns both links
- * as the lock read them, which an offer pins, and the counterparty's locked
- * row.
+ * live trades on each side's tokens, the actor's first. Returns both
+ * addresses as stored, as the lock read the links, which an offer pins, and
+ * the counterparty's locked row.
  */
 export async function recheckOffer(
   tx: WebTx,
@@ -122,21 +122,19 @@ export async function recheckOffer(
   users: readonly LockedUser[],
   preflight: OfferPreflight,
 ) {
-  const links = await readLockedLinks(tx, [actor.userId, preflight.toUserId]);
-  // the sender as their session was checked
-  const fromAddress = links.get(actor.userId)?.address;
-  if (fromAddress === undefined || !isEqual(fromAddress, actor.address)) {
+  const linksOf = await readLockedLinks(tx, [actor.userId, preflight.toUserId]);
+  // the actor's account as their input or the offer named it
+  const fromAddress = heldAddress(linksOf(actor.userId), actor.address);
+  if (fromAddress === undefined) {
     throw new ExpectedError("cosmo_not_linked" satisfies AuthErrorCode);
   }
   // the counterparty as the preflight judged them
   const recipient = users.find((row) => row.id === preflight.toUserId);
-  const toAddress = links.get(preflight.toUserId)?.address;
-  if (
-    !recipient ||
-    isBanActive(recipient) ||
-    toAddress === undefined ||
-    !isEqual(toAddress, preflight.toAddress)
-  ) {
+  const toAddress = heldAddress(
+    linksOf(preflight.toUserId),
+    preflight.toAddress,
+  );
+  if (!recipient || isBanActive(recipient) || toAddress === undefined) {
     refuseTrade("offer_unavailable");
   }
 

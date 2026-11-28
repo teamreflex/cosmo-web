@@ -16,7 +16,6 @@ import {
 } from "@apollo/trades/allocate";
 import { MAX_TOTAL_WANTED } from "@apollo/trades/caps";
 import { nextStep, tradeParts, tradeState } from "@apollo/trades/lifecycle";
-import { isEqual } from "@apollo/util";
 import {
   and,
   type AnyColumn,
@@ -49,7 +48,7 @@ import { db } from "../db";
 import { feedbackRepColumns } from "../feedback.server";
 import { feedItem, readIndexed } from "./feed.server";
 import { readCandidates, readSharedTokenFlags } from "./holdings.server";
-import { posterLinkColumns } from "./poster.server";
+import { heldAddress, partyLinksColumns } from "./poster.server";
 import {
   deadlinePassed,
   toTradeParty,
@@ -128,7 +127,7 @@ export function toListingState(listing: {
  * offers on it and every trade a claim or an accepted offer started, so an
  * offer that was declined, withdrawn, expired or went stale never shows.
  * Each comes with its items in id order and its claimer: their user and
- * COSMO link, the COSMO account behind the address it pinned and that
+ * COSMO links, the COSMO account behind the address it pinned and that
  * address's rating. A disputed one comes with the event that froze it, and
  * each with the drain's watermark, which says whether an accepted one's
  * deadline has passed.
@@ -167,7 +166,7 @@ function readListingTrades(listingId: string) {
         orderBy: { id: "desc" },
         limit: 1,
       },
-      toUser: { with: { cosmoAccount: posterLinkColumns } },
+      toUser: { with: { cosmoAccounts: partyLinksColumns } },
       toCosmo: { columns: { username: true } },
       toStats: { columns: feedbackRepColumns },
     },
@@ -350,11 +349,8 @@ async function readPosterSide(listing: {
               address: toAddress,
               linked:
                 row.toUser !== null &&
-                claimerLink(
-                  row.toUser,
-                  row.toUser.cosmoAccount?.address,
-                  toAddress,
-                ).kind === "linked",
+                claimerLink(row.toUser, row.toUser.cosmoAccounts, toAddress)
+                  .kind === "linked",
             },
             {
               states: indexed.states,
@@ -497,8 +493,10 @@ async function readCandidateSide(
  * listing's parties learn its trades' ids. The poster of an open listing
  * gets its offers and trades; a viewer with a live trade or a pending offer
  * from it gets that; anyone else is a candidate, judged against the `free`
- * objekts of the pool. Only an open listing's candidates are read: closed
- * listings and the poster's own never touch the viewer's holdings.
+ * objekts of the pool from the account `address` names, their primary when
+ * it names none or one they no longer hold, which the answer's `address`
+ * shows. Only an open listing's candidates are read: closed listings and
+ * the poster's own never touch the viewer's holdings.
  */
 export async function readListingViewer(
   listing: {
@@ -516,6 +514,7 @@ export async function readListingViewer(
     posterRefused: boolean;
   },
   viewerId: string | undefined,
+  address: string | undefined,
 ): Promise<ListingViewer> {
   if (viewerId === undefined) return { role: "anonymous" };
   const own = listing.fromUserId === viewerId;
@@ -532,6 +531,7 @@ export async function readListingViewer(
   if (own) {
     return {
       role: "poster",
+      address: listing.fromAddress,
       ...(await readPosterSide(listing)),
     };
   }
@@ -562,20 +562,22 @@ export async function readListingViewer(
   const links = await getCosmoLinks(db, viewerId);
   const [primary] = links;
   if (primary === undefined) return { role: "unlinked" };
-  const { address } = primary;
+  // an account the viewer stopped holding, as from a stale tab, reads as their primary
+  const held =
+    (address === undefined ? undefined : heldAddress(links, address)) ??
+    primary.address;
   // the listing's `stop` says whether the pool or the poster's account stops a claim
   return {
     role: "candidate",
+    address: held,
     options: await readCandidateSide(
-      address,
+      held,
       listing.options,
       listing.units.kind === "pool"
         ? { ...listing.units, free: listing.free }
         : listing.units,
     ),
-    ownAddress: links.some((link) =>
-      isEqual(link.address, listing.fromAddress),
-    ),
+    ownAddress: heldAddress(links, listing.fromAddress) !== undefined,
     endedOffer: trade === undefined ? null : endedOffer(trade.status),
   };
 }

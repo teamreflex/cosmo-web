@@ -67,6 +67,7 @@ export const Route = createFileRoute("/market/listing/$id")({
       void context.queryClient
         .query(
           offeredTokenRefusalsQuery(
+            viewer.address,
             poolItems(listing).map((item) => item.tokenId),
           ),
         )

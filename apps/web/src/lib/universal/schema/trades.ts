@@ -1,4 +1,9 @@
 import { disputeReasons, paymentMethods } from "@apollo/database/web/types";
+import {
+  accountAddressSchema,
+  listingIdInputSchema,
+  listingInputSchema,
+} from "@apollo/trades/listing";
 import { pgText } from "@apollo/trades/range";
 import { EXTEND_HOURS } from "@apollo/trades/timers";
 import * as z from "zod";
@@ -13,6 +18,23 @@ const tradeNoteSchema = pgText()
   .max(1000)
   .nullish()
   .transform((note) => note || null);
+
+/**
+ * A new listing and the caller's account it is posted from. The terms stay
+ * apart because an edit sends the same terms and keeps the listing's account.
+ */
+export const postListingInputSchema = z.strictObject({
+  address: accountAddressSchema,
+  listing: listingInputSchema,
+});
+
+/**
+ * The listing page, with the viewer's account a candidate's side is read
+ * for, their primary when left out.
+ */
+export const tradeListingInputSchema = listingIdInputSchema.extend({
+  address: accountAddressSchema.optional(),
+});
 
 export const tradeIdInputSchema = z.strictObject({
   tradeId: z.uuid(),

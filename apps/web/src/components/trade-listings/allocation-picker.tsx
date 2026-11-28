@@ -27,11 +27,8 @@ import WantLabel, { PaymentBox } from "./want-label";
 type Props = {
   /** what the viewer holds for the option they give */
   viewer: CandidateOption;
-  /**
-   * The viewer's linked COSMO address, whose collection the row pickers
-   * list. A viewer who can pick is always linked.
-   */
-  address: string | undefined;
+  /** the viewer's account they give from, whose collection the row pickers list */
+  address: string;
   rows: PickerRow[];
   picks: Picks;
   /** the payment the viewer sends for each unit, if any */
@@ -98,27 +95,25 @@ export default function AllocationPicker({
               onPick={() => setPicking(index)}
               onRemove={(pick) => picks.toggle(index, pick)}
             />
-            {address !== undefined && (
-              <RowPicker
-                address={address}
-                label={<RowLabel row={row} count={count} />}
-                want={row.want}
-                count={count}
-                picked={rowPicks}
-                elsewhere={
-                  new Set(
-                    picked.flatMap((other, otherIndex) =>
-                      otherIndex === index
-                        ? []
-                        : other.map((pick) => pick.tokenId),
-                    ),
-                  )
-                }
-                open={picking === index}
-                onOpenChange={(open) => setPicking(open ? index : null)}
-                onToggle={(pick) => picks.toggle(index, pick)}
-              />
-            )}
+            <RowPicker
+              address={address}
+              label={<RowLabel row={row} count={count} />}
+              want={row.want}
+              count={count}
+              picked={rowPicks}
+              elsewhere={
+                new Set(
+                  picked.flatMap((other, otherIndex) =>
+                    otherIndex === index
+                      ? []
+                      : other.map((pick) => pick.tokenId),
+                  ),
+                )
+              }
+              open={picking === index}
+              onOpenChange={(open) => setPicking(open ? index : null)}
+              onToggle={(pick) => picks.toggle(index, pick)}
+            />
           </Fragment>
         );
       })}

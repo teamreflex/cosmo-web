@@ -3041,5 +3041,8 @@
   ],
   "listing_composer_footer_offers": "{offered} · オファー受付中",
   "listing_offer_amount_invalid": "0より大きく、小数点以下2桁まで、{max}以下の金額を入力してください。",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "投稿するアカウント",
+  "listing_account_trade_as": "取引するアカウント",
+  "listing_account_fixed": "出品は投稿したアカウントのまま変更できません。"
 }

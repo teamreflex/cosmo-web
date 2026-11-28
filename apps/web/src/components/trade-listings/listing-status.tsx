@@ -420,9 +420,16 @@ export function NoticeStrip({ notice }: { notice: Notice }) {
 
 /**
  * The strip under the header of the poster's own open listing while their
- * side stops every claim, naming each objekt that's the cause.
+ * side stops every claim, naming each objekt that's the cause at `address`,
+ * the account the listing is posted from.
  */
-export function BlockedAlert({ listing }: { listing: TradeListing }) {
+export function BlockedAlert({
+  listing,
+  address,
+}: {
+  listing: TradeListing;
+  address: string;
+}) {
   const fallback = <p>{m.listing_detail_poster_blocked_body()}</p>;
 
   // a buy listing offers no objekts, so only the poster's account stops it
@@ -441,7 +448,7 @@ export function BlockedAlert({ listing }: { listing: TradeListing }) {
       <AlertDescription>
         <ErrorBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
-            <BlockedReasons listing={listing} />
+            <BlockedReasons listing={listing} address={address} />
           </Suspense>
         </ErrorBoundary>
         <p>{m.listing_detail_poster_blocked_fix()}</p>
@@ -450,9 +457,18 @@ export function BlockedAlert({ listing }: { listing: TradeListing }) {
   );
 }
 
-function BlockedReasons({ listing }: { listing: TradeListing }) {
+function BlockedReasons({
+  listing,
+  address,
+}: {
+  listing: TradeListing;
+  address: string;
+}) {
   const { data: refusals } = useSuspenseQuery(
-    offeredTokenRefusalsQuery(poolItems(listing).map((item) => item.tokenId)),
+    offeredTokenRefusalsQuery(
+      address,
+      poolItems(listing).map((item) => item.tokenId),
+    ),
   );
   const reasons = poolItems(listing).flatMap((item) => {
     const reason = refusals.get(item.tokenId);

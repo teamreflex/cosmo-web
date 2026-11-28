@@ -3043,5 +3043,8 @@
   ],
   "listing_composer_footer_offers": "{offered} · 接受報價",
   "listing_offer_amount_invalid": "請輸入大於 0、最多兩位小數、不超過 {max} 的金額。",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "刊登帳號",
+  "listing_account_trade_as": "交易帳號",
+  "listing_account_fixed": "刊登會留在發布它的帳號上。"
 }

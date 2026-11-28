@@ -395,6 +395,7 @@ describe("the error a refused accept throws", () => {
 
 const candidate = (overrides: Partial<Candidate> = {}): Candidate => ({
   role: "candidate",
+  address: "0x000000000000000000000000000000000000aaaa",
   options: [{ units: 1, rows: [{ owned: 1, missing: 0 }] }],
   ownAddress: false,
   endedOffer: null,

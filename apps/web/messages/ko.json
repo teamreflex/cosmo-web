@@ -3041,5 +3041,8 @@
   ],
   "listing_composer_footer_offers": "{offered} · 제안 받는 중",
   "listing_offer_amount_invalid": "0보다 크고 소수점 둘째 자리까지, {max} 이하의 금액을 입력하세요.",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "게시할 계정",
+  "listing_account_trade_as": "거래할 계정",
+  "listing_account_fixed": "교환 글은 게시한 계정에서 바꿀 수 없어요."
 }

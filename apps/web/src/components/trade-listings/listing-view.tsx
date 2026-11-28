@@ -8,6 +8,7 @@ import {
 import { usePosterSections } from "@/hooks/use-poster-sections";
 import { m } from "@/i18n/messages";
 import { endedNormally, posterName } from "@/lib/client/trade-listings";
+import type { LinkedCosmo } from "@/lib/universal/cosmo-accounts";
 import {
   acceptanceOf,
   type Candidate,
@@ -37,6 +38,7 @@ import LinkCosmo from "../auth/link-cosmo";
 import SignIn from "../auth/sign-in";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
+import AccountPicker from "./account-picker";
 import AllocationPicker from "./allocation-picker";
 import BumpListingButton from "./bump-listing-button";
 import { ClosedAlert, ClosedStatus } from "./closed-banner";
@@ -77,8 +79,14 @@ type Props = {
   /** the listing's option a picking viewer gives */
   option: number;
   onOption: (option: number) => void;
-  /** the viewer's linked COSMO address, which editing a listing needs */
-  address: string | undefined;
+  /** the viewer's linked COSMO accounts, primary first */
+  accounts: readonly LinkedCosmo[];
+  /**
+   * The account a picking viewer last picked, undefined until they pick
+   * one, and whether the page is still being read for it
+   */
+  account: { address: string | undefined; loading: boolean };
+  onAccount: (address: string) => void;
   /** why the page changed under the viewer's last Accept */
   notice: Notice | null;
   onNotice: (notice: Notice | null) => void;
@@ -96,7 +104,9 @@ export default function ListingView({
   role,
   option,
   onOption,
-  address,
+  accounts,
+  account,
+  onAccount,
   notice,
   onNotice,
 }: Props) {
@@ -112,11 +122,15 @@ export default function ListingView({
     trade: toTradeWant(want),
   }));
   const acceptance = acceptanceOf(chosen);
+  const viewerOption =
+    role.role === "picker" ? (role.viewer.options[option] ?? null) : null;
   const picks = useListingPicks(
     chosen,
-    role.role === "picker" ? (role.viewer.options[option] ?? null) : null,
+    viewerOption,
     rows,
     acceptance,
+    // new terms, another option, a different most units or another account start the picks over
+    `${listing.updatedAt.toISOString()}:${option}:${viewerOption?.units}:${role.role === "picker" ? role.viewer.address : ""}`,
   );
   const poster = usePosterSections(
     role.role === "poster" ? role : null,
@@ -139,8 +153,8 @@ export default function ListingView({
       <RoleActions
         listing={chosen}
         role={role}
-        address={address}
-        picks={picks}
+        // nothing is sent while the page reads another account's holdings
+        picks={account.loading ? null : picks}
         acceptance={acceptance}
         className={className}
         reasonId={describedBy}
@@ -191,17 +205,33 @@ export default function ListingView({
       }
       offered={offeredHeading(role)}
       picks={picks}
+      busy={account.loading}
       wants={
         role.role === "picker" && picks !== null ? (
           <PickerHalf listing={listing} option={option} onOption={onOption}>
-            <AllocationPicker
-              viewer={picks.viewer}
-              address={address}
-              rows={rows}
-              picks={picks}
-              payment={chosen.payment?.side === "to" ? chosen.payment : null}
-              poster={posterName(listing)}
+            <AccountPicker
+              accounts={accounts}
+              value={account.address ?? role.viewer.address}
+              onChange={onAccount}
+              label={m.listing_account_trade_as()}
             />
+            <div
+              inert={account.loading}
+              aria-busy={account.loading}
+              className={cn(
+                "transition-opacity",
+                account.loading && "opacity-60",
+              )}
+            >
+              <AllocationPicker
+                viewer={picks.viewer}
+                address={role.viewer.address}
+                rows={rows}
+                picks={picks}
+                payment={chosen.payment?.side === "to" ? chosen.payment : null}
+                poster={posterName(listing)}
+              />
+            </div>
           </PickerHalf>
         ) : (
           <ListingWants listing={listing} role={role} />
@@ -211,15 +241,14 @@ export default function ListingView({
     >
       {role.role === "poster" && (
         <>
-          {address !== undefined && (
-            <ListingComposer
-              // new terms from a save or another tab start the form over
-              key={listing.updatedAt.toISOString()}
-              mode={{ kind: "edit", listing }}
-              address={address}
-              {...dialogProps("edit")}
-            />
-          )}
+          <ListingComposer
+            // new terms from a save or another tab start the form over
+            key={listing.updatedAt.toISOString()}
+            mode={{ kind: "edit", listing }}
+            accounts={accounts}
+            address={role.address}
+            {...dialogProps("edit")}
+          />
           <WithdrawListingDialog
             listingId={listing.id}
             {...dialogProps("withdraw")}
@@ -229,6 +258,7 @@ export default function ListingView({
       {role.role === "picker" && picks !== null && (
         <ConfirmTradeDialog
           listing={chosen}
+          address={role.viewer.address}
           rows={rows}
           snapshot={snapshot}
           onNotice={onNotice}
@@ -275,7 +305,8 @@ function offeredHeading(role: ListingRole) {
 
 /**
  * The picking viewer's half: which option they give, on a listing with
- * several, over what they give for it.
+ * several, over the account they give from, when they link several, over
+ * what they give for it.
  */
 function PickerHalf({
   listing,
@@ -288,10 +319,11 @@ function PickerHalf({
   onOption: (option: number) => void;
   children: ReactNode;
 }) {
-  if (listing.options.length === 1) return children;
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <OptionPicker listing={listing} value={option} onChange={onOption} />
+      {listing.options.length > 1 && (
+        <OptionPicker listing={listing} value={option} onChange={onOption} />
+      )}
       {children}
     </div>
   );
@@ -373,7 +405,7 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
     case "poster":
       switch (listing.stop) {
         case "blocked":
-          return <BlockedAlert listing={listing} />;
+          return <BlockedAlert listing={listing} address={role.address} />;
         case "busy":
           return <BusyAlert poster buying={listing.units.kind === "buy"} />;
         case null:
@@ -466,7 +498,6 @@ type ActionsProps = {
   /** the listing at the option a picking viewer gives */
   listing: ListingAt;
   role: ListingRole;
-  address: string | undefined;
   picks: Picks | null;
   /** whether Accept claims, sends an offer, or sits beside Make an offer */
   acceptance: ListingAcceptance;
@@ -489,7 +520,6 @@ type ActionsProps = {
 function RoleActions({
   listing,
   role,
-  address,
   picks,
   acceptance,
   className,
@@ -526,16 +556,14 @@ function RoleActions({
     case "poster":
       return (
         <>
-          {address !== undefined && (
-            <Button
-              variant="outline"
-              className={className}
-              onClick={() => onDialog("edit")}
-            >
-              <IconPencil />
-              {m.listing_composer_edit()}
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            className={className}
+            onClick={() => onDialog("edit")}
+          >
+            <IconPencil />
+            {m.listing_composer_edit()}
+          </Button>
           <BumpListingButton
             listingId={listing.id}
             bumpedAt={listing.bumpedAt}

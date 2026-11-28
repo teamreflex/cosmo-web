@@ -1,10 +1,14 @@
 import { toPublicUser } from "@/lib/server/auth.server";
+import {
+  getCosmoLinks,
+  requireHeldAddress,
+  requireLinkedAddress,
+} from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { feedbackRepColumns } from "@/lib/server/feedback.server";
 import {
   authenticatedMiddleware,
   authMiddleware,
-  cosmoMiddleware,
 } from "@/lib/server/middlewares";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
@@ -49,12 +53,16 @@ import {
   unitColumns,
 } from "@/lib/server/trades/listings.server";
 import {
+  partyLinksColumns,
   posterBlocked,
-  posterLinkColumns,
 } from "@/lib/server/trades/poster.server";
 import { refusePoster } from "@/lib/server/trades/trade.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { toFeedbackRep } from "@/lib/universal/feedback";
+import {
+  postListingInputSchema,
+  tradeListingInputSchema,
+} from "@/lib/universal/schema/trades";
 import {
   type ListingItem,
   listingSize,
@@ -79,7 +87,6 @@ import {
   claimListingInputSchema,
   editListingInputSchema,
   listingIdInputSchema,
-  listingInputSchema,
   offeredTokensInputSchema,
   tradeTokenStatesInputSchema,
 } from "@apollo/trades/listing";
@@ -90,17 +97,19 @@ import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import * as z from "zod";
 
 /**
- * Post a trade listing from the caller's linked address. A token the poster
- * can't offer comes back as a refusal naming it, so the composer can show
- * its serial; everything else that stops the post throws an ExpectedError.
+ * Post a trade listing from one of the caller's linked accounts, which the
+ * listing pins as its `from_address`. A token the poster can't offer from it
+ * comes back as a refusal naming it, so the composer can show its serial;
+ * everything else that stops the post throws an ExpectedError.
  */
 export const $postListing = createServerFn({ method: "POST" })
-  .validator(listingInputSchema)
-  .middleware([cosmoMiddleware])
-  .handler(async ({ data, context }) => {
+  .validator(postListingInputSchema)
+  .middleware([authenticatedMiddleware])
+  .handler(async ({ data: { address: input, listing: data }, context }) => {
+    const userId = context.session.user.id;
     const actor = {
-      userId: context.session.user.id,
-      address: context.cosmo.address,
+      userId,
+      address: await requireLinkedAddress(db, userId, input),
     };
     await consumeRateLimit({
       key: `listing-post:${actor.userId}`,
@@ -137,35 +146,39 @@ export const $postListing = createServerFn({ method: "POST" })
   });
 
 /**
- * Replace the terms of the caller's open listing: the arrays, the pinned
- * address, the unit size or a buy listing's most units, the note, its items
- * and its wants. Refusals follow a fixed order: the poster, then the
- * listing (missing or not theirs, closed), then the wants, then, under the
- * listing's lock, a change of kind or most units its trades rule out
- * (refuseUnitsChange()), then the offered tokens. Its live trades
- * keep their own copies of the objekts they took, whatever the edit drops,
- * but its pending offers were made on the old terms, so they turn stale and
- * their claimers hear of it. They are locked before the listing
- * (docs/locking.md), so one sent after they were read refuses the edit with
- * `listing_updated`. `bumped_at` never changes, so the listing keeps its
- * place in the feed.
+ * Replace the terms of the caller's open listing: the arrays, the unit size
+ * or a buy listing's most units, the note, its items and its wants. It stays
+ * pinned to the account it was posted from, whose objekts it offers, and the
+ * poster must still hold it. Refusals follow a fixed order: the poster, then
+ * the listing (missing or not theirs, closed), then the wants, then, under
+ * the poster's lock, the account, then, under the listing's lock, a change
+ * of kind or most units its trades rule out (refuseUnitsChange()), then the
+ * offered tokens. Its live trades keep their own copies of the objekts they
+ * took, whatever the edit drops, but its pending offers were made on the old
+ * terms, so they turn stale and their claimers hear of it. They are locked
+ * before the listing (docs/locking.md), so one sent after they were read
+ * refuses the edit with `listing_updated`. `bumped_at` never changes, so the
+ * listing keeps its place in the feed.
  */
 export const $editListing = createServerFn({ method: "POST" })
   .validator(editListingInputSchema)
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const actor = {
-      userId: context.session.user.id,
-      address: context.cosmo.address,
-    };
+    const userId = context.session.user.id;
     await consumeRateLimit({
-      key: `listing-edit:${actor.userId}`,
+      key: `listing-edit:${userId}`,
       limit: 20,
       window: "10 minutes",
     });
 
-    refusePoster((await posterRow(db, actor.userId))[0]);
-    refuseEdit((await ownListing(db, actor.userId, data.listingId))[0]);
+    refusePoster((await posterRow(db, userId))[0]);
+    const [own] = await ownListing(db, userId, data.listingId);
+    refuseEdit(own);
+    // the listing's own account, which nothing rewrites once it's posted
+    const actor = {
+      userId,
+      address: await requireLinkedAddress(db, userId, own.fromAddress),
+    };
     const terms = await checkTerms(actor.address, data, data.listingId);
     if (terms.kind === "token_unavailable") return terms;
     const seen = await listingOffers(db, actor.userId, data.listingId);
@@ -198,7 +211,6 @@ export const $editListing = createServerFn({ method: "POST" })
           .update(tradeOffers)
           .set({
             ...listingArrays(terms.offered),
-            fromAddress: address,
             ...unitColumns(data.units),
             note: data.note,
             ...paymentColumns(data.payment),
@@ -314,35 +326,35 @@ export const $bumpListing = createServerFn({ method: "POST" })
   });
 
 /**
- * Accept some units of a listing for one of its options: the poster's
- * objekts the claimer picked from the pool and the tokens they give, one
- * list per want row of that option, as of the listing's `updated_at` they
- * saw. Each claim is its own trade, and claims on one listing run side by
- * side as long as they pick different objekts; a claimer holds one live
- * trade per listing. An option with a range row, or an amount the claimer
- * offers for its payment, makes it an offer instead (claimTerms()): the same request, checked the same way,
- * sends the poster a pending offer at that amount that
- * reserves nothing and that they accept or decline, and a claimer holds one
- * live trade or pending offer per listing. Every refusal is an
- * ExpectedError and writes nothing. The order they're checked in is fixed,
- * so the same request always gets the same answer. Returns the trade's id
- * and whether it is a pending offer.
+ * Accept some units of a listing for one of its options as one of the
+ * caller's linked accounts, which gives the tokens and becomes the trade's
+ * `to_address`: the poster's objekts the claimer picked from the pool and
+ * the tokens they give, one list per want row of that option, as of the
+ * listing's `updated_at` they saw. Each claim is its own trade, and claims
+ * on one listing run side by side as long as they pick different objekts; a
+ * claimer holds one live trade per listing. An option with a range row, or
+ * an amount the claimer offers for its payment, makes it an offer instead
+ * (claimTerms()): the same request, checked the same way, sends the poster a
+ * pending offer at that amount that reserves nothing and that they accept or
+ * decline, and a claimer holds one live trade or pending offer per listing.
+ * Every refusal is an ExpectedError and writes nothing. The order they're
+ * checked in is fixed, so the same request always gets the same answer.
+ * Returns the trade's id and whether it is a pending offer.
  */
 export const $claimListing = createServerFn({ method: "POST" })
   .validator(claimListingInputSchema)
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const actor = {
-      userId: context.session.user.id,
-      address: context.cosmo.address,
-    };
+    const userId = context.session.user.id;
+    const links = await getCosmoLinks(db, userId);
+    const actor = { userId, address: requireHeldAddress(links, data.address) };
     await consumeRateLimit({
       key: `listing-claim:${actor.userId}`,
       limit: 10,
       window: "10 minutes",
     });
 
-    const preflight = await preflightClaim(actor, data);
+    const preflight = await preflightClaim(actor, links, data);
     const claim = await db.transaction(async (tx) =>
       insertTrade(
         tx,
@@ -368,17 +380,18 @@ export const $fetchRangeMatchCounts = createServerFn({ method: "POST" })
   .handler(({ data }) => countRangeMatches(data));
 
 /**
- * The caller's locked tokens and the tokens in their live trades, which the
- * composer greys out. Tokens in open listings aren't live, so they stay
- * pickable, and so do those live in the trades of the listing being edited,
- * which Save keeps.
+ * The locked tokens of one of the caller's accounts and the tokens in its
+ * live trades, which the composer and the claim's pickers grey out. Tokens
+ * in open listings aren't live, so they stay pickable, and so do those live
+ * in the trades of the listing being edited, which Save keeps.
  */
 export const $fetchTradeTokenStates = createServerFn({ method: "GET" })
   .validator(tradeTokenStatesInputSchema)
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const { address } = context.cosmo;
-    const edited = await editedListing(context.session.user.id, data.listingId);
+    const userId = context.session.user.id;
+    const address = await requireLinkedAddress(db, userId, data.address);
+    const edited = await editedListing(userId, data.listingId);
     // the caller's locks and live trade tokens, in one statement
     const rows = await db
       .select({
@@ -422,36 +435,38 @@ export const $fetchTradeTokenStates = createServerFn({ method: "GET" })
   });
 
 /**
- * Which of the objekts the caller offers they couldn't offer right now, and
- * why, so the composer and their own listing flag them before Post or Save
- * refuses them. An edit names its listing, which exempts the listing's own
- * trades as Save does.
+ * Which of the objekts the caller offers from one of their accounts they
+ * couldn't offer right now, and why, so the composer and their own listing
+ * flag them before Post or Save refuses them. An edit names its listing,
+ * which exempts the listing's own trades as Save does.
  */
 export const $fetchOfferedTokenRefusals = createServerFn({ method: "GET" })
   .validator(offeredTokensInputSchema)
-  .middleware([cosmoMiddleware])
-  .handler(async ({ data, context }) =>
-    tokenRefusals(
+  .middleware([authenticatedMiddleware])
+  .handler(async ({ data, context }) => {
+    const userId = context.session.user.id;
+    const address = await requireLinkedAddress(db, userId, data.address);
+    return tokenRefusals(
       data.tokenIds,
       await readTokenStates(
-        context.cosmo.address,
+        address,
         data.tokenIds,
-        await editedListing(context.session.user.id, data.listingId),
+        await editedListing(userId, data.listingId),
       ),
-      context.cosmo.address,
-    ),
-  );
+      address,
+    );
+  });
 
 /**
  * A listing's public detail and the session's side of it, or null when the
  * id isn't a listing. One statement reads the listing, its pool's flags and
  * a filled one's state, one indexer statement its objekts, then the
  * viewer's own reads, whose candidate takes its free count from the public
- * items. The public half never names who holds a claim: no claimer id,
+ * items and reads the holdings of the account `address` names. The public half never names who holds a claim: no claimer id,
  * address or tokens, only that an objekt is in a trade.
  */
 export const $fetchTradeListing = createServerFn({ method: "GET" })
-  .validator(listingIdInputSchema)
+  .validator(tradeListingInputSchema)
   .middleware([authMiddleware])
   .handler(
     async ({
@@ -483,7 +498,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
         with: {
           items: { orderBy: { id: "asc" }, extras: poolItemExtras },
           wants: storedWants,
-          fromUser: { with: { cosmoAccount: posterLinkColumns } },
+          fromUser: { with: { cosmoAccounts: partyLinksColumns } },
           fromCosmo: { columns: { username: true } },
           fromStats: { columns: feedbackRepColumns },
         },
@@ -558,6 +573,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
             posterRefused,
           },
           context.session?.user.id,
+          data.address,
         ),
       };
     },

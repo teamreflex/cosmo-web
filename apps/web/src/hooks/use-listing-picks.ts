@@ -37,7 +37,8 @@ export type ConfirmSnapshot = {
  * units, the pool objekts they get, their picks per want row, and whether
  * it all fits. A bundle (no `ratio`) takes its whole pool, so it has no
  * units or pool picks to choose, and a buy listing has no pool to pick
- * from. Null unless the viewer is picking.
+ * from. Picks start over whenever `round` changes. Null unless the viewer
+ * is picking.
  */
 export function useListingPicks(
   listing: Pick<ListingAt, "units" | "items" | "wants" | "payment">,
@@ -46,6 +47,8 @@ export function useListingPicks(
   rows: PickerRow[],
   // whether Accept claims, sends an offer, or the viewer picks which
   acceptance: ListingAcceptance,
+  // what the picks are made for: the terms, the option, its most units and the viewer's account
+  round: string,
 ) {
   // a buy listing has no pool, so its units take none of it
   const unitSize = listing.units.kind === "pool" ? listing.units.unitSize : 0;
@@ -53,11 +56,15 @@ export function useListingPicks(
   const free = listing.items.flatMap((item) =>
     item.availability.kind === "free" ? [item.tokenId] : [],
   );
-  const [state, setState] = useState(() => ({
+  const fresh = () => ({
+    round,
     units: 1,
     offered: Array.of<number>(),
     picked: rows.map((): ListingPick[] => []),
-  }));
+  });
+  const [stored, setState] = useState(fresh);
+  // picks made for another round are dropped without remounting the page
+  const state = stored.round === round ? stored : fresh();
   if (viewer === null) return null;
 
   const { units, picked } = state;
@@ -71,7 +78,10 @@ export function useListingPicks(
   const scaled = scaleWants(wants, units);
   const giveTotal = totalWanted(scaled);
   const update = (next: (current: typeof state) => Partial<typeof state>) =>
-    setState((current) => ({ ...current, ...next(current) }));
+    setState((current) => {
+      const base = current.round === round ? current : fresh();
+      return { ...base, ...next(base) };
+    });
 
   return {
     viewer,

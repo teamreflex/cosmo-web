@@ -67,6 +67,8 @@ import { PaymentBox } from "./want-label";
 
 type Props = {
   listing: ListingAt;
+  /** the claimer's account, which gives the picks and receives the poster's side */
+  address: string;
   rows: PickerRow[];
   snapshot: ConfirmSnapshot | null;
   open: boolean;
@@ -97,6 +99,7 @@ type Shown = {
  */
 export default function ConfirmTradeDialog({
   listing,
+  address,
   rows,
   snapshot,
   open,
@@ -118,6 +121,7 @@ export default function ConfirmTradeDialog({
     mutationFn: (frozen: ConfirmSnapshot) =>
       $claimListing({
         data: {
+          address,
           listingId: listing.id,
           seen: listing.updatedAt,
           option: listing.option,

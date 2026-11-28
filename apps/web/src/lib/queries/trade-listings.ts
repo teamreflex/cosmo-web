@@ -17,29 +17,45 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
  */
 export const tradeListingKey = ["trade-listing"] as const;
 
+// one listing page's answers, for every account a candidate read it as
+export const tradeListingDetailKey = (id: string) =>
+  [...tradeListingKey, "detail", id] as const;
+
 /**
  * The listing page: the public listing and the viewer's side of it in one
- * answer.
+ * answer, a candidate's read for the account `address` names, else their
+ * primary.
  */
-export const tradeListingQuery = (id: string) =>
+export const tradeListingQuery = (id: string, address?: string) =>
   queryOptions({
-    queryKey: [...tradeListingKey, "detail", id],
+    queryKey: [...tradeListingDetailKey(id), address ?? null],
     queryFn: ({ signal }) =>
-      $fetchTradeListing({ signal, data: { listingId: id } }),
+      $fetchTradeListing({ signal, data: { listingId: id, address } }),
     staleTime: 1000 * 30,
   });
 
 /**
- * The viewer's locked tokens and the tokens in their live trades, which the
- * composer greys out; editing a listing names it, so the objekts live in its
- * own trades stay pickable. Keyed under tradeListingKey, so it goes with
- * the account that read it.
+ * The locked tokens of one of the viewer's accounts and the tokens in its
+ * live trades, which the composer and the claim's pickers grey out; editing
+ * a listing names it, so the objekts live in its own trades stay pickable.
+ * Keyed under tradeListingKey, so it goes with the account that read it.
  */
-export const tradeTokenStatesQuery = (editedListing?: string) =>
+export const tradeTokenStatesQuery = (
+  address: string,
+  editedListing?: string,
+) =>
   queryOptions({
-    queryKey: [...tradeListingKey, "token-states", editedListing ?? null],
+    queryKey: [
+      ...tradeListingKey,
+      "token-states",
+      address,
+      editedListing ?? null,
+    ],
     queryFn: ({ signal }) =>
-      $fetchTradeTokenStates({ signal, data: { listingId: editedListing } }),
+      $fetchTradeTokenStates({
+        signal,
+        data: { address, listingId: editedListing },
+      }),
     select: ({ locked, live }) => ({
       locked: new Set(locked),
       live: new Set(live),
@@ -48,12 +64,14 @@ export const tradeTokenStatesQuery = (editedListing?: string) =>
   });
 
 /**
- * Why the viewer couldn't offer each of these objekts right now, by token
- * id; tokens they can offer are left out. Editing a listing names it, so its
- * own trades don't refuse its objekts. Keyed under tradeListingKey, since
- * the answer depends on whose objekts they are.
+ * Why the viewer couldn't offer each of these objekts from one of their
+ * accounts right now, by token id; tokens they can offer are left out.
+ * Editing a listing names it, so its own trades don't refuse its objekts.
+ * Keyed under tradeListingKey, since the answer depends on whose objekts
+ * they are.
  */
 export const offeredTokenRefusalsQuery = (
+  address: string,
   tokenIds: readonly number[],
   editedListing?: string,
 ) =>
@@ -61,13 +79,14 @@ export const offeredTokenRefusalsQuery = (
     queryKey: [
       ...tradeListingKey,
       "offered-refusals",
+      address,
       tokenIds.toSorted((a, b) => a - b),
       editedListing ?? null,
     ],
     queryFn: ({ signal }) =>
       $fetchOfferedTokenRefusals({
         signal,
-        data: { tokenIds: [...tokenIds], listingId: editedListing },
+        data: { address, tokenIds: [...tokenIds], listingId: editedListing },
       }),
     select: (refusals) =>
       new Map(refusals.map((refusal) => [refusal.tokenId, refusal.reason])),
