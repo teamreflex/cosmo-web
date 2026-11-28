@@ -64,7 +64,7 @@ export async function preflightOffer(
 ): Promise<OfferPreflight> {
   if (offer.toUserId === actor.userId) refuseTrade("offer_own");
 
-  // the counterparty's link, and for a send their trade pair, in one statement
+  // the counterparty's primary link, and for a send their trade pair, in one statement
   const h = alias(objektLists, "h");
   const w = alias(objektLists, "w");
   const [link] = await db
@@ -73,6 +73,7 @@ export async function preflightOffer(
     .where(
       and(
         eq(cosmoAccounts.userId, offer.toUserId),
+        eq(cosmoAccounts.isPrimary, true),
         kind === "send"
           ? exists(
               db
@@ -270,7 +271,7 @@ export async function readOfferSerials(
       ),
     )
     .as("named");
-  // joined onto the caller's own row, so the partner's link comes back without any named token
+  // joined onto the caller's own row, so the partner's primary link comes back without any named token
   const rows = await db
     .select({
       partnerAddress: cosmoAccounts.address,
@@ -279,7 +280,13 @@ export async function readOfferSerials(
       tokenId: named.tokenId,
     })
     .from(user)
-    .leftJoin(cosmoAccounts, eq(cosmoAccounts.userId, partnerId))
+    .leftJoin(
+      cosmoAccounts,
+      and(
+        eq(cosmoAccounts.userId, partnerId),
+        eq(cosmoAccounts.isPrimary, true),
+      ),
+    )
     .leftJoin(named, sql`true`)
     .where(eq(user.id, caller.userId))
     .orderBy(named.createdAt);

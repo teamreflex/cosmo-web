@@ -1718,6 +1718,7 @@
   "admin_accounts_history_event_unlinked": "已解除关联",
   "admin_accounts_history_reason_verified": "通过 COSMO 简介验证",
   "admin_accounts_history_reason_account_deleted": "账号已删除",
+  "admin_accounts_history_reason_user_unlinked": "用户已解除关联",
   "admin_accounts_history_error": "无法加载关联记录，请稍后再试。",
   "admin_accounts_history_cosmo": "COSMO 账号",
   "admin_accounts_history_change": "变更",

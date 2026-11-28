@@ -12,6 +12,7 @@ import { eq, isNull, like, sql } from "drizzle-orm";
 import type {
   CosmoLink,
   FullAccount,
+  LinkedCosmo,
   PublicCosmo,
 } from "../universal/cosmo-accounts";
 import type { AccountErrorCode } from "../universal/errors/accounts";
@@ -22,7 +23,7 @@ import { importObjektLists } from "./objekts/lists.server";
 import { isPostgresError, prefixPattern } from "./util.server";
 
 /**
- * The one place to read a user's linked COSMO address. The address keeps its
+ * The one place to read a user's primary COSMO address. The address keeps its
  * stored case, so compare it against indexer rows with isEqual() or addr().
  */
 export async function getCosmoAddress(
@@ -30,7 +31,7 @@ export async function getCosmoAddress(
   userId: string,
 ): Promise<CosmoLink> {
   const cosmo = await executor.query.cosmoAccounts.findFirst({
-    where: { userId },
+    where: { userId, isPrimary: true },
     columns: { address: true, username: true },
   });
 
@@ -38,8 +39,30 @@ export async function getCosmoAddress(
 }
 
 /**
+ * The columns and order of a user's links: primary first, then by link age.
+ */
+export const linkedCosmoQuery = {
+  columns: { address: true, username: true, isPrimary: true },
+  orderBy: { isPrimary: "desc", id: "asc" },
+} as const;
+
+/**
+ * Every COSMO account a user links, primary first. Use it to ask whether the
+ * user holds an address; getCosmoAddress() names them.
+ */
+export async function getCosmoLinks(
+  executor: DbOrTx,
+  userId: string,
+): Promise<LinkedCosmo[]> {
+  return await executor.query.cosmoAccounts.findMany({
+    where: { userId },
+    ...linkedCosmoQuery,
+  });
+}
+
+/**
  * Fetch a full account from the database.
- * This includes the user, locked objekts and pins.
+ * This includes the user and every account they link, locked objekts and pins.
  */
 export async function fetchFullAccount(
   identifier: string,
@@ -52,7 +75,7 @@ export async function fetchFullAccount(
   const result = await db.query.cosmoAccounts.findFirst({
     where: { [column]: decodeURIComponent(identifier) },
     with: {
-      user: true,
+      user: { with: { cosmoAccounts: linkedCosmoQuery } },
       lockedObjekts: true,
       pins: true,
     },
@@ -66,6 +89,7 @@ export async function fetchFullAccount(
     return {
       cosmo: toPublicCosmo(cosmo),
       user: toPublicUser(user ?? undefined),
+      linkedAccounts: user?.cosmoAccounts ?? [],
       lockedObjekts: lockedObjekts
         .filter((o) => o.locked)
         .map((o) => o.tokenId),
@@ -85,6 +109,7 @@ export async function fetchFullAccount(
         isAddress: true,
       } satisfies PublicCosmo,
       user: undefined,
+      linkedAccounts: [],
       lockedObjekts: [],
       pins: [],
       verified: false,
@@ -125,6 +150,7 @@ export async function fetchFullAccount(
 export type CosmoLinkChange = { cosmoAccountId: number; userId: string } & (
   | { event: "linked"; reason: "verified" }
   | { event: "unlinked"; reason: "account-deleted" }
+  | { event: "unlinked"; reason: "user-unlinked" }
 );
 
 /**
@@ -138,25 +164,28 @@ export async function recordCosmoLinkChanges(
 }
 
 /**
- * Upsert a COSMO account into the database, link it to a user and record the
- * link. Used when verifying ownership of a COSMO account. The upsert only
- * takes an unlinked address, and the unique user_id index refuses a second
- * link for the same user.
+ * Upsert a COSMO account into the database, link it to a user as their primary
+ * and record the link. Used when verifying ownership of a COSMO account. The
+ * upsert only takes an unlinked address, and cosmo_account_primary_idx refuses
+ * a second primary for the same user.
  */
 export async function linkAccount(
   tx: WebTx,
-  account: Omit<CosmoAccount, "id" | "userId"> & { userId: string },
+  account: Omit<CosmoAccount, "id" | "userId" | "isPrimary"> & {
+    userId: string;
+  },
 ) {
   try {
     const [result] = await tx
       .insert(cosmoAccounts)
-      .values(account)
+      .values({ ...account, isPrimary: true })
       .onConflictDoUpdate({
         target: cosmoAccounts.address,
         set: {
           username: account.username,
           cosmoId: account.cosmoId,
           userId: account.userId,
+          isPrimary: true,
         },
         setWhere: isNull(cosmoAccounts.userId),
       })
@@ -251,7 +280,10 @@ export async function linkVerifiedAccount(
   });
 }
 
-type PartialAccount = Omit<CosmoAccount, "id" | "cosmoId" | "userId">;
+type PartialAccount = Omit<
+  CosmoAccount,
+  "id" | "cosmoId" | "userId" | "isPrimary"
+>;
 
 /**
  * Upsert COSMO accounts into the database without linking it to a user.

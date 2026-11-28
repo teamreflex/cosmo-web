@@ -1716,6 +1716,7 @@
   "admin_accounts_history_event_unlinked": "連携解除",
   "admin_accounts_history_reason_verified": "COSMOのbioで認証",
   "admin_accounts_history_reason_account_deleted": "アカウント削除",
+  "admin_accounts_history_reason_user_unlinked": "ユーザーが連携を解除",
   "admin_accounts_history_error": "連携履歴を読み込めませんでした。しばらくしてからもう一度お試しください。",
   "admin_accounts_history_cosmo": "COSMOアカウント",
   "admin_accounts_history_change": "変更",

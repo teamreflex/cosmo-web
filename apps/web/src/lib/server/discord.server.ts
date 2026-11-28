@@ -13,7 +13,7 @@ import {
   disputeWebhookRequest,
 } from "@apollo/trades/disputes";
 import { captureException } from "@sentry/bun";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { ofetch } from "ofetch";
 
 /**
@@ -40,7 +40,13 @@ async function postDispute(webhookUrl: string, alert: DisputeAlert) {
         cosmoUsername: cosmoAccounts.username,
       })
       .from(user)
-      .leftJoin(cosmoAccounts, eq(cosmoAccounts.userId, user.id))
+      .leftJoin(
+        cosmoAccounts,
+        and(
+          eq(cosmoAccounts.userId, user.id),
+          eq(cosmoAccounts.isPrimary, true),
+        ),
+      )
       .where(inArray(user.id, userIds)),
     db
       .select({

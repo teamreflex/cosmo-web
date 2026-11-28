@@ -96,13 +96,18 @@ export const cosmoAccounts = pgTable(
       sql`NULL`,
     ),
     userId: text("user_id").default(sql`NULL`),
+    isPrimary: boolean("is_primary").notNull().default(false),
   },
   (t) => [
     uniqueIndex("cosmo_account_address_idx").on(t.address),
     index("cosmo_account_polygon_address_idx").on(t.polygonAddress),
     index("cosmo_account_cosmo_id_idx").on(t.cosmoId),
     uniqueIndex("cosmo_account_username_address_idx").on(t.username, t.address),
-    uniqueIndex("cosmo_account_user_id_unique_idx").on(t.userId),
+    index("cosmo_account_user_id_idx").on(t.userId),
+    // a user has at most one primary link
+    uniqueIndex("cosmo_account_primary_idx")
+      .on(t.userId)
+      .where(sql`${t.isPrimary}`),
     /**
      * Serves searchCosmoAccounts' prefix search. LIKE on citext can't use a
      * btree, and text_pattern_ops orders bytewise so a prefix is a range scan.

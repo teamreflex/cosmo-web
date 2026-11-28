@@ -325,10 +325,14 @@ export const cosmoLinkEvents = ["linked", "unlinked"] as const;
 export type CosmoLinkEvent = (typeof cosmoLinkEvents)[number];
 
 /**
- * Why a COSMO link changed: the user proved control through the COSMO bio, or
- * deleted their account.
+ * Why a COSMO link changed: the user proved control through the COSMO bio,
+ * deleted their account, or unlinked the COSMO account themselves.
  */
-export const cosmoLinkReasons = ["verified", "account-deleted"] as const;
+export const cosmoLinkReasons = [
+  "verified",
+  "account-deleted",
+  "user-unlinked",
+] as const;
 export type CosmoLinkReason = (typeof cosmoLinkReasons)[number];
 
 /**

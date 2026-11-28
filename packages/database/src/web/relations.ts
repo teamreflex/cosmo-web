@@ -70,9 +70,11 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.user.id,
       optional: false,
     }),
+    // the owner's primary link
     cosmoAccount: r.one.cosmoAccounts({
       from: r.objektLists.userId,
       to: r.cosmoAccounts.userId,
+      where: { isPrimary: true },
     }),
     linkedWantList: r.one.objektLists({
       from: r.objektLists.linkedWantListId,
@@ -147,7 +149,14 @@ export const relations = defineRelations(schema, (r) => ({
     sessions: r.many.session(),
     accounts: r.many.account(),
     apiKeys: r.many.apikey(),
+    // the primary link, which names the user across Apollo
     cosmoAccount: r.one.cosmoAccounts({
+      from: r.user.id,
+      to: r.cosmoAccounts.userId,
+      where: { isPrimary: true },
+    }),
+    // every link, for questions like "does the user hold this address"
+    cosmoAccounts: r.many.cosmoAccounts({
       from: r.user.id,
       to: r.cosmoAccounts.userId,
     }),

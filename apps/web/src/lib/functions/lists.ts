@@ -912,7 +912,7 @@ export const $findTradePartnersForList = createServerFn({ method: "GET" })
 
     const [cosmos, indexedCollections] = await Promise.all([
       db.query.cosmoAccounts.findMany({
-        where: { userId: { in: userIds } },
+        where: { userId: { in: userIds }, isPrimary: true },
         columns: { userId: true, username: true },
         with: { user: true },
       }),

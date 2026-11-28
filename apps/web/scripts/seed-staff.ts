@@ -139,10 +139,10 @@ async function seedStaff() {
     for (const profile of SEED_PROFILES) {
       const [linked] = await tx
         .insert(webSchema.cosmoAccounts)
-        .values(profile)
+        .values({ ...profile, isPrimary: true })
         .onConflictDoUpdate({
           target: webSchema.cosmoAccounts.address,
-          set: { userId: profile.userId },
+          set: { userId: profile.userId, isPrimary: true },
         })
         .returning({ username: webSchema.cosmoAccounts.username });
       console.log(

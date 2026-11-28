@@ -1718,6 +1718,7 @@
   "admin_accounts_history_event_unlinked": "已解除連結",
   "admin_accounts_history_reason_verified": "透過 COSMO 簡介驗證",
   "admin_accounts_history_reason_account_deleted": "帳號已刪除",
+  "admin_accounts_history_reason_user_unlinked": "使用者已解除連結",
   "admin_accounts_history_error": "無法載入連結紀錄。請稍後再試。",
   "admin_accounts_history_cosmo": "COSMO 帳號",
   "admin_accounts_history_change": "變更",

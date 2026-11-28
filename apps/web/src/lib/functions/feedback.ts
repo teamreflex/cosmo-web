@@ -1,3 +1,4 @@
+import { getCosmoLinks } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { addFeedbackStats, refuseFeedback } from "@/lib/server/feedback.server";
 import {
@@ -163,17 +164,16 @@ export const $removeFeedback = createServerFn({ method: "POST" })
       },
     });
     if (!target) refuseFeedback("feedback_not_found");
-    const link = await db.query.cosmoAccounts.findFirst({
-      where: { userId: staffId },
-      columns: { address: true },
-    });
+    const links = await getCosmoLinks(db, staffId);
     // by address too, which a rating keeps after its party's account is deleted and relinked
     if (
       target.fromUserId === staffId ||
       target.toUserId === staffId ||
-      (link !== undefined &&
-        (isEqual(target.fromAddress, link.address) ||
-          isEqual(target.toAddress, link.address)))
+      links.some(
+        (link) =>
+          isEqual(target.fromAddress, link.address) ||
+          isEqual(target.toAddress, link.address),
+      )
     ) {
       refuseTrade("trade_own");
     }

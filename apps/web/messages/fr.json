@@ -1755,6 +1755,7 @@
   "admin_accounts_history_event_unlinked": "Dissocié",
   "admin_accounts_history_reason_verified": "Vérifié par la bio COSMO",
   "admin_accounts_history_reason_account_deleted": "Compte supprimé",
+  "admin_accounts_history_reason_user_unlinked": "Dissocié par l'utilisateur",
   "admin_accounts_history_error": "Impossible de charger l'historique des associations. Réessayez dans un instant.",
   "admin_accounts_history_cosmo": "Compte COSMO",
   "admin_accounts_history_change": "Changement",

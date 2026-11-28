@@ -38,6 +38,7 @@ const eventLabels = {
 const reasonLabels = {
   verified: m.admin_accounts_history_reason_verified,
   "account-deleted": m.admin_accounts_history_reason_account_deleted,
+  "user-unlinked": m.admin_accounts_history_reason_user_unlinked,
 } satisfies Record<CosmoLinkReason, () => string>;
 
 /**

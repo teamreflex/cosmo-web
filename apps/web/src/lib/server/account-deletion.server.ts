@@ -202,7 +202,7 @@ export async function deleteAccount(
 async function purgeAccount(tx: WebTx, userId: string): Promise<CosmoLink> {
   const [unlinked] = await tx
     .update(cosmoAccounts)
-    .set({ userId: null })
+    .set({ userId: null, isPrimary: false })
     .where(eq(cosmoAccounts.userId, userId))
     .returning({
       id: cosmoAccounts.id,

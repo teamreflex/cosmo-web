@@ -1746,6 +1746,7 @@
   "admin_accounts_history_event_unlinked": "Unlinked",
   "admin_accounts_history_reason_verified": "Verified through the COSMO bio",
   "admin_accounts_history_reason_account_deleted": "Account deleted",
+  "admin_accounts_history_reason_user_unlinked": "Unlinked by the user",
   "admin_accounts_history_error": "Couldn't load the link history. Try again in a moment.",
   "admin_accounts_history_cosmo": "COSMO account",
   "admin_accounts_history_change": "Change",

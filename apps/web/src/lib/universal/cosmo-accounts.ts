@@ -13,9 +13,21 @@ export type PublicCosmo = {
 export type CosmoLink =
   { kind: "linked"; address: string; username: string } | { kind: "none" };
 
+/**
+ * One of a user's linked COSMO accounts. A user with any link has exactly one
+ * primary, which names them across Apollo.
+ */
+export type LinkedCosmo = {
+  address: string;
+  username: string;
+  isPrimary: boolean;
+};
+
 export type FullAccount = {
   cosmo: PublicCosmo;
   user: PublicUser | undefined;
+  // every account the profile's user links, primary first; empty without a user
+  linkedAccounts: LinkedCosmo[];
   lockedObjekts: number[];
   pins: number[];
   verified: boolean;

@@ -426,12 +426,14 @@ async function seed() {
       address: SEED_ADDRESS,
       username: SEED_USERNAME,
       userId: SEED_USER_ID,
+      isPrimary: true,
     })
     .onConflictDoUpdate({
       target: webSchema.cosmoAccounts.address,
       set: {
         username: SEED_USERNAME,
         userId: SEED_USER_ID,
+        isPrimary: true,
       },
     });
   console.log(`  ✓ Cosmo account created: ${SEED_USERNAME} (${SEED_ADDRESS})`);

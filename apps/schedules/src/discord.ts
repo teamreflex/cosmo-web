@@ -10,7 +10,7 @@ import {
   type DisputeAlert,
   disputeWebhookRequest,
 } from "@apollo/trades/disputes";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   Config,
   Context,
@@ -61,7 +61,13 @@ export class Discord extends Context.Service<Discord>()("app/Discord", {
             cosmoUsername: cosmoAccounts.username,
           })
           .from(user)
-          .leftJoin(cosmoAccounts, eq(cosmoAccounts.userId, user.id))
+          .leftJoin(
+            cosmoAccounts,
+            and(
+              eq(cosmoAccounts.userId, user.id),
+              eq(cosmoAccounts.isPrimary, true),
+            ),
+          )
           .where(inArray(user.id, userIds));
         const items = yield* db
           .select({

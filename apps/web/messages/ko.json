@@ -1716,6 +1716,7 @@
   "admin_accounts_history_event_unlinked": "연결 해제됨",
   "admin_accounts_history_reason_verified": "코스모 소개글로 인증",
   "admin_accounts_history_reason_account_deleted": "계정 삭제",
+  "admin_accounts_history_reason_user_unlinked": "사용자가 연결 해제",
   "admin_accounts_history_error": "연결 기록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
   "admin_accounts_history_cosmo": "코스모 계정",
   "admin_accounts_history_change": "변경",

@@ -44,6 +44,7 @@ import {
   tradePayment,
   type TradeRatio,
 } from "../../universal/trade-listings";
+import { getCosmoLinks } from "../cosmo-accounts.server";
 import { db } from "../db";
 import { feedbackRepColumns } from "../feedback.server";
 import { feedItem, readIndexed } from "./feed.server";
@@ -558,12 +559,10 @@ export async function readListingViewer(
     };
   }
 
-  const [link] = await db
-    .select({ address: cosmoAccounts.address })
-    .from(cosmoAccounts)
-    .where(eq(cosmoAccounts.userId, viewerId));
-  if (link === undefined) return { role: "unlinked" };
-  const { address } = link;
+  const links = await getCosmoLinks(db, viewerId);
+  const [primary] = links;
+  if (primary === undefined) return { role: "unlinked" };
+  const { address } = primary;
   // the listing's `stop` says whether the pool or the poster's account stops a claim
   return {
     role: "candidate",
@@ -574,7 +573,9 @@ export async function readListingViewer(
         ? { ...listing.units, free: listing.free }
         : listing.units,
     ),
-    ownAddress: isEqual(address, listing.fromAddress),
+    ownAddress: links.some((link) =>
+      isEqual(link.address, listing.fromAddress),
+    ),
     endedOffer: trade === undefined ? null : endedOffer(trade.status),
   };
 }
