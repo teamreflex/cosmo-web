@@ -3,6 +3,16 @@ import { isEqual } from "@apollo/util";
 import type { AuthErrorCode } from "../../universal/errors/auth";
 
 /**
+ * The one of the user's links that holds the address, else undefined.
+ */
+export function heldLink<T extends { address: string }>(
+  links: readonly T[],
+  address: string,
+) {
+  return links.find((link) => isEqual(link.address, address));
+}
+
+/**
  * The address as stored when one of the user's links holds it, else
  * undefined.
  */
@@ -10,7 +20,7 @@ export function heldAddress(
   links: readonly { address: string }[],
   address: string,
 ) {
-  return links.find((link) => isEqual(link.address, address))?.address;
+  return heldLink(links, address)?.address;
 }
 
 /**

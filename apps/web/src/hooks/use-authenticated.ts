@@ -1,12 +1,9 @@
 import { useProfileTarget } from "./use-profile";
-import { useUserState } from "./use-user-state";
+import { useOwnsAccount } from "./use-user-state";
 
 /**
- * Whether the profile on screen is the viewer's own.
+ * Whether the profile on screen is one of the viewer's own accounts.
  */
 export function useAuthenticated() {
-  const { cosmo } = useUserState();
-  const address = useProfileTarget((target) => target.cosmo.address);
-
-  return cosmo !== undefined && address === cosmo.address;
+  return useOwnsAccount(useProfileTarget((target) => target.cosmo.address));
 }

@@ -1,7 +1,7 @@
 import { GRID_COLUMNS } from "@apollo/util";
 import { useMatch } from "@tanstack/react-router";
 import { useMediaQuery } from "./use-media-query";
-import { useUserState } from "./use-user-state";
+import { useOwnsAccount, useUserState } from "./use-user-state";
 
 /**
  * Columns an objekt grid has below the `md` breakpoint, whatever the user's setting.
@@ -14,7 +14,7 @@ export const MOBILE_GRID_COLUMNS = 3;
  */
 export function useGridColumns() {
   const isDesktop = useMediaQuery();
-  const { user, cosmo } = useUserState();
+  const { user } = useUserState();
   // grids render off a profile too, where there is no target
   const target = useMatch({
     from: "/@{$username}",
@@ -23,11 +23,10 @@ export function useGridColumns() {
   });
 
   // the target account is never refetched, so the viewer's own profile follows their account
-  const isCurrent =
-    user !== undefined && target?.cosmo.address === cosmo?.address;
+  const isCurrent = useOwnsAccount(target?.cosmo.address);
 
   return isDesktop
-    ? isCurrent
+    ? isCurrent && user !== undefined
       ? user.gridColumns
       : (target?.user?.gridColumns ?? user?.gridColumns ?? GRID_COLUMNS)
     : MOBILE_GRID_COLUMNS;

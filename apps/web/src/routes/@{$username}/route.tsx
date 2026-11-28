@@ -14,7 +14,10 @@ import { tokenBalancesQuery } from "@/lib/queries/como";
 import { currentAccountQuery, targetAccountQuery } from "@/lib/queries/core";
 import { feedbackSummaryQuery } from "@/lib/queries/feedback";
 import { pinsQuery } from "@/lib/queries/profile";
-import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
+import {
+  holdsAddress,
+  profileIdentifier,
+} from "@/lib/universal/cosmo-accounts";
 import { profileFrontendSchema } from "@/lib/universal/parsers";
 import { BinderViewerProvider } from "@/providers/binder-viewer-provider";
 import { MetadataDialogProvider } from "@/providers/metadata-dialog-provider";
@@ -75,7 +78,10 @@ export const Route = createFileRoute("/@{$username}")({
 function RouteComponent() {
   const { account, target } = Route.useLoaderData();
 
-  const isAuthenticated = account?.cosmo?.address === target.cosmo.address;
+  const isAuthenticated = holdsAddress(
+    account?.cosmoAccounts ?? [],
+    target.cosmo.address,
+  );
   const isOwner =
     target.user !== undefined && account?.user.id === target.user.id;
 
@@ -112,7 +118,8 @@ function RouteComponent() {
                     <div className="flex items-center gap-2">
                       <ProfileIdentity
                         modhaus={isEqual(target.cosmo.address, Addresses.SPIN)}
-                        verified={target.verified}
+                        address={target.cosmo.address}
+                        accounts={target.linkedAccounts}
                         discord={
                           target.user?.showSocials === true
                             ? target.user.social.discord

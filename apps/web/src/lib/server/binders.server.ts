@@ -1,5 +1,6 @@
 import { clearTag } from "@/lib/server/cache.server";
-import type { WebTx } from "@/lib/server/db";
+import { getCosmoLinks } from "@/lib/server/cosmo-accounts.server";
+import { db, type WebTx } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
 import type { BinderPreviewImage } from "@/lib/universal/binders";
 import { ExpectedError } from "@/lib/universal/errors/expected";
@@ -75,4 +76,18 @@ export async function clearBinderPinCache(cosmo: {
   address: string;
 }) {
   await clearTag(pinCacheKey(cosmo.username), pinCacheKey(cosmo.address));
+}
+
+/**
+ * Clear the cached pins of every account the binder owner links, after a
+ * change to how their binders look, since any of those accounts may pin one.
+ */
+export async function clearOwnerPinCaches(userId: string) {
+  const links = await getCosmoLinks(db, userId);
+  await clearTag(
+    ...links.flatMap((link) => [
+      pinCacheKey(link.username),
+      pinCacheKey(link.address),
+    ]),
+  );
 }

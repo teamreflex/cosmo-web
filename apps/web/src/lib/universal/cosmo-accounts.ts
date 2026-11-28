@@ -1,4 +1,5 @@
 import type { CosmoPublicUser } from "@apollo/cosmo/types/user";
+import { isEqual } from "@apollo/util";
 import type { LiveTradesBlocker } from "./account-deletion";
 import type { PublicUser } from "./auth";
 
@@ -55,8 +56,18 @@ export type FullAccount = {
   linkedAccounts: LinkedCosmo[];
   lockedObjekts: number[];
   pins: number[];
-  verified: boolean;
 };
+
+/**
+ * Whether one of a user's `links` is the address, as "is this my profile"
+ * asks: a user owns the profile of each account they link.
+ */
+export function holdsAddress(
+  links: readonly { address: string }[],
+  address: string | undefined,
+) {
+  return links.some((link) => isEqual(link.address, address));
+}
 
 /**
  * The identifier a profile routes under. Address-only profiles carry a

@@ -1176,8 +1176,28 @@
   "profile_help_locking_desc_1": "ロックすると送信ボタンが非表示になり、誤送信防止や交換不可の意思表示ができます。",
   "profile_help_locking_desc_2": "これは{appName}の機能であり、",
   "profile_help_locking_desc_emphasis": "COSMOアプリ内での取引を防ぐものではありません",
-  "profile_badge_cosmo_verified": "COSMO認証済み",
-  "profile_badge_cosmo_verified_description": "このCOSMOアカウントの所有者であることを証明済み",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "認証済みのCOSMOアカウント"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "認証済みのCOSMOアカウント：{names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "公式Modhausアカウント",
   "_comment_report": "Report strings",
   "report_user": "@{username}を報告",
@@ -3052,5 +3072,7 @@
   "list_matches_card_other_account": "別のアカウント",
   "list_matches_account_other": "{name}から選択中です。オファーは相手の1つのアカウントのオブジェクトだけを受け取るため、このアカウントから選ぶにはそれらをオファーから外してください。",
   "list_matches_account_none": "オファーできるコピーなし",
-  "trade_page_counter_badge_accounts": "{mine}から{name}へ"
+  "trade_page_counter_badge_accounts": "{mine}から{name}へ",
+  "trade_trading_as": "{name}で取引中",
+  "trade_traded_as": "{name}で取引しました"
 }

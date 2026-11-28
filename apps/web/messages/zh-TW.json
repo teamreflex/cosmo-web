@@ -1178,8 +1178,28 @@
   "profile_help_locking_desc_1": "鎖定 Objekt 會隱藏傳送按鈕，你可以用它標記不想誤傳的 Objekt，或讓其他人知道這張卡不開放交換。",
   "profile_help_locking_desc_2": "這是 {appName} 的功能，",
   "profile_help_locking_desc_emphasis": "並不會阻止在 COSMO App 內進行交換",
-  "profile_badge_cosmo_verified": "COSMO 已驗證",
-  "profile_badge_cosmo_verified_description": "已證明擁有此 COSMO 帳號",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已驗證的 COSMO 帳號"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已驗證的 COSMO 帳號：{names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "Modhaus 官方帳號",
   "_comment_report": "Report strings",
   "report_user": "檢舉 @{username}",
@@ -3054,5 +3074,7 @@
   "list_matches_card_other_account": "其他帳號",
   "list_matches_account_other": "你正在從 {name} 選擇。一份報價只取對方一個帳號的 objekt，要從這個帳號選擇，請先移除那些已選的卡。",
   "list_matches_account_none": "沒有可報價的副本",
-  "trade_page_counter_badge_accounts": "從 {mine} 給 {name}"
+  "trade_page_counter_badge_accounts": "從 {mine} 給 {name}",
+  "trade_trading_as": "交易帳號：{name}",
+  "trade_traded_as": "交易帳號：{name}"
 }

@@ -1,5 +1,8 @@
 import { auth } from "@/lib/server/auth.server";
-import { clearBinderPinCache } from "@/lib/server/binders.server";
+import {
+  clearBinderPinCache,
+  clearOwnerPinCaches,
+} from "@/lib/server/binders.server";
 import {
   checkCosmoUnlink,
   getCosmoLinks,
@@ -189,7 +192,9 @@ export const $unlinkCosmo = createServerFn({ method: "POST" })
       return result;
     }
 
+    // the unlink took entries out of binders the user's other profiles may pin
     await clearBinderPinCache(result.link);
+    await clearOwnerPinCaches(userId);
     await publishTradeUpdates(result.endedOfferIds);
     return { status: "unlinked" };
   });

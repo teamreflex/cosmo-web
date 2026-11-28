@@ -1,3 +1,4 @@
+import { useProfileTarget } from "@/hooks/use-profile";
 import { usePinsCache } from "@/hooks/use-profile-pins";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
@@ -29,6 +30,7 @@ type ButtonProps = {
 
 function PinButton(props: ButtonProps) {
   const pins = usePinsCache();
+  const address = useProfileTarget((target) => target.cosmo.address);
   const mutation = useMutation({
     mutationFn: $pinObjekt,
     onSuccess: (pin) => {
@@ -40,7 +42,7 @@ function PinButton(props: ButtonProps) {
   });
 
   function handleClick() {
-    mutation.mutate({ data: { tokenId: props.tokenId } });
+    mutation.mutate({ data: { address, tokenId: props.tokenId } });
   }
 
   return (
@@ -62,6 +64,7 @@ function PinButton(props: ButtonProps) {
 
 function UnpinButton(props: ButtonProps) {
   const pins = usePinsCache();
+  const address = useProfileTarget((target) => target.cosmo.address);
   const mutation = useMutation({
     mutationFn: $unpinObjekt,
     onSuccess: () => {
@@ -78,7 +81,7 @@ function UnpinButton(props: ButtonProps) {
   });
 
   function handleClick() {
-    mutation.mutate({ data: { tokenId: props.tokenId } });
+    mutation.mutate({ data: { address, tokenId: props.tokenId } });
   }
 
   return (

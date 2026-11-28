@@ -1,3 +1,4 @@
+import { useProfileTarget } from "@/hooks/use-profile";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { $toggleObjektLock } from "@/lib/functions/collection";
@@ -20,6 +21,8 @@ export default function LockObjekt({ tokenId, isLocked }: Props) {
   const targetAccountOptions = route.useRouteContext({
     select: (context) => context.targetAccountOptions,
   });
+  // the profile's account, one of the viewer's own
+  const address = useProfileTarget((target) => target.cosmo.address);
   const mutation = useMutation({
     mutationFn: $toggleObjektLock,
     onSuccess: (_result, { data }) => {
@@ -37,7 +40,7 @@ export default function LockObjekt({ tokenId, isLocked }: Props) {
   });
 
   function toggle() {
-    mutation.mutate({ data: { tokenId, lock: !isLocked } });
+    mutation.mutate({ data: { address, tokenId, lock: !isLocked } });
   }
 
   return (

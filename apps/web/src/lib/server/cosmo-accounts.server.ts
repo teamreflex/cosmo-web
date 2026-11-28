@@ -40,7 +40,7 @@ import {
   closeOpenOffers,
   liveTradesBlocker,
 } from "./trades.server";
-import { heldAddress, unheldRefusal } from "./trades/poster.server";
+import { heldLink, unheldRefusal } from "./trades/poster.server";
 import { lockParties } from "./trades/trade.server";
 import { prefixPattern } from "./util.server";
 
@@ -83,14 +83,14 @@ export async function getCosmoLinks(
 }
 
 /**
- * An address an input names as stored, when one of the user's `links` holds
- * it, refusing as unheldRefusal() says when none does.
+ * The one of the user's `links` holding the address an input names,
+ * refusing as unheldRefusal() says when none does.
  */
-export function requireHeldAddress(
-  links: readonly { address: string }[],
+function requireHeldLink<T extends { address: string }>(
+  links: readonly T[],
   address: string,
 ) {
-  const held = heldAddress(links, address);
+  const held = heldLink(links, address);
   if (held === undefined) {
     throw new ExpectedError(unheldRefusal(links));
   }
@@ -98,17 +98,41 @@ export function requireHeldAddress(
 }
 
 /**
- * The address an input names as the user's link stores it, refusing
+ * An address an input names as stored, when one of the user's `links` holds
+ * it, refusing as requireHeldLink() does when none does.
+ */
+export function requireHeldAddress(
+  links: readonly { address: string }[],
+  address: string,
+) {
+  return requireHeldLink(links, address).address;
+}
+
+/**
+ * The user's link holding the address an input names, refusing
  * `cosmo_not_held`, or `cosmo_not_linked` without any link, when they don't
- * hold it. Every write that acts as a chosen account checks its address
- * with it.
+ * hold it. For writes that also need the account's username, as clearing
+ * its pin cache does.
+ */
+export async function requireLinkedAccount(
+  executor: DbOrTx,
+  userId: string,
+  address: string,
+) {
+  return requireHeldLink(await getCosmoLinks(executor, userId), address);
+}
+
+/**
+ * The address an input names as the user's link stores it, refusing as
+ * requireLinkedAccount() does. Every write that acts as a chosen account
+ * checks its address with it.
  */
 export async function requireLinkedAddress(
   executor: DbOrTx,
   userId: string,
   address: string,
 ) {
-  return requireHeldAddress(await getCosmoLinks(executor, userId), address);
+  return (await requireLinkedAccount(executor, userId, address)).address;
 }
 
 /**
@@ -145,7 +169,6 @@ export async function fetchFullAccount(
         .filter((o) => o.locked)
         .map((o) => o.tokenId),
       pins: pins.map((p) => p.tokenId).filter((id) => id !== null),
-      verified: cosmo.userId !== null,
     };
   }
 
@@ -163,7 +186,6 @@ export async function fetchFullAccount(
       linkedAccounts: [],
       lockedObjekts: [],
       pins: [],
-      verified: false,
     };
   }
 
@@ -215,11 +237,11 @@ export async function recordCosmoLinkChanges(
 }
 
 /**
- * Upsert a COSMO account into the database, link it to a user and record the
- * link. Used when verifying ownership of a COSMO account. The upsert only
- * takes an unlinked address, and writes `is_primary` in both branches,
- * because an unlinked row can keep a stale flag from an older build's
- * deletion.
+ * Upsert a COSMO account into the database, link it to a user, record the
+ * link and clear any pins and locks left at the address. Used when
+ * verifying ownership of a COSMO account. The upsert only takes an unlinked
+ * address, and writes `is_primary` in both branches, because an unlinked
+ * row can keep a stale flag from an older build's deletion.
  */
 export async function linkAccount(
   tx: WebTx,
@@ -253,6 +275,8 @@ export async function linkAccount(
       reason: "verified",
     },
   ]);
+  // its legacy lists stay, since linking imports them
+  await clearPinsAndLocks(tx, result.address);
 
   return result;
 }
@@ -368,13 +392,22 @@ export async function linkVerifiedAccount(
 }
 
 /**
+ * Delete the pins and locked objekts kept at an address. Linking runs it too,
+ * so a pin or lock written in the instant an unlink committed never passes
+ * to the address's next holder.
+ */
+async function clearPinsAndLocks(tx: WebTx, address: string) {
+  await tx.delete(pins).where(eq(pins.address, address));
+  await tx.delete(lockedObjekts).where(eq(lockedObjekts.address, address));
+}
+
+/**
  * Delete what an address keeps outside its link: its pins, locked objekts and
  * legacy lists. Account deletion and unlinking run it in the transaction
  * that unlinks the address, and clear its pin cache after commit.
  */
 export async function clearAddress(tx: WebTx, address: string) {
-  await tx.delete(pins).where(eq(pins.address, address));
-  await tx.delete(lockedObjekts).where(eq(lockedObjekts.address, address));
+  await clearPinsAndLocks(tx, address);
   await tx.delete(lists).where(eq(lists.userAddress, address));
 }
 
@@ -475,7 +508,9 @@ type UnlinkOutcome =
  * the lock missed refuses with a retry. Then the link goes, with its history
  * row, the offers close as the user's own withdrawal or decline, and the
  * address's pins, locks, legacy lists and the user's entries for its tokens
- * are deleted. The caller clears the pin cache after commit.
+ * are deleted, and a binder cover among those tokens is cleared. The caller
+ * clears the pin caches of the address and the user's other links after
+ * commit.
  */
 export async function unlinkCosmo(
   userId: string,
@@ -579,6 +614,16 @@ export async function unlinkCosmo(
                 .from(binders)
                 .where(eq(binders.userId, userId)),
             ),
+          ),
+        );
+      // a cover is one of its binder's entries, so one that left falls back to the collage
+      await tx
+        .update(binders)
+        .set({ coverTokenId: null })
+        .where(
+          and(
+            eq(binders.userId, userId),
+            inArray(binders.coverTokenId, entryTokens.map(Number)),
           ),
         );
     }

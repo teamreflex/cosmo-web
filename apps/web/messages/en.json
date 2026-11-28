@@ -1200,8 +1200,30 @@
   "profile_help_locking_desc_1": "Locking an objekt hides the send button, allowing you to mark anything you don't want to accidentally send or to indicate to other people that it is not up for trade.",
   "profile_help_locking_desc_2": "This is a {appName} feature and",
   "profile_help_locking_desc_emphasis": "does not prevent trading within the COSMO app",
-  "profile_badge_cosmo_verified": "COSMO is verified",
-  "profile_badge_cosmo_verified_description": "Proved they own this COSMO account",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Verified COSMO account",
+        "countPlural=other": "Verified COSMO accounts"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Verified COSMO account: {names}",
+        "countPlural=other": "Verified COSMO accounts: {names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "Official Modhaus account",
   "_comment_report": "Report strings",
   "report_user": "Report @{username}",
@@ -3121,5 +3143,7 @@
   "list_matches_card_other_account": "Other account",
   "list_matches_account_other": "You're picking from {name}. An offer takes objekts from one of their accounts, so take out those picks to pick from this one.",
   "list_matches_account_none": "No copy to offer",
-  "trade_page_counter_badge_accounts": "from {mine} to {name}"
+  "trade_page_counter_badge_accounts": "from {mine} to {name}",
+  "trade_trading_as": "Trading as {name}",
+  "trade_traded_as": "Traded as {name}"
 }

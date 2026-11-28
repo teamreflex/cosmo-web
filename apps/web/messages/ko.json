@@ -1176,8 +1176,28 @@
   "profile_help_locking_desc_1": "오브젝트를 잠그면 전송 버튼이 숨겨져, 실수로 보내고 싶지 않은 것을 표시하거나 다른 사람에게 교환 대상이 아님을 알릴 수 있습니다.",
   "profile_help_locking_desc_2": "이것은 {appName} 기능이며",
   "profile_help_locking_desc_emphasis": "코스모 앱 내 거래를 방지하지 않습니다",
-  "profile_badge_cosmo_verified": "코스모 인증됨",
-  "profile_badge_cosmo_verified_description": "이 코스모 계정의 소유자임을 인증했습니다",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "인증된 코스모 계정"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "인증된 코스모 계정: {names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "공식 모드하우스 계정",
   "_comment_report": "Report strings",
   "report_user": "@{username} 신고",
@@ -3052,5 +3072,7 @@
   "list_matches_card_other_account": "다른 계정",
   "list_matches_account_other": "{name}에서 고르는 중이에요. 제안은 상대의 한 계정에서만 오브젝트를 받으니, 이 계정에서 고르려면 먼저 고른 카드를 빼세요.",
   "list_matches_account_none": "제안할 수 있는 카드 없음",
-  "trade_page_counter_badge_accounts": "{mine}에서 {name}님에게"
+  "trade_page_counter_badge_accounts": "{mine}에서 {name}님에게",
+  "trade_trading_as": "{name} 계정으로 거래 중",
+  "trade_traded_as": "{name} 계정으로 거래함"
 }

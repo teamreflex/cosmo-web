@@ -1209,8 +1209,30 @@
   "profile_help_locking_desc_1": "Verrouiller un objekt cache son bouton d'envoi, ce qui vous permet d'empêcher un envoi accidentel et d'indiquer qu'il n'est pas échangeable.",
   "profile_help_locking_desc_2": "Cette fonctionnalité de {appName}",
   "profile_help_locking_desc_emphasis": "n'empêche pas l'envoi depuis COSMO",
-  "profile_badge_cosmo_verified": "COSMO vérifié",
-  "profile_badge_cosmo_verified_description": "A prouvé être propriétaire de ce compte COSMO",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Compte COSMO vérifié",
+        "countPlural=other": "Comptes COSMO vérifiés"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Compte COSMO vérifié : {names}",
+        "countPlural=other": "Comptes COSMO vérifiés : {names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "Compte officiel de Modhaus",
   "_comment_report": "Report strings",
   "report_user": "Signaler @{username}",
@@ -3139,5 +3161,7 @@
   "list_matches_card_other_account": "Autre compte",
   "list_matches_account_other": "Vous choisissez chez {name}. Une offre prend les objekts d'un seul de leurs comptes : retirez ces objekts de l'offre pour choisir dans celui-ci.",
   "list_matches_account_none": "Aucun exemplaire à offrir",
-  "trade_page_counter_badge_accounts": "de {mine} à {name}"
+  "trade_page_counter_badge_accounts": "de {mine} à {name}",
+  "trade_trading_as": "Échange en tant que {name}",
+  "trade_traded_as": "Échangé en tant que {name}"
 }

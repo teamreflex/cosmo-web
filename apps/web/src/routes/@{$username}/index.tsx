@@ -6,7 +6,7 @@ import ToggleObjektBands from "@/components/misc/overlay/toggle-objekt-bands";
 import BatchSelectionBar from "@/components/profile/batch-selection-bar";
 import ProfileRenderer from "@/components/profile/profile-renderer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useObjektLists, useUserState } from "@/hooks/use-user-state";
+import { useObjektLists, useOwnsAccount } from "@/hooks/use-user-state";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery, selectedArtistsQuery } from "@/lib/queries/core";
@@ -126,7 +126,7 @@ function RouteComponent() {
   const { target } = Route.useLoaderData();
   // list actions only ever run on the viewer's own profile, so they read the viewer's lists
   const objektLists = useObjektLists();
-  const { cosmo } = useUserState();
+  const own = useOwnsAccount(target.cosmo.address);
 
   return (
     // keyed so the page's own state starts over on another profile
@@ -141,9 +141,7 @@ function RouteComponent() {
       </Overlay>
 
       {/* only the owner can select, the same rule as useAuthenticated() */}
-      {cosmo?.address === target.cosmo.address && (
-        <BatchSelectionBar objektLists={objektLists} />
-      )}
+      {own && <BatchSelectionBar objektLists={objektLists} />}
     </Fragment>
   );
 }

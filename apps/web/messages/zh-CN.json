@@ -1178,8 +1178,28 @@
   "profile_help_locking_desc_1": "锁定 Objekt 会隐藏发送按钮，你可以借此标记不想误发送的 Objekt，或向其他人表明它不参与交换。",
   "profile_help_locking_desc_2": "这是 {appName} 的功能，",
   "profile_help_locking_desc_emphasis": "并不能阻止在 COSMO 应用内进行交换",
-  "profile_badge_cosmo_verified": "COSMO 已验证",
-  "profile_badge_cosmo_verified_description": "已证明拥有此 COSMO 账户",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已验证的 COSMO 账号"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已验证的 COSMO 账号：{names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "Modhaus 官方账号",
   "_comment_report": "Report strings",
   "report_user": "举报 @{username}",
@@ -3054,5 +3074,7 @@
   "list_matches_card_other_account": "其他账号",
   "list_matches_account_other": "你正在从 {name} 选择。一份报价只取对方一个账号的 objekt，要从这个账号选择，请先移除那些已选的卡。",
   "list_matches_account_none": "没有可报价的副本",
-  "trade_page_counter_badge_accounts": "从 {mine} 给 {name}"
+  "trade_page_counter_badge_accounts": "从 {mine} 给 {name}",
+  "trade_trading_as": "交易账号：{name}",
+  "trade_traded_as": "交易账号：{name}"
 }

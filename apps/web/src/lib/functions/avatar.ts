@@ -1,4 +1,6 @@
 import { createAvatar, replaceAvatar } from "@/lib/server/avatar.server";
+import { getCosmoLinks } from "@/lib/server/cosmo-accounts.server";
+import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
 import {
   authenticatedMiddleware,
@@ -9,12 +11,13 @@ import { getRequestSignal } from "@/lib/server/request.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { setProfileImageSchema } from "@/lib/universal/schema/avatar";
 import { isSourceFailure } from "@apollo/image/errors";
+import { addr } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
 
 /**
  * Set the caller's profile picture to a square cropped from the front image
- * of an objekt they own. The crop happens here, from our own copy of the
- * image, so a client can't supply the picture itself.
+ * of an objekt one of their accounts owns. The crop happens here, from our
+ * own copy of the image, so a client can't supply the picture itself.
  */
 export const $setProfileImage = createServerFn({ method: "POST" })
   .middleware([cosmoMiddleware])
@@ -30,7 +33,11 @@ export const $setProfileImage = createServerFn({ method: "POST" })
     const objekt = await indexer.query.objekts.findFirst({
       where: {
         id: String(data.tokenId),
-        owner: context.cosmo.address.toLowerCase(),
+        owner: {
+          in: (await getCosmoLinks(db, userId)).map((link) =>
+            addr(link.address),
+          ),
+        },
       },
       columns: { id: true },
       with: {
