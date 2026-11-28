@@ -595,9 +595,13 @@ function withOfferRules<
   });
 }
 
-// a direct offer from Trade Matches, sent to the partner's user id
+// a direct offer from Trade Matches, sent from the caller's account `address` to the partner's user id
 export const offerInputSchema = withOfferRules(
-  z.strictObject({ toUserId: z.string().min(1), ...offerFields }),
+  z.strictObject({
+    address: accountAddressSchema,
+    toUserId: z.string().min(1),
+    ...offerFields,
+  }),
 );
 export type OfferInput = z.output<typeof offerInputSchema>;
 

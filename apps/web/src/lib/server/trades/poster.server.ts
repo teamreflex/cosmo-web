@@ -1,5 +1,6 @@
 import { isBanActive } from "@apollo/auth/guard";
 import { isEqual } from "@apollo/util";
+import type { AuthErrorCode } from "../../universal/errors/auth";
 
 /**
  * The address as stored when one of the user's links holds it, else
@@ -10,6 +11,17 @@ export function heldAddress(
   address: string,
 ) {
   return links.find((link) => isEqual(link.address, address))?.address;
+}
+
+/**
+ * Why a user can't act as an address none of their `links` holds:
+ * `cosmo_not_held` while they link others, as after unlinking it in another
+ * tab, else `cosmo_not_linked`.
+ */
+export function unheldRefusal(
+  links: readonly { address: string }[],
+): Extract<AuthErrorCode, "cosmo_not_linked" | "cosmo_not_held"> {
+  return links.length === 0 ? "cosmo_not_linked" : "cosmo_not_held";
 }
 
 /**
@@ -41,4 +53,17 @@ export function posterBlocked(
     isBanActive(poster, now) ||
     heldAddress(poster.cosmoAccounts, fromAddress) === undefined
   );
+}
+
+/**
+ * The refusal $acceptOffer gives a poster whose account stops their listing
+ * (posterBlocked()), as unheldRefusal() names it, or null when it doesn't.
+ */
+export function posterRefusal(
+  poster: Parameters<typeof posterBlocked>[0],
+  fromAddress: string,
+) {
+  return posterBlocked(poster, fromAddress)
+    ? unheldRefusal(poster?.cosmoAccounts ?? [])
+    : null;
 }

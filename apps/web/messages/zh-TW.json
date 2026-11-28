@@ -135,6 +135,7 @@
   "auth_error_unknown": "發生未知錯誤。",
   "auth_error_not_signed_in": "請先登入再繼續。",
   "auth_error_cosmo_required": "請先連結你的 COSMO 帳號再繼續。",
+  "auth_error_cosmo_not_held": "該 COSMO 帳號已不再連結你的 Apollo 帳號。",
   "auth_error_forbidden": "你沒有權限執行此動作。",
   "auth_error_banned": "此帳號已被停權。",
   "auth_error_ban_self": "你無法將自己停權。",
@@ -471,7 +472,7 @@
   "feedback_report": "檢舉",
   "feedback_report_title": "檢舉評價",
   "feedback_report_description": "{appName} 管理團隊會看到這則評價及相關交換。{name} 不會得知是誰檢舉的。",
-  "trade_token_refusal_not_owned": "{objekt} #{serial} 不在你的 COSMO 帳號中。",
+  "trade_token_refusal_not_owned": "{objekt} #{serial} 不在你用來交易的 COSMO 帳號中。",
   "trade_token_refusal_untransferable": "{objekt} #{serial} 無法傳送。",
   "trade_token_refusal_locked": "{objekt} #{serial} 已在 {appName} 上鎖定。",
   "trade_token_refusal_live": "{objekt} #{serial} 已在另一筆交換中。",
@@ -917,7 +918,7 @@
   "listing_confirm_updated_body": "請查看變更內容。",
   "listing_confirm_review": "查看",
   "listing_confirm_token_title": "{objekt} {#serial}{serial}{/serial} 無法交換",
-  "listing_confirm_token_not_owned": "它已離開你的帳號。請換成另一張。",
+  "listing_confirm_token_not_owned": "它已離開你用來交易的帳號。請換成另一張。",
   "listing_confirm_token_untransferable": "COSMO 不允許傳送它。請換成另一張。",
   "listing_confirm_token_locked": "它已在 {appName} 上鎖定。請換成另一張。",
   "listing_confirm_token_live": "它已在另一筆交換中。請換成另一張。",
@@ -3046,5 +3047,10 @@
   "listing_offer_amount_total": "{count} × {amount} = {total}",
   "listing_account_post_from": "刊登帳號",
   "listing_account_trade_as": "交易帳號",
-  "listing_account_fixed": "刊登會留在發布它的帳號上。"
+  "listing_account_fixed": "刊登會留在發布它的帳號上。",
+  "list_matches_offer_from": "報價帳號",
+  "list_matches_card_other_account": "其他帳號",
+  "list_matches_account_other": "你正在從 {name} 選擇。一份報價只取對方一個帳號的 objekt，要從這個帳號選擇，請先移除那些已選的卡。",
+  "list_matches_account_none": "沒有可報價的副本",
+  "trade_page_counter_badge_accounts": "從 {mine} 給 {name}"
 }

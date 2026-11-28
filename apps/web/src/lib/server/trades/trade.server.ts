@@ -45,7 +45,7 @@ import type {
 import { db, type DbOrTx, type WebTx } from "../db";
 import { isPostgresError } from "../util.server";
 import type { TokenState } from "./holdings.server";
-import { heldAddress } from "./poster.server";
+import { heldAddress, unheldRefusal } from "./poster.server";
 
 export function refuseTrade(code: TradeErrorCode): never {
   throw new ExpectedError(code);
@@ -91,11 +91,14 @@ export function claimerLink(
   address: string,
 ):
   | { kind: "linked"; address: string }
-  | { kind: "refused"; refusal: "forbidden" | "cosmo_not_linked" } {
+  | {
+      kind: "refused";
+      refusal: "forbidden" | ReturnType<typeof unheldRefusal>;
+    } {
   if (isBanActive(claimer)) return { kind: "refused", refusal: "forbidden" };
   const held = heldAddress(links, address);
   return held === undefined
-    ? { kind: "refused", refusal: "cosmo_not_linked" }
+    ? { kind: "refused", refusal: unheldRefusal(links) }
     : { kind: "linked", address: held };
 }
 
@@ -214,10 +217,10 @@ export async function lockTrade(tx: WebTx, tradeId: string) {
 export type LockedTrade = Awaited<ReturnType<typeof lockTrade>>;
 
 /**
- * The trade's parties, token ids and the listing its poster's items came
- * from (null for a direct offer), read without a lock, when the caller is
- * one of them. A trade's items never change. Anything else, a listing
- * included, is not found.
+ * The trade's parties, their pinned addresses, token ids and the listing
+ * its poster's items came from (null for a direct offer), read without a
+ * lock, when the caller is one of them. A trade's addresses and items never
+ * change. Anything else, a listing included, is not found.
  */
 export async function partyTrade(userId: string, tradeId: string) {
   const trade = await db.query.tradeOffers.findFirst({
@@ -226,13 +229,20 @@ export async function partyTrade(userId: string, tradeId: string) {
       kind: "trade",
       OR: [{ fromUserId: userId }, { toUserId: userId }],
     },
-    columns: { fromUserId: true, toUserId: true },
+    columns: {
+      fromUserId: true,
+      toUserId: true,
+      fromAddress: true,
+      toAddress: true,
+    },
     with: { items: { columns: { tokenId: true, listingId: true } } },
   });
   if (!trade) refuseTrade("trade_not_found");
   return {
     fromUserId: trade.fromUserId,
     toUserId: trade.toUserId,
+    fromAddress: trade.fromAddress,
+    toAddress: trade.toAddress,
     tokenIds: trade.items.flatMap((item) => item.tokenId ?? []),
     listingId: tradeListingId(trade.items),
   };

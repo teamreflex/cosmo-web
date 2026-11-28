@@ -135,6 +135,7 @@
   "auth_error_unknown": "알 수 없는 오류가 발생했습니다.",
   "auth_error_not_signed_in": "계속하려면 로그인해 주세요.",
   "auth_error_cosmo_required": "계속하려면 코스모 계정을 연결해 주세요.",
+  "auth_error_cosmo_not_held": "그 COSMO 계정은 더 이상 Apollo 계정에 연결되어 있지 않아요.",
   "auth_error_forbidden": "이 작업을 수행할 권한이 없습니다.",
   "auth_error_banned": "이 계정은 이용이 정지되었습니다.",
   "auth_error_ban_self": "자기 자신을 정지할 수 없습니다.",
@@ -471,7 +472,7 @@
   "feedback_report": "신고",
   "feedback_report_title": "평가 신고",
   "feedback_report_description": "{appName} 모더레이터는 평가와 교환을 확인합니다. {name}님에게 신고자는 알려지지 않습니다.",
-  "trade_token_refusal_not_owned": "{objekt} #{serial}은(는) 내 COSMO 계정에 없습니다.",
+  "trade_token_refusal_not_owned": "{objekt} #{serial}은(는) 거래에 쓰는 COSMO 계정에 없습니다.",
   "trade_token_refusal_untransferable": "{objekt} #{serial}은(는) 전송할 수 없습니다.",
   "trade_token_refusal_locked": "{objekt} #{serial}은(는) {appName}에서 잠겨 있습니다.",
   "trade_token_refusal_live": "{objekt} #{serial}은(는) 이미 교환 중입니다.",
@@ -915,7 +916,7 @@
   "listing_confirm_updated_body": "변경 사항을 확인하세요.",
   "listing_confirm_review": "확인하기",
   "listing_confirm_token_title": "{objekt} {#serial}{serial}{/serial}은(는) 교환할 수 없습니다",
-  "listing_confirm_token_not_owned": "내 계정에서 나갔습니다. 다른 복사본으로 바꾸세요.",
+  "listing_confirm_token_not_owned": "거래에 쓰는 계정에서 나갔습니다. 다른 복사본으로 바꾸세요.",
   "listing_confirm_token_untransferable": "COSMO에서 전송할 수 없습니다. 다른 복사본으로 바꾸세요.",
   "listing_confirm_token_locked": "{appName}에서 잠겨 있습니다. 다른 복사본으로 바꾸세요.",
   "listing_confirm_token_live": "다른 교환에 쓰이고 있습니다. 다른 복사본으로 바꾸세요.",
@@ -3044,5 +3045,10 @@
   "listing_offer_amount_total": "{count} × {amount} = {total}",
   "listing_account_post_from": "게시할 계정",
   "listing_account_trade_as": "거래할 계정",
-  "listing_account_fixed": "교환 글은 게시한 계정에서 바꿀 수 없어요."
+  "listing_account_fixed": "교환 글은 게시한 계정에서 바꿀 수 없어요.",
+  "list_matches_offer_from": "제안할 계정",
+  "list_matches_card_other_account": "다른 계정",
+  "list_matches_account_other": "{name}에서 고르는 중이에요. 제안은 상대의 한 계정에서만 오브젝트를 받으니, 이 계정에서 고르려면 먼저 고른 카드를 빼세요.",
+  "list_matches_account_none": "제안할 수 있는 카드 없음",
+  "trade_page_counter_badge_accounts": "{mine}에서 {name}님에게"
 }

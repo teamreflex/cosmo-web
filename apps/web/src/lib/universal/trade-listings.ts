@@ -673,6 +673,15 @@ export type TradeRatio = {
 };
 
 /**
+ * Why the poster's own account stops them accepting: they no longer hold
+ * the listing's address, while they hold another (`cosmo_not_held`) or none.
+ */
+export type PosterRefusal = Extract<
+  AuthErrorCode,
+  "cosmo_not_linked" | "cosmo_not_held"
+>;
+
+/**
  * Why the poster can't accept an offer on their listing right now, as the
  * error `$acceptOffer` would refuse it with, so the page can reuse its
  * copy. A token refusal carries the data the error does.
@@ -684,7 +693,7 @@ export type OfferRefusal =
             TradeErrorCode,
             "offer_expired" | "listing_updated" | "listing_full"
           >
-        | Extract<AuthErrorCode, "cosmo_not_linked">;
+        | PosterRefusal;
     }
   | { code: "offer_unavailable"; tokenId: number | null }
   | { code: "listing_pick_unavailable"; tokenId: number }
@@ -717,7 +726,7 @@ export function offerRefusal(
     pool: ReadonlySet<number>;
     units: ListingSize;
     options: readonly ListingOption<TradeWant>[];
-    posterRefused: boolean;
+    posterRefusal: PosterRefusal | null;
   },
   claimer: { address: string; linked: boolean },
   tokens: {
@@ -751,7 +760,7 @@ export function offerRefusal(
     return { code: "offer_unavailable", tokenId: misfit.tokenId };
   }
   if (misfit) return { code: "listing_updated" };
-  if (listing.posterRefused) return { code: "cosmo_not_linked" };
+  if (listing.posterRefusal !== null) return { code: listing.posterRefusal };
   if (
     listing.units.kind === "buy" &&
     (offer.units ?? 0) > unitsLeft(listing.units)
@@ -797,6 +806,7 @@ export function offerRefusalError(refusal: OfferRefusal): ExpectedError {
     case "listing_updated":
     case "listing_full":
     case "cosmo_not_linked":
+    case "cosmo_not_held":
       return new ExpectedError(refusal.code);
     case "offer_unavailable":
       return refusal.tokenId === null

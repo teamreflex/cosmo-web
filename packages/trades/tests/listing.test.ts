@@ -1301,7 +1301,11 @@ describe("offeredTokensInputSchema", () => {
  * and a counter the trade it answers.
  */
 const offerSchemas = [
-  ["offerInputSchema", offerInputSchema, { toUserId: "user-b" }],
+  [
+    "offerInputSchema",
+    offerInputSchema,
+    { address: ADDRESS, toUserId: "user-b" },
+  ],
   ["counterOfferInputSchema", counterOfferInputSchema, { tradeId: LISTING_ID }],
 ] as const;
 
@@ -1317,7 +1321,7 @@ test.each(offerSchemas)(
 );
 
 describe("offerInputSchema", () => {
-  const target = { toUserId: "user-b" };
+  const target = { address: ADDRESS, toUserId: "user-b" };
   const ids = (count: number, from = 1) =>
     Array.from({ length: count }, (_, i) => from + i);
 

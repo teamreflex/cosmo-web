@@ -135,6 +135,7 @@
   "auth_error_unknown": "不明なエラーが発生しました。",
   "auth_error_not_signed_in": "続行するにはログインしてください。",
   "auth_error_cosmo_required": "続行するにはCOSMOアカウントを連携してください。",
+  "auth_error_cosmo_not_held": "そのCOSMOアカウントはApolloアカウントとの連携が解除されています。",
   "auth_error_forbidden": "この操作を実行する権限がありません。",
   "auth_error_banned": "このアカウントは利用停止されています。",
   "auth_error_ban_self": "自分自身を利用停止することはできません。",
@@ -471,7 +472,7 @@
   "feedback_report": "報告",
   "feedback_report_title": "評価を報告",
   "feedback_report_description": "{appName}のモデレーターは評価と取引を確認します。{name}さんに報告者は知らされません。",
-  "trade_token_refusal_not_owned": "{objekt} #{serial}はあなたのCOSMOアカウントにありません。",
+  "trade_token_refusal_not_owned": "{objekt} #{serial}は取引に使うCOSMOアカウントにありません。",
   "trade_token_refusal_untransferable": "{objekt} #{serial}は譲渡できません。",
   "trade_token_refusal_locked": "{objekt} #{serial}は{appName}でロックされています。",
   "trade_token_refusal_live": "{objekt} #{serial}はすでにトレード中です。",
@@ -915,7 +916,7 @@
   "listing_confirm_updated_body": "変更内容を確認してください。",
   "listing_confirm_review": "確認する",
   "listing_confirm_token_title": "{objekt} {#serial}{serial}{/serial}はトレードできません",
-  "listing_confirm_token_not_owned": "あなたのアカウントから移動しています。別のコピーと入れ替えてください。",
+  "listing_confirm_token_not_owned": "取引に使うアカウントから移動しています。別のコピーと入れ替えてください。",
   "listing_confirm_token_untransferable": "COSMOで譲渡できません。別のコピーと入れ替えてください。",
   "listing_confirm_token_locked": "{appName}でロックされています。別のコピーと入れ替えてください。",
   "listing_confirm_token_live": "別のトレードに使われています。別のコピーと入れ替えてください。",
@@ -3044,5 +3045,10 @@
   "listing_offer_amount_total": "{count} × {amount} = {total}",
   "listing_account_post_from": "投稿するアカウント",
   "listing_account_trade_as": "取引するアカウント",
-  "listing_account_fixed": "出品は投稿したアカウントのまま変更できません。"
+  "listing_account_fixed": "出品は投稿したアカウントのまま変更できません。",
+  "list_matches_offer_from": "オファーするアカウント",
+  "list_matches_card_other_account": "別のアカウント",
+  "list_matches_account_other": "{name}から選択中です。オファーは相手の1つのアカウントのオブジェクトだけを受け取るため、このアカウントから選ぶにはそれらをオファーから外してください。",
+  "list_matches_account_none": "オファーできるコピーなし",
+  "trade_page_counter_badge_accounts": "{mine}から{name}へ"
 }

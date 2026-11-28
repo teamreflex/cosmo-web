@@ -3,6 +3,7 @@ import { m } from "@/i18n/messages";
 import { partyName } from "@/lib/client/trade-listings";
 import { itemName } from "@/lib/client/trades";
 import { $counterOffer } from "@/lib/functions/trade-offers";
+import { currentAccountQuery } from "@/lib/queries/core";
 import { counterMatchesQuery } from "@/lib/queries/trades";
 import type { TradeSide } from "@apollo/database/web/types";
 import {
@@ -19,6 +20,7 @@ import {
   OfferColumns,
   OfferColumnsError,
   OfferColumnsSkeleton,
+  type OfferSelection,
 } from "./offer-picker";
 import {
   dropToken,
@@ -38,9 +40,11 @@ type Props = {
 
 /**
  * The recipient's counter to a pending offer: Trade Matches' two columns
- * from their side, starting from the offer's own copies. Until the picks
- * differ from the offer there is nothing to send; sending ends the offer as
- * countered and opens the counter's page.
+ * from their side, starting from the offer's own copies. The counter runs
+ * between the two accounts the offer pinned, so there is no account to
+ * pick; a viewer with several accounts sees which of theirs it is. Until
+ * the picks differ from the offer there is nothing to send; sending ends
+ * the offer as countered and opens the counter's page.
  */
 export default function CounterOfferSheet({
   trade,
@@ -72,6 +76,7 @@ export default function CounterOfferSheet({
   const original: OfferPicks = { give: copies("to"), get: copies("from") };
   const [picks, setPicks] = useState(original);
   const name = partyName(trade.parties.from);
+  const { data: account } = useSuspenseQuery(currentAccountQuery);
 
   // what the picks drop from the offer and add to it
   const names = (from: OfferPicks, without: OfferPicks) =>
@@ -93,6 +98,8 @@ export default function CounterOfferSheet({
     sent: m.trade_page_counter_sent,
     onSent: () => onOpenChange(false),
     onRefusedToken: (tokenId) => setPicks((prev) => dropToken(prev, tokenId)),
+    // the counter can only run from the account the offer pinned
+    onAccountGone: () => onOpenChange(false),
   });
 
   return (
@@ -100,7 +107,12 @@ export default function CounterOfferSheet({
       title={m.trade_page_counter_title()}
       badge={
         <span className="min-w-0 truncate text-xs text-muted-foreground">
-          {m.trade_page_counter_badge({ name })}
+          {(account?.cosmoAccounts.length ?? 0) > 1
+            ? m.trade_page_counter_badge_accounts({
+                mine: partyName(trade.parties.to),
+                name,
+              })
+            : m.trade_page_counter_badge({ name })}
         </span>
       }
       footer={
@@ -167,7 +179,7 @@ export default function CounterOfferSheet({
                   tradeId={trade.id}
                   original={original}
                   picks={picks}
-                  onToggle={(side, card) =>
+                  onToggle={({ side, card }) =>
                     setPicks((prev) => togglePick(prev, side, card))
                   }
                 />
@@ -184,13 +196,13 @@ type CounterColumnsProps = {
   tradeId: string;
   original: OfferPicks;
   picks: OfferPicks;
-  onToggle: (side: OfferSide, card: OfferCard) => void;
+  onToggle: OfferSelection["onToggle"];
 };
 
 /**
  * Every collection the counter could trade, the offer's first. Each shows
- * the copy Trade Matches would pick, except the offer's own collections,
- * which keep the offer's exact copies.
+ * the copy Trade Matches would pick from the offer's two accounts, except
+ * the offer's own collections, which keep the offer's exact copies.
  */
 function CounterColumns({
   tradeId,
@@ -199,15 +211,13 @@ function CounterColumns({
   onToggle,
 }: CounterColumnsProps) {
   const { data: matches } = useSuspenseQuery(counterMatchesQuery(tradeId));
-  const pinned = (side: OfferSide) => ({
-    ...matches.serials[side],
-    ...Object.fromEntries(
+  const offered = (side: OfferSide) =>
+    Object.fromEntries(
       [...original[side].values()].map(({ slug, tokenId, serial }) => [
         slug,
         { tokenId, serial },
       ]),
-    ),
-  });
+    );
 
   return (
     <OfferColumns
@@ -216,8 +226,17 @@ function CounterColumns({
       collections={matches.collections}
       priority
       selection={{
-        serials: { give: pinned("give"), get: pinned("get") },
+        serials: {
+          give: { ...matches.serials.give, ...offered("give") },
+          // the one account the offer pinned, while its sender still holds it
+          get: matches.serials.get.map((account) => ({
+            ...account,
+            serials: { ...account.serials, ...offered("get") },
+          })),
+        },
         picks,
+        // every copy comes from that one account
+        account: null,
         onToggle,
       }}
     />

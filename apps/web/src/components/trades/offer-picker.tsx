@@ -2,13 +2,14 @@ import { useMetadataDialog } from "@/hooks/use-metadata-dialog";
 import { m } from "@/i18n/messages";
 import { objektQuery } from "@/lib/queries/objekt-queries";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import type { OfferSerials } from "@/lib/universal/trades";
+import type { OfferAccountSerials, OfferSerials } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
 import { MAX_OFFERED } from "@apollo/trades/caps";
+import { accountName } from "@apollo/util";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconRefresh } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { ObjektCardFace } from "../objekt/common";
 import SelectableCard from "../trade-listings/selectable-card";
 import { Button } from "../ui/button";
@@ -36,17 +37,39 @@ type OfferColumnsProps = {
 };
 
 export type OfferSelection = {
-  /** the copy behind each card, by collection */
+  /** the copy behind each card, by collection, the other party's per account */
   serials: OfferSerials;
   picks: OfferPicks;
-  onToggle: (side: OfferSide, card: OfferCard) => void;
+  /**
+   * The other party's account the `get` picks come from, whose cards alone
+   * can be picked while it holds any; null leaves every account open.
+   */
+  account: OfferAccount | null;
+  onToggle: (toggle: OfferToggle) => void;
 };
+
+// one of the other party's accounts, named as its cards are grouped
+export type OfferAccount = Pick<OfferAccountSerials, "address" | "username">;
+
+/**
+ * A card picked or taken out: one of the viewer's, or one of the other
+ * party's with the account its copy sits at, null only when taking out a
+ * copy from an account they no longer offer.
+ */
+export type OfferToggle =
+  | { side: "give"; card: OfferCard }
+  | { side: "get"; card: OfferCard; account: OfferAccount | null };
+
+const cardGrid =
+  "grid grid-cols-3 gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(110px,1fr))] sm:gap-2";
 
 /**
  * What one side gives and the other gets, as two columns of cards: the
  * viewer's, then the other party's. With a selection, tapping a card adds
  * its copy to the offer or takes it out. A collection's cards share one copy
- * and one pick, so a collection shown twice is never offered twice.
+ * and one pick, so a collection shown twice is never offered twice. When
+ * the other party links several accounts, their column groups its cards by
+ * the account holding each copy, and an offer takes its copies from one.
  */
 export function OfferColumns(props: OfferColumnsProps) {
   return (
@@ -71,6 +94,96 @@ function OfferColumn({
     selection?.picks[side] ?? new Map();
   const anyPicked = slugs.some((slug) => picked.has(slug));
 
+  /**
+   * The cards for some of the column's collections, picked from the
+   * viewer's account on `give` and from `account` on `get`, none when the
+   * other party links no account. A first row is three cards on phones and
+   * up to six wider.
+   */
+  const cards = (
+    shown: readonly string[],
+    account: OfferAccountSerials | undefined,
+    first: boolean,
+  ) => (
+    <div className={cardGrid}>
+      {shown.map((slug, index) => {
+        const collection = collections[slug];
+        if (collection === undefined) {
+          return (
+            <span
+              key={slug}
+              className="grid aspect-photocard place-items-center rounded-md bg-muted p-1 text-center font-mono text-xxs break-all text-muted-foreground"
+            >
+              {slug}
+            </span>
+          );
+        }
+        const loads = first && index < 6;
+        if (selection === null) {
+          return (
+            <CollectionCard
+              key={slug}
+              collection={collection}
+              priority={loads}
+            />
+          );
+        }
+        // a `get` copy at another of their accounts than the picks' can't join them
+        const elsewhere =
+          side === "get" &&
+          selection.account !== null &&
+          selection.account.address !== account?.address;
+        const here = elsewhere ? undefined : picked.get(slug);
+        const serials =
+          side === "give" ? selection.serials.give : (account?.serials ?? {});
+        const pick = here ?? serials[slug] ?? null;
+        return (
+          <SelectableCard
+            key={slug}
+            collection={collection}
+            serial={pick?.serial}
+            picked={here !== undefined}
+            blocked={
+              pick === null
+                ? m.list_matches_card_unavailable()
+                : elsewhere
+                  ? m.list_matches_card_other_account()
+                  : null
+            }
+            full={picked.size >= MAX_OFFERED}
+            faded={anyPicked}
+            priority={loads}
+            onToggle={() => {
+              if (pick === null) return;
+              const card = {
+                tokenId: pick.tokenId,
+                serial: pick.serial,
+                slug,
+                collection,
+              };
+              if (side === "give") {
+                selection.onToggle({ side, card });
+              } else if (account !== undefined || here !== undefined) {
+                // a picked copy can always be taken out, even once its account is gone
+                selection.onToggle({
+                  side,
+                  card,
+                  account:
+                    account === undefined
+                      ? null
+                      : {
+                          address: account.address,
+                          username: account.username,
+                        },
+                });
+              }
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+
   return (
     <div
       className={cn("flex flex-col gap-2 border-l-2 pl-2 sm:pl-3", tone.border)}
@@ -87,56 +200,133 @@ function OfferColumn({
           {slugs.length}
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(110px,1fr))] sm:gap-2">
-        {slugs.map((slug, index) => {
-          const collection = collections[slug];
-          if (collection === undefined) {
-            return (
-              <span
-                key={slug}
-                className="grid aspect-photocard place-items-center rounded-md bg-muted p-1 text-center font-mono text-xxs break-all text-muted-foreground"
-              >
-                {slug}
-              </span>
-            );
-          }
-          // a first row is three cards on phones and up to six wider
-          const first = priority && index < 6;
-          if (selection === null) {
-            return (
-              <CollectionCard
-                key={slug}
-                collection={collection}
-                priority={first}
+      {selection !== null &&
+      side === "get" &&
+      selection.serials.get.length > 1 ? (
+        <AccountGroups
+          slugs={slugs}
+          accounts={selection.serials.get}
+          account={selection.account}
+          picked={picked}
+          priority={priority}
+          cards={cards}
+        />
+      ) : (
+        cards(
+          slugs,
+          side === "get" ? selection?.serials.get[0] : undefined,
+          priority,
+        )
+      )}
+    </div>
+  );
+}
+
+/**
+ * The other party's column when they link several accounts: a group of
+ * cards per account holding any of its collections, primary first, then
+ * the collections none of them can offer. While the picks come from one
+ * account, the others' groups say why their cards can't be picked.
+ */
+function AccountGroups({
+  slugs,
+  accounts,
+  account,
+  picked,
+  priority,
+  cards,
+}: {
+  slugs: readonly string[];
+  accounts: readonly OfferAccountSerials[];
+  account: OfferAccount | null;
+  picked: ReadonlyMap<string, OfferCard>;
+  priority: boolean;
+  cards: (
+    shown: readonly string[],
+    account: OfferAccountSerials | undefined,
+    first: boolean,
+  ) => ReactNode;
+}) {
+  // a picked copy stays in its account's group even once a refetch finds another
+  const held = accounts.flatMap((holder) => {
+    const shown = slugs.filter(
+      (slug) =>
+        (holder.serials[slug] ?? null) !== null ||
+        (account?.address === holder.address && picked.has(slug)),
+    );
+    return shown.length === 0 ? [] : [{ holder, shown }];
+  });
+  const none = slugs.filter((slug) =>
+    held.every(({ shown }) => !shown.includes(slug)),
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {held.map(({ holder, shown }, index) => (
+        <AccountGroup
+          key={holder.address}
+          heading={
+            <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+              <img
+                src="/cosmo.webp"
+                alt=""
+                className="aspect-square size-4 shrink-0 rounded-sm"
               />
-            );
+              <span className="truncate">@{accountName(holder.username)}</span>
+            </span>
           }
-          const pick =
-            picked.get(slug) ?? selection.serials[side][slug] ?? null;
-          return (
-            <SelectableCard
-              key={slug}
-              collection={collection}
-              serial={pick?.serial}
-              picked={picked.has(slug)}
-              blocked={pick === null ? m.list_matches_card_unavailable() : null}
-              full={picked.size >= MAX_OFFERED}
-              faded={anyPicked}
-              priority={first}
-              onToggle={() => {
-                if (pick !== null) {
-                  selection.onToggle(side, {
-                    tokenId: pick.tokenId,
-                    serial: pick.serial,
-                    slug,
-                    collection,
-                  });
-                }
-              }}
-            />
-          );
-        })}
-      </div>
+          // the disabled cards leave the tab order, so the group carries why
+          reason={
+            account !== null && account.address !== holder.address
+              ? m.list_matches_account_other({
+                  name: `@${accountName(account.username)}`,
+                })
+              : null
+          }
+        >
+          {cards(shown, holder, priority && index === 0)}
+        </AccountGroup>
+      ))}
+      {none.length > 0 && (
+        <AccountGroup heading={m.list_matches_account_none()} reason={null}>
+          {cards(none, undefined, priority && held.length === 0)}
+        </AccountGroup>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One group of the other party's cards, named by its heading, with why its
+ * cards can't be picked when they can't.
+ */
+function AccountGroup({
+  heading,
+  reason,
+  children,
+}: {
+  heading: ReactNode;
+  reason: string | null;
+  children: ReactNode;
+}) {
+  const headingId = useId();
+  const reasonId = useId();
+  return (
+    <div
+      role="group"
+      aria-labelledby={headingId}
+      aria-describedby={reason === null ? undefined : reasonId}
+      className="flex flex-col gap-1.5"
+    >
+      <span id={headingId} className="text-xs text-muted-foreground">
+        {heading}
+      </span>
+      {reason !== null && (
+        <p id={reasonId} className="text-xs text-muted-foreground">
+          {reason}
+        </p>
+      )}
+      {children}
     </div>
   );
 }
@@ -240,7 +430,7 @@ export function OfferBar({
 // an offer's cards while the copies behind them load
 export function OfferColumnsSkeleton() {
   return (
-    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(110px,1fr))] sm:gap-2">
+    <div className={cardGrid}>
       {Array.from({ length: 6 }, (_, i) => (
         // the photocard radius is sized against a container
         <div key={i} className="@container">

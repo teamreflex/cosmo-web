@@ -38,6 +38,7 @@ import {
   type ListingTrade,
   type ListingViewer,
   offerRefusal,
+  type PosterRefusal,
   storedObjektItemSchema,
   tradeOption,
   tradePayment,
@@ -286,7 +287,7 @@ async function readPosterSide(listing: {
   units: ListingSize;
   options: ListingOption[];
   pool: readonly number[];
-  posterRefused: boolean;
+  posterRefusal: PosterRefusal | null;
 }): Promise<{ offers: ListingOfferSummary[]; trades: ListingTrade[] }> {
   const rows = await readListingTrades(listing.id);
   const pending = rows.flatMap((row) => {
@@ -510,8 +511,8 @@ export async function readListingViewer(
     pool: readonly number[];
     /** how many of them are free to claim */
     free: number;
-    /** whether the poster's account or terms refuse any claim (posterBlocked()) */
-    posterRefused: boolean;
+    /** how the poster's account refuses their accepts, when it stops any claim (posterRefusal()) */
+    posterRefusal: PosterRefusal | null;
   },
   viewerId: string | undefined,
   address: string | undefined,

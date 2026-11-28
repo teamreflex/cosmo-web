@@ -89,13 +89,14 @@ export async function assertUserOwnsList(
 }
 
 /**
- * Throws unless every token is owned by `address` and transferable, and
- * returns the entries with their collection slug from the indexer. Entries
- * must be keyed by this slug rather than one from the client, or a user could
- * list a cheap token under a rare collection.
+ * Throws unless every token is owned by one of `addresses`, the user's
+ * linked accounts, and transferable, and returns the entries with their
+ * collection slug from the indexer. Entries must be keyed by this slug
+ * rather than one from the client, or a user could list a cheap token under
+ * a rare collection.
  */
 export async function withOwnedTokenSlugs<T extends { tokenId: string }>(
-  address: string,
+  addresses: readonly string[],
   entries: T[],
 ): Promise<(T & { slug: string })[]> {
   const owned = await indexer
@@ -108,7 +109,10 @@ export async function withOwnedTokenSlugs<T extends { tokenId: string }>(
           objekts.id,
           entries.map((e) => e.tokenId),
         ),
-        eq(objekts.owner, address.toLowerCase()),
+        inArray(
+          objekts.owner,
+          addresses.map((address) => address.toLowerCase()),
+        ),
         eq(objekts.transferable, true),
       ),
     );

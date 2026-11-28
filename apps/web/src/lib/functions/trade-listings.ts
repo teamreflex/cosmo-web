@@ -55,6 +55,7 @@ import {
 import {
   partyLinksColumns,
   posterBlocked,
+  posterRefusal,
 } from "@/lib/server/trades/poster.server";
 import { refusePoster } from "@/lib/server/trades/trade.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
@@ -570,7 +571,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
             pool: poolItems({ items }).map((item) => item.tokenId),
             free: items.filter((item) => item.availability.kind === "free")
               .length,
-            posterRefused,
+            posterRefusal: posterRefusal(listing.fromUser, listing.fromAddress),
           },
           context.session?.user.id,
           data.address,

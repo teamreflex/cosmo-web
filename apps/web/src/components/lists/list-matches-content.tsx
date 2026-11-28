@@ -14,10 +14,11 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, Suspense } from "react";
+import { type ReactNode, Suspense, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import UserAvatar from "../profile/user-avatar";
 import {
+  type OfferAccount,
   OfferColumns,
   OfferColumnsError,
   OfferColumnsSkeleton,
@@ -30,21 +31,35 @@ import {
 } from "../trades/offer-picks";
 import { Skeleton } from "../ui/skeleton";
 
+/**
+ * The partner whose matches are open, the copies picked from them, and the
+ * account of theirs those copies come from, null while none is picked.
+ */
+export type MatchOffer = {
+  partner: TradePartner;
+  account: OfferAccount | null;
+} & OfferPicks;
+
 type Props = {
   id: string;
   name: string;
-  /** the partner whose matches are open, and the copies picked from them */
-  offer: ({ partner: TradePartner } & OfferPicks) | null;
+  /** the viewer's account an offer gives from, undefined when they link none */
+  address: string | undefined;
+  offer: MatchOffer | null;
   onExpand: (partner: TradePartner) => void;
   onToggle: OfferSelection["onToggle"];
+  /** the partner no longer offers the account the get picks came from */
+  onPartnerAccountGone: () => void;
 };
 
 export default function ListMatchesContent({
   id,
   name,
+  address,
   offer,
   onExpand,
   onToggle,
+  onPartnerAccountGone,
 }: Props) {
   const { data } = useSuspenseQuery(listMatchesQuery(id));
 
@@ -77,14 +92,26 @@ export default function ListMatchesContent({
                     )}
                   >
                     <Suspense fallback={<OfferColumnsSkeleton />}>
-                      <PartnerOffer
-                        listId={id}
-                        listName={name}
-                        partner={partner}
-                        collections={data.collections}
-                        picks={picks}
-                        onToggle={onToggle}
-                      />
+                      {address === undefined ? (
+                        // without a COSMO account there is nothing to give, so the cards only open their collection
+                        <PartnerMatches
+                          listName={name}
+                          partner={partner}
+                          collections={data.collections}
+                          selection={null}
+                        />
+                      ) : (
+                        <PartnerOffer
+                          listId={id}
+                          listName={name}
+                          address={address}
+                          partner={partner}
+                          collections={data.collections}
+                          picks={picks}
+                          onToggle={onToggle}
+                          onPartnerAccountGone={onPartnerAccountGone}
+                        />
+                      )}
                     </Suspense>
                   </ErrorBoundary>
                 )}
@@ -169,19 +196,40 @@ type PartnerMatchesProps = {
 
 /**
  * The copies behind the partner's cards, read once for all of their lists,
- * so the viewer can pick them into an offer.
+ * the viewer's from their account `address`, so the viewer can pick them
+ * into an offer.
  */
 function PartnerOffer({
   listId,
+  address,
   picks,
   onToggle,
+  onPartnerAccountGone,
   ...props
-}: PartnerMatchesProps & Omit<OfferSelection, "serials"> & { listId: string }) {
+}: PartnerMatchesProps & {
+  listId: string;
+  address: string;
+  picks: MatchOffer;
+  onToggle: OfferSelection["onToggle"];
+  onPartnerAccountGone: () => void;
+}) {
   const { data: serials } = useSuspenseQuery(
-    offerSerialsQuery(listId, props.partner.userId),
+    offerSerialsQuery(listId, props.partner.userId, address),
   );
+  // picks from an account a refetch no longer offers could neither be taken out nor sent
+  const gone =
+    picks.account !== null &&
+    !serials.get.some((account) => account.address === picks.account?.address);
+  useEffect(() => {
+    if (gone) onPartnerAccountGone();
+  }, [gone, onPartnerAccountGone]);
 
-  return <PartnerMatches {...props} selection={{ serials, picks, onToggle }} />;
+  return (
+    <PartnerMatches
+      {...props}
+      selection={{ serials, picks, account: picks.account, onToggle }}
+    />
+  );
 }
 
 /**
@@ -192,7 +240,7 @@ function PartnerMatches({
   partner,
   collections,
   selection,
-}: PartnerMatchesProps & { selection: OfferSelection }) {
+}: PartnerMatchesProps & { selection: OfferSelection | null }) {
   return partner.matches.map((match, index) => (
     <div key={match.listId} className="flex flex-col gap-2">
       <div className="flex items-center justify-between text-xs">

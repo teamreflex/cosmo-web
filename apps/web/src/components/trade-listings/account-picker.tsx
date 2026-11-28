@@ -1,7 +1,7 @@
 import { m } from "@/i18n/messages";
 import type { LinkedCosmo } from "@/lib/universal/cosmo-accounts";
 import { cn } from "@/lib/utils";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 import { Badge } from "../ui/badge";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import {
@@ -21,6 +21,10 @@ type Props = {
   label: ReactNode;
   /** why the account can't change, shown under the select while it's disabled */
   fixed?: ReactNode;
+  /** held for a moment, as while an offer from the account is being sent */
+  disabled?: boolean;
+  /** the select's trigger, for moving focus to it */
+  ref?: Ref<HTMLButtonElement>;
   className?: string;
 };
 
@@ -35,6 +39,8 @@ export default function AccountPicker({
   onChange,
   label,
   fixed,
+  disabled = false,
+  ref,
   className,
 }: Props) {
   const id = useId();
@@ -59,16 +65,18 @@ export default function AccountPicker({
           value: account.address,
           label: account.username,
         }))}
-        disabled={fixed !== undefined}
+        disabled={disabled || fixed !== undefined}
         // re-picking the same account would clear the picks for nothing
         onValueChange={(next) => {
           if (next !== null && next !== value) onChange(next);
         }}
       >
+        {/* on phones the trigger takes the row beside its label, so a name only truncates when it can't fit */}
         <SelectTrigger
+          ref={ref}
           id={id}
           aria-describedby={fixed === undefined ? undefined : hintId}
-          className="h-9 min-w-0 flex-1 sm:max-w-64 sm:flex-none"
+          className="h-9 min-w-0 flex-[999_1_0%] sm:max-w-64 sm:flex-none"
         >
           <img
             src="/cosmo.webp"

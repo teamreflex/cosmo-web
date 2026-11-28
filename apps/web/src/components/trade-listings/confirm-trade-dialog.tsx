@@ -2,6 +2,7 @@ import { useInvalidateListing } from "@/hooks/use-invalidate-listing";
 import type { ConfirmSnapshot, PickerRow } from "@/hooks/use-listing-picks";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
+import { isAccountNotHeld } from "@/lib/client/errors/auth";
 import { type ClaimFailure, claimFailure } from "@/lib/client/errors/trades";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@/lib/client/trade-listings";
 import { env } from "@/lib/env/client";
 import { $claimListing } from "@/lib/functions/trade-listings";
+import { currentAccountQuery } from "@/lib/queries/core";
 import { tradesKey } from "@/lib/queries/trades";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import {
@@ -146,6 +148,13 @@ export default function ConfirmTradeDialog({
         return;
       }
       toast.error(formatError(error));
+      // the account was unlinked elsewhere: the dialog's picks are its, and the picker drops it once the account list refetches
+      if (isAccountNotHeld(error)) {
+        onOpenChange(false);
+        void queryClient.invalidateQueries({
+          queryKey: currentAccountQuery.queryKey,
+        });
+      }
       await invalidate();
     },
     onSettled: () => {

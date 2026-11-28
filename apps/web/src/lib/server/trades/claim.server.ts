@@ -49,7 +49,12 @@ import {
   type TokenState,
 } from "./holdings.server";
 import type { ListingActor } from "./listings.server";
-import { heldAddress, partyLinksColumns, posterBlocked } from "./poster.server";
+import {
+  heldAddress,
+  partyLinksColumns,
+  posterBlocked,
+  posterRefusal,
+} from "./poster.server";
 import {
   claimerLink,
   insertTradeEvent,
@@ -608,7 +613,7 @@ export async function recheckListingOffer(
     [...picks, ...given],
     [trade.fromAddress, trade.toAddress],
   );
-  // lockPartyTrade refused the poster's ban, so posterBlocked judges their link
+  // lockPartyTrade refused the poster's ban, so posterRefusal judges their link
   const poster = users.find((row) => row.id === trade.fromUserId);
   const claimer = users.find((row) => row.id === trade.toUserId);
   const refusal = offerRefusal(
@@ -628,7 +633,7 @@ export async function recheckListingOffer(
           ? { ...terms.units, taken: await readTakenUnits(tx, listingId) }
           : terms.units,
       options: terms.options,
-      posterRefused: posterBlocked(
+      posterRefusal: posterRefusal(
         poster === undefined
           ? null
           : { ...poster, cosmoAccounts: linksOf(poster.id) },

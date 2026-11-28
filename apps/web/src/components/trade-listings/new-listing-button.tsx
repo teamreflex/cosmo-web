@@ -48,8 +48,6 @@ export default function NewListingButton() {
         <span className="max-md:hidden">{m.listing_composer_new()}</span>
       </Button>
       <ListingComposer
-        // a new primary starts the composer from it
-        key={account.cosmo.address}
         mode={{ kind: "create" }}
         accounts={account.cosmoAccounts}
         address={account.cosmo.address}

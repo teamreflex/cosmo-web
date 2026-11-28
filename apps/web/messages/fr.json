@@ -135,6 +135,7 @@
   "auth_error_unknown": "Une erreur inattendue est survenue.",
   "auth_error_not_signed_in": "Veuillez vous connecter pour continuer.",
   "auth_error_cosmo_required": "Veuillez associer votre compte COSMO pour continuer.",
+  "auth_error_cosmo_not_held": "Ce compte COSMO n'est plus associé à votre compte Apollo.",
   "auth_error_forbidden": "Vous n'êtes pas autorisé à effectuer cette action.",
   "auth_error_banned": "Ce compte a été banni.",
   "auth_error_ban_self": "Vous ne pouvez pas vous bannir vous-même.",
@@ -478,7 +479,7 @@
   "feedback_report": "Signaler",
   "feedback_report_title": "Signaler l'évaluation",
   "feedback_report_description": "Les modérateurs de {appName} voient l'évaluation et l'échange. {name} ne saura pas qui l'a signalée.",
-  "trade_token_refusal_not_owned": "{objekt} #{serial} n'est pas dans votre compte COSMO.",
+  "trade_token_refusal_not_owned": "{objekt} #{serial} n'est pas dans le compte COSMO depuis lequel vous échangez.",
   "trade_token_refusal_untransferable": "{objekt} #{serial} n'est pas transférable.",
   "trade_token_refusal_locked": "{objekt} #{serial} est verrouillé sur {appName}.",
   "trade_token_refusal_live": "{objekt} #{serial} fait déjà partie d'un échange.",
@@ -943,7 +944,7 @@
   "listing_confirm_updated_body": "Vérifiez les changements.",
   "listing_confirm_review": "Vérifier",
   "listing_confirm_token_title": "{objekt} {#serial}{serial}{/serial} ne peut pas être échangé",
-  "listing_confirm_token_not_owned": "Il a quitté votre compte. Remplacez-le par un autre exemplaire.",
+  "listing_confirm_token_not_owned": "Il a quitté le compte depuis lequel vous échangez. Remplacez-le par un autre exemplaire.",
   "listing_confirm_token_untransferable": "COSMO ne le transfère pas. Remplacez-le par un autre exemplaire.",
   "listing_confirm_token_locked": "Il est verrouillé sur {appName}. Remplacez-le par un autre exemplaire.",
   "listing_confirm_token_live": "Il est dans un autre échange. Remplacez-le par un autre exemplaire.",
@@ -3131,5 +3132,10 @@
   "listing_offer_amount_total": "{count} × {amount} = {total}",
   "listing_account_post_from": "Publier depuis",
   "listing_account_trade_as": "Échanger en tant que",
-  "listing_account_fixed": "Une annonce reste sur le compte depuis lequel elle a été publiée."
+  "listing_account_fixed": "Une annonce reste sur le compte depuis lequel elle a été publiée.",
+  "list_matches_offer_from": "Offrir depuis",
+  "list_matches_card_other_account": "Autre compte",
+  "list_matches_account_other": "Vous choisissez chez {name}. Une offre prend les objekts d'un seul de leurs comptes : retirez ces objekts de l'offre pour choisir dans celui-ci.",
+  "list_matches_account_none": "Aucun exemplaire à offrir",
+  "trade_page_counter_badge_accounts": "de {mine} à {name}"
 }

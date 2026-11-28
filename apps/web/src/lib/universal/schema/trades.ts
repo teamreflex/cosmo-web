@@ -122,8 +122,9 @@ export type MarketActivityInput = z.infer<typeof marketActivityInputSchema>;
 // the most collections a side of one offer's serials are read for
 export const MAX_OFFER_SERIAL_SLUGS = 200;
 
-// a Trade Matches partner, as matched against the caller's anchor list
+// a Trade Matches partner, as matched against the caller's anchor list, and the caller's account that would give
 export const offerSerialsInputSchema = z.strictObject({
   listId: z.uuid(),
   partnerId: z.string().min(1),
+  address: accountAddressSchema,
 });
