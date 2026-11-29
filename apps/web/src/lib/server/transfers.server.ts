@@ -1,8 +1,9 @@
 import type { transfersBackendSchema } from "@/lib/universal/parsers";
 import {
-  chainedIds,
+  batchMints,
   type ChainItem,
   chainTransfers,
+  groupedIds,
   groupTransfers,
   pairSpins,
   rowTransfers,
@@ -104,8 +105,8 @@ const SPIN_ADDRESS = sql.raw(`'${Addresses.SPIN}'`);
  * the objekts of just the transfers the page displays. A chain that runs
  * past the transfers around the candidates costs a fourth statement, which
  * reads the rest of it, and a page that displays nothing skips the objekts.
- * Pairing spins, finding trades and grouping batches all happen in memory on
- * the neighbourhood.
+ * Pairing spins, finding trades and grouping batches and mints all happen in
+ * memory on the neighbourhood.
  */
 export async function fetchTransferRows(
   address: string,
@@ -153,30 +154,33 @@ export async function fetchTransferRows(
   const kept = candidates
     .filter((c) => matchesInMemory(params, c, context))
     .slice(0, PER_PAGE);
+  /**
+   * Only transfers in a kept candidate's chain or mint batch are looked up,
+   * and those already match its type branch and, on the spin address, its
+   * month.
+   */
+  const inStream = neighbourhood.filter(
+    (t) => t.transfer.inCollections && matchesInMemory(params, t, context),
+  );
+  const groups = new Map<string, ChainItem[]>([
+    ...chains,
+    ...batchMints(
+      inStream.filter((t) => !context.rewardIds.has(t.transfer.id)),
+    ),
+  ]);
   const listed = rowTransfers(
     kept,
-    chains,
+    groups,
     context.rewardIds,
-    /**
-     * Only transfers in a kept candidate's chain are looked up, and those
-     * already match its type branch and, on the spin address, its month.
-     */
-    new Set(
-      neighbourhood
-        .filter(
-          (t) =>
-            t.transfer.inCollections && matchesInMemory(params, t, context),
-        )
-        .map((t) => t.transfer.id),
-    ),
+    new Set(inStream.map((t) => t.transfer.id)),
   );
 
   // only what the page displays needs its objekt
-  const chained = chainedIds(addr, listed, chains);
+  const grouped = groupedIds(listed, groups);
   const wanted = new Set([
     ...listed.map((t) => t.transfer.id),
     ...listed.flatMap((t) => pairs.get(t.transfer.id) ?? []),
-    ...chained,
+    ...grouped,
   ]);
   const loaded = new Map(
     (
@@ -197,7 +201,7 @@ export async function fetchTransferRows(
           return reward ? [[spinId, reward] as const] : [];
         }),
       ),
-      related: [...chained].flatMap((id) => loaded.get(id) ?? []),
+      related: [...grouped].flatMap((id) => loaded.get(id) ?? []),
       now: context.now,
     }),
     cursor: nextCursor(kept, candidates, limit),

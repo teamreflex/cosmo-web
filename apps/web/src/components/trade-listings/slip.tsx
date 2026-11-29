@@ -249,62 +249,6 @@ export function SlipDivider({ className, ...props }: ComponentProps<"span">) {
 }
 
 /**
- * Where each card of a fan sits, front first: the front card upright, the
- * ones behind it turned further out.
- */
-const fanPlacements = [
-  "z-3 top-1.5 left-0",
-  "z-2 top-1 left-1.25 rotate-3",
-  "z-1 top-0.5 left-2.5 rotate-8",
-];
-
-// below md a fan is only as wide as its cards, so a lone card sits by its chips; from md every fan is as wide as three, so a list's chips line up
-const fanWidths = ["max-md:w-8", "max-md:w-9.25", "max-md:w-10.5"];
-
-/**
- * A fan of up to three photocard-sized cards, `count` of them.
- */
-export function SlipFanFrame({
-  count,
-  children,
-}: {
-  count: number;
-  children: ReactNode;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "relative isolate h-15 shrink-0 md:w-12",
-        fanWidths[Math.min(Math.max(count, 1), fanWidths.length) - 1],
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-export function SlipFanCard({
-  index,
-  render,
-  ...props
-}: useRender.ComponentProps<"span"> & { index: number }) {
-  return useRender({
-    defaultTagName: "span",
-    props: mergeProps<"span">(
-      {
-        className: cn(
-          "absolute flex h-12.5 w-8 overflow-hidden rounded-[3px] ring-1 ring-card",
-          fanPlacements[index],
-        ),
-      },
-      props,
-    ),
-    render,
-  });
-}
-
-/**
  * A listing slip's footer. Below md one line: the end, then the time, with
  * room at its far end for the row's Show all button; the type badges sit in
  * the offering half's corner instead (SlipHalf's `corner`). From md one

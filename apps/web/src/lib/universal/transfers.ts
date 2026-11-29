@@ -31,6 +31,13 @@ export type TransferObjekt = {
   collection: Collection | null;
 };
 
+/**
+ * A mint from scanning a physical objekt's QR code.
+ */
+export function isScan(objekt: TransferObjekt) {
+  return objekt.collection?.onOffline === "offline";
+}
+
 export type Counterparty = {
   address: string;
   username: string | null;
@@ -40,9 +47,9 @@ export type Counterparty = {
 
 /**
  * One row on the trades page. Transfers that belong together are folded into
- * a single row: a spin with its reward, a two-way exchange with one user, or
- * a batch sent to (or received from) one user. `id` and `timestamp` are the
- * transfer the row is listed at.
+ * a single row: a spin with its reward, a two-way exchange with one user, a
+ * batch sent to (or received from) one user, or mints seconds apart. `id`
+ * and `timestamp` are the transfer the row is listed at.
  */
 export type TransferRow = { id: string; timestamp: Date } & (
   | {
@@ -64,7 +71,7 @@ export type TransferRow = { id: string; timestamp: Date } & (
     }
   | {
       kind: "mint";
-      objekt: TransferObjekt;
+      objekts: TransferObjekt[];
     }
 );
 

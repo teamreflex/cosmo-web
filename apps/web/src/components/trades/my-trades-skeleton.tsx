@@ -1,14 +1,13 @@
 import { m } from "@/i18n/messages";
 import type { MyTradesPageTab, MyTradesTab } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
+import { CardFan, FanCard } from "../objekt/card-fan";
 import SkeletonGradient from "../skeleton/skeleton-overlay";
 import ListingFeedHeader from "../trade-listings/listing-feed-header";
 import {
   ListingSlipFooter,
   Slip,
   SlipDivider,
-  SlipFanCard,
-  SlipFanFrame,
   SlipHalf,
   SlipItem,
   SlipItems,
@@ -111,9 +110,9 @@ function HalfSkeleton({ side }: { side: "give" | "get" }) {
     <SlipHalf
       side={side}
       thumbs={
-        <SlipFanFrame count={1}>
-          <SlipFanCard index={0} render={<Skeleton />} />
-        </SlipFanFrame>
+        <CardFan count={1}>
+          <FanCard index={0} render={<Skeleton />} />
+        </CardFan>
       }
     >
       <Skeleton className="h-6 w-40 max-w-full rounded-full" />

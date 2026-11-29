@@ -1,6 +1,8 @@
 import { Addresses } from "@apollo/util";
 import { describe, expect, it } from "bun:test";
 import {
+  batchMints,
+  type ChainItem,
   chainTransfers,
   groupTransfers,
   pairSpins,
@@ -64,7 +66,10 @@ function group(
     address: OWNER,
     page: rowTransfers(
       page,
-      chainTransfers(OWNER, related),
+      new Map<string, ChainItem[]>([
+        ...chainTransfers(OWNER, related),
+        ...batchMints(related.filter((t) => !rewardIds.has(t.transfer.id))),
+      ]),
       rewardIds,
       inStream,
     ),
@@ -137,6 +142,42 @@ describe("groupTransfers", () => {
     expect(kinds(rows)).toEqual(["mint:buy", "spin:spin"]);
     const spinRow = rows[1];
     expect(spinRow?.kind === "spin" && spinRow.outcome).toBe("success");
+  });
+
+  it("folds mints within 15 seconds of each other into one row at the newest", () => {
+    // 12 seconds apart, then 18
+    const mint1 = transfer("m1", 0, Addresses.NULL, OWNER);
+    const mint2 = transfer("m2", 0.2, Addresses.NULL, OWNER);
+    const mint3 = transfer("m3", 0.4, Addresses.NULL, OWNER);
+    const later = transfer("m4", 0.7, Addresses.NULL, OWNER);
+    const rows = group([later, mint3, mint2, mint1]);
+
+    expect(kinds(rows)).toEqual(["mint:m4", "mint:m3"]);
+    const batch = rows[1];
+    expect(
+      batch?.kind === "mint" && batch.objekts.map((t) => t.transfer.id),
+    ).toEqual(["m1", "m2", "m3"]);
+  });
+
+  it("skips a mint whose batch rendered on an earlier page", () => {
+    const newer = transfer("m2", 0, Addresses.NULL, OWNER);
+    const older = transfer("m1", 0, Addresses.NULL, OWNER);
+    expect(group([older], { related: [newer, older] })).toEqual([]);
+  });
+
+  it("keeps a spin reward out of a mint batch", () => {
+    const spin = transfer("spin", 0, OWNER, Addresses.SPIN);
+    const reward = transfer("reward", 0.25, Addresses.NULL, OWNER);
+    const purchase = transfer("buy", 0.25, Addresses.NULL, OWNER);
+    const rows = group([purchase, reward, spin], {
+      related: [purchase, spin],
+      rewards: new Map([["spin", reward]]),
+      rewardIds: new Set(["reward"]),
+    });
+
+    expect(kinds(rows)).toEqual(["mint:buy", "spin:spin"]);
+    const mint = rows[0];
+    expect(mint?.kind === "mint" && mint.objekts.length).toBe(1);
   });
 
   it("marks a spin without a reward pending, then failed", () => {

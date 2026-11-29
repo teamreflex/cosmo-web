@@ -5,7 +5,7 @@ import type { SlipCard } from "@/lib/universal/listing-slip";
 import { artistColors } from "@/lib/utils";
 import type { RangeFilter } from "@apollo/trades/range";
 import { IconCards } from "@tabler/icons-react";
-import { SlipFanCard, SlipFanFrame } from "./slip";
+import { CardFan, FanCard } from "../objekt/card-fan";
 
 /**
  * A side's first pictures as a fan of cards, which the side's chips name,
@@ -13,13 +13,13 @@ import { SlipFanCard, SlipFanFrame } from "./slip";
  */
 export function SlipFan({ cards }: { cards: readonly SlipCard[] }) {
   return (
-    <SlipFanFrame count={cards.length}>
+    <CardFan count={cards.length}>
       {cards.map((card, index) => (
-        <SlipFanCard key={card.key} index={index}>
+        <FanCard key={card.key} index={index}>
           <Card card={card} />
-        </SlipFanCard>
+        </FanCard>
       ))}
-    </SlipFanFrame>
+    </CardFan>
   );
 }
 

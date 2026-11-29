@@ -1,5 +1,9 @@
 import { m } from "@/i18n/messages";
-import type { SpinOutcome, TransferRow } from "@/lib/universal/transfers";
+import {
+  isScan,
+  type SpinOutcome,
+  type TransferRow,
+} from "@/lib/universal/transfers";
 import { sum } from "@/lib/utils";
 import { format, subDays } from "date-fns";
 
@@ -55,10 +59,8 @@ function tally(rows: TransferRow[]) {
     spins.filter((r) => r.outcome === outcome).length;
   const objekts = (kind: "sent" | "received") =>
     sum(rows, (r) => (r.kind === kind ? r.objekts.length : 0));
-  const mints = rows.flatMap((r) => (r.kind === "mint" ? [r] : []));
-  const scanned = mints.filter(
-    (r) => r.objekt.collection?.onOffline === "offline",
-  ).length;
+  const minted = rows.flatMap((r) => (r.kind === "mint" ? r.objekts : []));
+  const scanned = minted.filter(isScan).length;
 
   const parts: [number, (count: number) => string][] = [
     [spins.length, (count) => m.transfer_tally_spins({ count })],
@@ -71,7 +73,7 @@ function tally(rows: TransferRow[]) {
     ],
     [objekts("sent"), (count) => m.transfer_tally_sent({ count })],
     [objekts("received"), (count) => m.transfer_tally_received({ count })],
-    [mints.length - scanned, (count) => m.transfer_tally_mints({ count })],
+    [minted.length - scanned, (count) => m.transfer_tally_mints({ count })],
     [scanned, (count) => m.transfer_tally_scanned({ count })],
   ];
   return parts

@@ -16,6 +16,12 @@ export type ChainItem = {
 export const TRADE_GAP_MS = 15 * 60 * 1000;
 
 /**
+ * Mints this close together form one row, so a purchase or a run of scans
+ * reads as one.
+ */
+export const MINT_GAP_MS = 15 * 1000;
+
+/**
  * A spin's reward is minted within this long; a spin younger than this
  * without a reward is still pending.
  */
@@ -33,7 +39,7 @@ type GroupInput = {
   page: TransferObjekt[];
   // spin transfer id -> its reward mint
   rewards: Map<string, TransferObjekt>;
-  // every transfer in a chain with one of the page's user transfers
+  // every transfer in a chain or mint batch with one of the page's transfers
   related: TransferObjekt[];
   now: number;
 };
@@ -61,6 +67,23 @@ function counterpartyOf(address: string, t: ChainItem) {
 }
 
 /**
+ * Split transfers into chains where each is within `gap` of the previous one.
+ * Returns transfer id -> its chain, oldest first.
+ */
+function chainByGap<T extends ChainItem>(items: T[], gap: number) {
+  const chains = new Map<string, T[]>();
+  let chain: T[] = [];
+  let lastAt = -Infinity;
+  for (const { item, at } of ascending(items)) {
+    if (at - lastAt > gap) chain = [];
+    chain.push(item);
+    chains.set(item.transfer.id, chain);
+    lastAt = at;
+  }
+  return chains;
+}
+
+/**
  * Split each counterparty's user transfers into chains where each transfer is
  * within TRADE_GAP_MS of the previous one. Returns transfer id -> its chain,
  * oldest first.
@@ -73,19 +96,11 @@ export function chainTransfers<T extends ChainItem>(
     transfers.filter((t) => isUserTransfer(address, t)),
     (t) => counterpartyOf(address, t),
   );
-
-  const chains = new Map<string, T[]>();
-  for (const list of byCounterparty.values()) {
-    let chain: T[] = [];
-    let lastAt = -Infinity;
-    for (const { item, at } of ascending(list)) {
-      if (at - lastAt > TRADE_GAP_MS) chain = [];
-      chain.push(item);
-      chains.set(item.transfer.id, chain);
-      lastAt = at;
-    }
-  }
-  return chains;
+  return new Map(
+    [...byCounterparty.values()].flatMap((list) => [
+      ...chainByGap(list, TRADE_GAP_MS),
+    ]),
+  );
 }
 
 /**
@@ -152,20 +167,31 @@ export function pairSpins(spins: ChainItem[], mints: ChainItem[]) {
 }
 
 /**
- * Ids of every transfer in a chain with one of the page's user transfers:
- * the ones the page's rows display.
+ * Split the owner's mints into batches where each mint is within MINT_GAP_MS
+ * of the previous one. Callers pass only mints a row may show: not spin
+ * rewards, and only ones matching the filters. A batch is far shorter than
+ * the neighbourhood's reach, so every page reads all of it. Returns transfer
+ * id -> its batch, oldest first.
  */
-export function chainedIds(
-  address: string,
+export function batchMints<T extends ChainItem>(items: T[]) {
+  return chainByGap(
+    items.filter((t) => t.transfer.from === Addresses.NULL),
+    MINT_GAP_MS,
+  );
+}
+
+/**
+ * Ids of every transfer in a chain or mint batch with one of the page's
+ * transfers: the ones the page's rows display.
+ */
+export function groupedIds(
   page: ChainItem[],
-  chains: Map<string, ChainItem[]>,
+  groups: Map<string, ChainItem[]>,
 ) {
   return new Set(
-    page
-      .filter((t) => isUserTransfer(address, t))
-      .flatMap((t) =>
-        (chains.get(t.transfer.id) ?? [t]).map((m) => m.transfer.id),
-      ),
+    page.flatMap((t) =>
+      (groups.get(t.transfer.id) ?? []).map((m) => m.transfer.id),
+    ),
   );
 }
 
@@ -183,21 +209,21 @@ export function tradedIds(address: string, chains: Map<string, ChainItem[]>) {
 
 /**
  * The page's transfers that a row is listed at. A spin's reward renders
- * inside its spin, and a chain renders once, at its newest transfer in the
- * stream: every page computes the same one, so a chain split across pages
- * never renders twice.
+ * inside its spin, and a chain or mint batch renders once, at its newest
+ * transfer in the stream: every page computes the same one, so a group split
+ * across pages never renders twice.
  */
 export function rowTransfers<T extends ChainItem>(
   page: T[],
-  chains: Map<string, ChainItem[]>,
+  groups: Map<string, ChainItem[]>,
   rewardIds: Set<string>,
   inStream: Set<string>,
 ) {
   return page.filter((t) => {
-    const { id, from } = t.transfer;
-    if (from === Addresses.NULL) return !rewardIds.has(id);
+    const { id } = t.transfer;
+    if (rewardIds.has(id)) return false;
 
-    const anchor = chains.get(id)?.findLast((m) => inStream.has(m.transfer.id));
+    const anchor = groups.get(id)?.findLast((m) => inStream.has(m.transfer.id));
     return (anchor ?? t).transfer.id === id;
   });
 }
@@ -213,6 +239,7 @@ export function groupTransfers({
   now,
 }: GroupInput): TransferRow[] {
   const chains = chainTransfers(address, related);
+  const batches = batchMints(related);
 
   return page.map((t): TransferRow => {
     const { id, timestamp, from, to } = t.transfer;
@@ -230,7 +257,12 @@ export function groupTransfers({
     }
 
     if (from === Addresses.NULL) {
-      return { kind: "mint", id, timestamp, objekt: t };
+      return {
+        kind: "mint",
+        id,
+        timestamp,
+        objekts: batches.get(id) ?? [t],
+      };
     }
 
     // burns have no counterparty to group with

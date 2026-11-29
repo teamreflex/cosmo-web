@@ -1,11 +1,12 @@
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import { time } from "@/lib/universal/transfer-grouping";
-import type {
-  Counterparty,
-  SpinOutcome,
-  TransferObjekt,
-  TransferRow as Row,
+import {
+  type Counterparty,
+  isScan,
+  type SpinOutcome,
+  type TransferObjekt,
+  type TransferRow as Row,
 } from "@/lib/universal/transfers";
 import { cn } from "@/lib/utils";
 import { Addresses, formatSerial } from "@apollo/util";
@@ -27,6 +28,7 @@ import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
+import { CardFan, FanCard } from "../objekt/card-fan";
 import { SPECIAL_RIBBON_LINEAR } from "../objekt/variant-gradients";
 import UserAvatar from "../profile/user-avatar";
 import { Badge } from "../ui/badge";
@@ -157,7 +159,7 @@ function sides(row: Row): RowSides {
     case "received":
       return { out: [], inn: row.objekts };
     case "mint":
-      return { out: [], inn: [row.objekt] };
+      return { out: [], inn: row.objekts };
   }
 }
 
@@ -197,8 +199,8 @@ function serialLabel(objekt: TransferObjekt) {
 }
 
 /**
- * One side of a row: a card, or a stack of up to three with a count of the
- * rest, beside its name and serial. A Special or Premier spin reward gets a
+ * One side of a row: a card, or the market's fan of up to three with a count
+ * of the rest, beside its name and serial. A Special or Premier spin reward gets a
  * ring in its class's colors.
  */
 function Side({
@@ -215,37 +217,34 @@ function Side({
 
   return (
     <>
-      <span className="isolate flex shrink-0 items-center">
-        {objekts.slice(0, 3).map((objekt, i) => (
-          <span
-            key={objekt.transfer.id}
-            className={cn(
-              "relative flex shrink-0",
-              i === 0 && "z-3",
-              i === 1 && "z-2 -ml-6 brightness-80 max-sm:-ml-5",
-              i === 2 && "z-1 -ml-6 brightness-60 max-sm:-ml-5",
-            )}
-          >
-            {reward && objekt.collection?.class === "Special" && (
-              <span
-                aria-hidden
-                className="absolute -inset-1 rounded-[6px] p-0.5 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
-                style={{ background: SPECIAL_RIBBON_LINEAR }}
-              />
-            )}
-            <Thumbnail
-              objekt={objekt}
-              size="md"
-              className={cn(
-                multi && "ring-2 ring-card",
-                reward &&
-                  objekt.collection?.class === "Premier" &&
-                  "ring-2 ring-amber-300 ring-offset-2 ring-offset-card",
-              )}
+      {multi ? (
+        <CardFan count={objekts.length}>
+          {objekts.slice(0, 3).map((objekt, i) => (
+            <FanCard key={objekt.transfer.id} index={i}>
+              <Thumbnail objekt={objekt} size="fill" />
+            </FanCard>
+          ))}
+        </CardFan>
+      ) : (
+        <span className="relative flex shrink-0">
+          {reward && first.collection?.class === "Special" && (
+            <span
+              aria-hidden
+              className="absolute -inset-1 rounded-[6px] p-0.5 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
+              style={{ background: SPECIAL_RIBBON_LINEAR }}
             />
-          </span>
-        ))}
-      </span>
+          )}
+          <Thumbnail
+            objekt={first}
+            size="md"
+            className={cn(
+              reward &&
+                first.collection?.class === "Premier" &&
+                "ring-2 ring-amber-300 ring-offset-2 ring-offset-card",
+            )}
+          />
+        </span>
+      )}
       {objekts.length > 3 && (
         <span className="shrink-0 rounded-sm border bg-muted px-1.5 font-mono text-xs text-muted-foreground">
           +{objekts.length - 3}
@@ -279,9 +278,10 @@ function Side({
 }
 
 /**
- * Row cards, and the smaller ones in an expanded row.
+ * Row cards, the smaller ones in an expanded row, and ones filling a fan's
+ * card.
  */
-const cardSizes = { md: "w-9 max-sm:w-7.5", sm: "w-5.5" };
+const cardSizes = { md: "w-9 max-sm:w-7.5", sm: "w-5.5", fill: "size-full" };
 const card = "aspect-photocard shrink-0 rounded-[3px]";
 
 function Thumbnail({
@@ -346,7 +346,7 @@ function When({ row, details }: { row: Row; details: DetailTransfer[] }) {
 
   return (
     <div className="order-3 ml-auto flex items-baseline gap-1.5 font-mono text-xs text-muted-foreground lg:order-none lg:col-start-1 lg:row-start-1 lg:ml-0 lg:flex-col lg:items-start lg:justify-center lg:gap-0.5">
-      {first && last && details.length > 1 ? (
+      {first && last && time(last.objekt) > time(first.objekt) ? (
         <>
           <time
             dateTime={row.timestamp.toISOString()}
@@ -423,7 +423,7 @@ function Outcome({ row }: { row: Row }) {
         </Badge>
       );
     case "mint":
-      return row.objekt.collection?.onOffline === "offline" ? (
+      return row.objekts.every(isScan) ? (
         <Badge variant="outline">
           <IconScan />
           {m.transfer_kind_scanned()}
@@ -577,11 +577,11 @@ function DirectionPill({ direction }: { direction: "from" | "to" }) {
 
 type DetailTransfer = {
   objekt: TransferObjekt;
-  direction: "sent" | "received";
+  direction: "sent" | "received" | "mint";
 };
 
 /**
- * Every transfer folded into a trade or batch, oldest first.
+ * Every transfer folded into a trade, batch or mint batch, oldest first.
  */
 function detailTransfers(row: Row): DetailTransfer[] {
   switch (row.kind) {
@@ -594,31 +594,51 @@ function detailTransfers(row: Row): DetailTransfer[] {
         })),
       ].toSorted((a, b) => time(a.objekt) - time(b.objekt));
     case "sent":
-    case "received": {
+    case "received":
+    case "mint": {
       const direction = row.kind;
       return row.objekts.map((objekt) => ({ objekt, direction }));
     }
-    default:
+    case "spin":
       return [];
   }
 }
 
+function DetailLabel({ objekt, direction }: DetailTransfer) {
+  switch (direction) {
+    case "sent":
+      return (
+        <QuietLabel icon={<IconArrowUpRight />}>
+          {m.transfer_kind_sent()}
+        </QuietLabel>
+      );
+    case "received":
+      return (
+        <QuietLabel icon={<IconArrowDownLeft />}>
+          {m.transfer_kind_received()}
+        </QuietLabel>
+      );
+    case "mint":
+      return isScan(objekt) ? (
+        <QuietLabel icon={<IconScan />}>{m.transfer_kind_scanned()}</QuietLabel>
+      ) : (
+        <QuietLabel icon={<IconCirclePlus />}>
+          {m.transfer_kind_mint()}
+        </QuietLabel>
+      );
+  }
+}
+
 /**
- * Every transfer in a trade or batch, oldest first, laid out on the row's
- * columns.
+ * Every transfer in a trade, batch or mint batch, oldest first, laid out on
+ * the row's columns.
  */
 function Details({ transfers }: { transfers: DetailTransfer[] }) {
   return (
     <ol className="mx-2 mb-3 overflow-hidden rounded-md border border-border/60 bg-background">
       {transfers.map(({ objekt, direction }) => {
         const sent = direction === "sent";
-        const label = (
-          <QuietLabel
-            icon={sent ? <IconArrowUpRight /> : <IconArrowDownLeft />}
-          >
-            {sent ? m.transfer_kind_sent() : m.transfer_kind_received()}
-          </QuietLabel>
-        );
+        const label = <DetailLabel objekt={objekt} direction={direction} />;
 
         return (
           <li
