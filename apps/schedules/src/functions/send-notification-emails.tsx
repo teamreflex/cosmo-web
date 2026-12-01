@@ -11,7 +11,7 @@ import {
 } from "@apollo/database/web/schema";
 import { NotificationEmail, notificationSubject } from "@apollo/mail";
 import { DatabaseWeb } from "@apollo/services/database-web";
-import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import { Redis } from "effect/persistence";
@@ -137,11 +137,21 @@ export const sendNotificationEmailsTask = {
                 toName: toAccount.username,
               })
               .from(tradeOffers)
+              // the parties are named by the accounts the trade pinned, while their user exists
               .leftJoin(
                 fromAccount,
-                eq(fromAccount.userId, tradeOffers.fromUserId),
+                and(
+                  eq(fromAccount.address, tradeOffers.fromAddress),
+                  isNotNull(tradeOffers.fromUserId),
+                ),
               )
-              .leftJoin(toAccount, eq(toAccount.userId, tradeOffers.toUserId))
+              .leftJoin(
+                toAccount,
+                and(
+                  eq(toAccount.address, tradeOffers.toAddress),
+                  isNotNull(tradeOffers.toUserId),
+                ),
+              )
               .where(inArray(tradeOffers.id, offerIds));
 
       // what each party sends, for the cards

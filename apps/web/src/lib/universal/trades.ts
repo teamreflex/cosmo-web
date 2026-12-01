@@ -235,6 +235,8 @@ export type MyTradeRow = {
   endedAt: Date | null;
   listingId: string | null;
   counterparty: TradePartyName;
+  // the username of the viewer's own account their side is pinned to, null when it has none
+  account: string | null;
   send: MyTradeSide;
   get: MyTradeSide;
   nextStep: NextStep | null;
@@ -250,12 +252,26 @@ export type MyTradesPage = {
   nextCursor: MyTradesCursor | undefined;
 };
 
+// the copy of each collection one account would trade, by slug, null when it has none it can offer
+type AccountSerials = Record<string, SerialPick | null>;
+
 /**
- * The copy of each collection a direct offer would trade, by slug, on each
- * side: `give` from the caller and `get` from the other party. Null when
- * they have no copy that can be offered.
+ * One of the other party's accounts a direct offer can take copies from,
+ * with its copies.
  */
-export type OfferSerials = Record<
-  "give" | "get",
-  Record<string, SerialPick | null>
->;
+export type OfferAccountSerials = {
+  address: string;
+  username: string;
+  serials: AccountSerials;
+};
+
+/**
+ * The copies a direct offer would trade: `give` from the caller's chosen
+ * account, and `get` from each account of the other party's it can take
+ * from, primary first, none when they link none. An offer takes every
+ * `get` copy from one of those accounts.
+ */
+export type OfferSerials = {
+  give: AccountSerials;
+  get: OfferAccountSerials[];
+};

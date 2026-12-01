@@ -41,6 +41,7 @@ import {
 } from "../src/range";
 
 const LISTING_ID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
+const ADDRESS = "0x000000000000000000000000000000000000aaaa";
 const KIMLIP = "atom02-kimlip-201z";
 
 const exact = (slug: string, count = 1) => ({
@@ -1160,6 +1161,7 @@ describe("listingIdSchema (SCH-23)", () => {
 describe("claimListingInputSchema", () => {
   const seen = new Date("2026-10-11T12:00:00.123Z");
   const claim = {
+    address: ADDRESS,
     listingId: LISTING_ID,
     seen,
     option: 0,
@@ -1278,15 +1280,18 @@ describe("claimListingInputSchema", () => {
 describe("offeredTokensInputSchema", () => {
   test("takes one to MAX_OFFERED token ids", () => {
     const ids = Array.from({ length: MAX_OFFERED }, (_, i) => i + 1);
-    expect(offeredTokensInputSchema.parse({ tokenIds: ids })).toEqual({
-      tokenIds: ids,
-    });
-    expect(offeredTokensInputSchema.safeParse({ tokenIds: [] }).success).toBe(
-      false,
-    );
     expect(
-      offeredTokensInputSchema.safeParse({ tokenIds: [...ids, ids.length + 1] })
+      offeredTokensInputSchema.parse({ address: ADDRESS, tokenIds: ids }),
+    ).toEqual({ address: ADDRESS, tokenIds: ids });
+    expect(
+      offeredTokensInputSchema.safeParse({ address: ADDRESS, tokenIds: [] })
         .success,
+    ).toBe(false);
+    expect(
+      offeredTokensInputSchema.safeParse({
+        address: ADDRESS,
+        tokenIds: [...ids, ids.length + 1],
+      }).success,
     ).toBe(false);
   });
 });
@@ -1296,7 +1301,11 @@ describe("offeredTokensInputSchema", () => {
  * and a counter the trade it answers.
  */
 const offerSchemas = [
-  ["offerInputSchema", offerInputSchema, { toUserId: "user-b" }],
+  [
+    "offerInputSchema",
+    offerInputSchema,
+    { address: ADDRESS, toUserId: "user-b" },
+  ],
   ["counterOfferInputSchema", counterOfferInputSchema, { tradeId: LISTING_ID }],
 ] as const;
 
@@ -1312,7 +1321,7 @@ test.each(offerSchemas)(
 );
 
 describe("offerInputSchema", () => {
-  const target = { toUserId: "user-b" };
+  const target = { address: ADDRESS, toUserId: "user-b" };
   const ids = (count: number, from = 1) =>
     Array.from({ length: count }, (_, i) => from + i);
 

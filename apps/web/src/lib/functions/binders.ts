@@ -1,8 +1,13 @@
 import {
   clearBinderPinCache,
+  clearOwnerPinCaches,
   fetchBinderPreviewImages,
   lockOwnedBinder,
 } from "@/lib/server/binders.server";
+import {
+  linkedOwners,
+  requireLinkedAccount,
+} from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
 import {
@@ -33,6 +38,7 @@ import {
   addToBinderSchema,
   binderIdSchema,
   binderMenuSchema,
+  binderPinSchema,
   clearPocketSchema,
   createBinderSchema,
   movePageSchema,
@@ -285,7 +291,7 @@ export const $updateBinder = createServerFn({ method: "POST" })
       return row;
     });
 
-    await clearBinderPinCache(context.cosmo);
+    await clearOwnerPinCaches(context.cosmoLinks);
     return result;
   });
 
@@ -307,7 +313,7 @@ export const $deleteBinder = createServerFn({ method: "POST" })
       .returning({ id: binders.id });
 
     if (deleted.length > 0) {
-      await clearBinderPinCache(context.cosmo);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -319,10 +325,13 @@ export const $placeObjekt = createServerFn({ method: "POST" })
   .validator(placeObjektSchema)
   .middleware([cosmoMiddleware])
   .handler(async ({ data, context }) => {
+    // any of the caller's accounts may own it
     const owned = await indexer.query.objekts.findFirst({
       where: {
         id: String(data.tokenId),
-        owner: context.cosmo.address.toLowerCase(),
+        owner: {
+          in: linkedOwners(context.cosmoLinks),
+        },
       },
       columns: { id: true },
     });
@@ -387,7 +396,7 @@ export const $placeObjekt = createServerFn({ method: "POST" })
     });
 
     if (changesPreview) {
-      await clearBinderPinCache(context.cosmo);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -404,10 +413,13 @@ export const $addToBinder = createServerFn({ method: "POST" })
       data,
       context,
     }): Promise<Exclude<BinderPlacement, { kind: "full" }>> => {
+      // any of the caller's accounts may own it
       const owned = await indexer.query.objekts.findFirst({
         where: {
           id: String(data.tokenId),
-          owner: context.cosmo.address.toLowerCase(),
+          owner: {
+            in: linkedOwners(context.cosmoLinks),
+          },
         },
         columns: { id: true },
       });
@@ -465,7 +477,7 @@ export const $addToBinder = createServerFn({ method: "POST" })
         placement.kind === "new-page" ||
         (placement.kind === "existing" && placement.page === 0)
       ) {
-        await clearBinderPinCache(context.cosmo);
+        await clearOwnerPinCaches(context.cosmoLinks);
       }
       return placement;
     },
@@ -510,7 +522,7 @@ export const $clearPocket = createServerFn({ method: "POST" })
     });
 
     if (changesPreview) {
-      await clearBinderPinCache(context.cosmo);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -575,7 +587,7 @@ export const $swapPockets = createServerFn({ method: "POST" })
     });
 
     if (changesPreview) {
-      await clearBinderPinCache(context.cosmo);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -629,7 +641,7 @@ export const $movePage = createServerFn({ method: "POST" })
     });
 
     if (changesPreview) {
-      await clearBinderPinCache(context.cosmo);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
   });
 
@@ -665,7 +677,7 @@ export const $addBinderPage = createServerFn({ method: "POST" })
     }
 
     // the cover label shows the page count
-    await clearBinderPinCache(context.cosmo);
+    await clearOwnerPinCaches(context.cosmoLinks);
     return result;
   });
 
@@ -715,20 +727,25 @@ export const $removeLastBinderPage = createServerFn({ method: "POST" })
 
     if (result !== undefined) {
       // the cover label shows the page count
-      await clearBinderPinCache(context.cosmo);
+      await clearOwnerPinCaches(context.cosmoLinks);
     }
     return result;
   });
 
 /**
- * Pin a binder to the owner's profile, in front of their other pins like a
- * newly pinned objekt. Pinning it again moves it back to the front. Returns
- * the pin's id.
+ * Pin a binder to the profile of one of the owner's accounts, in front of
+ * its other pins like a newly pinned objekt. Pinning it again moves it back
+ * to the front. Returns the pin's id.
  */
 export const $pinBinder = createServerFn({ method: "POST" })
-  .validator(binderIdSchema)
-  .middleware([cosmoMiddleware])
+  .validator(binderPinSchema)
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
+    const link = await requireLinkedAccount(
+      db,
+      context.session.user.id,
+      data.address,
+    );
     const binder = await db.query.binders.findFirst({
       where: { id: data.binderId, userId: context.session.user.id },
       columns: { id: true },
@@ -740,9 +757,9 @@ export const $pinBinder = createServerFn({ method: "POST" })
     const [pin] = await db
       .insert(pins)
       .values({
-        address: context.cosmo.address,
+        address: link.address,
         binderId: binder.id,
-        position: frontPinPosition(context.cosmo.address),
+        position: frontPinPosition(link.address),
       })
       .onConflictDoUpdate({
         target: [pins.address, pins.binderId],
@@ -754,28 +771,30 @@ export const $pinBinder = createServerFn({ method: "POST" })
       throw new Error("Failed to pin binder");
     }
 
-    await clearBinderPinCache(context.cosmo);
+    await clearBinderPinCache(link);
     return pin.id;
   });
 
 /**
- * Unpin a binder from the owner's profile.
+ * Unpin a binder from the profile of one of the owner's accounts.
  */
 export const $unpinBinder = createServerFn({ method: "POST" })
-  .validator(binderIdSchema)
-  .middleware([cosmoMiddleware])
+  .validator(binderPinSchema)
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
+    const link = await requireLinkedAccount(
+      db,
+      context.session.user.id,
+      data.address,
+    );
     const deleted = await db
       .delete(pins)
       .where(
-        and(
-          eq(pins.binderId, data.binderId),
-          eq(pins.address, context.cosmo.address),
-        ),
+        and(eq(pins.binderId, data.binderId), eq(pins.address, link.address)),
       )
       .returning({ id: pins.id });
 
     if (deleted.length > 0) {
-      await clearBinderPinCache(context.cosmo);
+      await clearBinderPinCache(link);
     }
   });

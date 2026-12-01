@@ -23,9 +23,9 @@ import {
 import type { ClaimListingInput } from "@apollo/trades/listing";
 import { toNumeric } from "@apollo/trades/payment";
 import { CLAIM_WINDOW, OFFER_WINDOW } from "@apollo/trades/timers";
-import { isEqual } from "@apollo/util";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type * as z from "zod";
+import { holdsAddress } from "../../universal/cosmo-accounts";
 import type { AuthErrorCode } from "../../universal/errors/auth";
 import { ExpectedError } from "../../universal/errors/expected";
 import type {
@@ -50,7 +50,11 @@ import {
   type TokenState,
 } from "./holdings.server";
 import type { ListingActor } from "./listings.server";
-import { posterBlocked, posterLinkColumns } from "./poster.server";
+import {
+  partyLinksColumns,
+  posterBlocked,
+  posterRefusal,
+} from "./poster.server";
 import {
   claimerLink,
   insertTradeEvent,
@@ -137,6 +141,8 @@ type Preflight = {
  */
 export async function preflightClaim(
   actor: ListingActor,
+  // every link the claimer holds, which listing_own reads
+  links: readonly { address: string }[],
   input: ClaimListingInput,
 ): Promise<Preflight> {
   const row = await db.query.tradeOffers.findFirst({
@@ -158,15 +164,13 @@ export async function preflightClaim(
       wants: storedWants,
       fromUser: {
         columns: { banned: true, banExpires: true },
-        with: { cosmoAccount: posterLinkColumns },
+        with: { cosmoAccounts: partyLinksColumns },
       },
     },
   });
   if (!row) refuse("listing_not_found");
-  if (
-    row.fromUserId === actor.userId ||
-    isEqual(row.fromAddress, actor.address)
-  ) {
+  // theirs, or posted from an address they hold now under another user id, as a relinked one is
+  if (row.fromUserId === actor.userId || holdsAddress(links, row.fromAddress)) {
     refuse("listing_own");
   }
   const stale = statusRefusal(row, input.seen);
@@ -329,7 +333,7 @@ export async function lockAndRecheck(
     [actor.userId, listing.fromUserId],
     "no key update",
   );
-  const links = await readLockedLinks(tx, [actor.userId, listing.fromUserId]);
+  const linksOf = await readLockedLinks(tx, [actor.userId, listing.fromUserId]);
   const claimer = users.find((row) => row.id === actor.userId);
   if (!claimer) refuse("not_signed_in");
   const poster = users.find((row) => row.id === listing.fromUserId);
@@ -355,7 +359,7 @@ export async function lockAndRecheck(
     posterBlocked(
       poster === undefined
         ? null
-        : { ...poster, cosmoAccount: links.get(poster.id) ?? null },
+        : { ...poster, cosmoAccounts: linksOf(poster.id) },
       listing.fromAddress,
     )
   ) {
@@ -385,11 +389,7 @@ export async function lockAndRecheck(
     refuse("listing_full");
   }
 
-  const link = claimerLink(
-    claimer,
-    links.get(actor.userId)?.address,
-    actor.address,
-  );
+  const link = claimerLink(claimer, linksOf(actor.userId), actor.address);
   if (link.kind === "refused") refuse(link.refusal);
   if (await holdsListingTrade(tx, actor.userId, listing.id)) {
     refuse("listing_claim_exists");
@@ -604,13 +604,13 @@ export async function recheckListingOffer(
   const given = trade.items.flatMap((item) =>
     item.sender === "to" && item.tokenId !== null ? [item.tokenId] : [],
   );
-  const links = await readLockedLinks(tx, [trade.fromUserId, trade.toUserId]);
+  const linksOf = await readLockedLinks(tx, [trade.fromUserId, trade.toUserId]);
   const flagsFor = await readSharedTokenFlags(
     tx,
     [...picks, ...given],
     [trade.fromAddress, trade.toAddress],
   );
-  // lockPartyTrade refused the poster's ban, so posterBlocked judges their link
+  // lockPartyTrade refused the poster's ban, so posterRefusal judges their link
   const poster = users.find((row) => row.id === trade.fromUserId);
   const claimer = users.find((row) => row.id === trade.toUserId);
   const refusal = offerRefusal(
@@ -630,10 +630,10 @@ export async function recheckListingOffer(
           ? { ...terms.units, taken: await readTakenUnits(tx, listingId) }
           : terms.units,
       options: terms.options,
-      posterRefused: posterBlocked(
+      posterRefusal: posterRefusal(
         poster === undefined
           ? null
-          : { ...poster, cosmoAccount: links.get(poster.id) ?? null },
+          : { ...poster, cosmoAccounts: linksOf(poster.id) },
         trade.fromAddress,
       ),
     },
@@ -641,8 +641,8 @@ export async function recheckListingOffer(
       address: trade.toAddress,
       linked:
         claimer !== undefined &&
-        claimerLink(claimer, links.get(claimer.id)?.address, trade.toAddress)
-          .kind === "linked",
+        claimerLink(claimer, linksOf(claimer.id), trade.toAddress).kind ===
+          "linked",
     },
     {
       states: tokens,

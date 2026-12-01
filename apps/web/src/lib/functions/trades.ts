@@ -96,6 +96,7 @@ import {
   sql,
   type SQLWrapper,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 /**
  * A trade the caller is part of, with their side, or for staff who may read
@@ -204,6 +205,12 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
         >`case when ${tradeOffers.fromUserId} = ${userId} then ${tradeOffers.toAddress} else ${tradeOffers.fromAddress} end`.as(
           "counterparty_address",
         ),
+        // the caller's own side's address, which names their account when they link several
+        ownAddress: sql<
+          string | null
+        >`case when ${tradeOffers.fromUserId} = ${userId} then ${tradeOffers.fromAddress} else ${tradeOffers.toAddress} end`.as(
+          "own_address",
+        ),
       })
       .from(tradeOffers)
       .where(
@@ -248,6 +255,7 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
       .limit(PAGE_SIZE + 1);
 
     const page = db.$with("page").as(mine);
+    const ownCosmo = alias(cosmoAccounts, "own_cosmo");
 
     // the event that froze a disputed trade, or that closed an offer
     const halt = db
@@ -287,6 +295,7 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
         item: tradeOfferItems,
         counterparty: user,
         cosmo: { username: cosmoAccounts.username },
+        own: { username: ownCosmo.username },
         halt: { createdAt: halt.createdAt, event: halt.event },
         watermark: watermarkExtra(),
       })
@@ -297,6 +306,7 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
         cosmoAccounts,
         eq(cosmoAccounts.address, page.counterpartyAddress),
       )
+      .leftJoin(ownCosmo, eq(ownCosmo.address, page.ownAddress))
       .leftJoinLateral(halt, sql`true`)
       .orderBy(...order(page), asc(tradeOfferItems.id));
 
@@ -334,6 +344,7 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
           row.counterparty,
           row.cosmo,
         ),
+        account: row.own?.username ?? null,
         send: tradeSideSummary(side, objekts, parts, payment, indexed),
         get: tradeSideSummary(
           otherSide(side),

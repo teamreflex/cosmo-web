@@ -392,7 +392,10 @@ export async function fetchAuditStaff(): Promise<AuditStaffMember[]> {
     })
     .from(staffIds)
     .leftJoin(user, eq(user.id, staffIds.id))
-    .leftJoin(cosmoAccounts, eq(cosmoAccounts.userId, user.id));
+    .leftJoin(
+      cosmoAccounts,
+      and(eq(cosmoAccounts.userId, user.id), eq(cosmoAccounts.isPrimary, true)),
+    );
 
   return staff
     .map((row) => ({

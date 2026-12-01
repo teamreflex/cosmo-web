@@ -1,4 +1,4 @@
-import { useProfilePins } from "@/hooks/use-profile";
+import { useProfilePins, useProfileTarget } from "@/hooks/use-profile";
 import { usePinsCache } from "@/hooks/use-profile-pins";
 import { m } from "@/i18n/messages";
 import { $reorderPins } from "@/lib/functions/collection";
@@ -18,6 +18,7 @@ export type PinMove = { pinId: number; overPinId: number };
 export function usePinReorder() {
   const queried = useProfilePins();
   const cache = usePinsCache();
+  const address = useProfileTarget((target) => target.cosmo.address);
   /**
    * A dropped order and the query's array it was dropped over. The drop
    * animation measures the cells in the commit that ends the drag, and the
@@ -34,7 +35,7 @@ export function usePinReorder() {
   const mutation = useMutation({
     mutationFn: async (move: PinMove) => {
       // false means neither pin matched server state, so roll back
-      if (!(await $reorderPins({ data: move }))) {
+      if (!(await $reorderPins({ data: { address, ...move } }))) {
         throw new Error("pin_not_found");
       }
     },

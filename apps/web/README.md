@@ -44,7 +44,7 @@ From the repo root, after the setup in the root [README](../../README.md):
 | `ExpectedError`, display, Sentry                                            | [docs/errors.md](../../docs/errors.md)                   |
 | Queries and schema                                                          | [docs/database.md](../../docs/database.md)               |
 | Sign-in, roles, permissions                                                 | [docs/auth.md](../../docs/auth.md)                       |
-| COSMO links, public users, account deletion                                 | [docs/accounts.md](../../docs/accounts.md)               |
+| COSMO links, the primary account, public users, account deletion            | [docs/accounts.md](../../docs/accounts.md)               |
 | Reports and staff actions                                                   | [docs/moderation.md](../../docs/moderation.md)           |
 | Trades and listings                                                         | [docs/trades/overview.md](../../docs/trades/overview.md) |
 | Tests                                                                       | [docs/testing.md](../../docs/testing.md)                 |

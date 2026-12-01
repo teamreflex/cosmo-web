@@ -22,9 +22,10 @@ import type { MessageSender } from "./items";
 export type ChatViewer = { userId: string; role: Role };
 
 /**
- * The trade as the viewer stands to it. `viewerPinned` is whether the COSMO
+ * The trade as the viewer stands to it. `viewerPinned` is whether any COSMO
  * account the viewer links now is one of the trade's pinned addresses, which
- * outlive a deleted account.
+ * stay on the trade after its party unlinks the address or deletes their
+ * account.
  */
 export type ChatTrade = {
   status: TradeOfferStatus;
@@ -83,9 +84,10 @@ export const chatReaders: Permissions[] = [chatReading, globalChatReading];
  * `globalChatReading` join under `openReportId` while it names an open
  * report or dispute on the trade or one of its messages; with
  * `globalChatReading` they also join without one. Staff holding only
- * `chatReading` are told the chat is closed to them. A viewer whose linked
- * COSMO account is pinned on the trade but who isn't a party deleted the
- * account that was, so the trade is theirs, never staff's. Anyone else is
+ * `chatReading` are told the chat is closed to them. A viewer who links a
+ * COSMO account pinned on the trade but isn't a party holds it since its
+ * party unlinked it or deleted their account, so the trade is about their
+ * account and never theirs to read as staff. Anyone else is
  * told the chat doesn't exist.
  */
 export function canJoinChat(

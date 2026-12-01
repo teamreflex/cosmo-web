@@ -1,4 +1,9 @@
 import { disputeReasons, paymentMethods } from "@apollo/database/web/types";
+import {
+  accountAddressSchema,
+  listingIdInputSchema,
+  listingInputSchema,
+} from "@apollo/trades/listing";
 import { pgText } from "@apollo/trades/range";
 import { EXTEND_HOURS } from "@apollo/trades/timers";
 import * as z from "zod";
@@ -13,6 +18,23 @@ const tradeNoteSchema = pgText()
   .max(1000)
   .nullish()
   .transform((note) => note || null);
+
+/**
+ * A new listing and the caller's account it is posted from. The terms stay
+ * apart because an edit sends the same terms and keeps the listing's account.
+ */
+export const postListingInputSchema = z.strictObject({
+  address: accountAddressSchema,
+  listing: listingInputSchema,
+});
+
+/**
+ * The listing page, with the viewer's account a candidate's side is read
+ * for, their primary when left out.
+ */
+export const tradeListingInputSchema = listingIdInputSchema.extend({
+  address: accountAddressSchema.optional(),
+});
 
 export const tradeIdInputSchema = z.strictObject({
   tradeId: z.uuid(),
@@ -100,8 +122,9 @@ export type MarketActivityInput = z.infer<typeof marketActivityInputSchema>;
 // the most collections a side of one offer's serials are read for
 export const MAX_OFFER_SERIAL_SLUGS = 200;
 
-// a Trade Matches partner, as matched against the caller's anchor list
+// a Trade Matches partner, as matched against the caller's anchor list, and the caller's account that would give
 export const offerSerialsInputSchema = z.strictObject({
   listId: z.uuid(),
   partnerId: z.string().min(1),
+  address: accountAddressSchema,
 });

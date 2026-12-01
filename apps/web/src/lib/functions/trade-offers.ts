@@ -1,3 +1,4 @@
+import { requireLinkedAddress } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import {
   authenticatedMiddleware,
@@ -45,22 +46,29 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, type SQL, sql } from "drizzle-orm";
 
 /**
- * Send a direct offer from Trade Matches: the caller's `give` tokens for the
- * recipient's `get` tokens. It stays pending, reserving nothing, until the
- * recipient accepts, declines or counters it, the caller withdraws it, or
- * 72 hours pass. Only someone Trade Matches would show can receive one.
- * Every refusal is an ExpectedError and writes nothing.
+ * Send a direct offer from Trade Matches: the caller's `give` tokens from
+ * one of their linked accounts for the recipient's `get` tokens, which all
+ * come from one of theirs. The offer pins the two accounts. It stays
+ * pending, reserving nothing, until the recipient accepts, declines or
+ * counters it, the caller withdraws it, or 72 hours pass. Only someone
+ * Trade Matches would show can receive one. Every refusal is an
+ * ExpectedError and writes nothing.
  */
 export const $sendOffer = createServerFn({ method: "POST" })
   .validator(offerInputSchema)
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
+    const userId = context.session.user.id;
     const actor = {
-      userId: context.session.user.id,
-      address: context.cosmo.address,
+      userId,
+      address: await requireLinkedAddress(db, userId, data.address),
     };
 
-    const preflight = await preflightOffer(actor, data, "send");
+    const preflight = await preflightOffer(
+      actor,
+      { toUserId: data.toUserId, give: data.give, get: data.get },
+      { kind: "send" },
+    );
     const tradeId = await db.transaction(async (tx) => {
       // both users, so neither can relink or be banned before commit
       const users = await lockParties(
@@ -85,33 +93,41 @@ export const $sendOffer = createServerFn({ method: "POST" })
 
 /**
  * Answer a pending offer the other party proposed with an offer of their own,
- * checked like a send but to someone already in the trade. The counter is a
- * new pending offer under the original, which ends as countered, and the
- * original's proposer, whom the counter goes to, is notified. Returns the
- * counter's id.
+ * checked like a send but to someone already in the trade, between the
+ * same two accounts the offer pinned, swapped. The counter is a new pending
+ * offer under the original, which ends as countered, and the original's
+ * proposer, whom the counter goes to, is notified. Returns the counter's id.
  */
 export const $counterOffer = createServerFn({ method: "POST" })
   .validator(counterOfferInputSchema)
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const actor = {
-      userId: context.session.user.id,
-      address: context.cosmo.address,
-    };
-
-    const parties = await partyTrade(actor.userId, data.tradeId);
+    const userId = context.session.user.id;
+    const parties = await partyTrade(userId, data.tradeId);
     // an offer on a listing can't be countered (transition refuses it too), so no indexer work is spent on one
     if (parties.listingId !== null) refuseTrade("offer_unavailable");
     // the counter goes to the trade's other party, the proposer whenever the counter is allowed
-    const toUserId =
-      parties.fromUserId === actor.userId
-        ? parties.toUserId
-        : parties.fromUserId;
-    if (toUserId === null) refuseTrade("offer_unavailable");
+    const [own, other] =
+      parties.fromUserId === userId
+        ? [
+            parties.fromAddress,
+            { userId: parties.toUserId, address: parties.toAddress },
+          ]
+        : [
+            parties.toAddress,
+            { userId: parties.fromUserId, address: parties.fromAddress },
+          ];
+    if (own === null || other.userId === null || other.address === null) {
+      refuseTrade("offer_unavailable");
+    }
+    const actor = {
+      userId,
+      address: await requireLinkedAddress(db, userId, own),
+    };
     const preflight = await preflightOffer(
       actor,
-      { toUserId, give: data.give, get: data.get },
-      "counter",
+      { toUserId: other.userId, give: data.give, get: data.get },
+      { kind: "counter", address: other.address },
     );
 
     const counterId = await db.transaction(async (tx) => {

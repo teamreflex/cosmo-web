@@ -18,29 +18,30 @@ import { createServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
 
 /**
- * Search linked COSMO accounts by username to pick an API key owner.
+ * Search users by the username of any COSMO account they link, to pick an
+ * API key owner.
  */
 export const $searchUsers = createServerFn({ method: "GET" })
   .middleware([staffMiddleware({ site: ["manage"] })])
   .validator(adminSearchSchema)
   .handler(async ({ data }) => {
-    const rows = await db.query.cosmoAccounts.findMany({
+    // a user once, matched on any account they link and named by the primary
+    const users = await db.query.user.findMany({
       where: {
-        username: { ilike: prefixPattern(data.query) },
-        userId: { isNotNull: true },
+        cosmoAccounts: { username: { ilike: prefixPattern(data.query) } },
       },
-      columns: { username: true },
-      with: { user: { columns: { id: true } } },
+      columns: { id: true },
+      with: { cosmoAccount: { columns: { username: true } } },
       limit: 10,
     });
 
-    return rows.flatMap((row) => {
-      if (!row.user) {
+    return users.flatMap((user) => {
+      if (!user.cosmoAccount) {
         return [];
       }
       const result: UserSearchResult = {
-        id: row.user.id,
-        cosmoUsername: row.username,
+        id: user.id,
+        cosmoUsername: user.cosmoAccount.username,
       };
       return [result];
     });

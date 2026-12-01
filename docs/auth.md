@@ -131,7 +131,7 @@ The server function check is the authoritative one. Route guards and UI checks o
 ```
 
 - Gate a staff server function with `staffMiddleware(permissions)` (`lib/server/middlewares.ts`). It adds `role` to the context.
-- Staff don't need a COSMO link. Chain `cosmoMiddleware` after `staffMiddleware` only when the handler needs the caller's address.
+- Staff don't need a COSMO link. Chain `cosmoMiddleware` after `staffMiddleware` only when the handler needs the caller's primary address.
 - How `requirePermission()` gates routes is in [`tanstack.md`](tanstack.md#gating).
 - `ADMIN_SHELL_PERMISSIONS` (`components/admin/permissions.ts`) is `report: read`, so users and testers never see the admin shell.
 
@@ -253,6 +253,7 @@ The lock order every multi-row write follows is in [`locking.md`](locking.md).
 - `turbo test --filter @apollo/auth` runs the role table and the guard tests.
 - `bun run db:seed:staff` (apps/web) seeds an admin, a moderator, a member and two traders. Every password is `password` and every email is verified. Each run resets ban state.
 - The seeded member and traders get COSMO links inserted directly, without `cosmo_link_audit` rows; the admin and the moderator have none.
+- Trader B links a second account, an extra beside their primary, so local testing has a user with several links. Each run makes every seeded user's primary the one the script names.
 - curl calls to `/api/auth/*` with a cookie jar must send `Origin` set to the origin of `VITE_BASE_URL`.
 
 ## Adding a role or permission

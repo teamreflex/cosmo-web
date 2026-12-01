@@ -2,6 +2,7 @@ import type { Role } from "@apollo/auth";
 import * as webSchema from "@apollo/database/web/schema";
 import { hashPassword } from "better-auth/crypto";
 import { SQL } from "bun";
+import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 
 const PASSWORD = "password";
@@ -12,7 +13,8 @@ const PASSWORD = "password";
  * has no COSMO link; the member owns a web-only profile so it can be
  * reported. Traders B and C are linked to addresses that own thousands of
  * transferable ARTMS Atom01 and Atom02 objekts in the local indexer, so
- * listings and ranges can be satisfied.
+ * listings and ranges can be satisfied. Trader B also links a second such
+ * address as an extra, so trading from a chosen account can be tested.
  */
 const SEED_USERS = [
   {
@@ -65,24 +67,33 @@ const SEED_USERS = [
 }[];
 
 /**
- * COSMO links. An address already in `cosmo_account` keeps its username and
- * only gains the link.
+ * COSMO links, one primary per linked user. An address already in
+ * `cosmo_account` keeps its username and only gains the link.
  */
 const SEED_PROFILES = [
   {
     address: "0x5eed000000000000000000000000000000000001",
     username: "SeedMember",
     userId: "seed-member",
+    isPrimary: true,
   },
   {
     address: "0x3b47852fce1936960591ae0845705f6f8e865e7c",
     username: "SeedTraderB",
     userId: "seed-trader-b",
+    isPrimary: true,
+  },
+  {
+    address: "0x6fe2a2af5611db0691c8a976b16c614c6e4b78f9",
+    username: "SeedTraderB2",
+    userId: "seed-trader-b",
+    isPrimary: false,
   },
   {
     address: "0x144ff722eac2ab8389af89807d91f1d872b2cd11",
     username: "SeedTraderC",
     userId: "seed-trader-c",
+    isPrimary: true,
   },
 ];
 
@@ -136,13 +147,24 @@ async function seedStaff() {
       console.log(`  ${fields.email} (${fields.role})`);
     }
 
+    // a primary switched since the last run would trip cosmo_account_primary_idx below
+    await tx
+      .update(webSchema.cosmoAccounts)
+      .set({ isPrimary: false })
+      .where(
+        inArray(
+          webSchema.cosmoAccounts.userId,
+          SEED_PROFILES.map((profile) => profile.userId),
+        ),
+      );
+
     for (const profile of SEED_PROFILES) {
       const [linked] = await tx
         .insert(webSchema.cosmoAccounts)
         .values(profile)
         .onConflictDoUpdate({
           target: webSchema.cosmoAccounts.address,
-          set: { userId: profile.userId },
+          set: { userId: profile.userId, isPrimary: profile.isPrimary },
         })
         .returning({ username: webSchema.cosmoAccounts.username });
       console.log(

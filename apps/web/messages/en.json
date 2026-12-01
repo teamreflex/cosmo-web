@@ -135,6 +135,7 @@
   "auth_error_unknown": "An unknown error occurred.",
   "auth_error_not_signed_in": "Please sign in to continue.",
   "auth_error_cosmo_required": "Please link your COSMO account to continue.",
+  "auth_error_cosmo_not_held": "That COSMO account is no longer linked to your {appName} account.",
   "auth_error_forbidden": "You are not authorized to perform this action.",
   "auth_error_banned": "This account has been banned.",
   "auth_error_ban_self": "You can't ban yourself.",
@@ -151,7 +152,7 @@
   "link_cosmo_description": "Link your COSMO account to your {appName} account.",
   "link_cosmo_features": "This allows you to pin and lock objekts. Any previously created objekt lists will be imported upon account link.",
   "link_cosmo_privacy": "{appName} does not store anything about your account other than the ID and wallet address, which are used to display profiles.",
-  "link_cosmo_permanent": "Once linked, you can't unlink it yourself, and your profile will have a \"COSMO verified\" badge.",
+  "link_cosmo_permanent": "Once linked, your profile will have a \"COSMO verified\" badge. You can unlink it later from your account settings.",
   "link_cosmo_rate_limit": "There may be too many attempts at once. Please try again later.",
   "link_cosmo_error_qr": "Error getting QR code. Please try again later.",
   "link_cosmo_error_otp_status": "Error checking OTP status",
@@ -173,6 +174,7 @@
   "link_cosmo_error_not_found": "Verification code not found in bio.",
   "link_cosmo_how_it_works": "To verify your account, you'll add a temporary code to your COSMO bio.",
   "link_cosmo_remove_code": "You can now remove the code from your bio.",
+  "link_cosmo_another": "Link another account",
   "_comment_toast": "Toast notification messages",
   "toast_copied_clipboard": "Copied to clipboard!",
   "toast_wallet_address_copied": "Wallet address copied to clipboard",
@@ -474,10 +476,12 @@
   "feedback_entry_removed": "Removed by a moderator",
   "feedback_entry_unscored": "Doesn't count",
   "feedback_entry_unscored_title": "Nothing was traded, so this rating doesn't count towards the score.",
+  "feedback_entry_account": "for {name}",
+  "feedback_entry_account_title": "The COSMO account this rating was for",
   "feedback_report": "Report",
   "feedback_report_title": "Report feedback",
   "feedback_report_description": "{appName} moderators see the rating and the trade. {name} isn't told who reported it.",
-  "trade_token_refusal_not_owned": "{objekt} #{serial} isn't in your COSMO account.",
+  "trade_token_refusal_not_owned": "{objekt} #{serial} isn't in the COSMO account you're trading from.",
   "trade_token_refusal_untransferable": "{objekt} #{serial} can't be transferred.",
   "trade_token_refusal_locked": "{objekt} #{serial} is locked on {appName}.",
   "trade_token_refusal_live": "{objekt} #{serial} is already in a trade.",
@@ -933,14 +937,14 @@
   "listing_confirm_updated_body": "Review the changes.",
   "listing_confirm_review": "Review",
   "listing_confirm_token_title": "{objekt} {#serial}{serial}{/serial} can't be traded",
-  "listing_confirm_token_not_owned": "It's left your account. Swap it for another copy.",
+  "listing_confirm_token_not_owned": "It's left the account you're trading from. Swap it for another copy.",
   "listing_confirm_token_untransferable": "COSMO won't transfer it. Swap it for another copy.",
   "listing_confirm_token_locked": "It's locked on {appName}. Swap it for another copy.",
   "listing_confirm_token_live": "It's in another trade. Swap it for another copy.",
   "listing_confirm_token_unknown": "It's locked, in another trade or left your account. Swap it for another copy.",
   "listing_confirm_back_to_picker": "Back to picker",
   "account_error_linked_elsewhere": "This COSMO account is already linked to another {appName} account. Each COSMO account can belong to one {appName} account only.",
-  "account_error_already_linked": "Your account already has a COSMO account linked.",
+  "account_error_already_linked": "You've already linked this COSMO account.",
   "account_error_cosmo_banned": "This COSMO account belongs to a banned {appName} account, so it can't be linked.",
   "account_error_deletion_link_invalid": "This link has expired, was already used, was replaced by a newer email or belongs to another account.",
   "account_error_deletion_no_email": "Your account has no email address to send the confirmation to. Add one under Email Address, then try again.",
@@ -948,6 +952,10 @@
   "account_error_deletion_email_required": "Your account has an email address, so its deletion is confirmed through an emailed link. Open Delete account again to send it.",
   "account_error_deletion_session_stale": "Sign in again, then delete your account within {minutes} minutes.",
   "account_error_avatar_source_unavailable": "This objekt's image couldn't be loaded. Pick another objekt.",
+  "account_error_cosmo_link_limit": "You can link up to {count} COSMO accounts. Unlink one to link another.",
+  "account_error_cosmo_primary_unlink": "Make another account primary before unlinking this one.",
+  "account_error_cosmo_unlink_banned": "A banned account can't unlink its COSMO accounts.",
+  "account_error_cosmo_unlink_offer_arrived": "An offer for this account arrived while it was being unlinked. Try again.",
   "binder_page_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1192,8 +1200,30 @@
   "profile_help_locking_desc_1": "Locking an objekt hides the send button, allowing you to mark anything you don't want to accidentally send or to indicate to other people that it is not up for trade.",
   "profile_help_locking_desc_2": "This is a {appName} feature and",
   "profile_help_locking_desc_emphasis": "does not prevent trading within the COSMO app",
-  "profile_badge_cosmo_verified": "COSMO is verified",
-  "profile_badge_cosmo_verified_description": "Proved they own this COSMO account",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Verified COSMO account",
+        "countPlural=other": "Verified COSMO accounts"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Verified COSMO account: {names}",
+        "countPlural=other": "Verified COSMO accounts: {names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "Official Modhaus account",
   "_comment_report": "Report strings",
   "report_user": "Report @{username}",
@@ -1289,7 +1319,16 @@
   "account_notifications_no_email": "Add an email address to your profile to get email notifications.",
   "account_username_rules": "3 to 20 letters and numbers.",
   "account_password_rules": "8 to 32 characters.",
-  "account_cosmo_linked": "Linked",
+  "account_cosmo_description": "Link up to {count} COSMO accounts and trade from any of them. Your primary account is the name people see across {appName} and the home of your lists and binders.",
+  "account_cosmo_empty": "No COSMO account linked yet.",
+  "account_cosmo_count": "{count} of {max} linked",
+  "account_cosmo_primary": "Primary",
+  "account_cosmo_make_primary": "Make primary",
+  "account_cosmo_make_primary_aria": "Make {name} primary",
+  "account_cosmo_primary_switched": "{name} is now your primary account.",
+  "account_cosmo_primary_unlink_hint": "To unlink this account, make another one primary first.",
+  "account_cosmo_unlink": "Unlink",
+  "account_cosmo_unlink_aria": "Unlink {name}",
   "account_delete_description": "Permanently delete your {appName} account.",
   "account_profile_email_verify_resend": "Resend",
   "account_profile_email": "Email Address",
@@ -1308,7 +1347,16 @@
   "delete_account_title": "Delete account",
   "delete_account_confirm_title": "Delete your account?",
   "delete_account_confirm_description": "Your account, lists, binders, pins and API keys are permanently deleted.",
-  "delete_account_confirm_cosmo": "Your COSMO account is unlinked, so it can be linked to another {appName} account later.",
+  "delete_account_confirm_cosmo": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Your COSMO account is unlinked, so it can be linked to another {appName} account later.",
+        "countPlural=other": "Your {count} COSMO accounts are unlinked, so each can be linked to another {appName} account later."
+      }
+    }
+  ],
   "delete_account_send_email": "Send confirmation email",
   "delete_account_success_title": "Click the link in the email to confirm the deletion of your account.",
   "delete_account_success_description": "Your account will not be deleted until the link in the verification email is clicked. Only the newest email's link works.",
@@ -1338,6 +1386,38 @@
   "delete_account_sign_in_again_description": "Your account has no email address to send a confirmation link to, so deleting it needs a recent sign-in instead. Sign out from your avatar menu, sign back in, then delete your account within {minutes} minutes.",
   "delete_account_back_home": "Back to home",
   "delete_account_check_failed": "We couldn't check whether your account can be deleted. Try again in a moment.",
+  "cosmo_unlink_title": "Unlink {name}?",
+  "cosmo_unlink_description": "{appName} stops treating this COSMO account as yours. You can link it again later.",
+  "cosmo_unlink_removes_pins": "Its pins and locked objekts are removed.",
+  "cosmo_unlink_removes_entries": "Objekts it holds leave your lists and binders.",
+  "cosmo_unlink_closes_offers": "Pending offers made from it or sent to it are closed.",
+  "cosmo_unlink_ratings": "Its ratings stay with the COSMO account and leave your total.",
+  "cosmo_unlink_done": "{name} unlinked.",
+  "cosmo_unlink_check_failed": "We couldn't check whether this account can be unlinked. Try again in a moment.",
+  "cosmo_unlink_blocked_title": "{name} can't be unlinked yet",
+  "cosmo_unlink_blocked_trades": "Finish its live trades first.",
+  "cosmo_unlink_blocked_listings": "Withdraw its open listings first.",
+  "cosmo_unlink_blocked_both": "Finish its live trades and withdraw its open listings first.",
+  "cosmo_unlink_blocked_listings_row": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} open listing",
+        "countPlural=other": "{count} open listings"
+      }
+    }
+  ],
+  "cosmo_unlink_blocked_withdraw": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Withdraw it",
+        "countPlural=other": "Withdraw them"
+      }
+    }
+  ],
   "_comment_linked_accounts": "Linked accounts strings",
   "linked_accounts_unlink": "Unlink {provider}",
   "linked_accounts_link": "Link {provider}",
@@ -1746,6 +1826,7 @@
   "admin_accounts_history_event_unlinked": "Unlinked",
   "admin_accounts_history_reason_verified": "Verified through the COSMO bio",
   "admin_accounts_history_reason_account_deleted": "Account deleted",
+  "admin_accounts_history_reason_user_unlinked": "Unlinked by the user",
   "admin_accounts_history_error": "Couldn't load the link history. Try again in a moment.",
   "admin_accounts_history_cosmo": "COSMO account",
   "admin_accounts_history_change": "Change",
@@ -3063,5 +3144,15 @@
   ],
   "listing_composer_footer_offers": "{offered} · taking offers",
   "listing_offer_amount_invalid": "Enter an amount above 0 with at most two decimals, up to {max}.",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "Post from",
+  "listing_account_trade_as": "Trade as",
+  "listing_account_fixed": "A listing stays on the account it was posted from.",
+  "list_matches_offer_from": "Offer from",
+  "list_matches_card_other_account": "Other account",
+  "list_matches_account_other": "You're picking from {name}. An offer takes objekts from one of their accounts, so take out those picks to pick from this one.",
+  "list_matches_account_none": "No copy to offer",
+  "trade_page_counter_badge_accounts": "from {mine} to {name}",
+  "trade_trading_as": "Trading as {name}",
+  "trade_traded_as": "Traded as {name}"
 }

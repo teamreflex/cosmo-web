@@ -135,6 +135,7 @@
   "auth_error_unknown": "发生未知错误。",
   "auth_error_not_signed_in": "请登录后继续。",
   "auth_error_cosmo_required": "请关联你的 COSMO 账号后继续。",
+  "auth_error_cosmo_not_held": "该 COSMO 账号已不再关联你的 {appName} 账号。",
   "auth_error_forbidden": "你无权执行此操作。",
   "auth_error_banned": "此账号已被封禁。",
   "auth_error_ban_self": "你不能封禁自己。",
@@ -151,7 +152,7 @@
   "link_cosmo_description": "将你的 COSMO 账号关联到你的 {appName} 账号。",
   "link_cosmo_features": "关联后你可以置顶和锁定 Objekt。之前创建的所有 Objekt 清单将在关联账号时导入。",
   "link_cosmo_privacy": "{appName} 除了用于显示个人主页的 ID 和钱包地址外，不会存储你账号的任何其他信息。",
-  "link_cosmo_permanent": "关联后你无法自行解除关联，你的个人主页将显示“COSMO 已验证”徽章。",
+  "link_cosmo_permanent": "关联后，你的个人主页将显示“COSMO 已验证”徽章。之后你可以在账号设置中取消关联。",
   "link_cosmo_rate_limit": "尝试次数可能过多，请稍后再试。",
   "link_cosmo_error_qr": "获取二维码时出错，请稍后再试。",
   "link_cosmo_error_otp_status": "检查 OTP 状态时出错",
@@ -173,6 +174,7 @@
   "link_cosmo_error_not_found": "未在简介中找到验证码。",
   "link_cosmo_how_it_works": "为验证你的账号，你需要在 COSMO 简介中添加一个临时验证码。",
   "link_cosmo_remove_code": "现在你可以从简介中移除该验证码了。",
+  "link_cosmo_another": "关联其他账号",
   "_comment_toast": "Toast notification messages",
   "toast_copied_clipboard": "已复制到剪贴板！",
   "toast_wallet_address_copied": "钱包地址已复制到剪贴板",
@@ -467,10 +469,12 @@
   "feedback_entry_removed": "已被版主移除",
   "feedback_entry_unscored": "不计分",
   "feedback_entry_unscored_title": "此交换没有实际交换任何 Objekt，因此此评价不计入得分。",
+  "feedback_entry_account": "对象：{name}",
+  "feedback_entry_account_title": "此评价所针对的 COSMO 账号",
   "feedback_report": "举报",
   "feedback_report_title": "举报评价",
   "feedback_report_description": "{appName} 版主会看到此评价及相关交换。{name} 不会知道是谁举报的。",
-  "trade_token_refusal_not_owned": "{objekt} #{serial} 不在你的 COSMO 账号中。",
+  "trade_token_refusal_not_owned": "{objekt} #{serial} 不在你用来交易的 COSMO 账号中。",
   "trade_token_refusal_untransferable": "{objekt} #{serial} 不可转移。",
   "trade_token_refusal_locked": "{objekt} #{serial} 已在 {appName} 上锁定。",
   "trade_token_refusal_live": "{objekt} #{serial} 已在另一笔交换中。",
@@ -916,14 +920,14 @@
   "listing_confirm_updated_body": "请查看更改内容。",
   "listing_confirm_review": "查看",
   "listing_confirm_token_title": "{objekt} {#serial}{serial}{/serial} 无法交换",
-  "listing_confirm_token_not_owned": "它已离开你的账号。请换成另一张。",
+  "listing_confirm_token_not_owned": "它已离开你用来交易的账号。请换成另一张。",
   "listing_confirm_token_untransferable": "COSMO 不允许转移它。请换成另一张。",
   "listing_confirm_token_locked": "它已在 {appName} 上锁定。请换成另一张。",
   "listing_confirm_token_live": "它已在另一笔交换中。请换成另一张。",
   "listing_confirm_token_unknown": "它已被锁定、在另一笔交换中，或已离开你的账号。请换成另一张。",
   "listing_confirm_back_to_picker": "返回选择",
   "account_error_linked_elsewhere": "此 COSMO 账号已关联到另一个 {appName} 账号。每个 COSMO 账号只能关联一个 {appName} 账号。",
-  "account_error_already_linked": "你的账号已关联 COSMO 账号。",
+  "account_error_already_linked": "你已关联这个 COSMO 账号。",
   "account_error_cosmo_banned": "此 COSMO 账号属于一个已被封禁的 {appName} 账号，因此无法关联。",
   "account_error_deletion_link_invalid": "此链接已过期、已被使用、已被更新的邮件取代，或属于其他账号。",
   "account_error_deletion_no_email": "你的账号没有可接收确认邮件的邮箱地址。请在“电子邮箱地址”中添加，然后重试。",
@@ -931,6 +935,10 @@
   "account_error_deletion_email_required": "你的账号已设置邮箱地址，因此需要通过邮件中的链接确认删除。请重新打开“删除账号”以发送邮件。",
   "account_error_deletion_session_stale": "请重新登录，然后在 {minutes} 分钟内删除你的账号。",
   "account_error_avatar_source_unavailable": "无法加载此 Objekt 的图片。请选择其他 Objekt。",
+  "account_error_cosmo_link_limit": "最多可关联 {count} 个 COSMO 账号。请先取消一个关联，再关联新的账号。",
+  "account_error_cosmo_primary_unlink": "取消这个账号的关联前，请先将另一个账号设为主账号。",
+  "account_error_cosmo_unlink_banned": "被封禁的账号无法取消 COSMO 账号的关联。",
+  "account_error_cosmo_unlink_offer_arrived": "取消关联期间，有一个发给这个账号的报价。请再试一次。",
   "binder_page_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1170,8 +1178,28 @@
   "profile_help_locking_desc_1": "锁定 Objekt 会隐藏发送按钮，你可以借此标记不想误发送的 Objekt，或向其他人表明它不参与交换。",
   "profile_help_locking_desc_2": "这是 {appName} 的功能，",
   "profile_help_locking_desc_emphasis": "并不能阻止在 COSMO 应用内进行交换",
-  "profile_badge_cosmo_verified": "COSMO 已验证",
-  "profile_badge_cosmo_verified_description": "已证明拥有此 COSMO 账户",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已验证的 COSMO 账号"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已验证的 COSMO 账号：{names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "Modhaus 官方账号",
   "_comment_report": "Report strings",
   "report_user": "举报 @{username}",
@@ -1266,7 +1294,16 @@
   "account_notifications_no_email": "在个人资料中添加邮箱地址以接收邮件通知。",
   "account_username_rules": "3 到 20 个字母和数字。",
   "account_password_rules": "8 到 32 个字符。",
-  "account_cosmo_linked": "已关联",
+  "account_cosmo_description": "最多可关联 {count} 个 COSMO 账号，并用其中任意一个交换。主账号是你在 {appName} 上显示的名字，也是你的列表和收藏册所在的位置。",
+  "account_cosmo_empty": "尚未关联 COSMO 账号。",
+  "account_cosmo_count": "已关联 {count}/{max} 个",
+  "account_cosmo_primary": "主账号",
+  "account_cosmo_make_primary": "设为主账号",
+  "account_cosmo_make_primary_aria": "将 {name} 设为主账号",
+  "account_cosmo_primary_switched": "{name} 现在是你的主账号。",
+  "account_cosmo_primary_unlink_hint": "要取消这个账号的关联，请先将另一个账号设为主账号。",
+  "account_cosmo_unlink": "取消关联",
+  "account_cosmo_unlink_aria": "取消关联 {name}",
   "account_delete_description": "永久删除你的 {appName} 账号。",
   "account_profile_email_verify_resend": "重新发送",
   "account_profile_email": "电子邮箱地址",
@@ -1285,7 +1322,15 @@
   "delete_account_title": "删除账号",
   "delete_account_confirm_title": "删除你的账号？",
   "delete_account_confirm_description": "你的账号、清单、卡册、置顶和 API 密钥将被永久删除。",
-  "delete_account_confirm_cosmo": "你的 COSMO 账号将被解除关联，之后可以关联到其他 {appName} 账号。",
+  "delete_account_confirm_cosmo": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "你关联的 COSMO 账号将被取消关联，之后可以关联到其他 {appName} 账号。"
+      }
+    }
+  ],
   "delete_account_send_email": "发送确认邮件",
   "delete_account_success_title": "请点击邮件中的链接以确认删除你的账号。",
   "delete_account_success_description": "在你点击验证邮件中的链接之前，你的账号不会被删除。只有最新一封邮件中的链接有效。",
@@ -1314,6 +1359,36 @@
   "delete_account_sign_in_again_description": "你的账号没有可接收确认链接的邮箱地址，因此删除账号需要你最近登录过。请从头像菜单中退出登录，重新登录后，在 {minutes} 分钟内删除你的账号。",
   "delete_account_back_home": "返回首页",
   "delete_account_check_failed": "无法检查你的账号是否可以删除，请稍后再试。",
+  "cosmo_unlink_title": "要取消关联 {name} 吗？",
+  "cosmo_unlink_description": "{appName} 将不再把这个 COSMO 账号视为你的账号。之后你可以再次关联。",
+  "cosmo_unlink_removes_pins": "它的置顶和锁定的 objekt 将被移除。",
+  "cosmo_unlink_removes_entries": "它持有的 objekt 将从你的列表和收藏册中移除。",
+  "cosmo_unlink_closes_offers": "从它发出或发给它的待处理报价将被关闭。",
+  "cosmo_unlink_ratings": "它的评价保留在这个 COSMO 账号上，不再计入你的总数。",
+  "cosmo_unlink_done": "已取消关联 {name}。",
+  "cosmo_unlink_check_failed": "无法检查这个账号能否取消关联，请稍后再试。",
+  "cosmo_unlink_blocked_title": "暂时无法取消关联 {name}",
+  "cosmo_unlink_blocked_trades": "请先完成它进行中的交换。",
+  "cosmo_unlink_blocked_listings": "请先撤下它开放中的刊登。",
+  "cosmo_unlink_blocked_both": "请先完成它进行中的交换，并撤下它开放中的刊登。",
+  "cosmo_unlink_blocked_listings_row": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "{count} 个开放中的刊登"
+      }
+    }
+  ],
+  "cosmo_unlink_blocked_withdraw": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "撤下"
+      }
+    }
+  ],
   "_comment_linked_accounts": "Linked accounts strings",
   "linked_accounts_unlink": "取消关联 {provider}",
   "linked_accounts_link": "关联 {provider}",
@@ -1711,13 +1786,14 @@
   "admin_role_submit": "更改角色",
   "admin_role_success": "已将 {username} 的角色更改为{role}",
   "admin_accounts_history_title": "关联记录",
-  "admin_accounts_history_description": "自开始记录关联历史以来，COSMO 账号与 {appName} 账号之间的关联和解除关联记录，最新的在前。在此之前建立的关联不会列出。",
+  "admin_accounts_history_description": "自开始记录关联历史以来，COSMO 账号与 {appName} 账号之间的关联和取消关联记录，最新的在前。在此之前建立的关联不会列出。",
   "admin_accounts_history_account": "账号",
   "admin_accounts_history_placeholder": "用户名或地址…",
   "admin_accounts_history_event_linked": "已关联",
-  "admin_accounts_history_event_unlinked": "已解除关联",
+  "admin_accounts_history_event_unlinked": "已取消关联",
   "admin_accounts_history_reason_verified": "通过 COSMO 简介验证",
   "admin_accounts_history_reason_account_deleted": "账号已删除",
+  "admin_accounts_history_reason_user_unlinked": "用户已取消关联",
   "admin_accounts_history_error": "无法加载关联记录，请稍后再试。",
   "admin_accounts_history_cosmo": "COSMO 账号",
   "admin_accounts_history_change": "变更",
@@ -2998,5 +3074,15 @@
   ],
   "listing_composer_footer_offers": "{offered} · 接受报价",
   "listing_offer_amount_invalid": "请输入大于 0、最多两位小数、不超过 {max} 的金额。",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "发布账号",
+  "listing_account_trade_as": "交易账号",
+  "listing_account_fixed": "挂单会留在发布它的账号上。",
+  "list_matches_offer_from": "报价账号",
+  "list_matches_card_other_account": "其他账号",
+  "list_matches_account_other": "你正在从 {name} 选择。一份报价只取对方一个账号的 objekt，要从这个账号选择，请先移除那些已选的卡。",
+  "list_matches_account_none": "没有可报价的副本",
+  "trade_page_counter_badge_accounts": "从 {mine} 给 {name}",
+  "trade_trading_as": "交易账号：{name}",
+  "trade_traded_as": "交易账号：{name}"
 }

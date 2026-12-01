@@ -1,12 +1,11 @@
 import GridMemberOverview from "@/components/grid/grid-member-overview";
 import GridMemberSection from "@/components/grid/grid-member-section";
 import GridUnitPanel from "@/components/grid/grid-unit-panel";
-import { useUserState } from "@/hooks/use-user-state";
+import { useOwnsAccount } from "@/hooks/use-user-state";
 import { m } from "@/i18n/messages";
 import { gridLedgerQuery } from "@/lib/queries/grid";
 import { applyGridOverrides } from "@/lib/universal/grid";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
-import { isEqual } from "@apollo/util";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
@@ -18,7 +17,7 @@ type Props = {
 };
 
 export default function GridLedgerView(props: Props) {
-  const { cosmo } = useUserState();
+  const isOwner = useOwnsAccount(props.address);
   const { data } = useSuspenseQuery(
     gridLedgerQuery(props.address, props.artist),
   );
@@ -31,8 +30,6 @@ export default function GridLedgerView(props: Props) {
     () => applyGridOverrides(data, includedTokenIds),
     [data, includedTokenIds],
   );
-
-  const isOwner = isEqual(cosmo?.address, props.address);
 
   function toggleToken(tokenId: string) {
     setIncludedTokenIds((prev) => {

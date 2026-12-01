@@ -397,6 +397,8 @@ export type ListingFeedRow = ListingSlip & {
  * it: the pending offers to answer and the trades under way.
  */
 export type MyListingRow = ListingSlip & {
+  // the username of the viewer's account the listing posts from, null when it has none
+  account: string | null;
   offers: number;
   liveTrades: number;
 };
@@ -673,6 +675,15 @@ export type TradeRatio = {
 };
 
 /**
+ * Why the poster's own account stops them accepting: they no longer hold
+ * the listing's address, while they hold another (`cosmo_not_held`) or none.
+ */
+export type PosterRefusal = Extract<
+  AuthErrorCode,
+  "cosmo_not_linked" | "cosmo_not_held"
+>;
+
+/**
  * Why the poster can't accept an offer on their listing right now, as the
  * error `$acceptOffer` would refuse it with, so the page can reuse its
  * copy. A token refusal carries the data the error does.
@@ -684,7 +695,7 @@ export type OfferRefusal =
             TradeErrorCode,
             "offer_expired" | "listing_updated" | "listing_full"
           >
-        | Extract<AuthErrorCode, "cosmo_not_linked">;
+        | PosterRefusal;
     }
   | { code: "offer_unavailable"; tokenId: number | null }
   | { code: "listing_pick_unavailable"; tokenId: number }
@@ -717,7 +728,7 @@ export function offerRefusal(
     pool: ReadonlySet<number>;
     units: ListingSize;
     options: readonly ListingOption<TradeWant>[];
-    posterRefused: boolean;
+    posterRefusal: PosterRefusal | null;
   },
   claimer: { address: string; linked: boolean },
   tokens: {
@@ -751,7 +762,7 @@ export function offerRefusal(
     return { code: "offer_unavailable", tokenId: misfit.tokenId };
   }
   if (misfit) return { code: "listing_updated" };
-  if (listing.posterRefused) return { code: "cosmo_not_linked" };
+  if (listing.posterRefusal !== null) return { code: listing.posterRefusal };
   if (
     listing.units.kind === "buy" &&
     (offer.units ?? 0) > unitsLeft(listing.units)
@@ -797,6 +808,7 @@ export function offerRefusalError(refusal: OfferRefusal): ExpectedError {
     case "listing_updated":
     case "listing_full":
     case "cosmo_not_linked":
+    case "cosmo_not_held":
       return new ExpectedError(refusal.code);
     case "offer_unavailable":
       return refusal.tokenId === null
@@ -925,14 +937,20 @@ export type EndedOfferStatus = "declined" | "expired" | "stale";
  * poster's offers and trades, the viewer's own live trade (`claimer`, its
  * deadline null while disputed) or pending offer (`offerer`), or for anyone
  * else (`candidate`) what they can give for each of the listing's options
- * (CandidateOption) and what limits them; the poster's side stopping
- * claims is the listing's `stop`.
+ * (CandidateOption) from the account `address` and what limits them; the
+ * poster's side stopping claims is the listing's `stop`. The poster's
+ * `address` is the one the listing is posted from, which an edit keeps.
  */
 export type ListingViewer =
   | { role: "anonymous" }
   | { role: "unlinked" }
   | { role: "closed"; tradeId: string | null }
-  | { role: "poster"; offers: ListingOfferSummary[]; trades: ListingTrade[] }
+  | {
+      role: "poster";
+      address: string;
+      offers: ListingOfferSummary[];
+      trades: ListingTrade[];
+    }
   | {
       role: "claimer";
       tradeId: string;
@@ -949,6 +967,7 @@ export type ListingViewer =
     }
   | {
       role: "candidate";
+      address: string;
       options: CandidateOption[];
       ownAddress: boolean;
       endedOffer: EndedOfferStatus | null;

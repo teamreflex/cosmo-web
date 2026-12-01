@@ -1,8 +1,15 @@
 import { auth } from "@/lib/server/auth.server";
 import {
-  getCosmoAddress,
-  linkOwnerColumns,
+  clearBinderPinCache,
+  clearOwnerPinCaches,
+} from "@/lib/server/binders.server";
+import {
+  checkCosmoUnlink,
+  getCosmoLinks,
   linkVerifiedAccount,
+  refuseLinkCode,
+  setPrimaryCosmo,
+  unlinkCosmo,
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { getCosmoKey } from "@/lib/server/encryption.server";
@@ -11,21 +18,26 @@ import { assertSupportedCurrency } from "@/lib/server/objekts/fx.server";
 import { getProxiedToken } from "@/lib/server/proxied-token.server";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { getRequestSignal } from "@/lib/server/request.server";
+import { publishTradeUpdates } from "@/lib/server/trade-events.server";
 import {
   clearVerification,
   getVerification,
   storeVerification,
 } from "@/lib/server/verification-codes.server";
+import {
+  MAX_COSMO_LINKS,
+  type UnlinkCheck,
+  type UnlinkResult,
+} from "@/lib/universal/cosmo-accounts";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { settingsSchema } from "@/lib/universal/schema/auth";
 import {
+  cosmoAddressSchema,
   generateVerificationCodeSchema,
   verifyCosmoBioSchema,
 } from "@/lib/universal/schema/cosmo";
-import { cosmoLinkRefusal } from "@apollo/auth/guard";
 import { runCosmo } from "@apollo/cosmo/runtime";
 import { fetchUserProfile } from "@apollo/cosmo/server/user";
-import { isEqual } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 
@@ -52,8 +64,9 @@ export const $updateSettings = createServerFn({ method: "POST" })
 
 /**
  * Generate a verification code for linking a COSMO account via bio. Refuses
- * early when the caller or the picked address is already linked; the checks
- * after the bio in `$verifyCosmoBio` are the authoritative ones.
+ * early when the picked address is linked, to the caller or to someone else,
+ * or the caller is at the link cap; the checks after the bio in
+ * `$verifyCosmoBio` are the authoritative ones.
  */
 export const $generateVerificationCode = createServerFn({ method: "POST" })
   .middleware([authenticatedMiddleware])
@@ -66,30 +79,7 @@ export const $generateVerificationCode = createServerFn({ method: "POST" })
       window: "1 hour",
     });
 
-    // the caller's own link and the picked address's link, in one read
-    const accounts = await db.query.cosmoAccounts.findMany({
-      where: { OR: [{ userId }, { address: data.address }] },
-      columns: { userId: true, address: true },
-      with: { user: { columns: linkOwnerColumns } },
-    });
-
-    if (accounts.some((account) => account.userId === userId)) {
-      throw new ExpectedError("cosmo_already_linked");
-    }
-
-    // the wizard sends the address in COSMO's mixed case; stored ones are lowercase
-    const owner = accounts.find((account) =>
-      isEqual(account.address, data.address),
-    );
-    const refusal = cosmoLinkRefusal({
-      callerId: userId,
-      owner: owner?.user ?? null,
-      now: new Date(),
-    });
-    // a ban is only revealed after the bio check
-    if (refusal !== null) {
-      throw new ExpectedError("account_linked_elsewhere");
-    }
+    await refuseLinkCode(userId, data.address);
 
     /**
      * Counted per COSMO account too, since one person can hold many Apollo
@@ -123,8 +113,9 @@ export const $verifyCosmoBio = createServerFn({ method: "POST" })
       window: "10 minutes",
     });
 
-    if ((await getCosmoAddress(db, userId)).kind === "linked") {
-      throw new ExpectedError("cosmo_already_linked");
+    // the cap is checked again under the lock; this one saves the COSMO request
+    if ((await getCosmoLinks(db, userId)).length >= MAX_COSMO_LINKS) {
+      throw new ExpectedError("cosmo_link_limit");
     }
 
     // get the stored verification data
@@ -156,11 +147,74 @@ export const $verifyCosmoBio = createServerFn({ method: "POST" })
       throw new ExpectedError("NOT_FOUND");
     }
 
-    await linkVerifiedAccount(userId, {
+    const linked = await linkVerifiedAccount(userId, {
       address: profile.address,
       username: profile.nickname,
       cosmoId: profile.id,
     });
 
+    // linking deleted any pins left at the address
+    await clearBinderPinCache(linked);
     await clearVerification(userId);
+  });
+
+/**
+ * Whether the caller may unlink one of their COSMO accounts, or what blocks
+ * it. Read without a lock; `$unlinkCosmo` checks again under it.
+ */
+export const $checkCosmoUnlink = createServerFn({ method: "GET" })
+  .middleware([authenticatedMiddleware])
+  .validator(cosmoAddressSchema)
+  .handler(async ({ data, context }): Promise<UnlinkCheck> => {
+    const { check } = await checkCosmoUnlink(
+      db,
+      context.session.user.id,
+      data.address,
+    );
+    return check;
+  });
+
+/**
+ * Unlink one of the caller's COSMO accounts, unless live trades or open
+ * listings at its address block it.
+ */
+export const $unlinkCosmo = createServerFn({ method: "POST" })
+  .middleware([authenticatedMiddleware])
+  .validator(cosmoAddressSchema)
+  .handler(async ({ data, context }): Promise<UnlinkResult> => {
+    const userId = context.session.user.id;
+    await consumeRateLimit({
+      key: `cosmo-unlink:${userId}`,
+      limit: 10,
+      window: "1 hour",
+    });
+
+    const result = await unlinkCosmo(userId, data.address);
+    if (result.status === "blocked") {
+      return result;
+    }
+
+    // the unlink took entries out of binders the user's other profiles may pin
+    await clearBinderPinCache(result.link);
+    await clearOwnerPinCaches(await getCosmoLinks(db, userId));
+    await publishTradeUpdates(result.endedOfferIds);
+    return { status: "unlinked" };
+  });
+
+/**
+ * Make one of the caller's COSMO accounts their primary, the one that names
+ * them across Apollo.
+ */
+export const $setPrimaryCosmo = createServerFn({ method: "POST" })
+  .middleware([authenticatedMiddleware])
+  .validator(cosmoAddressSchema)
+  .handler(async ({ data, context }) => {
+    const userId = context.session.user.id;
+    await consumeRateLimit({
+      key: `cosmo-primary:${userId}`,
+      limit: 10,
+      window: "10 minutes",
+    });
+
+    await setPrimaryCosmo(userId, data.address);
   });

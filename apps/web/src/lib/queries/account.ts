@@ -1,4 +1,5 @@
 import { $checkAccountDeletion } from "@/lib/functions/account";
+import { $checkCosmoUnlink } from "@/lib/functions/auth";
 import { queryOptions } from "@tanstack/react-query";
 
 /**
@@ -13,3 +14,18 @@ export const accountDeletionQuery = queryOptions({
   staleTime: 0,
   gcTime: 0,
 });
+
+export const cosmoUnlinkKey = ["cosmo-unlink"] as const;
+
+/**
+ * Whether the viewer may unlink one of their COSMO accounts, or what blocks
+ * it. Fetched again on each open of the Unlink dialog, as the deletion check
+ * is.
+ */
+export const cosmoUnlinkQuery = (address: string) =>
+  queryOptions({
+    queryKey: [...cosmoUnlinkKey, address],
+    queryFn: ({ signal }) => $checkCosmoUnlink({ data: { address }, signal }),
+    staleTime: 0,
+    gcTime: 0,
+  });

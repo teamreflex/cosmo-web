@@ -1,0 +1,185 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "03bd3e57-b3df-4714-85e3-bac485680ed5",
+  "prevIds": [
+    "2697282f-8933-45fe-9f2e-97852acc5b49"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "cosmo_link_reason"
+      ],
+      "writes": [
+        "s|enum|public.cosmo_link_reason"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cosmo_account",
+        "cosmo_account_user_id_unique_idx"
+      ],
+      "writes": [
+        "s|idx|public.cosmo_account_user_id_unique_idx",
+        "n|idx|public.cosmo_account_user_id_unique_idx",
+        "e|idx|public.cosmo_account_user_id_unique_idx",
+        "n|rel|public.cosmo_account_user_id_unique_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_account",
+        "n|sch|public",
+        "e|col|public.cosmo_account.user_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.cosmo_account.user_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cosmo_account",
+        "is_primary"
+      ],
+      "writes": [
+        "s|col|public.cosmo_account.is_primary",
+        "n|col|public.cosmo_account.is_primary",
+        "e|col|public.cosmo_account.is_primary"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_account",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cosmo_account",
+        "cosmo_account_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.cosmo_account_user_id_idx",
+        "n|idx|public.cosmo_account_user_id_idx",
+        "e|idx|public.cosmo_account_user_id_idx",
+        "n|rel|public.cosmo_account_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_account",
+        "n|sch|public",
+        "n|col|public.cosmo_account.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cosmo_account",
+        "cosmo_account_primary_idx"
+      ],
+      "writes": [
+        "s|idx|public.cosmo_account_primary_idx",
+        "n|idx|public.cosmo_account_primary_idx",
+        "e|idx|public.cosmo_account_primary_idx",
+        "n|rel|public.cosmo_account_primary_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_account",
+        "n|sch|public",
+        "n|col|public.cosmo_account.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_account",
+        "name": "is_primary",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_account",
+        "name": "cosmo_account_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_account",
+        "name": "cosmo_account_primary_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"is_primary\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"cosmo_account_user_id_unique_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"cosmo_link_reason\"]",
+      "set": {
+        "values": [
+          "verified",
+          "account-deleted",
+          "user-unlinked"
+        ]
+      }
+    }
+  ]
+}

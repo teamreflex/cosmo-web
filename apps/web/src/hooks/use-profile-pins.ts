@@ -1,4 +1,4 @@
-import { pinsQuery } from "@/lib/queries/profile";
+import { pinsKey, pinsQuery } from "@/lib/queries/profile";
 import { isBinderPin } from "@/lib/universal/binders";
 import type { ProfilePin } from "@/lib/universal/binders";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,15 +25,22 @@ export function usePinsCache() {
   }
 
   /**
-   * Refetch the pins after a change to how a binder looks, when it's pinned.
-   * The profile never refetches its pins by itself, so they're refetched here
-   * even when nothing is showing them.
+   * Refetch every cached profile's pins that pin a binder, after a change to
+   * how it looks. A binder shows on each of its owner's profiles, any of
+   * which may pin it, and a profile never refetches its pins by itself, so
+   * they're refetched here even when nothing is showing them.
    */
   function refreshBinder(binderId: string) {
-    if (username === undefined) return;
-    const { queryKey } = pinsQuery(username);
-    if (queryClient.getQueryData(queryKey)?.some(isBinderPin(binderId))) {
-      void queryClient.invalidateQueries({ queryKey, refetchType: "all" });
+    for (const [queryKey, pins] of queryClient.getQueriesData<ProfilePin[]>({
+      queryKey: pinsKey,
+    })) {
+      if (pins?.some(isBinderPin(binderId))) {
+        void queryClient.invalidateQueries({
+          queryKey,
+          exact: true,
+          refetchType: "all",
+        });
+      }
     }
   }
 

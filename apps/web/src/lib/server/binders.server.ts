@@ -76,3 +76,18 @@ export async function clearBinderPinCache(cosmo: {
 }) {
   await clearTag(pinCacheKey(cosmo.username), pinCacheKey(cosmo.address));
 }
+
+/**
+ * Clear the cached pins of every account the binder owner links, after a
+ * change to how their binders look, since any of those accounts may pin one.
+ */
+export async function clearOwnerPinCaches(
+  links: readonly { username: string; address: string }[],
+) {
+  await clearTag(
+    ...links.flatMap((link) => [
+      pinCacheKey(link.username),
+      pinCacheKey(link.address),
+    ]),
+  );
+}

@@ -33,13 +33,11 @@ import {
   type PaymentTerms,
   toNumeric,
 } from "@apollo/trades/payment";
-import { isEqual } from "@apollo/util";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import type { AuthErrorCode } from "../../universal/errors/auth";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { TradeErrorCode } from "../../universal/errors/trades";
 import type { TokenRefusal } from "../../universal/trade-listings";
-import { getCosmoAddress } from "../cosmo-accounts.server";
+import { requireLinkedAddress } from "../cosmo-accounts.server";
 import { db, type DbOrTx, type WebTx } from "../db";
 import { assertSupportedCurrency } from "../objekts/fx.server";
 import {
@@ -57,8 +55,8 @@ import {
 } from "./trade.server";
 
 /**
- * The signed-in user acting on a listing, with the COSMO address their
- * session was checked against.
+ * The signed-in user acting on a listing, with the COSMO address of theirs
+ * it acts as, checked with requireLinkedAddress().
  */
 export type ListingActor = { userId: string; address: string };
 
@@ -86,9 +84,12 @@ export async function lockPoster(
 }
 
 /**
- * Locks the poster, and any claimers, as lockPoster does, and returns their
- * COSMO address as stored with the locked rows, refusing a link that moved
- * away from the address the session was checked against.
+ * Locks the poster, and any claimers, as lockPoster does, and returns the
+ * actor's address as stored with the locked rows, refusing as
+ * requireLinkedAddress() does once the poster no longer holds it:
+ * `cosmo_not_held` while they link others, `cosmo_not_linked` while they link
+ * none. The links are read after the lock, so
+ * an unlink of the address waits for the write or refuses it.
  */
 export async function lockLinkedPoster(
   tx: WebTx,
@@ -96,11 +97,10 @@ export async function lockLinkedPoster(
   claimerIds: readonly (string | null)[] = [],
 ) {
   const users = await lockPoster(tx, actor.userId, claimerIds);
-  const link = await getCosmoAddress(tx, actor.userId);
-  if (link.kind === "none" || !isEqual(link.address, actor.address)) {
-    throw new ExpectedError("cosmo_not_linked" satisfies AuthErrorCode);
-  }
-  return { address: link.address, users };
+  return {
+    address: await requireLinkedAddress(tx, actor.userId, actor.address),
+    users,
+  };
 }
 
 /**
@@ -228,7 +228,7 @@ export async function endListingOffers(
 }
 
 /**
- * The caller's own listing by id, with its units' columns. Other people's listings and trade rows read as missing, so a refusal never says what someone else's row is.
+ * The caller's own listing by id, with its address and units' columns. Other people's listings and trade rows read as missing, so a refusal never says what someone else's row is.
  */
 export function ownListing(
   executor: DbOrTx,
@@ -239,6 +239,7 @@ export function ownListing(
     .select({
       id: tradeOffers.id,
       status: tradeOffers.status,
+      fromAddress: tradeOffers.fromAddress,
       unitSize: tradeOffers.unitSize,
       maxUnits: tradeOffers.maxUnits,
     })

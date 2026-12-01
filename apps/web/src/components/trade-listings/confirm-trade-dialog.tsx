@@ -13,6 +13,7 @@ import {
 } from "@/lib/client/trade-listings";
 import { env } from "@/lib/env/client";
 import { $claimListing } from "@/lib/functions/trade-listings";
+import { currentAccountQuery } from "@/lib/queries/core";
 import { tradesKey } from "@/lib/queries/trades";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import {
@@ -35,7 +36,7 @@ import {
   toNumeric,
 } from "@apollo/trades/payment";
 import { CLAIM_WINDOW, OFFER_WINDOW } from "@apollo/trades/timers";
-import { formatSerial } from "@apollo/util";
+import { formatSerial, isEqual } from "@apollo/util";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import {
   IconAlertTriangle,
@@ -43,10 +44,15 @@ import {
   IconRefresh,
   IconX,
 } from "@tabler/icons-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import TradingAs from "../trades/trading-as";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import {
@@ -67,6 +73,8 @@ import { PaymentBox } from "./want-label";
 
 type Props = {
   listing: ListingAt;
+  /** the claimer's account, which gives the picks and receives the poster's side */
+  address: string;
   rows: PickerRow[];
   snapshot: ConfirmSnapshot | null;
   open: boolean;
@@ -97,6 +105,7 @@ type Shown = {
  */
 export default function ConfirmTradeDialog({
   listing,
+  address,
   rows,
   snapshot,
   open,
@@ -110,6 +119,12 @@ export default function ConfirmTradeDialog({
   const [failure, setFailure] = useState<ClaimFailure | null>(null);
   const confirming = useRef(false);
   const poster = posterName(listing);
+  const { data: accountName } = useSuspenseQuery({
+    ...currentAccountQuery,
+    select: (account) =>
+      account?.cosmoAccounts.find((link) => isEqual(link.address, address))
+        ?.username ?? null,
+  });
   const parts = optionParts(listing);
   const { amount, setAmount, proposing, invalid, sent, ready, offers, endsAt } =
     useOfferTerms(listing, snapshot);
@@ -118,6 +133,7 @@ export default function ConfirmTradeDialog({
     mutationFn: (frozen: ConfirmSnapshot) =>
       $claimListing({
         data: {
+          address,
           listingId: listing.id,
           seen: listing.updatedAt,
           option: listing.option,
@@ -202,10 +218,15 @@ export default function ConfirmTradeDialog({
         showCloseButton={false}
         className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-150"
       >
-        <header className="flex shrink-0 items-center gap-2 border-b border-border px-5 py-3">
+        <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-5 py-3">
           <DialogTitle className="font-cosmo text-sm font-black tracking-widest uppercase">
             {offers ? m.listing_detail_send_offer() : m.listing_confirm_title()}
           </DialogTitle>
+          {/* on phones the account takes a line under the title */}
+          <TradingAs
+            name={accountName}
+            className="max-sm:order-last max-sm:basis-full"
+          />
           <DialogClose
             disabled={claim.isPending}
             render={

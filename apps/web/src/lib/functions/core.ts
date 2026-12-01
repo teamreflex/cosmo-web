@@ -3,6 +3,7 @@ import { remember } from "@/lib/server/cache.server";
 import { fetchCookie, putCookie } from "@/lib/server/cookies.server";
 import {
   fetchFullAccount,
+  linkedCosmoQuery,
   toPublicCosmo,
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
@@ -14,7 +15,11 @@ import {
 } from "@/lib/server/objekts/filter-data.server";
 import { getRequestSignal } from "@/lib/server/request.server";
 import type { CurrentUser } from "@/lib/universal/auth";
-import type { FullAccount, PublicCosmo } from "@/lib/universal/cosmo-accounts";
+import type {
+  FullAccount,
+  LinkedCosmo,
+  PublicCosmo,
+} from "@/lib/universal/cosmo-accounts";
 import { selectedArtistsSchema } from "@/lib/universal/schema/cosmo";
 import type { Role } from "@apollo/auth";
 import { validArtists } from "@apollo/cosmo/types/common";
@@ -42,7 +47,10 @@ export const $fetchFilterData = createServerFn({ method: "GET" }).handler(() =>
 export type GetAccount = {
   user: CurrentUser;
   role: Role;
+  // the primary link
   cosmo: PublicCosmo | undefined;
+  // every link, primary first
+  cosmoAccounts: LinkedCosmo[];
   objektLists: ObjektList[];
   // USD-per-unit rate of the user's display currency, null when unrecorded
   fxRateToUsd: number | null;
@@ -62,7 +70,7 @@ export const $fetchCurrentAccount = createServerFn({ method: "GET" })
     const result = await db.query.user.findFirst({
       where: { id: session.session.userId },
       with: {
-        cosmoAccount: { columns: { address: true, username: true } },
+        cosmoAccounts: linkedCosmoQuery,
         objektLists: true,
         fxRates: {
           columns: { rateToUsd: true },
@@ -77,11 +85,13 @@ export const $fetchCurrentAccount = createServerFn({ method: "GET" })
       return null;
     }
 
-    const { cosmoAccount, objektLists, fxRates, ...user } = result;
+    const { cosmoAccounts, objektLists, fxRates, ...user } = result;
+    const primary = cosmoAccounts.find((link) => link.isPrimary);
     return {
       user: toCurrentUser(user),
       role: user.role,
-      cosmo: cosmoAccount ? toPublicCosmo(cosmoAccount) : undefined,
+      cosmo: primary ? toPublicCosmo(primary) : undefined,
+      cosmoAccounts,
       objektLists,
       fxRateToUsd: fxRates[0]?.rateToUsd ?? null,
     };

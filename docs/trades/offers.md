@@ -26,17 +26,22 @@ An offer is a trade that starts `pending` and reserves nothing until it is accep
 ```
 
 - The parties' answers go through `transition()`, which checks who acts. The timers, the drain, bans, deletions and listing edits or withdrawals end offers in guarded SQL updates with the statuses from `offerTransition()`.
-- Who ends an offer by a ban or deletion depends on the user's role in it: offers they proposed are withdrawn, offers proposed to them are declined ([lifecycle.md](lifecycle.md#bans-and-account-deletion)).
+- Who ends an offer by a ban, an unlink of its address or a deletion depends on the user's role in it: offers they proposed are withdrawn, offers proposed to them are declined ([lifecycle.md](lifecycle.md#bans-unlinking-and-account-deletion)).
 
 ## Direct offers and counters
 
 - `$sendOffer` (`lib/functions/trade-offers.ts`, `lib/server/trades/offer.server.ts`) takes picked tokens on both sides from Trade Matches and creates a `pending` trade with `proposed_by = from`, nothing live, and `offer_received` to the recipient.
+- The sender sends from one of their linked accounts, the input's `address`, checked with `requireLinkedAddress()` and pinned as `from_address`.
+- The recipient's `to_address` is derived from the `get` tokens (`preflightOffer()`): the account of theirs that holds the first one held by any of their accounts, else their primary. A `get` token anywhere else refuses `offer_unavailable { tokenId }`, so one offer never takes from two of their accounts.
+- Every offer has a `get` token to derive it from, because `offerSideSchema` requires at least one objekt on each side.
 - A send is refused `offer_own` to yourself, and `offer_unavailable` when the recipient has no COSMO link or no discoverable have list paired with a want list (the people Trade Matches shows).
-- Under the lock, both users are locked `FOR NO KEY UPDATE`. The sender's link must still match their session (`cosmo_not_linked`), and the recipient must be unbanned and still linked to the address the preflight judged (`offer_unavailable`).
+- Trade Matches reads the sender's copies at their picked account and the partner's per linked account (`readOfferSerials()`): every account's unusable tokens in one web statement (`unusableTokensAt()`), then one indexer read per account (`readCandidates()`), because a single-owner read stops every collection early. `$fetchOfferSerials` names only the partner's accounts holding a copy asked for, and the dialog keeps the picks to one of them.
+- Under the lock, both users are locked `FOR NO KEY UPDATE`. The sender must still hold their address (`cosmo_not_held`, or `cosmo_not_linked` with no link), and the recipient must be unbanned and still hold the address the preflight judged (`offer_unavailable`).
 - `$counterOffer` is open only to the answerer of a direct offer. It creates a new pending offer from the counterer, its own `from` side, with `parent_id` pointing at the original and a fresh 72 hours.
+- A counter keeps the original's two pinned addresses, swapped. The counterer must still hold theirs (`cosmo_not_held` or `cosmo_not_linked`), and the original's proposer theirs (`offer_unavailable`).
 - The original ends `countered` with a `countered { counterId }` event, and its proposer hears `offer_countered`.
 - A counter to an offer on a listing is refused `offer_unavailable` before any indexer work, and `transition()` refuses it too (`listing_offer`).
-- Accepting a direct offer (`$acceptOffer`) re-checks that both parties are still linked to the pinned addresses and both sides' tokens, then moves it to `accepted` with the claim window (`CLAIM_WINDOW`, 48 h) and makes every item live.
+- Accepting a direct offer (`$acceptOffer`) re-checks that both parties still hold the pinned addresses (the accepter `cosmo_not_held` or `cosmo_not_linked`, the sender `offer_unavailable`) and both sides' tokens, then moves it to `accepted` with the claim window (`CLAIM_WINDOW`, 48 h) and makes every item live.
 - `$endOffer` declines (the answerer) or withdraws (the proposer). The timeline's `declined` and `withdrawn` events name the side that acted.
 - Offers have no rate limit.
 

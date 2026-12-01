@@ -58,11 +58,7 @@ export const Route = createFileRoute("/api/user/by-address/$address/")({
 async function getCosmoAccount(address: string) {
   return await db.query.cosmoAccounts.findFirst({
     where: { address },
-    columns: {
-      id: false,
-      userId: false,
-      cosmoId: false,
-    },
+    columns: { username: true, address: true, polygonAddress: true },
   });
 }
 

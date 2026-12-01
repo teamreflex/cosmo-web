@@ -34,7 +34,6 @@ import {
 } from "@apollo/trades/lifecycle";
 import { DRAIN_CURSOR_NAME, isTimedOut } from "@apollo/trades/timers";
 import { itemStatus } from "@apollo/trades/transfers";
-import { isEqual } from "@apollo/util";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { AuthErrorCode } from "../../universal/errors/auth";
@@ -46,6 +45,7 @@ import type {
 import { db, type DbOrTx, type WebTx } from "../db";
 import { isPostgresError } from "../util.server";
 import type { TokenState } from "./holdings.server";
+import { heldAddress, unheldRefusal } from "./poster.server";
 
 export function refuseTrade(code: TradeErrorCode): never {
   throw new ExpectedError(code);
@@ -81,21 +81,25 @@ export type LockedUser = {
 };
 
 /**
- * The claimer's COSMO address as stored, as their locked row and the link
+ * The claimer's COSMO address as stored, as their locked row and the links
  * read under its lock have it, or why they can't take part: an active ban,
- * or a link that moved away from the address they're held to.
+ * or no longer holding the address they're held to.
  */
 export function claimerLink(
   claimer: Pick<LockedUser, "banned" | "banExpires">,
-  linked: string | undefined,
+  links: readonly { address: string }[],
   address: string,
 ):
   | { kind: "linked"; address: string }
-  | { kind: "refused"; refusal: "forbidden" | "cosmo_not_linked" } {
+  | {
+      kind: "refused";
+      refusal: "forbidden" | ReturnType<typeof unheldRefusal>;
+    } {
   if (isBanActive(claimer)) return { kind: "refused", refusal: "forbidden" };
-  return linked === undefined || !isEqual(linked, address)
-    ? { kind: "refused", refusal: "cosmo_not_linked" }
-    : { kind: "linked", address: linked };
+  const held = heldAddress(links, address);
+  return held === undefined
+    ? { kind: "refused", refusal: unheldRefusal(links) }
+    : { kind: "linked", address: held };
 }
 
 /**
@@ -123,22 +127,22 @@ export function lockParties(
 }
 
 /**
- * The COSMO link of each user whose row the caller locked `FOR NO KEY
- * UPDATE`, by user id, which keeps a link change, taking `FOR SHARE` on the
- * user, from committing before the write does. Read in a statement of its
- * own once the locks are held: a lock that waited on a relink re-reads only
- * the user row, so a link joined into the locking statement would still be
- * the one from before the wait. An unlinked user has no entry.
+ * Every COSMO link of each user whose row the caller locked, by user id,
+ * which keeps a link change, taking `FOR NO KEY UPDATE` on the user, from
+ * committing before the write does. Read in a statement of its own once the
+ * locks are held: a lock that waited on a relink re-reads only the user row,
+ * so a link joined into the locking statement would still be the one from
+ * before the wait. Returns a reader of one user's links, empty for an
+ * unlinked user.
  */
 export async function readLockedLinks(
   tx: WebTx,
   userIds: readonly (string | null)[],
 ) {
-  const links = await tx
+  const rows = await tx
     .select({
       userId: cosmoAccounts.userId,
       address: cosmoAccounts.address,
-      username: cosmoAccounts.username,
     })
     .from(cosmoAccounts)
     .where(
@@ -147,11 +151,14 @@ export async function readLockedLinks(
         userIds.flatMap((id) => id ?? []),
       ),
     );
-  return new Map(
-    links.flatMap(({ userId, ...link }) =>
-      userId === null ? [] : [[userId, link]],
+  const links = Map.groupBy(
+    rows.flatMap(({ userId, address }) =>
+      userId === null ? [] : [{ userId, address }],
     ),
+    (link) => link.userId,
   );
+  return (userId: string | null) =>
+    (userId === null ? undefined : links.get(userId)) ?? [];
 }
 
 /**
@@ -210,10 +217,10 @@ export async function lockTrade(tx: WebTx, tradeId: string) {
 export type LockedTrade = Awaited<ReturnType<typeof lockTrade>>;
 
 /**
- * The trade's parties, token ids and the listing its poster's items came
- * from (null for a direct offer), read without a lock, when the caller is
- * one of them. A trade's items never change. Anything else, a listing
- * included, is not found.
+ * The trade's parties, their pinned addresses, token ids and the listing
+ * its poster's items came from (null for a direct offer), read without a
+ * lock, when the caller is one of them. A trade's addresses and items never
+ * change. Anything else, a listing included, is not found.
  */
 export async function partyTrade(userId: string, tradeId: string) {
   const trade = await db.query.tradeOffers.findFirst({
@@ -222,13 +229,20 @@ export async function partyTrade(userId: string, tradeId: string) {
       kind: "trade",
       OR: [{ fromUserId: userId }, { toUserId: userId }],
     },
-    columns: { fromUserId: true, toUserId: true },
+    columns: {
+      fromUserId: true,
+      toUserId: true,
+      fromAddress: true,
+      toAddress: true,
+    },
     with: { items: { columns: { tokenId: true, listingId: true } } },
   });
   if (!trade) refuseTrade("trade_not_found");
   return {
     fromUserId: trade.fromUserId,
     toUserId: trade.toUserId,
+    fromAddress: trade.fromAddress,
+    toAddress: trade.toAddress,
     tokenIds: trade.items.flatMap((item) => item.tokenId ?? []),
     listingId: tradeListingId(trade.items),
   };

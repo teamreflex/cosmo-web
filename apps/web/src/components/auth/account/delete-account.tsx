@@ -265,7 +265,10 @@ function Confirm({ action, note, pending, onConfirm }: ConfirmProps) {
         </DialogDescription>
         {account?.cosmo !== undefined && (
           <p className="text-sm text-muted-foreground">
-            {m.delete_account_confirm_cosmo({ appName: env.VITE_APP_NAME })}
+            {m.delete_account_confirm_cosmo({
+              appName: env.VITE_APP_NAME,
+              count: account.cosmoAccounts.length,
+            })}
           </p>
         )}
         {note && <p className="text-sm text-muted-foreground">{note}</p>}

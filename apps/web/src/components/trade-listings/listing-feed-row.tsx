@@ -87,9 +87,12 @@ export default function ListingFeedRow({ row }: { row: FeedRow }) {
  */
 export function ListingSlipRow({
   row,
+  detail,
   children,
 }: {
   row: ListingSlip;
+  // a line under what the listing offers
+  detail?: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -133,6 +136,7 @@ export function ListingSlipRow({
           corner={types}
         >
           <SlipLines lines={offering} />
+          {detail}
         </SlipHalf>
 
         <SlipDivider className="md:flex md:justify-center">

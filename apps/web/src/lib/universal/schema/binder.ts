@@ -5,6 +5,7 @@ import {
   MAX_BINDER_PAGES,
 } from "@/lib/universal/binders";
 import * as z from "zod";
+import { cosmoAddressSchema } from "./cosmo";
 import { listNameSchema } from "./objekt-list";
 
 // the #rgb shorthand is stored as #rrggbb
@@ -68,6 +69,13 @@ export const binderIdSchema = z.object({
 });
 
 export type BinderId = z.infer<typeof binderIdSchema>;
+
+/**
+ * A binder and the owner's account whose profile pins or unpins it.
+ */
+export const binderPinSchema = cosmoAddressSchema.extend({
+  binderId: z.uuid(),
+});
 
 export const placeObjektSchema = pocketSchema.extend({
   binderId: z.uuid(),

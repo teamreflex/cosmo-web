@@ -44,7 +44,7 @@ export type MemoryRow =
 
 /**
  * The rows the Map store holds, open to tests for seeding and assertions.
- * `names` stands in for staff members' COSMO or Apollo usernames.
+ * `names` stands in for staff members' primary COSMO or Apollo usernames.
  */
 export type MemoryState = {
   sessions: Map<string, StoredSession>;

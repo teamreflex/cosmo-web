@@ -1,5 +1,5 @@
 import { listingOfferModes, type TradeSide } from "@apollo/database/web/types";
-import { isDistinct } from "@apollo/util";
+import { isAddress, isDistinct } from "@apollo/util";
 import * as z from "zod";
 import {
   MAX_BUY_UNITS,
@@ -73,6 +73,12 @@ export const listingIdSchema = z.uuid().toLowerCase();
 export const listingIdInputSchema = z.strictObject({
   listingId: listingIdSchema,
 });
+
+/**
+ * The caller's linked COSMO account a trade write or read acts as. The
+ * server checks the caller holds it.
+ */
+export const accountAddressSchema = z.string().refine(isAddress);
 
 // token ids are stored as Postgres integers
 const tokenIdSchema = z.int().positive().max(2_147_483_647);
@@ -483,20 +489,23 @@ function withListingRules<TSchema extends z.ZodType<ListingTerms>>(
 }
 
 /**
- * The composer's offered objekts, checked before Post or Save. An edit names
- * its listing, so objekts live in the listing's own trades pass, as Save
- * lets them.
+ * The composer's offered objekts at the account they're offered from,
+ * checked before Post or Save. An edit names its listing, so objekts live in
+ * the listing's own trades pass, as Save lets them.
  */
 export const offeredTokensInputSchema = z.strictObject({
+  address: accountAddressSchema,
   tokenIds: z.array(tokenIdSchema).min(1).max(MAX_OFFERED),
   listingId: listingIdSchema.optional(),
 });
 
 /**
- * The composer's greyed-out tokens: an edit names its listing, so the
- * objekts live in its own trades stay pickable.
+ * The greyed-out tokens of the account a composer or claim picks from: an
+ * edit names its listing, so the objekts live in its own trades stay
+ * pickable.
  */
 export const tradeTokenStatesInputSchema = z.strictObject({
+  address: accountAddressSchema,
   listingId: listingIdSchema.optional(),
 });
 
@@ -513,8 +522,9 @@ export const editListingInputSchema = withListingRules(
 export type EditListingInput = z.output<typeof editListingInputSchema>;
 
 /**
- * Accept: the listing's option the claimer gives, how many units the claim
- * takes, the poster's objekts it picked from the pool (units times the
+ * Accept: the claimer's account that gives and receives, the listing's
+ * option the claimer gives, how many units the claim takes, the poster's
+ * objekts it picked from the pool (units times the
  * unit size, none on a buy listing), one token list per objekt want row of
  * that option as the picker showed them (each row's count times the units,
  * none for a payment alone), the payment per unit they offer instead of the
@@ -526,6 +536,7 @@ export type EditListingInput = z.output<typeof editListingInputSchema>;
  */
 export const claimListingInputSchema = z
   .strictObject({
+    address: accountAddressSchema,
     listingId: listingIdSchema,
     seen: z.date(),
     option: z
@@ -584,9 +595,13 @@ function withOfferRules<
   });
 }
 
-// a direct offer from Trade Matches, sent to the partner's user id
+// a direct offer from Trade Matches, sent from the caller's account `address` to the partner's user id
 export const offerInputSchema = withOfferRules(
-  z.strictObject({ toUserId: z.string().min(1), ...offerFields }),
+  z.strictObject({
+    address: accountAddressSchema,
+    toUserId: z.string().min(1),
+    ...offerFields,
+  }),
 );
 export type OfferInput = z.output<typeof offerInputSchema>;
 

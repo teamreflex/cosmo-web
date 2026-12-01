@@ -127,18 +127,22 @@ Staff act through `lib/functions/staff-trades.ts` and `actOnTrade()` in `lib/ser
 - `/admin/reports` offers complete and extend to `resolve-dispute` holders, and cancel to `cancel` holders.
 - Banning the poster is the only way staff remove a listing.
 
-## Bans and account deletion
+## Bans, unlinking and account deletion
 
-|                                 | Ban (`banAndSweep()` in `lib/server/staff-users.server.ts`)                      | Account deletion                           |
-| ------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
-| accepted trades                 | disputed under a `party_banned` report, both parties but the banned one notified | block the deletion (`liveTradesBlocker()`) |
-| disputed trades                 | left as they are                                                                 | block the deletion                         |
-| open listings                   | `removed`                                                                        | `withdrawn`                                |
-| pending offers they proposed    | `withdrawn` by staff                                                             | `withdrawn` by deletion                    |
-| pending offers proposed to them | `declined` by staff, the proposer told without saying why                        | `declined` by deletion, nobody told        |
+A ban and an account deletion act on every address the user links; unlinking acts on one address and only on what is pinned to it on the user's side (`addressParty()`).
 
-- Both run `closeOpenOffers()` inside the ban's or the deletion's transaction, after the users are locked.
-- How a ban works, and when it is refused `ban_trade_party`, is in [docs/auth.md](../auth.md#ban). How deletion works is in [docs/accounts.md](../accounts.md#account-deletion).
+|                                 | Ban (`banAndSweep()` in `lib/server/staff-users.server.ts`)                      | Unlinking an address (`unlinkCosmo()`)                              | Account deletion                           |
+| ------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------ |
+| accepted trades                 | disputed under a `party_banned` report, both parties but the banned one notified | block the unlink (`liveTradesBlocker()` with the address)           | block the deletion (`liveTradesBlocker()`) |
+| disputed trades                 | left as they are                                                                 | block the unlink                                                    | block the deletion                         |
+| open listings                   | `removed`                                                                        | block the unlink; the poster withdraws them first                   | `withdrawn`                                |
+| pending offers they proposed    | `withdrawn` by staff                                                             | `withdrawn` by the user's side, nobody told                         | `withdrawn` by deletion                    |
+| pending offers proposed to them | `declined` by staff, the proposer told without saying why                        | `declined` by the user's side, the proposer told (`offer_declined`) | `declined` by deletion, nobody told        |
+
+- All three run `closeOpenOffers()` inside their transaction, after the users are locked.
+- An unlink ends offers as the user's own side, so their timelines carry the ordinary `withdrawn` and `declined` events.
+- A completed trade at an unlinked address stays the user's by user id, so it stays in My trades and both parties can still rate it.
+- How a ban works, and when it is refused `ban_trade_party`, is in [docs/auth.md](../auth.md#ban). How unlinking and deletion work is in [docs/accounts.md](../accounts.md#unlinking) and [its deletion section](../accounts.md#account-deletion).
 
 ## Item status and next steps
 

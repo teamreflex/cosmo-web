@@ -1,5 +1,10 @@
 import { toPublicUser } from "@/lib/server/auth.server";
-import { getCosmoAddress } from "@/lib/server/cosmo-accounts.server";
+import {
+  getCosmoAddress,
+  getCosmoLinks,
+  linkedOwners,
+  requireLinkedAddress,
+} from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
 import {
@@ -56,6 +61,7 @@ import type { Collection } from "@apollo/database/indexer/types";
 import { objektListEntries, objektLists } from "@apollo/database/web/schema";
 import type { ObjektListEntry, TradeSide } from "@apollo/database/web/types";
 import { tradeListingId } from "@apollo/trades/lifecycle";
+import { isEqual } from "@apollo/util";
 import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, inArray, ne, sql, type SQLWrapper } from "drizzle-orm";
@@ -241,7 +247,7 @@ export const $createObjektList = createServerFn({ method: "POST" })
 
 /**
  * Create a have/want live list. Requires a linked COSMO account because the
- * drain and ownership-verification paths both rely on `context.cosmo.address`.
+ * drain and ownership-verification paths both rely on the user's links.
  * If `pairListId` is set, the new list is linked to the opposite-type list
  * within the same transaction.
  */
@@ -573,8 +579,9 @@ export const $addObjektsToList = createServerFn({ method: "POST" })
 /**
  * Add one or more owned serials to a sale list, each keyed by tokenId with its
  * own price. Verifies ownership against the indexer so users can only list
- * objekts they actually hold and that are currently transferable. Serials
- * already on the list are silently skipped via the partial unique index.
+ * objekts one of their linked accounts holds and that are currently
+ * transferable. Serials already on the list are silently skipped via the
+ * partial unique index.
  */
 export const $addObjektsToSaleList = createServerFn({ method: "POST" })
   .validator(addObjektsToSaleListSchema)
@@ -583,7 +590,7 @@ export const $addObjektsToSaleList = createServerFn({ method: "POST" })
     const userId = context.session.user.id;
 
     const entries = await withOwnedTokenSlugs(
-      context.cosmo.address,
+      linkedOwners(context.cosmoLinks),
       data.entries,
     );
 
@@ -622,11 +629,12 @@ export const $addObjektsToSaleList = createServerFn({ method: "POST" })
   });
 
 /**
- * Add one or more owned serials to a have list. Each serial becomes its own
- * entry row keyed by tokenId, so the drain can delete on transfer with a single
- * index lookup. Serials already on the list are silently skipped via the
- * partial unique index. If the list is trade-active and discoverable, queues a
- * notification fan-out for each distinct collection that gained a serial.
+ * Add one or more serials one of the caller's linked accounts owns to a have
+ * list. Each serial becomes its own entry row keyed by tokenId, so the drain
+ * can delete on transfer with a single index lookup. Serials already on the
+ * list are silently skipped via the partial unique index. If the list is
+ * trade-active and discoverable, queues a notification fan-out for each
+ * distinct collection that gained a serial.
  */
 export const $addObjektsToHaveList = createServerFn({ method: "POST" })
   .validator(addObjektsToHaveListSchema)
@@ -634,9 +642,9 @@ export const $addObjektsToHaveList = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
 
-    // verify ownership against the indexer first
+    // verify ownership against the indexer first, at any of the caller's accounts
     const owned = await withOwnedTokenSlugs(
-      context.cosmo.address,
+      linkedOwners(context.cosmoLinks),
       data.objekts,
     );
 
@@ -912,7 +920,7 @@ export const $findTradePartnersForList = createServerFn({ method: "GET" })
 
     const [cosmos, indexedCollections] = await Promise.all([
       db.query.cosmoAccounts.findMany({
-        where: { userId: { in: userIds } },
+        where: { userId: { in: userIds }, isPrimary: true },
         columns: { userId: true, username: true },
         with: { user: true },
       }),
@@ -977,16 +985,18 @@ export const $findTradePartnersForList = createServerFn({ method: "GET" })
 
 /**
  * The copy of each collection a Trade Matches offer to one partner would
- * trade (readOfferSerials): the collections the anchor's trade pair shares
- * with each of the partner's discoverable ones, read here rather than sent,
- * so the request stays small however long the lists are. $sendOffer
- * re-checks whatever changes after this.
+ * trade (readOfferSerials), the caller's from their account `address` and
+ * the partner's from each of their accounts holding one: the collections the anchor's
+ * trade pair shares with each of the partner's discoverable ones, read here
+ * rather than sent, so the request stays small however long the lists are.
+ * $sendOffer re-checks whatever changes after this.
  */
 export const $fetchOfferSerials = createServerFn({ method: "GET" })
   .validator(offerSerialsInputSchema)
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }): Promise<OfferSerials> => {
     const userId = context.session.session.userId;
+    const address = await requireLinkedAddress(db, userId, data.address);
     const anchor = await readAnchorPair(data.listId, userId);
 
     // the partner's pairs, ranked as Trade Matches ranks them
@@ -1021,11 +1031,21 @@ export const $fetchOfferSerials = createServerFn({ method: "GET" })
         0,
         MAX_OFFER_SERIAL_SLUGS,
       );
-    return readOfferSerials(
-      { userId, address: context.cosmo.address },
-      data.partnerId,
+    const serials = await readOfferSerials(
+      { userId, address },
+      {
+        userId: data.partnerId,
+        accounts: await getCosmoLinks(db, data.partnerId),
+      },
       { give: side("give"), get: side("get") },
     );
+    // only the partner's accounts holding a copy asked for, so no other link of theirs is named
+    return {
+      give: serials.give,
+      get: serials.get.filter((account) =>
+        Object.values(account.serials).some((pick) => pick !== null),
+      ),
+    };
   });
 
 /**
@@ -1063,14 +1083,15 @@ async function readAnchorPair(listId: string, userId: string) {
  * What the recipient of a pending offer could put in a counter: the
  * collections either side would give across the caller's trade pairs and
  * the sender's discoverable ones, as Trade Matches pairs them, after the
- * offer's own, with the copy behind each as Trade Matches picks it. A
- * hidden list of the sender's never shows. Anyone but the recipient of a
- * pending direct offer or counter gets not found, and an offer on a
- * listing, which can't be countered, is unavailable.
+ * offer's own, with the copy behind each as Trade Matches picks it from the
+ * two accounts the offer pinned, which the counter keeps. A hidden list of
+ * the sender's never shows. Anyone but the recipient of a pending direct
+ * offer or counter gets not found, and an offer on a listing, which can't
+ * be countered, is unavailable.
  */
 export const $fetchCounterMatches = createServerFn({ method: "GET" })
   .validator(tradeIdInputSchema)
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }): Promise<CounterMatches> => {
     const userId = context.session.session.userId;
 
@@ -1082,13 +1103,16 @@ export const $fetchCounterMatches = createServerFn({ method: "GET" })
         status: "pending",
         toUserId: userId,
       },
-      columns: { fromUserId: true },
+      columns: { fromUserId: true, fromAddress: true, toAddress: true },
       with: {
         items: { columns: { sender: true, slug: true, listingId: true } },
       },
     });
-    if (!trade?.fromUserId) refuseTrade("trade_not_found");
+    if (!trade?.fromUserId || trade.toAddress === null) {
+      refuseTrade("trade_not_found");
+    }
     if (tradeListingId(trade.items) !== null) refuseTrade("offer_unavailable");
+    const address = await requireLinkedAddress(db, userId, trade.toAddress);
 
     // the caller's trade pairs against each of the sender's discoverable ones
     const mh = alias(objektLists, "mh");
@@ -1133,8 +1157,14 @@ export const $fetchCounterMatches = createServerFn({ method: "GET" })
       ),
       // the offer's collections come first, so they're always within the cap
       serials: await readOfferSerials(
-        { userId, address: context.cosmo.address },
-        trade.fromUserId,
+        { userId, address },
+        {
+          userId: trade.fromUserId,
+          // the sender's account the offer pinned, while they still hold it
+          accounts: (await getCosmoLinks(db, trade.fromUserId)).filter((link) =>
+            isEqual(link.address, trade.fromAddress),
+          ),
+        },
         {
           give: give.slice(0, MAX_OFFER_SERIAL_SLUGS),
           get: get.slice(0, MAX_OFFER_SERIAL_SLUGS),

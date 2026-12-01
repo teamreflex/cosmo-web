@@ -16,7 +16,6 @@ import {
 } from "@apollo/trades/allocate";
 import { MAX_TOTAL_WANTED } from "@apollo/trades/caps";
 import { nextStep, tradeParts, tradeState } from "@apollo/trades/lifecycle";
-import { isEqual } from "@apollo/util";
 import {
   and,
   type AnyColumn,
@@ -28,6 +27,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
+import { holdsAddress } from "../../universal/cosmo-accounts";
 import {
   type CandidateOption,
   type CandidateRow,
@@ -39,16 +39,18 @@ import {
   type ListingTrade,
   type ListingViewer,
   offerRefusal,
+  type PosterRefusal,
   storedObjektItemSchema,
   tradeOption,
   tradePayment,
   type TradeRatio,
 } from "../../universal/trade-listings";
+import { getCosmoLinks } from "../cosmo-accounts.server";
 import { db } from "../db";
-import { feedbackRepColumns } from "../feedback.server";
+import { readUserReps, type UserFeedbackTotals } from "../feedback.server";
 import { feedItem, readIndexed } from "./feed.server";
 import { readCandidates, readSharedTokenFlags } from "./holdings.server";
-import { posterLinkColumns } from "./poster.server";
+import { heldAddress, partyLinksColumns } from "./poster.server";
 import {
   deadlinePassed,
   toTradeParty,
@@ -127,10 +129,10 @@ export function toListingState(listing: {
  * offers on it and every trade a claim or an accepted offer started, so an
  * offer that was declined, withdrawn, expired or went stale never shows.
  * Each comes with its items in id order and its claimer: their user and
- * COSMO link, the COSMO account behind the address it pinned and that
- * address's rating. A disputed one comes with the event that froze it, and
- * each with the drain's watermark, which says whether an accepted one's
- * deadline has passed.
+ * COSMO links, and the COSMO account behind the address it pinned. A
+ * disputed one comes with the event that froze it, and each with the
+ * drain's watermark, which says whether an accepted one's deadline has
+ * passed.
  */
 function readListingTrades(listingId: string) {
   return db.query.tradeOffers.findMany({
@@ -166,9 +168,8 @@ function readListingTrades(listingId: string) {
         orderBy: { id: "desc" },
         limit: 1,
       },
-      toUser: { with: { cosmoAccount: posterLinkColumns } },
+      toUser: { with: { cosmoAccounts: partyLinksColumns } },
       toCosmo: { columns: { username: true } },
-      toStats: { columns: feedbackRepColumns },
     },
     orderBy: { createdAt: "desc", id: "desc" },
   });
@@ -270,8 +271,12 @@ async function offerSides(row: { items: readonly TradeOfferItem[] }) {
   };
 }
 
-function claimer(row: ListingTradeRow) {
-  return toTradeParty(row.toUserId, row.toUser, row.toCosmo, row.toStats);
+// a trade's claimer, rated by their feedback over the accounts they link now
+function claimer(
+  row: ListingTradeRow,
+  reps: ReadonlyMap<string, UserFeedbackTotals>,
+) {
+  return toTradeParty(row.toUserId, row.toUser, row.toCosmo, reps);
 }
 
 /**
@@ -286,9 +291,10 @@ async function readPosterSide(listing: {
   units: ListingSize;
   options: ListingOption[];
   pool: readonly number[];
-  posterRefused: boolean;
+  posterRefusal: PosterRefusal | null;
 }): Promise<{ offers: ListingOfferSummary[]; trades: ListingTrade[] }> {
   const rows = await readListingTrades(listing.id);
+  const reps = await readUserReps(rows.flatMap((row) => row.toUserId ?? []));
   const pending = rows.flatMap((row) => {
     if (row.status !== "pending") return [];
     // trade_offers_trade_chk: every pending offer expires
@@ -335,7 +341,7 @@ async function readPosterSide(listing: {
         const payment = tradePayment(row.items);
         return {
           tradeId: row.id,
-          claimer: claimer(row),
+          claimer: claimer(row, reps),
           option,
           picks: sides.from.map((item) => feedItem(item, indexed)),
           given: sides.to.map((item) => feedItem(item, indexed)),
@@ -349,11 +355,8 @@ async function readPosterSide(listing: {
               address: toAddress,
               linked:
                 row.toUser !== null &&
-                claimerLink(
-                  row.toUser,
-                  row.toUser.cosmoAccount?.address,
-                  toAddress,
-                ).kind === "linked",
+                claimerLink(row.toUser, row.toUser.cosmoAccounts, toAddress)
+                  .kind === "linked",
             },
             {
               states: indexed.states,
@@ -374,7 +377,7 @@ async function readPosterSide(listing: {
       const { to } = tradeSides(row);
       const trade = {
         tradeId: row.id,
-        claimer: claimer(row),
+        claimer: claimer(row, reps),
         acceptedAt: row.acceptedAt,
         // a pick and any copy its receiver accepted in its place, which may have come from the pool
         tokenIds: row.items.flatMap((item) =>
@@ -496,8 +499,10 @@ async function readCandidateSide(
  * listing's parties learn its trades' ids. The poster of an open listing
  * gets its offers and trades; a viewer with a live trade or a pending offer
  * from it gets that; anyone else is a candidate, judged against the `free`
- * objekts of the pool. Only an open listing's candidates are read: closed
- * listings and the poster's own never touch the viewer's holdings.
+ * objekts of the pool from the account `address` names, their primary when
+ * it names none or one they no longer hold, which the answer's `address`
+ * shows. Only an open listing's candidates are read: closed listings and
+ * the poster's own never touch the viewer's holdings.
  */
 export async function readListingViewer(
   listing: {
@@ -511,10 +516,11 @@ export async function readListingViewer(
     pool: readonly number[];
     /** how many of them are free to claim */
     free: number;
-    /** whether the poster's account or terms refuse any claim (posterBlocked()) */
-    posterRefused: boolean;
+    /** how the poster's account refuses their accepts, when it stops any claim (posterRefusal()) */
+    posterRefusal: PosterRefusal | null;
   },
   viewerId: string | undefined,
+  address: string | undefined,
 ): Promise<ListingViewer> {
   if (viewerId === undefined) return { role: "anonymous" };
   const own = listing.fromUserId === viewerId;
@@ -531,6 +537,7 @@ export async function readListingViewer(
   if (own) {
     return {
       role: "poster",
+      address: listing.fromAddress,
       ...(await readPosterSide(listing)),
     };
   }
@@ -558,23 +565,25 @@ export async function readListingViewer(
     };
   }
 
-  const [link] = await db
-    .select({ address: cosmoAccounts.address })
-    .from(cosmoAccounts)
-    .where(eq(cosmoAccounts.userId, viewerId));
-  if (link === undefined) return { role: "unlinked" };
-  const { address } = link;
+  const links = await getCosmoLinks(db, viewerId);
+  const [primary] = links;
+  if (primary === undefined) return { role: "unlinked" };
+  // an account the viewer stopped holding, as from a stale tab, reads as their primary
+  const held =
+    (address === undefined ? undefined : heldAddress(links, address)) ??
+    primary.address;
   // the listing's `stop` says whether the pool or the poster's account stops a claim
   return {
     role: "candidate",
+    address: held,
     options: await readCandidateSide(
-      address,
+      held,
       listing.options,
       listing.units.kind === "pool"
         ? { ...listing.units, free: listing.free }
         : listing.units,
     ),
-    ownAddress: isEqual(address, listing.fromAddress),
+    ownAddress: holdsAddress(links, listing.fromAddress),
     endedOffer: trade === undefined ? null : endedOffer(trade.status),
   };
 }

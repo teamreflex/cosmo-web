@@ -1,30 +1,54 @@
 import { clearTag } from "@/lib/server/cache.server";
+import {
+  requireLinkedAccount,
+  requireLinkedAddress,
+} from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
-import { cosmoMiddleware } from "@/lib/server/middlewares";
+import { authenticatedMiddleware } from "@/lib/server/middlewares";
 import { frontPinPosition } from "@/lib/server/pins.server";
 import type { ProfilePin } from "@/lib/universal/binders";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { Objekt } from "@/lib/universal/objekt-conversion";
+import { cosmoAddressSchema } from "@/lib/universal/schema/cosmo";
 import { lockedObjekts, pins } from "@apollo/database/web/schema";
+import { addr } from "@apollo/util";
 import { pinCacheKey } from "@apollo/util-server";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import * as z from "zod";
 
 /**
- * Toggle the lock on an objekt.
+ * Toggle the lock on an objekt at one of the caller's accounts. A lock needs
+ * the account to own the objekt; an unlock doesn't, so a lock left behind
+ * by a transfer can always be removed.
  */
 export const $toggleObjektLock = createServerFn({ method: "POST" })
-  .validator(z.object({ tokenId: z.number(), lock: z.boolean() }))
-  .middleware([cosmoMiddleware])
+  .validator(
+    cosmoAddressSchema.extend({ tokenId: z.number(), lock: z.boolean() }),
+  )
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
+    const address = await requireLinkedAddress(
+      db,
+      context.session.user.id,
+      data.address,
+    );
+
     // lock the objekt
     if (data.lock) {
+      const objekt = await indexer.query.objekts.findFirst({
+        where: { id: data.tokenId.toString(), owner: addr(address) },
+        columns: { id: true },
+      });
+      if (objekt === undefined) {
+        throw new ExpectedError("objekt_not_owned");
+      }
+
       await db
         .insert(lockedObjekts)
         .values({
-          address: context.cosmo.address,
+          address,
           tokenId: data.tokenId,
           locked: true,
         })
@@ -38,7 +62,7 @@ export const $toggleObjektLock = createServerFn({ method: "POST" })
       .delete(lockedObjekts)
       .where(
         and(
-          eq(lockedObjekts.address, context.cosmo.address),
+          eq(lockedObjekts.address, address),
           eq(lockedObjekts.tokenId, data.tokenId),
         ),
       );
@@ -47,20 +71,25 @@ export const $toggleObjektLock = createServerFn({ method: "POST" })
   });
 
 /**
- * Pin an objekt to the user's profile.
+ * Pin an objekt to the profile of one of the caller's accounts, which owns it.
  */
 export const $pinObjekt = createServerFn({ method: "POST" })
   .validator(
-    z.object({
+    cosmoAddressSchema.extend({
       tokenId: z.coerce.number(),
     }),
   )
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }): Promise<ProfilePin> => {
+    const link = await requireLinkedAccount(
+      db,
+      context.session.user.id,
+      data.address,
+    );
     const objekt = await indexer.query.objekts.findFirst({
       where: {
         id: data.tokenId.toString(),
-        owner: context.cosmo.address.toLowerCase(),
+        owner: addr(link.address),
       },
       with: {
         collection: true,
@@ -76,8 +105,8 @@ export const $pinObjekt = createServerFn({ method: "POST" })
       .insert(pins)
       .values({
         tokenId: data.tokenId,
-        address: context.cosmo.address,
-        position: frontPinPosition(context.cosmo.address),
+        address: link.address,
+        position: frontPinPosition(link.address),
       })
       .returning({ id: pins.id });
 
@@ -85,10 +114,7 @@ export const $pinObjekt = createServerFn({ method: "POST" })
       throw new Error("Error pinning objekt");
     }
 
-    await clearTag(
-      pinCacheKey(context.cosmo.username),
-      pinCacheKey(context.cosmo.address),
-    );
+    await clearTag(pinCacheKey(link.username), pinCacheKey(link.address));
     return {
       kind: "objekt",
       pinId: pin.id,
@@ -97,46 +123,51 @@ export const $pinObjekt = createServerFn({ method: "POST" })
   });
 
 /**
- * Delete a pin.
+ * Delete a pin from the profile of one of the caller's accounts.
  */
 export const $unpinObjekt = createServerFn({ method: "POST" })
   .validator(
-    z.object({
+    cosmoAddressSchema.extend({
       tokenId: z.coerce.number(),
     }),
   )
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
+    const link = await requireLinkedAccount(
+      db,
+      context.session.user.id,
+      data.address,
+    );
     await db
       .delete(pins)
       .where(
-        and(
-          eq(pins.tokenId, data.tokenId),
-          eq(pins.address, context.cosmo.address),
-        ),
+        and(eq(pins.tokenId, data.tokenId), eq(pins.address, link.address)),
       );
 
-    await clearTag(
-      pinCacheKey(context.cosmo.username),
-      pinCacheKey(context.cosmo.address),
-    );
+    await clearTag(pinCacheKey(link.username), pinCacheKey(link.address));
     return true;
   });
 
 /**
- * Move one pin next to another, mirroring dnd-kit's active/over drop. The
- * client sends only the two pin ids, so objekt and binder pins reorder
- * together; the server owns the ordered list.
+ * Move one pin next to another on the profile of one of the caller's
+ * accounts, mirroring dnd-kit's active/over drop. The client sends only the
+ * two pin ids, so objekt and binder pins reorder together; the server owns
+ * the ordered list.
  */
 export const $reorderPins = createServerFn({ method: "POST" })
   .validator(
-    z.object({
+    cosmoAddressSchema.extend({
       pinId: z.number().int(),
       overPinId: z.number().int(),
     }),
   )
-  .middleware([cosmoMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
+    const link = await requireLinkedAccount(
+      db,
+      context.session.user.id,
+      data.address,
+    );
     const updated = await db.transaction(async (tx) => {
       /**
        * A multi-row UPDATE locks in scan order, so two reorders in flight for
@@ -146,7 +177,7 @@ export const $reorderPins = createServerFn({ method: "POST" })
       await tx
         .select({ id: pins.id })
         .from(pins)
-        .where(eq(pins.address, context.cosmo.address))
+        .where(eq(pins.address, link.address))
         .orderBy(pins.id)
         .for("no key update");
 
@@ -160,7 +191,7 @@ export const $reorderPins = createServerFn({ method: "POST" })
             ),
           })
           .from(pins)
-          .where(eq(pins.address, context.cosmo.address)),
+          .where(eq(pins.address, link.address)),
       );
 
       /**
@@ -235,9 +266,6 @@ export const $reorderPins = createServerFn({ method: "POST" })
 
     if (updated.length === 0) return false;
 
-    await clearTag(
-      pinCacheKey(context.cosmo.username),
-      pinCacheKey(context.cosmo.address),
-    );
+    await clearTag(pinCacheKey(link.username), pinCacheKey(link.address));
     return true;
   });

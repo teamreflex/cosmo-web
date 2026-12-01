@@ -1,4 +1,8 @@
 import { db } from "@/lib/server/db";
+import {
+  readFeedbackEntries,
+  readFeedbackSummary,
+} from "@/lib/server/feedback-page.server";
 import { addFeedbackStats, refuseFeedback } from "@/lib/server/feedback.server";
 import {
   authenticatedMiddleware,
@@ -7,52 +11,29 @@ import {
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { resolveTargetReports } from "@/lib/server/reports.server";
 import { recordStaffAudit } from "@/lib/server/staff-audit.server";
+import { refuseOwnTrade } from "@/lib/server/staff-trades.server";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
-import { toPartyName } from "@/lib/server/trades/trade-view.server";
 import {
   insertTradeEvent,
   lockPartyTrade,
   notifyUsers,
   partyTrade,
-  refuseTrade,
 } from "@/lib/server/trades/trade.server";
-import {
-  type FeedbackEntriesPage,
-  feedbackReadsNew,
-  type FeedbackSummary,
-} from "@/lib/universal/feedback";
 import {
   feedbackEntriesInputSchema,
   feedbackSummaryInputSchema,
   leaveFeedbackSchema,
   removeFeedbackSchema,
 } from "@/lib/universal/schema/feedback";
-import {
-  tradeFeedback,
-  tradeOfferItems,
-  tradeOffers,
-  userFeedbackStats,
-} from "@apollo/database/web/schema";
+import { tradeFeedback, tradeOffers } from "@apollo/database/web/schema";
 import {
   feedbackOpening,
   feedbackRole,
   feedbackScored,
-  ratedRole,
 } from "@apollo/trades/feedback";
 import { otherSide } from "@apollo/trades/lifecycle";
-import { isEqual } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
-import {
-  and,
-  EmptyFilter,
-  eq,
-  isNotNull,
-  isNull,
-  min,
-  type SQL,
-  sql,
-} from "drizzle-orm";
-import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 /**
  * Rate the other party of a trade the caller is part of, once, while the
@@ -163,20 +144,7 @@ export const $removeFeedback = createServerFn({ method: "POST" })
       },
     });
     if (!target) refuseFeedback("feedback_not_found");
-    const link = await db.query.cosmoAccounts.findFirst({
-      where: { userId: staffId },
-      columns: { address: true },
-    });
-    // by address too, which a rating keeps after its party's account is deleted and relinked
-    if (
-      target.fromUserId === staffId ||
-      target.toUserId === staffId ||
-      (link !== undefined &&
-        (isEqual(target.fromAddress, link.address) ||
-          isEqual(target.toAddress, link.address)))
-    ) {
-      refuseTrade("trade_own");
-    }
+    await refuseOwnTrade(staffId, target);
 
     const { feedbackId, reportId } = data;
     const { tradeId } = target;
@@ -247,147 +215,17 @@ export const $removeFeedback = createServerFn({ method: "POST" })
   });
 
 /**
- * An address's feedback summary for its feedback page, in one pass over its
- * visible ratings. Anyone may read it, and nothing in it depends on the
- * viewer.
+ * An address's feedback summary for its feedback page, summed over every
+ * account its user links (readFeedbackSummary()). Anyone may read it.
  */
 export const $fetchFeedbackSummary = createServerFn({ method: "GET" })
   .validator(feedbackSummaryInputSchema)
-  .handler(async ({ data }): Promise<FeedbackSummary> => {
-    const { rating, role } = tradeFeedback;
-    const count = (filter: SQL) =>
-      sql<number>`count(*) filter (where ${filter})::int`.mapWith(Number);
-    // the score and the share are the stats row's, of scored ratings alone
-    const statsColumn = (column: AnyPgColumn) =>
-      db
-        .select({ value: column })
-        .from(userFeedbackStats)
-        .where(eq(userFeedbackStats.address, data.address));
-
-    const [row] = await db
-      .select({
-        total: sql<number>`count(*)::int`.mapWith(Number),
-        positive: count(eq(rating, "positive")),
-        neutral: count(eq(rating, "neutral")),
-        negative: count(eq(rating, "negative")),
-        score:
-          sql<number>`coalesce((${statsColumn(userFeedbackStats.score)}), 0)`.mapWith(
-            Number,
-          ),
-        percent: sql<
-          number | null
-        >`(${statsColumn(userFeedbackStats.percentPositive)})`,
-        // the stored role is the rater's, the inverse of the one rated in
-        buyer: count(eq(role, ratedRole("buyer"))),
-        seller: count(eq(role, ratedRole("seller"))),
-        trader: count(eq(role, ratedRole("trader"))),
-        firstAt: min(tradeFeedback.createdAt),
-      })
-      .from(tradeFeedback)
-      .where(
-        and(
-          eq(tradeFeedback.toAddress, data.address),
-          isNull(tradeFeedback.removedAt),
-        ),
-      );
-    if (row === undefined) throw new Error("aggregate without a row");
-
-    return {
-      total: row.total,
-      score: row.score,
-      percent: row.percent,
-      counts: {
-        positive: row.positive,
-        neutral: row.neutral,
-        negative: row.negative,
-      },
-      roles: { buyer: row.buyer, seller: row.seller, trader: row.trader },
-      isNew: feedbackReadsNew(row.total, row.firstAt, new Date()),
-    };
-  });
-
-const FEEDBACK_PAGE_SIZE = 20;
+  .handler(({ data }) => readFeedbackSummary(data.address));
 
 /**
- * One page of an address's visible feedback, newest first, keyset-paged on
- * (created_at, id) through the address's profile index. Removed ratings
- * never show here, not even to the address's owner. Each rating comes with
- * its rater's name and own score, read through the rater's pinned address,
- * and the listing its trade came from.
+ * One page of the feedback an address's user received across their
+ * accounts (readFeedbackEntries()). Anyone may read it.
  */
 export const $fetchFeedbackEntries = createServerFn({ method: "GET" })
   .validator(feedbackEntriesInputSchema)
-  .handler(async ({ data }): Promise<FeedbackEntriesPage> => {
-    const { cursor } = data;
-    const cursorRow = alias(tradeFeedback, "cursor_row");
-    const rows = await db.query.tradeFeedback.findMany({
-      where: {
-        toAddress: data.address,
-        removedAt: { isNull: true },
-        // the stored role is the rater's, the inverse of the one rated in
-        role: data.role === "all" ? EmptyFilter : ratedRole(data.role),
-        rating: data.rating === "all" ? EmptyFilter : data.rating,
-        RAW:
-          cursor === undefined
-            ? EmptyFilter
-            : (t) =>
-                sql`(${t.createdAt}, ${t.id}) < (${db
-                  .select({ createdAt: cursorRow.createdAt, id: cursorRow.id })
-                  .from(cursorRow)
-                  .where(eq(cursorRow.id, cursor))})`,
-      },
-      columns: {
-        id: true,
-        rating: true,
-        comment: true,
-        role: true,
-        scored: true,
-        createdAt: true,
-        fromUserId: true,
-        toUserId: true,
-      },
-      extras: {
-        // the listing the trade was claimed from, which its listing items name
-        listingId: (t) =>
-          sql<string | null>`(${db
-            .select({ listingId: tradeOfferItems.listingId })
-            .from(tradeOfferItems)
-            .where(
-              and(
-                eq(tradeOfferItems.offerId, t.tradeId),
-                isNotNull(tradeOfferItems.listingId),
-              ),
-            )
-            .limit(1)})`,
-      },
-      with: {
-        fromUser: true,
-        fromCosmo: { columns: { username: true } },
-        fromStats: { columns: { score: true } },
-      },
-      orderBy: { createdAt: "desc", id: "desc" },
-      limit: FEEDBACK_PAGE_SIZE + 1,
-    });
-    const page = rows.slice(0, FEEDBACK_PAGE_SIZE);
-
-    return {
-      rows: page.map((row) => {
-        const rater = toPartyName(row.fromUserId, row.fromUser, row.fromCosmo);
-        return {
-          id: row.id,
-          rating: row.rating,
-          comment: row.comment,
-          role: ratedRole(row.role),
-          scored: row.scored,
-          createdAt: row.createdAt,
-          rater: {
-            ...rater,
-            score: rater.user === null ? null : (row.fromStats?.score ?? 0),
-          },
-          ratedUserId: row.toUserId,
-          listingId: row.listingId,
-        };
-      }),
-      nextCursor: rows.length > page.length ? page.at(-1)?.id : undefined,
-    };
-  });
+  .handler(({ data }) => readFeedbackEntries(data));

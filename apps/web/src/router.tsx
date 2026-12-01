@@ -4,6 +4,7 @@ import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import type { ReactNode } from "react";
+import { followLinks } from "./lib/client/links-channel";
 import { env } from "./lib/env/client";
 import { stringifySearch } from "./lib/universal/search-params";
 import { MediaQueryProvider } from "./providers/media-query-provider";
@@ -40,6 +41,8 @@ export function getRouter() {
       return <MediaQueryProvider>{props.children}</MediaQueryProvider>;
     },
   });
+
+  if (!router.isServer) followLinks(queryClient, router);
 
   const dsn = env.VITE_SENTRY_DSN;
   if (!router.isServer && dsn !== undefined) {

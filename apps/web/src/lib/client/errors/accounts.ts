@@ -1,6 +1,7 @@
 import { m } from "@/i18n/messages";
 import { env } from "@/lib/env/client";
 import { FRESH_SESSION_MINUTES } from "@/lib/universal/account-deletion";
+import { MAX_COSMO_LINKS } from "@/lib/universal/cosmo-accounts";
 import { isAccountErrorCode } from "@/lib/universal/errors/accounts";
 
 /**
@@ -20,6 +21,14 @@ export function formatAccountError(code: string): string | null {
       return m.account_error_already_linked();
     case "cosmo_account_banned":
       return m.account_error_cosmo_banned({ appName });
+    case "cosmo_link_limit":
+      return m.account_error_cosmo_link_limit({ count: MAX_COSMO_LINKS });
+    case "cosmo_primary_unlink":
+      return m.account_error_cosmo_primary_unlink();
+    case "cosmo_unlink_banned":
+      return m.account_error_cosmo_unlink_banned();
+    case "cosmo_unlink_offer_arrived":
+      return m.account_error_cosmo_unlink_offer_arrived();
     case "account_deletion_link_invalid":
       return m.account_error_deletion_link_invalid();
     case "account_deletion_no_email":

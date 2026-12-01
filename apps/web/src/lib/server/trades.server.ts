@@ -1,5 +1,5 @@
 import type {
-  DeletionBlocker,
+  LiveTradesBlocker,
   LiveTradeSummary,
 } from "@/lib/universal/account-deletion";
 import { isBanActive } from "@apollo/auth/guard";
@@ -20,7 +20,7 @@ import {
   otherSide,
   proposerId,
 } from "@apollo/trades/lifecycle";
-import { and, asc, eq, or, sql } from "drizzle-orm";
+import { and, asc, EmptyFilter, eq, or, sql } from "drizzle-orm";
 import type { DbOrTx, WebTx } from "./db";
 import type { LockedUser } from "./trades/trade.server";
 
@@ -31,6 +31,19 @@ export function tradeParty(userId: string) {
   return or(
     eq(tradeOffers.fromUserId, userId),
     eq(tradeOffers.toUserId, userId),
+  );
+}
+
+/**
+ * The trade or offer has the user on a side pinned to the address.
+ */
+export function addressParty(userId: string, address: string) {
+  return or(
+    and(
+      eq(tradeOffers.fromUserId, userId),
+      eq(tradeOffers.fromAddress, address),
+    ),
+    and(eq(tradeOffers.toUserId, userId), eq(tradeOffers.toAddress, address)),
   );
 }
 
@@ -54,19 +67,24 @@ export function offerParty(userId: string, role: "proposer" | "answerer") {
 }
 
 /**
- * The user's accepted and disputed trades, which keep them from deleting
- * their account until each one ends. Each names the other party by the COSMO
- * account behind their pinned address.
+ * The user's accepted and disputed trades, or with an address only those
+ * pinned to it on the user's side, which keep them from deleting their
+ * account or unlinking the address until each one ends. Each names the other
+ * party by the COSMO account behind their pinned address.
  */
 export async function liveTradesBlocker(
   executor: DbOrTx,
   userId: string,
-): Promise<DeletionBlocker | null> {
+  address?: string,
+): Promise<LiveTradesBlocker | null> {
   const trades = await executor.query.tradeOffers.findMany({
     where: {
       kind: "trade",
       status: { in: [...liveTradeStatuses] },
-      OR: [{ fromUserId: userId }, { toUserId: userId }],
+      OR: [
+        { fromUserId: userId, fromAddress: address ?? EmptyFilter },
+        { toUserId: userId, toAddress: address ?? EmptyFilter },
+      ],
     },
     columns: {
       id: true,
@@ -115,42 +133,63 @@ export async function liveTradesBlocker(
 }
 
 /**
+ * What closes a user's open listings and pending offers: their account's
+ * deletion, a ban, or the user unlinking one address, which closes only the
+ * offers pinned to it, as their own withdrawal or decline.
+ */
+type OfferCloser =
+  | { by: "deletion" }
+  | { by: "staff"; notify: readonly LockedUser[] }
+  | { by: "unlink"; address: string; notify: readonly LockedUser[] };
+
+/**
  * Close the user's open listings, withdraw the pending offers they proposed
  * and decline the ones proposed to them, putting each offer's ending on its
- * timeline, which names the deletion or the ban that closed them rather
- * than a party. Deleting the account withdraws the listings and tells no
- * one; a ban removes the listings and tells the proposer of each declined
- * offer, whose row the ban holds locked in `notify`. The pending offers,
- * then the listings, are locked in id order first (docs/locking.md), as the
- * outbox drain locks them to turn offers stale and break listings, since a
- * multi-row update locks in scan order. Accepted and disputed trades are
- * left alone: they block deletion, and a ban disputes them first.
+ * timeline. A deletion or a ban is named as what closed them rather than a
+ * party; an unlink names the user's own side. Deleting the account withdraws
+ * the listings and a ban removes them; an unlink leaves them, because open
+ * listings at its address refuse it. A ban and an unlink tell the proposer of
+ * each declined offer, whose row the caller holds locked in `notify`. The
+ * pending offers, then the listings, are locked in id order first
+ * (docs/locking.md), as the outbox drain locks them to turn offers stale and
+ * break listings, since a multi-row update locks in scan order. Accepted and
+ * disputed trades are left alone: they block deletion and unlinking, and a
+ * ban disputes them first. Returns the ids of the offers it ended.
  */
 export async function closeOpenOffers(
   tx: WebTx,
   userId: string,
-  closer: { by: "deletion" } | { by: "staff"; notify: readonly LockedUser[] },
+  closer: OfferCloser,
 ) {
   const listing = listingTransition(
     closer.by === "staff" ? "remove" : "withdraw",
   );
   const withdraw = offerTransition("withdraw");
   const decline = offerTransition("decline");
+  const party =
+    closer.by === "unlink"
+      ? addressParty(userId, closer.address)
+      : tradeParty(userId);
   // only open listings; their live trades carry on, which a deletion waits for and a ban disputes
+  const openListings = and(
+    eq(tradeOffers.fromUserId, userId),
+    eq(tradeOffers.kind, "listing"),
+    eq(tradeOffers.status, "open"),
+  );
+  // open listings at the address block an unlink, so it closes offers only
+  const closesListings = closer.by !== "unlink";
   const sent = or(
-    and(
-      eq(tradeOffers.fromUserId, userId),
-      eq(tradeOffers.kind, "listing"),
-      eq(tradeOffers.status, "open"),
-    ),
+    closesListings ? openListings : undefined,
     and(
       offerParty(userId, "proposer"),
+      party,
       eq(tradeOffers.kind, "trade"),
       eq(tradeOffers.status, withdraw.from),
     ),
   );
   const received = and(
     offerParty(userId, "answerer"),
+    party,
     eq(tradeOffers.kind, "trade"),
     eq(tradeOffers.status, decline.from),
   );
@@ -159,25 +198,21 @@ export async function closeOpenOffers(
     .from(tradeOffers)
     .where(
       and(
-        tradeParty(userId),
+        party,
         eq(tradeOffers.kind, "trade"),
         eq(tradeOffers.status, "pending"),
       ),
     )
     .orderBy(asc(tradeOffers.id))
     .for("no key update");
-  await tx
-    .select({ id: tradeOffers.id })
-    .from(tradeOffers)
-    .where(
-      and(
-        eq(tradeOffers.fromUserId, userId),
-        eq(tradeOffers.kind, "listing"),
-        eq(tradeOffers.status, "open"),
-      ),
-    )
-    .orderBy(asc(tradeOffers.id))
-    .for("no key update");
+  if (closesListings) {
+    await tx
+      .select({ id: tradeOffers.id })
+      .from(tradeOffers)
+      .where(openListings)
+      .orderBy(asc(tradeOffers.id))
+      .for("no key update");
+  }
 
   const withdrawn = await tx
     .update(tradeOffers)
@@ -187,7 +222,11 @@ export async function closeOpenOffers(
       updatedAt: bumpUpdatedAt,
     })
     .where(sent)
-    .returning({ id: tradeOffers.id, kind: tradeOffers.kind });
+    .returning({
+      id: tradeOffers.id,
+      kind: tradeOffers.kind,
+      fromUserId: tradeOffers.fromUserId,
+    });
   const declined = await tx
     .update(tradeOffers)
     .set({ status: decline.to, endedAt: sql`now()`, updatedAt: bumpUpdatedAt })
@@ -199,32 +238,36 @@ export async function closeOpenOffers(
       proposedBy: tradeOffers.proposedBy,
     });
 
-  // each offer's ending on its timeline, put down to the ban or the deletion
+  // the ban or the deletion, or the side the unlinking user is on
+  const by = (offer: { fromUserId: string | null }) =>
+    closer.by === "unlink"
+      ? offer.fromUserId === userId
+        ? "from"
+        : "to"
+      : closer.by;
+  const ended = withdrawn.filter((offer) => offer.kind === "trade");
   const events = [
-    ...withdrawn.flatMap(
-      ({ id, kind }): (typeof tradeMessages.$inferInsert)[] =>
-        kind === "trade"
-          ? [
-              {
-                tradeId: id,
-                kind: "event",
-                event: { type: "withdrawn", by: closer.by },
-              },
-            ]
-          : [],
-    ),
-    ...declined.map(({ id }): typeof tradeMessages.$inferInsert => ({
-      tradeId: id,
+    ...ended.map((offer): typeof tradeMessages.$inferInsert => ({
+      tradeId: offer.id,
       kind: "event",
-      event: { type: "declined", by: closer.by },
+      event: { type: "withdrawn", by: by(offer) },
+    })),
+    ...declined.map((offer): typeof tradeMessages.$inferInsert => ({
+      tradeId: offer.id,
+      kind: "event",
+      event: { type: "declined", by: by(offer) },
     })),
   ];
   if (events.length > 0) await tx.insert(tradeMessages).values(events);
 
-  // a ban's declines tell their proposers, without naming who was banned, skipping a banned proposer
+  /**
+   * Declines by a ban or an unlink tell their proposers, skipping a banned
+   * proposer. A ban's don't name who was banned.
+   */
   const told =
-    closer.by === "staff"
-      ? declined.flatMap((offer) =>
+    closer.by === "deletion"
+      ? []
+      : declined.flatMap((offer) =>
           closer.notify.flatMap((row): NewNotification[] =>
             row.id === proposerId(offer) && !isBanActive(row)
               ? [
@@ -232,13 +275,14 @@ export async function closeOpenOffers(
                     type: "offer_declined",
                     userId: row.id,
                     offerId: offer.id,
-                    actorId: null,
+                    actorId: closer.by === "unlink" ? userId : null,
                     tokenId: null,
                   },
                 ]
               : [],
           ),
-        )
-      : [];
+        );
   if (told.length > 0) await tx.insert(notifications).values(told);
+
+  return [...ended, ...declined].map((offer) => offer.id);
 }

@@ -32,13 +32,18 @@ export const tradeQuery = (id: string) =>
 
 /**
  * The copies a direct offer to a Trade Matches partner would trade, for
- * the collections each side would give.
+ * the collections each side would give: the viewer's from their account
+ * `address`, the partner's from each of their accounts.
  */
-export const offerSerialsQuery = (listId: string, partnerId: string) =>
+export const offerSerialsQuery = (
+  listId: string,
+  partnerId: string,
+  address: string,
+) =>
   queryOptions({
-    queryKey: [...tradesKey, "offer-serials", listId, partnerId],
+    queryKey: [...tradesKey, "offer-serials", listId, partnerId, address],
     queryFn: ({ signal }) =>
-      $fetchOfferSerials({ signal, data: { listId, partnerId } }),
+      $fetchOfferSerials({ signal, data: { listId, partnerId, address } }),
     staleTime: 1000 * 60,
   });
 

@@ -20,8 +20,11 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 
 - `proposed_by` stays set after the offer ends. The proposer may withdraw; only the other side (the answerer) may accept, decline or counter.
 - A pending row has one of two legal shapes: `proposed_by = from` with no item carrying a `listing_id`, or `proposed_by = to` with items from a listing. `tradeState()` throws on anything else, so an insert path that mixes them breaks every read of that trade. The pending `TradeState` carries only `proposedBy`; whether it came from a listing is `tradeListingId()`.
-- `from_address` and `to_address` are pinned when the row is created. Relinking COSMO never redirects a trade, and the drain compares transfers only against these addresses.
+- `from_address` and `to_address` are pinned when the row is created, each to one of its party's linked COSMO accounts: the one the poster posted from, the claimer claimed as or the sender sent from, and for a direct offer's recipient the one holding the objekts it asks for ([offers.md](offers.md#direct-offers-and-counters)).
+- Nothing rewrites a pinned address: a primary switch, an unlink or a relink never redirects a trade, and the drain compares transfers only against these addresses ([drain.md](drain.md#rules)).
+- Every recheck asks whether the party still holds the pinned address (`heldAddress()`, `holdsAddress()`), never whether it is their primary.
 - Parties are matched by user id. `from_user_id` and `to_user_id` go null when an account is deleted, which a live trade blocks (`liveTradesBlocker()` in `lib/server/trades.server.ts`).
+- A write scoped to one of a user's accounts, such as an unlink, matches a side by its user id and its pinned address together (`addressParty()`).
 
 ## Items (`trade_offer_items`)
 

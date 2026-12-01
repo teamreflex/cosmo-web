@@ -103,6 +103,10 @@ export const $listNotifications = createServerFn({ method: "GET" })
     const counterpartyId = sql<
       string | null
     >`CASE WHEN ${tradeOffers.fromUserId} = ${notifications.userId} THEN ${tradeOffers.toUserId} ELSE ${tradeOffers.fromUserId} END`;
+    // the account the trade pinned for the counterparty
+    const counterpartyAddress = sql<
+      string | null
+    >`CASE WHEN ${tradeOffers.fromUserId} = ${notifications.userId} THEN ${tradeOffers.toAddress} ELSE ${tradeOffers.fromAddress} END`;
     const rows = await db
       .select({
         id: notifications.id,
@@ -159,9 +163,18 @@ export const $listNotifications = createServerFn({ method: "GET" })
       .from(notifications)
       .leftJoin(objektLists, eq(objektLists.id, notifications.listId))
       .leftJoin(tradeOffers, eq(tradeOffers.id, notifications.offerId))
-      .leftJoin(actor, eq(actor.userId, notifications.actorId))
+      .leftJoin(
+        actor,
+        and(eq(actor.userId, notifications.actorId), eq(actor.isPrimary, true)),
+      )
       .leftJoin(actorUser, eq(actorUser.id, notifications.actorId))
-      .leftJoin(counterparty, eq(counterparty.userId, counterpartyId))
+      .leftJoin(
+        counterparty,
+        and(
+          eq(counterparty.address, counterpartyAddress),
+          isNotNull(counterpartyId),
+        ),
+      )
       .leftJoin(counterpartyUser, eq(counterpartyUser.id, counterpartyId))
       .where(
         and(

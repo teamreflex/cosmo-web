@@ -1,3 +1,4 @@
+import { useProfileTarget } from "@/hooks/use-profile";
 import { usePinsCache } from "@/hooks/use-profile-pins";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
@@ -25,16 +26,20 @@ export function usePinnedBinder(binderId: string) {
 }
 
 /**
- * Pin or unpin one of the owner's binders, then put the pin at the front of
- * the profile's pins or take it out.
+ * Pin or unpin one of the owner's binders on the profile on screen, one of
+ * the owner's accounts, then put the pin at the front of its pins or take
+ * it out.
  */
 export function useToggleBinderPin(binder: BinderPreview) {
   const pins = usePinsCache();
+  const address = useProfileTarget((target) => target.cosmo.address);
 
   return useMutation({
     mutationFn: async (pin: boolean) => {
-      if (pin) return await $pinBinder({ data: { binderId: binder.id } });
-      await $unpinBinder({ data: { binderId: binder.id } });
+      if (pin) {
+        return await $pinBinder({ data: { binderId: binder.id, address } });
+      }
+      await $unpinBinder({ data: { binderId: binder.id, address } });
       return null;
     },
     onSuccess: (pinId) => {

@@ -20,9 +20,10 @@ import { dismissedNoticesQuery } from "@/lib/queries/market";
 import {
   offeredTokenRefusalsQuery,
   rangeMatchCountQuery,
+  tradeListingDetailKey,
   tradeListingKey,
-  tradeListingQuery,
 } from "@/lib/queries/trade-listings";
+import type { LinkedCosmo } from "@/lib/universal/cosmo-accounts";
 import { isRateLimitErrorCode } from "@/lib/universal/errors/rate-limit";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import {
@@ -93,6 +94,7 @@ import { Button } from "../ui/button";
 import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
+import AccountPicker from "./account-picker";
 import ComposerBuyUnits from "./composer-buy-units";
 import ComposerOffered from "./composer-offered";
 import {
@@ -107,7 +109,13 @@ import TradePicker from "./trade-picker";
 
 type Props = {
   mode: ComposerMode;
-  /** the poster's linked COSMO address, whose collection the picker lists */
+  /** the poster's linked COSMO accounts, primary first */
+  accounts: readonly LinkedCosmo[];
+  /**
+   * The account each opening posts from, whose collection the picker lists:
+   * the primary to start a new one, the listing's own in an edit, which
+   * can't change it.
+   */
   address: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -122,7 +130,8 @@ type Props = {
  */
 export default function ListingComposer({
   mode,
-  address,
+  accounts,
+  address: initialAddress,
   open,
   onOpenChange,
 }: Props) {
@@ -144,7 +153,34 @@ export default function ListingComposer({
     mode: "onTouched",
   });
   const [view, setView] = useState<"form" | "picker">("form");
-  const offering = useOfferedRefusals(form, editedListing, view === "form");
+  const [address, setAddress] = useState(initialAddress);
+  /**
+   * An account unlinked in another tab leaves the accounts, and a new
+   * listing moves to the primary, which stays the choice if the gone one
+   * returns. The objekts picked from the gone account stay in the draft,
+   * where the offered check marks each as one the primary can't offer.
+   */
+  const [primary] = accounts;
+  if (
+    open &&
+    mode.kind === "create" &&
+    primary !== undefined &&
+    !accounts.some((account) => account.address === address)
+  ) {
+    setAddress(primary.address);
+  }
+  // each opening starts from the account the parent names now, as the primary may have changed while it was closed
+  const [opened, setOpened] = useState(open);
+  if (open !== opened) {
+    setOpened(open);
+    if (open) setAddress(initialAddress);
+  }
+  const offering = useOfferedRefusals(
+    form,
+    address,
+    editedListing,
+    view === "form",
+  );
   const [display, setDisplay] = useState<ComposerDisplay>(initialDisplay);
   const [discarding, setDiscarding] = useState(false);
   // a submission waiting for the poster to confirm the listing takes offers
@@ -177,7 +213,7 @@ export default function ListingComposer({
   const mutation = useMutation({
     mutationFn: (submission: ListingSubmission) =>
       submission.kind === "create"
-        ? $postListing({ data: submission.data })
+        ? $postListing({ data: { address, listing: submission.data } })
         : $editListing({ data: submission.data }),
     onSuccess: (result) => {
       if (result.kind === "token_unavailable") {
@@ -252,7 +288,7 @@ export default function ListingComposer({
     // the offered check may have found an objekt the page still shows as fine
     if (mode.kind === "edit") {
       void queryClient.invalidateQueries({
-        queryKey: tradeListingQuery(mode.listing.id).queryKey,
+        queryKey: tradeListingDetailKey(mode.listing.id),
       });
     }
     form.reset(initialValues());
@@ -285,6 +321,12 @@ export default function ListingComposer({
     if (!paymentTakesOffers(form.getValues()) && openToOffers()) {
       setPaymentPricing(false);
     }
+  }
+
+  // the objekts picked belong to the account they were picked from
+  function pickAccount(next: string) {
+    setAddress(next);
+    setOffered([]);
   }
 
   function toggleOffered({ collection, objekt: token }: Objekt.Objekt) {
@@ -440,6 +482,18 @@ export default function ListingComposer({
       ) : (
         <>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <AccountPicker
+              accounts={accounts}
+              value={address}
+              onChange={pickAccount}
+              label={m.listing_account_post_from()}
+              // what's being posted posts from this account
+              disabled={mutation.isPending}
+              fixed={
+                mode.kind === "edit" ? m.listing_account_fixed() : undefined
+              }
+              className="border-b border-border bg-muted/40 px-4 py-3 md:px-5"
+            />
             <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="border-b border-border lg:border-r lg:border-b-0">
                 <OfferedSection
@@ -833,13 +887,14 @@ const noRefusals: ReadonlyMap<number, TokenRefusalReason> = new Map();
  */
 function useOfferedRefusals(
   form: FormProps["form"],
+  address: string,
   editedListing: string | undefined,
   active: boolean,
 ) {
   const offered = useWatch({ control: form.control, name: "offered" });
   const tokenIds = offered.map((item) => item.tokenId);
   const { data: refusals = noRefusals } = useQuery({
-    ...offeredTokenRefusalsQuery(tokenIds, editedListing),
+    ...offeredTokenRefusalsQuery(address, tokenIds, editedListing),
     enabled: active && tokenIds.length > 0,
     placeholderData: keepPreviousData,
   });

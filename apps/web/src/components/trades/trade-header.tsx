@@ -24,6 +24,7 @@ import { tones } from "../trade-listings/state-tones";
 import { Badge } from "../ui/badge";
 import { Timestamp } from "../ui/timestamp";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import TradingAs from "./trading-as";
 
 type Props = {
   trade: TradeView;
@@ -33,7 +34,8 @@ type Props = {
 
 /**
  * The page title, a pill when the trade started as a direct offer, who it's
- * between, its `from` side (the poster or the offer's sender) first, and
+ * between, its `from` side (the poster or the offer's sender) first, which
+ * of their accounts a party with several trades as, and
  * where it stands: the time left to answer an offer, which the side that
  * didn't propose it reads as waiting for them, or to finish,
  * the time left when a dispute paused it, or how it ended. From tablet
@@ -76,6 +78,12 @@ export default function TradeHeader({ trade, side }: Props) {
               />
             )}
           </span>
+          {side !== null && (
+            <TradingAs
+              name={trade.parties[side].cosmoUsername}
+              ended={!isOpenTrade(trade.state.status)}
+            />
+          )}
           <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
             {side !== null &&
               trade.stage === "offer" &&

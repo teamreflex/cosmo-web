@@ -67,7 +67,8 @@ type Props = {
 
 /**
  * The profile header's link to its feedback page, summing up the feedback
- * the address received. On a pointer that hovers it opens a card with the
+ * the address's user received on every account they link (an unlinked
+ * address's own). On a pointer that hovers it opens a card with the
  * score, every rating's count, the roles rated in and the latest ratings.
  * Nothing renders while the summary loads or if it fails.
  */

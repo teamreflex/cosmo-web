@@ -70,9 +70,11 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.user.id,
       optional: false,
     }),
+    // the owner's primary link
     cosmoAccount: r.one.cosmoAccounts({
       from: r.objektLists.userId,
       to: r.cosmoAccounts.userId,
+      where: { isPrimary: true },
     }),
     linkedWantList: r.one.objektLists({
       from: r.objektLists.linkedWantListId,
@@ -147,7 +149,14 @@ export const relations = defineRelations(schema, (r) => ({
     sessions: r.many.session(),
     accounts: r.many.account(),
     apiKeys: r.many.apikey(),
+    // the primary link, which names the user across Apollo
     cosmoAccount: r.one.cosmoAccounts({
+      from: r.user.id,
+      to: r.cosmoAccounts.userId,
+      where: { isPrimary: true },
+    }),
+    // every link, for questions like "does the user hold this address"
+    cosmoAccounts: r.many.cosmoAccounts({
       from: r.user.id,
       to: r.cosmoAccounts.userId,
     }),
@@ -245,15 +254,6 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.tradeOffers.toAddress,
       to: r.cosmoAccounts.address,
     }),
-    // received feedback of the pinned addresses
-    fromStats: r.one.userFeedbackStats({
-      from: r.tradeOffers.fromAddress,
-      to: r.userFeedbackStats.address,
-    }),
-    toStats: r.one.userFeedbackStats({
-      from: r.tradeOffers.toAddress,
-      to: r.userFeedbackStats.address,
-    }),
     // the report a dispute or a party's ban froze the trade under
     disputeReport: r.one.reports({
       from: r.tradeOffers.disputeReportId,
@@ -311,14 +311,14 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.tradeFeedback.toUserId,
       to: r.user.id,
     }),
-    // the COSMO account and received feedback of the rater's pinned address
+    // the COSMO accounts behind the rater's and the rated party's pinned addresses
     fromCosmo: r.one.cosmoAccounts({
       from: r.tradeFeedback.fromAddress,
       to: r.cosmoAccounts.address,
     }),
-    fromStats: r.one.userFeedbackStats({
-      from: r.tradeFeedback.fromAddress,
-      to: r.userFeedbackStats.address,
+    toCosmo: r.one.cosmoAccounts({
+      from: r.tradeFeedback.toAddress,
+      to: r.cosmoAccounts.address,
     }),
   },
   // #endregion

@@ -41,7 +41,7 @@ import {
 import { type ServerUser, toPublicUser } from "../auth.server";
 import { fetchKnownAddresses } from "../cosmo-accounts.server";
 import { db } from "../db";
-import { feedbackRepColumns } from "../feedback.server";
+import { readUserReps, type UserFeedbackTotals } from "../feedback.server";
 import { readIndexed } from "./feed.server";
 import type { TokenState } from "./holdings.server";
 
@@ -105,10 +105,13 @@ export function toTradeParty(
   userId: string | null,
   user: ServerUser | null,
   cosmo: { username: string } | null,
-  stats: Parameters<typeof toFeedbackRep>[0],
+  reps: ReadonlyMap<string, UserFeedbackTotals>,
 ): TradeParty {
   const party = toPartyName(userId, user, cosmo);
-  return { ...party, rep: party.user === null ? null : toFeedbackRep(stats) };
+  return {
+    ...party,
+    rep: party.user === null ? null : toFeedbackRep(reps.get(party.user.id)),
+  };
 }
 
 // one side's name without its rating, for lists that don't show ratings
@@ -278,16 +281,11 @@ export async function readTradeView(
         columns: { id: true, event: true, createdAt: true },
         orderBy: { id: "asc" },
       },
-      /**
-       * Both parties' users, and the COSMO accounts and feedback stats
-       * behind their pinned addresses.
-       */
+      // both parties' users, and the COSMO accounts behind their pinned addresses
       fromUser: true,
       toUser: true,
       fromCosmo: { columns: { username: true, userId: true } },
       toCosmo: { columns: { username: true, userId: true } },
-      fromStats: { columns: feedbackRepColumns },
-      toStats: { columns: feedbackRepColumns },
       disputeReport: { columns: { id: true, status: true } },
     },
   });
@@ -314,17 +312,21 @@ export async function readTradeView(
           },
         });
 
-  // every objekt either offer names, with its serial and collection from the indexer
   const objekts = [...row.items, ...(counter?.items ?? [])];
-  const indexed = await readIndexed(
-    [...new Set(objekts.flatMap((item) => item.slug ?? []))],
-    [
-      ...new Set([
-        ...objekts.flatMap((item) => item.tokenId ?? []),
-        ...row.items.flatMap((item) => item.substituteTokenId ?? []),
-      ]),
-    ],
-  );
+  const [indexed, reps] = await Promise.all([
+    // every objekt either offer names, with its serial and collection from the indexer
+    readIndexed(
+      [...new Set(objekts.flatMap((item) => item.slug ?? []))],
+      [
+        ...new Set([
+          ...objekts.flatMap((item) => item.tokenId ?? []),
+          ...row.items.flatMap((item) => item.substituteTokenId ?? []),
+        ]),
+      ],
+    ),
+    // both parties' feedback over the accounts they link now, for their badges
+    readUserReps([row.fromUserId, row.toUserId].flatMap((id) => id ?? [])),
+  ]);
   // the accounts behind the addresses accepted copies came from
   const known = await fetchKnownAddresses(
     row.items.flatMap((item) => item.substituteFrom ?? []),
@@ -393,13 +395,8 @@ export async function readTradeView(
     listingId,
     parentId: row.parentId,
     parties: {
-      from: toTradeParty(
-        row.fromUserId,
-        row.fromUser,
-        row.fromCosmo,
-        row.fromStats,
-      ),
-      to: toTradeParty(row.toUserId, row.toUser, row.toCosmo, row.toStats),
+      from: toTradeParty(row.fromUserId, row.fromUser, row.fromCosmo, reps),
+      to: toTradeParty(row.toUserId, row.toUser, row.toCosmo, reps),
     },
     items: row.items.flatMap((item, index): TradeItemView[] => {
       if (item.kind === "payment") return [];

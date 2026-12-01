@@ -1,4 +1,5 @@
 import { m } from "@/i18n/messages";
+import { env } from "@/lib/env/client";
 import { isAuthErrorCode } from "@/lib/universal/errors/auth";
 
 /**
@@ -15,6 +16,8 @@ export function formatAuthError(code: string): string | null {
       return m.auth_error_not_signed_in();
     case "cosmo_not_linked":
       return m.auth_error_cosmo_required();
+    case "cosmo_not_held":
+      return m.auth_error_cosmo_not_held({ appName: env.VITE_APP_NAME });
     case "forbidden":
       return m.auth_error_forbidden();
     case "EXPIRED":

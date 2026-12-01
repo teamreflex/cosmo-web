@@ -1,20 +1,18 @@
 import { AccountSection } from "@/components/auth/account/account-section";
+import CosmoAccounts from "@/components/auth/account/cosmo-accounts";
 import DeleteAccount from "@/components/auth/account/delete-account";
 import LinkedAccounts from "@/components/auth/account/linked-accounts";
 import NotificationsSection from "@/components/auth/account/notifications";
 import PreferencesSection from "@/components/auth/account/preferences";
 import ProfileSection from "@/components/auth/account/profile";
-import LinkCosmo from "@/components/auth/link-cosmo";
 import { Error } from "@/components/error-boundary";
 import ShareDataSheet from "@/components/share-data/share-data-sheet";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/i18n/messages";
 import { env } from "@/lib/env/client";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery } from "@/lib/queries/core";
-import type { PublicCosmo } from "@/lib/universal/cosmo-accounts";
-import { shortAddress } from "@apollo/util";
+import { MAX_COSMO_LINKS } from "@/lib/universal/cosmo-accounts";
 import {
   IconAdjustmentsHorizontal,
   IconBell,
@@ -90,13 +88,12 @@ function RouteComponent() {
           <AccountSection
             id="cosmo"
             title={m.common_cosmo()}
-            description={m.link_cosmo_description({
+            description={m.account_cosmo_description({
+              count: MAX_COSMO_LINKS,
               appName: env.VITE_APP_NAME,
             })}
           >
-            <div className="px-4 py-4 sm:px-6">
-              <CosmoAccount cosmo={account.cosmo} />
-            </div>
+            <CosmoAccounts accounts={account.cosmoAccounts} />
           </AccountSection>
 
           <AccountSection
@@ -184,29 +181,6 @@ function SectionMenu() {
         {m.delete_account_title()}
       </a>
     </nav>
-  );
-}
-
-function CosmoAccount({ cosmo }: { cosmo: PublicCosmo | undefined }) {
-  if (cosmo === undefined) {
-    return <LinkCosmo />;
-  }
-
-  return (
-    <div className="flex items-center gap-3">
-      <img
-        className="size-9 shrink-0 rounded-md"
-        src="/cosmo.webp"
-        alt={m.common_cosmo()}
-      />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{cosmo.username}</span>
-        <span className="font-mono text-xs text-muted-foreground">
-          {shortAddress(cosmo.address)}
-        </span>
-      </div>
-      <Badge variant="outline">{m.account_cosmo_linked()}</Badge>
-    </div>
   );
 }
 

@@ -75,18 +75,18 @@ function aboutStaff(staffId: string, t: typeof reports = reports) {
     .from(tradeOffers)
     .where(tradeParty(staffId));
   /**
-   * The address they link now, which their trades and ratings keep after
+   * Every address they link now, which their trades and ratings keep after
    * they delete their account, so relinking the same COSMO account doesn't
    * show them reports about their old trades. Those reports are checked
    * through their own target by primary key, since no index finds trades by
    * address.
    */
-  const theirAddress = db
+  const theirAddresses = db
     .select({ address: cosmoAccounts.address })
     .from(cosmoAccounts)
     .where(eq(cosmoAccounts.userId, staffId));
   const pinned = (from: AnyPgColumn, to: AnyPgColumn) =>
-    or(inArray(from, theirAddress), inArray(to, theirAddress));
+    or(inArray(from, theirAddresses), inArray(to, theirAddresses));
   // the target's id as a uuid, cast only for the types whose ids are uuids
   const targetUuid = (type: ReportTargetType) =>
     sql`case when ${t.targetType} = ${type} then ${t.targetId}::uuid end`;

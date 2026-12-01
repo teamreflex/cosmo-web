@@ -135,6 +135,7 @@
   "auth_error_unknown": "不明なエラーが発生しました。",
   "auth_error_not_signed_in": "続行するにはログインしてください。",
   "auth_error_cosmo_required": "続行するにはCOSMOアカウントを連携してください。",
+  "auth_error_cosmo_not_held": "そのCOSMOアカウントは{appName}アカウントとの連携が解除されています。",
   "auth_error_forbidden": "この操作を実行する権限がありません。",
   "auth_error_banned": "このアカウントは利用停止されています。",
   "auth_error_ban_self": "自分自身を利用停止することはできません。",
@@ -151,7 +152,7 @@
   "link_cosmo_description": "COSMOアカウントを{appName}アカウントに連携します。",
   "link_cosmo_features": "これによりObjektのピン留めやロックが可能になります。既存のリストは連携時にインポートされます。",
   "link_cosmo_privacy": "{appName}はプロフィール表示に必要なIDとウォレットアドレス以外の情報を保存しません。",
-  "link_cosmo_permanent": "一度連携すると自分で解除することはできず、プロフィールには「COSMO認証済み」バッジが表示されます。",
+  "link_cosmo_permanent": "連携すると、プロフィールに「COSMO認証済み」バッジが表示されます。連携はあとからアカウント設定で解除できます。",
   "link_cosmo_rate_limit": "アクセスが集中している可能性があります。後でもう一度お試しください。",
   "link_cosmo_error_qr": "QRコードの取得に失敗しました。後でもう一度お試しください。",
   "link_cosmo_error_otp_status": "OTP状態の確認中にエラーが発生しました。",
@@ -173,6 +174,7 @@
   "link_cosmo_error_not_found": "bio内に認証コードが見つかりません。",
   "link_cosmo_how_it_works": "アカウントを認証するには、一時的なコードをCOSMOのbioに追加します。",
   "link_cosmo_remove_code": "認証が完了しました。bioからコードを削除できます。",
+  "link_cosmo_another": "別のアカウントを連携",
   "_comment_toast": "Toast notification messages",
   "toast_copied_clipboard": "クリップボードにコピーしました！",
   "toast_wallet_address_copied": "ウォレットアドレスをコピーしました",
@@ -467,10 +469,12 @@
   "feedback_entry_removed": "モデレーターにより削除されました",
   "feedback_entry_unscored": "スコア対象外",
   "feedback_entry_unscored_title": "何も取引されなかったため、この評価は評価スコアに含まれません。",
+  "feedback_entry_account": "対象: {name}",
+  "feedback_entry_account_title": "この評価の対象の COSMO アカウント",
   "feedback_report": "報告",
   "feedback_report_title": "評価を報告",
   "feedback_report_description": "{appName}のモデレーターは評価と取引を確認します。{name}さんに報告者は知らされません。",
-  "trade_token_refusal_not_owned": "{objekt} #{serial}はあなたのCOSMOアカウントにありません。",
+  "trade_token_refusal_not_owned": "{objekt} #{serial}は取引に使うCOSMOアカウントにありません。",
   "trade_token_refusal_untransferable": "{objekt} #{serial}は譲渡できません。",
   "trade_token_refusal_locked": "{objekt} #{serial}は{appName}でロックされています。",
   "trade_token_refusal_live": "{objekt} #{serial}はすでにトレード中です。",
@@ -914,14 +918,14 @@
   "listing_confirm_updated_body": "変更内容を確認してください。",
   "listing_confirm_review": "確認する",
   "listing_confirm_token_title": "{objekt} {#serial}{serial}{/serial}はトレードできません",
-  "listing_confirm_token_not_owned": "あなたのアカウントから移動しています。別のコピーと入れ替えてください。",
+  "listing_confirm_token_not_owned": "取引に使うアカウントから移動しています。別のコピーと入れ替えてください。",
   "listing_confirm_token_untransferable": "COSMOで譲渡できません。別のコピーと入れ替えてください。",
   "listing_confirm_token_locked": "{appName}でロックされています。別のコピーと入れ替えてください。",
   "listing_confirm_token_live": "別のトレードに使われています。別のコピーと入れ替えてください。",
   "listing_confirm_token_unknown": "ロックされているか、別のトレード中か、アカウントから移動しています。別のコピーと入れ替えてください。",
   "listing_confirm_back_to_picker": "選択に戻る",
   "account_error_linked_elsewhere": "このCOSMOアカウントはすでに別の{appName}アカウントと連携されています。COSMOアカウントは1つの{appName}アカウントにしか連携できません。",
-  "account_error_already_linked": "このアカウントにはすでにCOSMOアカウントが連携されています。",
+  "account_error_already_linked": "このCOSMOアカウントはすでに連携されています。",
   "account_error_cosmo_banned": "このCOSMOアカウントは利用停止中の{appName}アカウントのものなので、連携できません。",
   "account_error_deletion_link_invalid": "このリンクは有効期限が切れているか、すでに使用されているか、新しいメールのリンクに置き換えられたか、別のアカウントのものです。",
   "account_error_deletion_no_email": "確認メールの送信先となるメールアドレスがアカウントに登録されていません。「メールアドレス」から追加してから、もう一度お試しください。",
@@ -929,6 +933,10 @@
   "account_error_deletion_email_required": "アカウントにメールアドレスが登録されているため、削除はメールで届くリンクから確定します。もう一度「アカウント削除」を開いて送信してください。",
   "account_error_deletion_session_stale": "もう一度ログインしてから、{minutes}分以内にアカウントを削除してください。",
   "account_error_avatar_source_unavailable": "このobjektの画像を読み込めませんでした。別のobjektを選んでください。",
+  "account_error_cosmo_link_limit": "連携できるCOSMOアカウントは{count}個までです。別のアカウントを連携するには、どれかの連携を解除してください。",
+  "account_error_cosmo_primary_unlink": "このアカウントの連携を解除する前に、別のアカウントをメインにしてください。",
+  "account_error_cosmo_unlink_banned": "BANされたアカウントはCOSMOアカウントの連携を解除できません。",
+  "account_error_cosmo_unlink_offer_arrived": "連携の解除中にこのアカウントへのオファーが届きました。もう一度お試しください。",
   "binder_page_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1168,8 +1176,28 @@
   "profile_help_locking_desc_1": "ロックすると送信ボタンが非表示になり、誤送信防止や交換不可の意思表示ができます。",
   "profile_help_locking_desc_2": "これは{appName}の機能であり、",
   "profile_help_locking_desc_emphasis": "COSMOアプリ内での取引を防ぐものではありません",
-  "profile_badge_cosmo_verified": "COSMO認証済み",
-  "profile_badge_cosmo_verified_description": "このCOSMOアカウントの所有者であることを証明済み",
+  "profile_cosmo_accounts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "認証済みのCOSMOアカウント"
+      }
+    }
+  ],
+  "profile_cosmo_accounts_aria": [
+    {
+      "declarations": [
+        "input count",
+        "input names",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "認証済みのCOSMOアカウント：{names}"
+      }
+    }
+  ],
   "profile_badge_modhaus": "公式Modhausアカウント",
   "_comment_report": "Report strings",
   "report_user": "@{username}を報告",
@@ -1264,7 +1292,16 @@
   "account_notifications_no_email": "メール通知を受け取るには、プロフィールにメールアドレスを追加してください。",
   "account_username_rules": "3〜20文字の英数字。",
   "account_password_rules": "8〜32文字。",
-  "account_cosmo_linked": "連携済み",
+  "account_cosmo_description": "COSMOアカウントを{count}個まで連携し、どのアカウントからでも取引できます。メインアカウントは{appName}全体で表示される名前で、リストとバインダーの置き場所になります。",
+  "account_cosmo_empty": "まだCOSMOアカウントが連携されていません。",
+  "account_cosmo_count": "{max}個中{count}個を連携済み",
+  "account_cosmo_primary": "メイン",
+  "account_cosmo_make_primary": "メインにする",
+  "account_cosmo_make_primary_aria": "{name}をメインにする",
+  "account_cosmo_primary_switched": "{name}がメインアカウントになりました。",
+  "account_cosmo_primary_unlink_hint": "このアカウントの連携を解除するには、先に別のアカウントをメインにしてください。",
+  "account_cosmo_unlink": "連携解除",
+  "account_cosmo_unlink_aria": "{name}の連携を解除",
   "account_delete_description": "{appName}アカウントを完全に削除します。",
   "account_profile_email_verify_resend": "再送信",
   "account_profile_email": "メールアドレス",
@@ -1283,7 +1320,15 @@
   "delete_account_title": "アカウント削除",
   "delete_account_confirm_title": "アカウントを削除しますか？",
   "delete_account_confirm_description": "アカウント、リスト、バインダー、ピン、APIキーは完全に削除されます。",
-  "delete_account_confirm_cosmo": "COSMOアカウントの連携は解除されるため、後で別の{appName}アカウントに連携できます。",
+  "delete_account_confirm_cosmo": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "連携中のCOSMOアカウントは連携が解除されるため、後で別の{appName}アカウントに連携できます。"
+      }
+    }
+  ],
   "delete_account_send_email": "確認メールを送信",
   "delete_account_success_title": "メール内のリンクをクリックして削除を確定してください。",
   "delete_account_success_description": "確認メールのリンクが押されるまで、アカウントは削除されません。有効なのは最新のメールのリンクのみです。",
@@ -1312,6 +1357,36 @@
   "delete_account_sign_in_again_description": "アカウントに確認リンクの送信先となるメールアドレスがないため、削除には直近のログインが必要です。アバターメニューからログアウトして再度ログインし、{minutes}分以内にアカウントを削除してください。",
   "delete_account_back_home": "ホームに戻る",
   "delete_account_check_failed": "アカウントを削除できるか確認できませんでした。しばらくしてからもう一度お試しください。",
+  "cosmo_unlink_title": "{name}の連携を解除しますか？",
+  "cosmo_unlink_description": "{appName}はこのCOSMOアカウントをあなたのものとして扱わなくなります。あとで再び連携できます。",
+  "cosmo_unlink_removes_pins": "ピン留めとロックしたオブジェクトは削除されます。",
+  "cosmo_unlink_removes_entries": "このアカウントが持つオブジェクトはリストとバインダーから外れます。",
+  "cosmo_unlink_closes_offers": "このアカウントから送った、またはこのアカウントに届いた保留中のオファーは終了します。",
+  "cosmo_unlink_ratings": "評価はCOSMOアカウントに残り、あなたの合計からは外れます。",
+  "cosmo_unlink_done": "{name}の連携を解除しました。",
+  "cosmo_unlink_check_failed": "このアカウントの連携を解除できるか確認できませんでした。しばらくしてからもう一度お試しください。",
+  "cosmo_unlink_blocked_title": "{name}の連携はまだ解除できません",
+  "cosmo_unlink_blocked_trades": "先に進行中の取引を完了してください。",
+  "cosmo_unlink_blocked_listings": "先に公開中の出品を取り下げてください。",
+  "cosmo_unlink_blocked_both": "先に進行中の取引を完了し、公開中の出品を取り下げてください。",
+  "cosmo_unlink_blocked_listings_row": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "公開中の出品{count}件"
+      }
+    }
+  ],
+  "cosmo_unlink_blocked_withdraw": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "取り下げる"
+      }
+    }
+  ],
   "_comment_linked_accounts": "Linked accounts strings",
   "linked_accounts_unlink": "{provider}の連携を解除",
   "linked_accounts_link": "{provider}を連携",
@@ -1716,6 +1791,7 @@
   "admin_accounts_history_event_unlinked": "連携解除",
   "admin_accounts_history_reason_verified": "COSMOのbioで認証",
   "admin_accounts_history_reason_account_deleted": "アカウント削除",
+  "admin_accounts_history_reason_user_unlinked": "ユーザーが連携を解除",
   "admin_accounts_history_error": "連携履歴を読み込めませんでした。しばらくしてからもう一度お試しください。",
   "admin_accounts_history_cosmo": "COSMOアカウント",
   "admin_accounts_history_change": "変更",
@@ -2996,5 +3072,15 @@
   ],
   "listing_composer_footer_offers": "{offered} · オファー受付中",
   "listing_offer_amount_invalid": "0より大きく、小数点以下2桁まで、{max}以下の金額を入力してください。",
-  "listing_offer_amount_total": "{count} × {amount} = {total}"
+  "listing_offer_amount_total": "{count} × {amount} = {total}",
+  "listing_account_post_from": "投稿するアカウント",
+  "listing_account_trade_as": "取引するアカウント",
+  "listing_account_fixed": "出品は投稿したアカウントのまま変更できません。",
+  "list_matches_offer_from": "オファーするアカウント",
+  "list_matches_card_other_account": "別のアカウント",
+  "list_matches_account_other": "{name}から選択中です。オファーは相手の1つのアカウントのオブジェクトだけを受け取るため、このアカウントから選ぶにはそれらをオファーから外してください。",
+  "list_matches_account_none": "オファーできるコピーなし",
+  "trade_page_counter_badge_accounts": "{mine}から{name}へ",
+  "trade_trading_as": "{name}で取引中",
+  "trade_traded_as": "{name}で取引しました"
 }

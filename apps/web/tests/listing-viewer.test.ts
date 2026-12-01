@@ -169,7 +169,7 @@ describe("whether the poster can accept an offer", () => {
         pool: new Set([1, 2]),
         units: { kind: "pool", unitSize: 1 },
         options: [{ wants, payment: null }],
-        posterRefused: false,
+        posterRefusal: null,
         ...listing,
       },
       { address: claimer, linked: true, ...side },
@@ -241,8 +241,8 @@ describe("whether the poster can accept an offer", () => {
       code: "offer_unavailable",
       tokenId: 12,
     });
-    expect(judge({ listing: { posterRefused: true } })).toEqual({
-      code: "cosmo_not_linked",
+    expect(judge({ listing: { posterRefusal: "cosmo_not_held" } })).toEqual({
+      code: "cosmo_not_held",
     });
     expect(
       judge({ tokens: { poster: { locked: new Set(), live: new Set([1]) } } }),
@@ -269,12 +269,15 @@ describe("whether the poster can accept an offer", () => {
     expect(
       judge({
         offer: { expiresAt: now },
-        listing: { posterRefused: true },
+        listing: { posterRefusal: "cosmo_not_linked" },
         side: { linked: false },
       }),
     ).toEqual({ code: "offer_expired" });
     expect(
-      judge({ listing: { posterRefused: true }, side: { linked: false } }),
+      judge({
+        listing: { posterRefusal: "cosmo_not_linked" },
+        side: { linked: false },
+      }),
     ).toEqual({ code: "cosmo_not_linked" });
     // a pick moved and live elsewhere is named for the move first
     expect(
@@ -395,6 +398,7 @@ describe("the error a refused accept throws", () => {
 
 const candidate = (overrides: Partial<Candidate> = {}): Candidate => ({
   role: "candidate",
+  address: "0x000000000000000000000000000000000000aaaa",
   options: [{ units: 1, rows: [{ owned: 1, missing: 0 }] }],
   ownAddress: false,
   endedOffer: null,

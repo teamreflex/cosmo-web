@@ -12,10 +12,12 @@ export type LiveTradeSummary = {
   state: { kind: "deadline"; at: Date } | { kind: "disputed" };
 };
 
-export type DeletionBlocker = {
+export type LiveTradesBlocker = {
   kind: "live-trades";
   trades: [LiveTradeSummary, ...LiveTradeSummary[]];
 };
+
+export type DeletionBlocker = LiveTradesBlocker;
 
 export type DeletionCheck =
   | { status: "allowed" }

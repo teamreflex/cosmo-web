@@ -49,6 +49,7 @@ export default function NewListingButton() {
       </Button>
       <ListingComposer
         mode={{ kind: "create" }}
+        accounts={account.cosmoAccounts}
         address={account.cosmo.address}
         open={open}
         onOpenChange={setOpen}

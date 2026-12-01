@@ -4,16 +4,22 @@ import type {
   DeletionBlocker,
   LiveTradeSummary,
 } from "@/lib/universal/account-deletion";
+import type {
+  OpenListingsBlocker,
+  UnlinkBlocker,
+} from "@/lib/universal/cosmo-accounts";
+import { IconChevronRight } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 type Props = {
-  blockers: readonly DeletionBlocker[];
+  blockers: readonly (DeletionBlocker | UnlinkBlocker)[];
 };
 
 /**
- * One row per thing that keeps the account from being deleted, each linking
- * to the trade that blocks it.
+ * One row per thing that keeps the account from being deleted or a COSMO
+ * account from being unlinked, each linking to the trade or the listings
+ * that block it.
  */
 export default function DeletionBlockerRows({ blockers }: Props) {
   // capture the time once rather than reading Date.now() during render
@@ -27,8 +33,10 @@ export default function DeletionBlockerRows({ blockers }: Props) {
             return blocker.trades.map((trade) => (
               <LiveTradeRow key={trade.id} trade={trade} now={now} />
             ));
+          case "open-listings":
+            return [<OpenListingsRow key="listings" blocker={blocker} />];
           default:
-            blocker.kind satisfies never;
+            blocker satisfies never;
             return [];
         }
       })}
@@ -71,6 +79,26 @@ function LiveTradeRow({
             {m.delete_account_blocked_disputed()}
           </span>
         )}
+      </Link>
+    </li>
+  );
+}
+
+function OpenListingsRow({ blocker }: { blocker: OpenListingsBlocker }) {
+  return (
+    <li>
+      <Link
+        to="/market/trades"
+        search={{ tab: "listings" }}
+        className="flex min-h-10 items-center justify-between gap-3 px-3 py-2 transition-colors hover:bg-muted/50"
+      >
+        <span className="min-w-0">
+          {m.cosmo_unlink_blocked_listings_row({ count: blocker.count })}
+        </span>
+        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+          {m.cosmo_unlink_blocked_withdraw({ count: blocker.count })}
+          <IconChevronRight className="size-3.5" />
+        </span>
       </Link>
     </li>
   );

@@ -6,11 +6,14 @@ import type { FeedbackSearch } from "@/lib/universal/feedback";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 /**
- * Every query of one address's feedback page, which a removal invalidates.
- * Nothing in them depends on who is signed in.
+ * Every feedback page's queries, which a removal invalidates: a rating counts
+ * on the profile of each account its user links. Nothing in them depends on
+ * who is signed in.
  */
-export const feedbackKey = (address: string) =>
-  ["feedback", address.toLowerCase()] as const;
+export const feedbackPrefix = ["feedback"] as const;
+
+const feedbackKey = (address: string) =>
+  [...feedbackPrefix, address.toLowerCase()] as const;
 
 export const feedbackSummaryQuery = (address: string) =>
   queryOptions({

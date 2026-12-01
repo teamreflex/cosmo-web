@@ -221,7 +221,7 @@ const failed = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   );
 
 function makeDrizzleStore(db: DatabaseWeb["Service"]): ChatStore["Service"] {
-  // a staff message joins its sender and their COSMO link for its name
+  // a staff message joins its sender and their primary COSMO link for its name
   const selectRows = () =>
     db
       .select(rowColumns)
@@ -233,7 +233,13 @@ function makeDrizzleStore(db: DatabaseWeb["Service"]): ChatStore["Service"] {
           eq(tradeMessages.byStaff, true),
         ),
       )
-      .leftJoin(cosmoAccounts, eq(cosmoAccounts.userId, user.id));
+      .leftJoin(
+        cosmoAccounts,
+        and(
+          eq(cosmoAccounts.userId, user.id),
+          eq(cosmoAccounts.isPrimary, true),
+        ),
+      );
 
   return {
     session: (sessionId) =>

@@ -34,6 +34,8 @@ type Props = {
    * halves, and the pool objekts the offering half picks
    */
   picks?: Picks | null;
+  /** the picks wait for a new read, so they can't change until it arrives */
+  busy?: boolean;
   /** the asking half: the listing's wants unless the viewer picks from their own */
   wants?: ReactNode;
   /** dims both halves once the listing has ended */
@@ -59,6 +61,7 @@ export default function ListingLayout({
   notice,
   offered,
   picks = null,
+  busy = false,
   wants = <WantList options={listing.options} />,
   closed = false,
   children,
@@ -108,15 +111,22 @@ export default function ListingLayout({
               {listing.note}
             </p>
           )}
-          {picks !== null && picks.ratio !== null && (
-            <ListingUnits ratio={picks.ratio} picks={picks} />
-          )}
-          <YouGet
-            listing={listing}
-            heading={offered}
-            picks={picks}
-            trades={poster?.trades}
-          />
+          {/* contents, so each keeps its place in the grid */}
+          <div
+            inert={busy}
+            aria-busy={busy}
+            className={cn("contents", busy && "*:opacity-60")}
+          >
+            {picks !== null && picks.ratio !== null && (
+              <ListingUnits ratio={picks.ratio} picks={picks} />
+            )}
+            <YouGet
+              listing={listing}
+              heading={offered}
+              picks={picks}
+              trades={poster?.trades}
+            />
+          </div>
           <Seam />
           {wants}
         </div>
