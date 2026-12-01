@@ -24,8 +24,6 @@ A fresh indexer database gets its tables when the processor starts, because `bun
 1. In `.env`, set `DEV_PROCESSOR=true` and the `INDEXER_*` variables (`INDEXER_ENABLE_OBJEKTS` and `INDEXER_ENABLE_GRAVITY` are `false` in `.env.example`).
 2. Start the services with `bun run services` or `turbo dev --filter web` (see [`docs/tooling.md`](../../docs/tooling.md)). The `processor` compose service builds `apps/indexer/Dockerfile` and runs against `postgres-indexer` and the local S3 proxy, and reads Base through the `erpc` service ([`apps/erpc`](../erpc/README.md)).
 
-The processor exits at startup until the Base contract addresses in `@apollo/util`, and `COSMO_START_BLOCK` and `OPERATORS` in `src/processor.ts`, are filled in.
-
 To exercise the outbox drain without a chain, leave the processor off and use `bun run simulate` in apps/schedules (see [its CLAUDE.md](../schedules/CLAUDE.md)).
 
 A database built this way holds only Base-era data. Polygon- and Abstract-era rows exist only in the live database.

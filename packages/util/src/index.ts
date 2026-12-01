@@ -37,20 +37,12 @@ export function shortAddress(address: string) {
  */
 export const Addresses = {
   NULL: addr("0x0000000000000000000000000000000000000000"),
-  /**
-   * TODO(AP-32): the Base spin account. This is the Abstract one; the Base
-   * one is whichever account objekts are sent to when spun, seen once COSMO
-   * is back up.
-   */
+  // where spun objekts are sent, the same account on Abstract and Base
   SPIN: addr("0xD3D5f29881ad87Bb10C1100e2c709c9596dE345F"),
-  /**
-   * TODO: the objekt, COMO and gravity proxies on Base mainnet, from MODHAUS'
-   * deployment there. The null address stands in until they exist, and the
-   * indexer refuses to start while it does.
-   */
-  OBJEKT: addr("0x0000000000000000000000000000000000000000"),
-  COMO: addr("0x0000000000000000000000000000000000000000"),
-  GRAVITY: addr("0x0000000000000000000000000000000000000000"),
+  // the objekt, COMO and gravity proxies on Base mainnet
+  OBJEKT: addr("0xffF1b07EA8439d571c35dd36e942c66e3F63f56C"),
+  COMO: addr("0x15dce03f0e2e8Bdb6F3B0E737cf7c38F7FEA7f5B"),
+  GRAVITY: addr("0x06e4f92d6284D12848FF4fA2e9394236bdf2ec12"),
 };
 
 /**

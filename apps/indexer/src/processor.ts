@@ -21,11 +21,10 @@ import { env } from "./env";
 import type { LogRequest } from "./log-check";
 
 /**
- * TODO: the first Base block after MODHAUS' re-mint has finished, so the
- * re-mint's own mints never reach `objekt`. Found by scanning the objekt
- * contract's mint `Transfer` logs once the re-mint is done.
+ * The first Base block after MODHAUS' bulk re-mint, so the re-mint's own mints never reach
+ * `objekt`. Everything below it was moved over from the Abstract index by a one-off migration.
  */
-const COSMO_START_BLOCK = 0;
+const COSMO_START_BLOCK = 67373256;
 
 // the chain the contracts below are on, stored on every vote
 export const CHAIN: Chain = "base";
@@ -40,11 +39,12 @@ export const OPERATOR_ROLE =
  * missing here has its updates dropped silently: a grant to one stops the
  * indexer until the account is added.
  *
- * TODO: the accounts of every `RoleGranted(OPERATOR_ROLE)` log the objekt
- * contract emitted up to COSMO_START_BLOCK, read with `eth_getLogs` once
- * MODHAUS has deployed on Base mainnet.
+ * Read from the objekt contract's `RoleGranted` and `RoleRevoked` logs up to COSMO_START_BLOCK,
+ * because the indexer never sees a grant below it.
  */
-export const OPERATORS: readonly string[] = [];
+export const OPERATORS: readonly string[] = [
+  "0xdce2a0d3cd94165c5f3f55d6f9e3d3737cda8741",
+];
 
 /**
  * Implementations the objekt and gravity proxies were upgraded to after
@@ -52,15 +52,6 @@ export const OPERATORS: readonly string[] = [];
  * checked against them. An upgrade to any other stops the indexer.
  */
 export const REVIEWED_IMPLEMENTATIONS: readonly string[] = [];
-
-/**
- * TODO: delete once the Base addresses in @apollo/util, COSMO_START_BLOCK and
- * OPERATORS are set. A run before then would record a height in the state
- * schema that a later, correct run resumes from, skipping everything below.
- */
-if (Addresses.OBJEKT === Addresses.NULL) {
-  throw new Error("COSMO's Base mainnet contracts are not configured yet");
-}
 
 // oxlint-disable-next-line no-console -- startup banner logs before the squid logger exists
 console.log(
