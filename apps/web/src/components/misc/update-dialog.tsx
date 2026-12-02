@@ -96,6 +96,14 @@ export default function UpdateDialog() {
 
 const updates = [
   {
+    date: "2026-12-03",
+    changes: [
+      "Multiple COSMO accounts are now supported, with a maximum of 5 and one set as primary",
+      "Trade listings can be created from any of your linked accounts",
+      "Objekt purchases are now collapsed into one transfer row like trades are",
+    ],
+  },
+  {
     date: "2026-11-29",
     changes: [
       "Trades can now be resolved when one side sends the wrong serial",
@@ -110,16 +118,6 @@ const updates = [
       "Feedback is now viewable on profiles",
       "Profile images can now be set from your collection",
       "Objekt backs have a recreated stand-in for those missing the real images",
-    ],
-  },
-  {
-    date: "2026-11-22",
-    changes: [
-      "Transferable status for all objekts has been fixed and should now be accurate going forward.",
-      "Account settings & preferences have been streamlined into a single page.",
-      "Transfers can now be filtered by user.",
-      "idntt members and their units have been added to search, so 'id1', 'unevermet' etc now work.",
-      "Trade market is now available to everyone, designed to be as flexible as Discord trade channels.",
     ],
   },
 ];
