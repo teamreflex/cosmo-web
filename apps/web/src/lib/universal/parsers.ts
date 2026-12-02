@@ -167,11 +167,13 @@ export const listingFeedFrontendSchema = z
     class: feedColumn(feedColumnValues.class),
     on_offline: feedColumn(feedColumnValues.on_offline),
     member: feedColumn(feedColumnValues.member),
+    collectionNo: feedColumn(feedColumnValues.collectionNo),
     artist: feedArtistParam,
     want_season: feedColumn(feedColumnValues.season),
     want_class: feedColumn(feedColumnValues.class),
     want_on_offline: feedColumn(feedColumnValues.on_offline),
     want_member: feedColumn(feedColumnValues.member),
+    want_collectionNo: feedColumn(feedColumnValues.collectionNo),
     want_artist: feedArtistParam,
     type: z.enum(listingTypes).optional().catch(undefined),
   })
@@ -184,6 +186,7 @@ type FeedSideSearch = {
   member: readonly string[] | null | undefined;
   class: readonly string[] | null | undefined;
   on_offline: readonly ValidOnlineType[] | null | undefined;
+  collectionNo: readonly string[] | null | undefined;
   artist: ValidArtist | null | undefined;
 };
 
@@ -200,6 +203,9 @@ function feedSide(search: FeedSideSearch) {
   if (search.member?.length) side.member = sorted(search.member);
   if (search.class?.length) side.class = sorted(search.class);
   if (search.on_offline?.length) side.on_offline = sorted(search.on_offline);
+  if (search.collectionNo?.length) {
+    side.collectionNo = sorted(search.collectionNo);
+  }
   if (search.artist) side.artist = [search.artist.toLowerCase()];
   return side;
 }
@@ -215,6 +221,7 @@ export function normalizeListingFeedFilters(search: ListingFeedSearch) {
         member: search.member,
         class: search.class,
         on_offline: search.on_offline,
+        collectionNo: search.collectionNo,
         artist: search.artist,
       }),
       lookingFor: feedSide({
@@ -222,6 +229,7 @@ export function normalizeListingFeedFilters(search: ListingFeedSearch) {
         member: search.want_member,
         class: search.want_class,
         on_offline: search.want_on_offline,
+        collectionNo: search.want_collectionNo,
         artist: search.want_artist,
       }),
     },

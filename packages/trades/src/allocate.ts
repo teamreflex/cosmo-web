@@ -2,8 +2,8 @@ import { MAX_PER_ROW, MAX_TOTAL_WANTED } from "./caps";
 import type { ListingUnits } from "./lifecycle";
 import type { ListingPayment, TradePayment } from "./payment";
 import {
-  type IndexedAttributes,
   matchesRanges,
+  type ObjektAttributes,
   type RangeFilter,
 } from "./range";
 
@@ -17,13 +17,13 @@ export type TradeWant =
   | { kind: "range"; ranges: readonly RangeFilter[]; count: number }
   | { kind: "choice"; slugs: readonly string[]; count: number };
 
-export type InventoryObjekt = IndexedAttributes & { tokenId: number };
+export type InventoryObjekt = ObjektAttributes & { tokenId: number };
 
 /**
  * Whether the objekt can fill the want: the same collection for an exact
  * row, inside one of the ranges, or one of the choice row's collections.
  */
-export function fitsWant(want: TradeWant, objekt: IndexedAttributes) {
+export function fitsWant(want: TradeWant, objekt: ObjektAttributes) {
   switch (want.kind) {
     case "exact":
       return objekt.slug === want.slug;

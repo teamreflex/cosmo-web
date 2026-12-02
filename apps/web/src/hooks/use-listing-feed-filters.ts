@@ -21,6 +21,7 @@ type SideKeys = {
   member: "member" | "want_member";
   class: "class" | "want_class";
   on_offline: "on_offline" | "want_on_offline";
+  collectionNo: "collectionNo" | "want_collectionNo";
   artist: "artist" | "want_artist";
 };
 
@@ -29,6 +30,7 @@ export const offeringKeys = {
   member: "member",
   class: "class",
   on_offline: "on_offline",
+  collectionNo: "collectionNo",
   artist: "artist",
 } satisfies SideKeys;
 
@@ -37,6 +39,7 @@ export const wantKeys = {
   member: "want_member",
   class: "want_class",
   on_offline: "want_on_offline",
+  collectionNo: "want_collectionNo",
   artist: "want_artist",
 } satisfies SideKeys;
 
@@ -46,6 +49,7 @@ function readSide(keys: SideKeys, search: ListingFeedSearch): CosmoFilters {
     member: search[keys.member],
     class: search[keys.class],
     on_offline: search[keys.on_offline],
+    collectionNo: search[keys.collectionNo],
     artist: search[keys.artist],
   };
 }
@@ -62,6 +66,9 @@ function writeSide(keys: SideKeys, input: Partial<CosmoFilters>) {
   if ("class" in input) search[keys.class] = input.class ?? undefined;
   if ("on_offline" in input) {
     search[keys.on_offline] = input.on_offline ?? undefined;
+  }
+  if ("collectionNo" in input) {
+    search[keys.collectionNo] = input.collectionNo ?? undefined;
   }
   if ("artist" in input) search[keys.artist] = input.artist ?? undefined;
   return search;

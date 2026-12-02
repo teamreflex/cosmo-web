@@ -33,10 +33,12 @@ const poster = "0x00000000000000000000000000000000000000aa";
 const claimer = "0x00000000000000000000000000000000000000bb";
 const noFlags: TokenFlags = { locked: new Set(), live: new Set() };
 
+// a slug ends with its collection number, lowercased
 const attributes = (slug: string): ObjektAttributes => ({
   slug,
   artist: "artms",
   member: "HeeJin",
+  collectionNo: slug.slice(slug.lastIndexOf("-") + 1).toUpperCase(),
   season: "Atom02",
   class: "First",
   onOffline: "online",
@@ -47,11 +49,7 @@ const held = (tokenId: number, owner: string, slug = "atom02-heejin-101z") => ({
   tokenId,
   owner,
   transferable: true,
-  // a slug ends with its collection number, lowercased
-  attributes: {
-    ...attributes(slug),
-    collectionNo: slug.slice(slug.lastIndexOf("-") + 1).toUpperCase(),
-  },
+  attributes: attributes(slug),
 });
 
 describe("pool availability", () => {
@@ -695,6 +693,7 @@ describe("a listing's options", () => {
     slug,
     artist: "artms",
     member: "HeeJin",
+    collectionNo: slug.slice(slug.lastIndexOf("-") + 1).toUpperCase(),
     season: "Atom02",
     class: "Special",
     onOffline: "online",

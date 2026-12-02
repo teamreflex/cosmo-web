@@ -46,7 +46,7 @@ What each `@apollo/database` subpath exports: [packages/database/README.md](../p
 
 - A web server function that touches both reads the indexer first, then opens the web transaction and routes every web call through `tx`. A web transaction held open across an indexer round trip only holds its locks longer.
 - `drain-outbox` is the exception: it locks `list_drain_cursor` inside its web transaction and then reads the outbox past it, because the cursor lock is what makes each batch apply exactly once ([apps/schedules/CLAUDE.md](../apps/schedules/CLAUDE.md)).
-- Trade rows copy the indexer's collection values (`slug`, `artist`, `member`, `season`, `class`, `on_offline`), so the trade feed filters without crossing databases.
+- Trade rows copy the indexer's collection values (`slug`, `artist`, `member`, `collection_no`, `season`, `class`, `on_offline`), so the trade feed filters without crossing databases.
 - `member` and `collection_market_stats` live in the indexer DB although apps/schedules writes them, so the web app's member and market sorts join them to `collection` in one query.
 - Rows read from one database reach a query on the other as one typed array per column, `unnest(${sql.param(ids)}::uuid[], …)`, which the driver encodes natively; `fetchListPage()` and `sync-market-stats` are the pattern.
 

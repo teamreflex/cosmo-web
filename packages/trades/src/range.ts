@@ -148,29 +148,26 @@ export function collapseWholeGroup(
 }
 
 /**
- * The indexer values a listing copies for each objekt it offers or wants.
+ * A collection's indexer values, which a listing copies for each objekt it
+ * offers or wants. Matching reads them from the indexer, since staff can
+ * edit them after the copy.
  */
 export type ObjektAttributes = {
   slug: string;
   artist: string;
   member: string;
+  collectionNo: string;
   season: string;
   class: string;
   onOffline: string;
 };
 
 /**
- * The indexer values matching reads: the copied ones plus the collection
- * number, which staff can edit, so listings match it live and never copy it.
- */
-export type IndexedAttributes = ObjektAttributes & { collectionNo: string };
-
-/**
  * Whether the objekt is in the range: every narrowed column holds its value.
  */
 export function matchesRange(
   filter: RangeFilter,
-  objekt: Omit<IndexedAttributes, "slug">,
+  objekt: Omit<ObjektAttributes, "slug">,
 ) {
   const holds = (values: readonly string[], value: string) =>
     values.length === 0 || values.includes(value);
@@ -191,7 +188,7 @@ export function matchesRange(
  */
 export function matchesRanges(
   ranges: readonly RangeFilter[],
-  objekt: Omit<IndexedAttributes, "slug">,
+  objekt: Omit<ObjektAttributes, "slug">,
 ) {
   return ranges.some((filter) => matchesRange(filter, objekt));
 }

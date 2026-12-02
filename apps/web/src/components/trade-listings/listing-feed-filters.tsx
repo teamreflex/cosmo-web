@@ -20,6 +20,7 @@ import FilterMemberChip from "../collection/filter-member-chip";
 import OnlineFilter from "../collection/filter-online";
 import SeasonFilter from "../collection/filter-season";
 import ResetFilters from "../collection/reset-filters";
+import CollectionFilter from "../objekt-index/collection-filter";
 import { Button } from "../ui/button";
 import {
   Drawer,
@@ -173,6 +174,12 @@ function SideChips({
             scoped: true,
           })}
           allArtists={allArtists}
+        />
+      </Suspended>
+      <Suspended width="w-[141px]">
+        <CollectionFilter
+          collections={filters.collectionNo}
+          onChange={setFilters}
         />
       </Suspended>
       <Suspended width="w-[108px]">

@@ -434,6 +434,7 @@ export function listingArrays(offered: InventoryObjekt[]) {
     members: distinct(offered.map((token) => token.member)),
     classes: distinct(offered.map((token) => token.class)),
     onOfflines: distinct(offered.map((token) => token.onOffline)),
+    collectionNos: distinct(offered.map((token) => token.collectionNo)),
   };
 }
 

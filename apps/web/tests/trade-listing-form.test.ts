@@ -35,10 +35,12 @@ const rosters = new Map([
   ["triples", ["SeoYeon", "HyeRin", "JiWoo"]],
 ]);
 
+// a slug ends with its collection number, lowercased
 const attributes = (slug: string, member: string, artist = "artms") => ({
   slug,
   artist,
   member,
+  collectionNo: slug.slice(slug.lastIndexOf("-") + 1).toUpperCase(),
   season: "Atom02",
   class: "Special",
   onOffline: "online",

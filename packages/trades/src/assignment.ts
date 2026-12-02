@@ -1,5 +1,5 @@
 import { fitsWant, type TradeWant } from "./allocate";
-import type { IndexedAttributes } from "./range";
+import type { ObjektAttributes } from "./range";
 
 /**
  * Whether the tokens a claimer picked, one list per want row in the
@@ -10,7 +10,7 @@ import type { IndexedAttributes } from "./range";
 export function validateAssignment(
   wants: readonly TradeWant[],
   rows: readonly (readonly number[])[],
-  attributes: ReadonlyMap<number, IndexedAttributes>,
+  attributes: ReadonlyMap<number, ObjektAttributes>,
 ) {
   if (rows.length !== wants.length) return false;
 

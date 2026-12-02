@@ -6,13 +6,13 @@ import {
   type TradeWant,
 } from "../src/allocate";
 import { validateAssignment } from "../src/assignment";
-import { type IndexedAttributes, rangeFilterSchema } from "../src/range";
+import { type ObjektAttributes, rangeFilterSchema } from "../src/range";
 import { generateCase, seeded } from "./generate";
 
 let nextTokenId = 1;
 
 function objekt(
-  overrides: Partial<IndexedAttributes> & { season: string; member: string },
+  overrides: Partial<ObjektAttributes> & { season: string; member: string },
 ): InventoryObjekt {
   const attributes = {
     artist: "artms",

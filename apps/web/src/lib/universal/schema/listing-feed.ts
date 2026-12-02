@@ -30,6 +30,7 @@ export const feedColumnValues = {
   member: columnValue(32),
   class: columnValue(8),
   on_offline: z.enum(validOnlineTypes),
+  collectionNo: columnValue(8).toUpperCase(),
 };
 
 const values = <TSchema extends z.ZodType<string>>(schema: TSchema) =>
@@ -40,6 +41,7 @@ const feedSideSchema = z.strictObject({
   member: values(feedColumnValues.member),
   class: values(feedColumnValues.class),
   on_offline: values(feedColumnValues.on_offline),
+  collectionNo: values(feedColumnValues.collectionNo),
   artist: values(feedArtistSchema),
 });
 

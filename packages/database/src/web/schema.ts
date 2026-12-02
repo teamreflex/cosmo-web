@@ -761,6 +761,10 @@ export const tradeOffers = pgTable(
       .array()
       .notNull()
       .default([]),
+    collectionNos: varchar("collection_nos", { length: 8 })
+      .array()
+      .notNull()
+      .default([]),
     cancelledBy: tradeCanceller("cancelled_by"),
     /**
      * The side asking the other to agree to cancel a live trade, or null.
@@ -828,6 +832,7 @@ export const tradeOffers = pgTable(
         t.members,
         t.classes,
         t.onOfflines,
+        t.collectionNos,
       )
       .where(sql`${t.kind} = 'listing' AND ${t.status} = 'open'`),
     // my trades, sales pages and the deletion check
@@ -934,6 +939,7 @@ export const tradeOfferItems = pgTable(
     season: varchar("season", { length: 32 }),
     class: varchar("class", { length: 8 }),
     onOffline: varchar("on_offline", { length: 16 }),
+    collectionNo: varchar("collection_no", { length: 8 }),
     amount: numeric("amount", { precision: 14, scale: 2 }),
     currency: varchar("currency", { length: 3 }),
     method: paymentMethod("method"),
@@ -975,7 +981,7 @@ export const tradeOfferItems = pgTable(
       .where(sql`${t.substituteTokenId} IS NOT NULL`),
     check(
       "trade_offer_items_objekt_chk",
-      sql`CASE ${t.kind} WHEN 'objekt' THEN num_nulls(${t.tokenId}, ${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}) = 0 AND num_nonnulls(${t.amount}, ${t.currency}, ${t.method}, ${t.markedPaidAt}, ${t.confirmedAt}) = 0 ELSE num_nonnulls(${t.tokenId}, ${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.transferredAt}, ${t.txHash}) = 0 AND coalesce(${t.amount}, 0) > 0 AND ${t.currency} IS NOT NULL AND NOT ${t.live} END`,
+      sql`CASE ${t.kind} WHEN 'objekt' THEN num_nulls(${t.tokenId}, ${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}) = 0 AND num_nonnulls(${t.amount}, ${t.currency}, ${t.method}, ${t.markedPaidAt}, ${t.confirmedAt}) = 0 ELSE num_nonnulls(${t.tokenId}, ${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}, ${t.transferredAt}, ${t.txHash}) = 0 AND coalesce(${t.amount}, 0) > 0 AND ${t.currency} IS NOT NULL AND NOT ${t.live} END`,
     ),
     check(
       "trade_offer_items_transfer_chk",
@@ -1024,6 +1030,7 @@ export const tradeListingWants = pgTable(
     season: varchar("season", { length: 32 }),
     class: varchar("class", { length: 8 }),
     onOffline: varchar("on_offline", { length: 16 }),
+    collectionNo: varchar("collection_no", { length: 8 }),
     amount: numeric("amount", { precision: 14, scale: 2 }),
     currency: varchar("currency", { length: 3 }),
   },
@@ -1038,10 +1045,10 @@ export const tradeListingWants = pgTable(
     check(
       "trade_listing_wants_shape_chk",
       sql`CASE ${t.kind}
-        WHEN 'exact' THEN coalesce(${t.count}, 0) > 0 AND num_nulls(${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}) = 0 AND num_nonnulls(${t.amount}, ${t.currency}) = 0
-        WHEN 'range' THEN coalesce(${t.count}, 0) > 0 AND num_nonnulls(${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.amount}, ${t.currency}) = 0
-        WHEN 'choice' THEN coalesce(${t.count}, 0) > 0 AND num_nonnulls(${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.amount}, ${t.currency}) = 0
-        ELSE coalesce(${t.amount}, 1) > 0 AND ${t.currency} IS NOT NULL AND num_nonnulls(${t.count}, ${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}) = 0
+        WHEN 'exact' THEN coalesce(${t.count}, 0) > 0 AND num_nulls(${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}) = 0 AND num_nonnulls(${t.amount}, ${t.currency}) = 0
+        WHEN 'range' THEN coalesce(${t.count}, 0) > 0 AND num_nonnulls(${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}, ${t.amount}, ${t.currency}) = 0
+        WHEN 'choice' THEN coalesce(${t.count}, 0) > 0 AND num_nonnulls(${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}, ${t.amount}, ${t.currency}) = 0
+        ELSE coalesce(${t.amount}, 1) > 0 AND ${t.currency} IS NOT NULL AND num_nonnulls(${t.count}, ${t.slug}, ${t.artist}, ${t.member}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}) = 0
       END`,
     ),
   ],
@@ -1096,6 +1103,7 @@ export const tradeListingWantOptions = pgTable(
     season: varchar("season", { length: 32 }).notNull(),
     class: varchar("class", { length: 8 }).notNull(),
     onOffline: varchar("on_offline", { length: 16 }).notNull(),
+    collectionNo: varchar("collection_no", { length: 8 }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.wantId, t.slug] })],
 );

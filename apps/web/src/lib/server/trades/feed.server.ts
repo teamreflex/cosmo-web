@@ -69,6 +69,10 @@ const offeredColumns = {
     item: tradeOfferItems.onOffline,
   },
   artist: { listing: tradeOffers.artists, item: tradeOfferItems.artist },
+  collectionNo: {
+    listing: tradeOffers.collectionNos,
+    item: tradeOfferItems.collectionNo,
+  },
 };
 
 const wantColumns = {
@@ -96,6 +100,11 @@ const wantColumns = {
     exact: tradeListingWants.artist,
     range: tradeListingWantRanges.artists,
     option: tradeListingWantOptions.artist,
+  },
+  collectionNo: {
+    exact: tradeListingWants.collectionNo,
+    range: tradeListingWantRanges.collectionNos,
+    option: tradeListingWantOptions.collectionNo,
   },
 };
 

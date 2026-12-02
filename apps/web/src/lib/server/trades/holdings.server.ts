@@ -3,11 +3,7 @@ import { lockedObjekts, tradeOfferItems } from "@apollo/database/web/schema";
 import type { TradeWant } from "@apollo/trades/allocate";
 import type { TokenFlags } from "@apollo/trades/holdings";
 import type { ListingOptionTerms } from "@apollo/trades/listing";
-import type {
-  IndexedAttributes,
-  ObjektAttributes,
-  RangeFilter,
-} from "@apollo/trades/range";
+import type { ObjektAttributes, RangeFilter } from "@apollo/trades/range";
 import { addr, isEqual } from "@apollo/util";
 import {
   and,
@@ -37,7 +33,7 @@ export type TokenState =
   | {
       kind: "found";
       tokenId: number;
-      attributes: IndexedAttributes;
+      attributes: ObjektAttributes;
       serial: number;
       owner: string;
       transferable: boolean;
@@ -56,7 +52,7 @@ const indexedAttributeColumns = {
   season: collections.season,
   class: collections.class,
   onOffline: collections.onOffline,
-} satisfies Record<keyof IndexedAttributes, AnyColumn>;
+} satisfies Record<keyof ObjektAttributes, AnyColumn>;
 
 /**
  * Each token's state from the indexer rows read for it, by token id, with
@@ -69,7 +65,7 @@ export function toTokenStates(
     owner: string;
     serial: number;
     transferable: boolean;
-    attributes: IndexedAttributes;
+    attributes: ObjektAttributes;
   }[],
 ): ReadonlyMap<number, TokenState> {
   const found = new Map(rows.map((row) => [Number(row.id), row]));
@@ -291,14 +287,7 @@ export async function resolveWants(
     want.kind === "range" ? [{ index, ranges: want.ranges }] : [],
   );
   const rows = await indexer
-    .select({
-      slug: collections.slug,
-      artist: collections.artist,
-      member: collections.member,
-      season: collections.season,
-      class: collections.class,
-      onOffline: collections.onOffline,
-    })
+    .select(indexedAttributeColumns)
     .from(collections)
     .where(inArray(collections.slug, slugs));
   const counts = await countRangeMatches(ranges.map((row) => row.ranges));

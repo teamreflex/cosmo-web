@@ -32,16 +32,17 @@ describe("Listings feed search params", () => {
   test("equal filters give equal query keys (FPS-03)", () => {
     const a = normalizeListingFeedFilters(
       search(
-        "season=Binary01,Atom02&member=KimLip,HeeJin&want_season=Cream01,Atom01&artist=ARTMS",
+        "season=Binary01,Atom02&member=KimLip,HeeJin&want_season=Cream01,Atom01&want_collectionNo=201Z,101z&artist=ARTMS",
       ),
     );
     const b = normalizeListingFeedFilters(
       search(
-        "member=HeeJin,KimLip,HeeJin&season=Atom02,Binary01&want_season=Atom01,Cream01&artist=artms&class=&want_member=",
+        "member=HeeJin,KimLip,HeeJin&season=Atom02,Binary01&want_season=Atom01,Cream01&want_collectionNo=101Z,201Z&artist=artms&class=&want_member=",
       ),
     );
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     expect(a.filters.offering.artist).toEqual(["artms"]);
+    expect(a.filters.lookingFor.collectionNo).toEqual(["101Z", "201Z"]);
   });
 
   test("a value longer than its column drops the column (FPS-05)", () => {

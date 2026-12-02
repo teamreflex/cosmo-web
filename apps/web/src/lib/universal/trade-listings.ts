@@ -36,11 +36,7 @@ import {
   parsePaymentItem,
   type TradePayment,
 } from "@apollo/trades/payment";
-import type {
-  IndexedAttributes,
-  ObjektAttributes,
-  RangeFilter,
-} from "@apollo/trades/range";
+import type { ObjektAttributes, RangeFilter } from "@apollo/trades/range";
 import * as z from "zod";
 import type { PublicUser } from "./auth";
 import type { AuthErrorCode } from "./errors/auth";
@@ -71,6 +67,7 @@ const collectionValues = {
   slug: z.string(),
   artist: z.string(),
   member: z.string(),
+  collectionNo: z.string(),
   season: z.string(),
   class: z.string(),
   onOffline: z.string(),
@@ -476,7 +473,7 @@ export type PoolAvailability =
 type IndexedToken =
   | Extract<TokenOwnership, { kind: "missing" }>
   | (Extract<TokenOwnership, { kind: "found" }> & {
-      attributes: IndexedAttributes;
+      attributes: ObjektAttributes;
     });
 
 /**
@@ -634,7 +631,7 @@ export type WantMatch = { ranges: RangeFilter[]; slugs: string[] };
 export type ListingPick = {
   tokenId: number;
   serial: number;
-  attributes: IndexedAttributes;
+  attributes: ObjektAttributes;
   collection: Objekt.Collection;
 };
 

@@ -1,0 +1,334 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f291c288-0d54-41ef-a605-04a4d8a93048",
+  "prevIds": [
+    "03bd3e57-b3df-4714-85e3-bac485680ed5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_listing_want_options",
+        "collection_no"
+      ],
+      "writes": [
+        "s|col|public.trade_listing_want_options.collection_no",
+        "n|col|public.trade_listing_want_options.collection_no",
+        "e|col|public.trade_listing_want_options.collection_no"
+      ],
+      "reads": [
+        "n|tbl|public.trade_listing_want_options",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_listing_wants",
+        "collection_no"
+      ],
+      "writes": [
+        "s|col|public.trade_listing_wants.collection_no",
+        "n|col|public.trade_listing_wants.collection_no",
+        "e|col|public.trade_listing_wants.collection_no"
+      ],
+      "reads": [
+        "n|tbl|public.trade_listing_wants",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_offer_items",
+        "collection_no"
+      ],
+      "writes": [
+        "s|col|public.trade_offer_items.collection_no",
+        "n|col|public.trade_offer_items.collection_no",
+        "e|col|public.trade_offer_items.collection_no"
+      ],
+      "reads": [
+        "n|tbl|public.trade_offer_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_offers",
+        "collection_nos"
+      ],
+      "writes": [
+        "s|col|public.trade_offers.collection_nos",
+        "n|col|public.trade_offers.collection_nos",
+        "e|col|public.trade_offers.collection_nos"
+      ],
+      "reads": [
+        "n|tbl|public.trade_offers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trade_offers",
+        "trade_offers_feed_filters_idx"
+      ],
+      "writes": [
+        "s|idx|public.trade_offers_feed_filters_idx",
+        "n|idx|public.trade_offers_feed_filters_idx",
+        "e|idx|public.trade_offers_feed_filters_idx",
+        "n|rel|public.trade_offers_feed_filters_idx"
+      ],
+      "reads": [
+        "n|tbl|public.trade_offers",
+        "n|sch|public",
+        "n|col|public.trade_offers.slugs",
+        "n|col|public.trade_offers.artists",
+        "n|col|public.trade_offers.seasons",
+        "n|col|public.trade_offers.members",
+        "n|col|public.trade_offers.classes",
+        "n|col|public.trade_offers.on_offlines",
+        "n|col|public.trade_offers.collection_nos"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "b1930626f531bdff"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_listing_wants"
+      ],
+      "writes": [
+        "s|ck|public.trade_listing_wants.trade_listing_wants_shape_chk"
+      ],
+      "reads": [
+        "n|tbl|public.trade_listing_wants",
+        "n|sch|public",
+        "n|col|public.trade_listing_wants.kind",
+        "n|col|public.trade_listing_wants.count",
+        "n|col|public.trade_listing_wants.slug",
+        "n|col|public.trade_listing_wants.artist",
+        "n|col|public.trade_listing_wants.member",
+        "n|col|public.trade_listing_wants.season",
+        "n|col|public.trade_listing_wants.class",
+        "n|col|public.trade_listing_wants.on_offline",
+        "n|col|public.trade_listing_wants.collection_no",
+        "n|col|public.trade_listing_wants.amount",
+        "n|col|public.trade_listing_wants.currency",
+        "e|col|public.trade_listing_wants.kind",
+        "e|col|public.trade_listing_wants.count",
+        "e|col|public.trade_listing_wants.slug",
+        "e|col|public.trade_listing_wants.artist",
+        "e|col|public.trade_listing_wants.member",
+        "e|col|public.trade_listing_wants.season",
+        "e|col|public.trade_listing_wants.class",
+        "e|col|public.trade_listing_wants.on_offline",
+        "e|col|public.trade_listing_wants.amount",
+        "e|col|public.trade_listing_wants.currency"
+      ],
+      "sqlHash": "81f9df05dc2381e6"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_offer_items"
+      ],
+      "writes": [
+        "s|ck|public.trade_offer_items.trade_offer_items_objekt_chk"
+      ],
+      "reads": [
+        "n|tbl|public.trade_offer_items",
+        "n|sch|public",
+        "n|col|public.trade_offer_items.kind",
+        "n|col|public.trade_offer_items.token_id",
+        "n|col|public.trade_offer_items.slug",
+        "n|col|public.trade_offer_items.artist",
+        "n|col|public.trade_offer_items.member",
+        "n|col|public.trade_offer_items.season",
+        "n|col|public.trade_offer_items.class",
+        "n|col|public.trade_offer_items.on_offline",
+        "n|col|public.trade_offer_items.collection_no",
+        "n|col|public.trade_offer_items.amount",
+        "n|col|public.trade_offer_items.currency",
+        "n|col|public.trade_offer_items.method",
+        "n|col|public.trade_offer_items.marked_paid_at",
+        "n|col|public.trade_offer_items.confirmed_at",
+        "n|col|public.trade_offer_items.transferred_at",
+        "n|col|public.trade_offer_items.tx_hash",
+        "n|col|public.trade_offer_items.live",
+        "e|col|public.trade_offer_items.kind",
+        "e|col|public.trade_offer_items.token_id",
+        "e|col|public.trade_offer_items.slug",
+        "e|col|public.trade_offer_items.artist",
+        "e|col|public.trade_offer_items.member",
+        "e|col|public.trade_offer_items.season",
+        "e|col|public.trade_offer_items.class",
+        "e|col|public.trade_offer_items.on_offline",
+        "e|col|public.trade_offer_items.amount",
+        "e|col|public.trade_offer_items.currency",
+        "e|col|public.trade_offer_items.method",
+        "e|col|public.trade_offer_items.marked_paid_at",
+        "e|col|public.trade_offer_items.confirmed_at",
+        "e|col|public.trade_offer_items.transferred_at",
+        "e|col|public.trade_offer_items.tx_hash",
+        "e|col|public.trade_offer_items.live"
+      ],
+      "sqlHash": "1bffe71edd9c415b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_listing_want_options",
+        "name": "collection_no",
+        "type": "varchar(8)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_listing_wants",
+        "name": "collection_no",
+        "type": "varchar(8)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_offer_items",
+        "name": "collection_no",
+        "type": "varchar(8)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_offers",
+        "name": "collection_nos",
+        "type": "varchar(8)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"trade_offers_feed_filters_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "slugs",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "artists",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "seasons",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "members",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "classes",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "on_offlines",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "collection_nos",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"trade_listing_wants\",\"trade_listing_wants_shape_chk\"]",
+      "set": {
+        "value": "CASE \"kind\"\n        WHEN 'exact' THEN coalesce(\"count\", 0) > 0 AND num_nulls(\"slug\", \"artist\", \"member\", \"season\", \"class\", \"on_offline\", \"collection_no\") = 0 AND num_nonnulls(\"amount\", \"currency\") = 0\n        WHEN 'range' THEN coalesce(\"count\", 0) > 0 AND num_nonnulls(\"slug\", \"artist\", \"member\", \"season\", \"class\", \"on_offline\", \"collection_no\", \"amount\", \"currency\") = 0\n        WHEN 'choice' THEN coalesce(\"count\", 0) > 0 AND num_nonnulls(\"slug\", \"artist\", \"member\", \"season\", \"class\", \"on_offline\", \"collection_no\", \"amount\", \"currency\") = 0\n        ELSE coalesce(\"amount\", 1) > 0 AND \"currency\" IS NOT NULL AND num_nonnulls(\"count\", \"slug\", \"artist\", \"member\", \"season\", \"class\", \"on_offline\", \"collection_no\") = 0\n      END"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"trade_offer_items\",\"trade_offer_items_objekt_chk\"]",
+      "set": {
+        "value": "CASE \"kind\" WHEN 'objekt' THEN num_nulls(\"token_id\", \"slug\", \"artist\", \"member\", \"season\", \"class\", \"on_offline\", \"collection_no\") = 0 AND num_nonnulls(\"amount\", \"currency\", \"method\", \"marked_paid_at\", \"confirmed_at\") = 0 ELSE num_nonnulls(\"token_id\", \"slug\", \"artist\", \"member\", \"season\", \"class\", \"on_offline\", \"collection_no\", \"transferred_at\", \"tx_hash\") = 0 AND coalesce(\"amount\", 0) > 0 AND \"currency\" IS NOT NULL AND NOT \"live\" END"
+      }
+    }
+  ]
+}

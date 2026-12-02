@@ -36,7 +36,7 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 | claimer's token, or either side of a direct offer | the trade   | null                     | yes           | no                |
 
 - A trade's items are copies, so editing the listing never changes a trade. `tradeListings()` and `tradeListingId()` find a trade's listing through `listing_id` on any of its items; a trade from a buy listing has only the poster's payment to carry it, so `tradeListings()` gives that listing no tokens.
-- Every item copies its collection's indexer values (slug, artist, member, season, class, on_offline), so the feed filters without crossing databases.
+- Every item copies its collection's indexer values (slug, artist, member, collection_no, season, class, on_offline), so the feed filters without crossing databases.
 - `live` is true only on an accepted or disputed trade's items, and is set in the same statement as the status change.
 - `trade_offer_items_live_token_idx` (`UNIQUE (token_id) WHERE live`) keeps a token in at most one live trade. It is the last guard for every race on a token. A write that sets `live` goes through `refuseLiveClash()`, which turns the clash into a named refusal instead of a 500.
 - A pool row that leaves (given in a completed trade, or gone from the poster) gets `left_at` and stays as the listing's history. Every pool read filters `left_at IS NULL`, and `trade_offer_items_left_chk` lets only pool rows leave.
@@ -61,7 +61,7 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 - Wants are inserted together and replaced together, so id order is the posted order.
 - A range row's ranges are ordered by `position` and may overlap: an objekt fits the row once however many of them match it, so its match count is the union.
 - At least one range per row is the input schemas' rule (`rangesSchema`), because a CHECK can't span the two tables.
-- A range may narrow `collection_nos` in `trade_listing_want_ranges`. It is matched against the indexer's current collection number, because staff can edit it, so items never copy it.
+- Matching an objekt to a want reads the indexer's current values, never the copies, because staff can edit a collection after a listing copies it.
 - Wanting a specific serial is left to the listing's note.
 
 ## Units
