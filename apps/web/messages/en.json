@@ -2448,6 +2448,7 @@
   "market_notice_step": "Step {step}",
   "market_notice_next": "Next",
   "market_notice_accept": "Start trading",
+  "market_notice_open": "How the market works",
   "market_notice_transfers_title": "You send your own objekts",
   "market_notice_transfers": "{appName} matches traders and records each trade, but never holds your objekts or your payments. Both sides send their own objekts in the COSMO app, and any payment goes straight between you.",
   "market_notice_art_you": "You",

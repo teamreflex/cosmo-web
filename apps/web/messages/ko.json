@@ -2398,6 +2398,7 @@
   "market_notice_step": "{step}단계",
   "market_notice_next": "다음",
   "market_notice_accept": "교환 시작하기",
+  "market_notice_open": "마켓 이용 방법",
   "market_notice_transfers_title": "오브젝트는 직접 보냅니다",
   "market_notice_transfers": "{appName}는 교환 상대를 연결하고 교환을 기록할 뿐, 오브젝트나 결제 금액을 맡지 않습니다. 오브젝트는 각자 COSMO 앱에서 보내고, 결제는 서로 직접 주고받습니다.",
   "market_notice_art_you": "나",

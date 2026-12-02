@@ -2457,6 +2457,7 @@
   "market_notice_step": "Étape {step}",
   "market_notice_next": "Suivant",
   "market_notice_accept": "Commencer à échanger",
+  "market_notice_open": "Fonctionnement du marché",
   "market_notice_transfers_title": "Vous envoyez vous-même vos objekts",
   "market_notice_transfers": "{appName} met les gens en relation et enregistre chaque échange, mais ne détient jamais vos objekts ni vos paiements. Chaque partie envoie elle-même ses objekts dans l'app COSMO, et tout paiement se fait directement entre vous.",
   "market_notice_art_you": "Vous",

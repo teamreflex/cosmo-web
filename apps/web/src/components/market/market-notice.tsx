@@ -13,6 +13,7 @@ import {
   AlertDialogContent,
   AlertDialogFooter,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -27,12 +28,13 @@ import { CLAIM_WINDOW, FEEDBACK_WINDOW_DAYS } from "@apollo/trades/timers";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import {
   IconAlertTriangle,
+  IconHelp,
   IconLock,
   IconMessageCircle,
   IconProgressCheck,
 } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 
 const STEPS = [
   TransfersStep,
@@ -99,89 +101,154 @@ export default function MarketNotice() {
     select: (dismissed) => dismissed["market-notice"],
   });
   const mutation = useDismissNotice("market-notice");
-  const [step, setStep] = useState(0);
-  const nextRef = useRef<HTMLButtonElement>(null);
-  const last = step === STEPS.length - 1;
 
   return (
     <AlertDialog open={!accepted}>
-      <AlertDialogContent
-        initialFocus={nextRef}
-        className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-5 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-130"
+      <Guide
+        finish={m.market_notice_accept()}
+        onFinish={() => mutation.mutate()}
+        pending={mutation.isPending}
+      />
+    </AlertDialog>
+  );
+}
+
+/**
+ * Reopens the market notice's guide after it was accepted. Escape or Done on
+ * the last step closes it, and it starts over from the first step each time.
+ */
+export function MarketNoticeButton() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={m.market_notice_open()}
+            title={m.market_notice_open()}
+            className="text-muted-foreground"
+          />
+        }
       >
-        <div className="flex flex-col gap-1.5">
-          <div className="flex gap-1.5">
-            {STEPS.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={m.market_notice_step({ step: i + 1 })}
-                aria-current={i === step ? "step" : undefined}
-                onClick={() => setStep(i)}
-                className="flex-1 cursor-pointer py-1.5"
-              >
-                <span
-                  className={cn(
-                    "block h-1 rounded-full",
-                    i <= step ? "bg-foreground" : "bg-foreground/15",
-                  )}
-                />
-              </button>
-            ))}
-          </div>
-          <p className="text-xs font-medium text-muted-foreground tabular-nums">
-            {m.market_notice_progress({ step: step + 1, total: STEPS.length })}
-          </p>
-        </div>
-        {/**
-         * Every step shares one grid cell, so the dialog keeps the tallest
-         * one's height. Hidden steps also take opacity-0, because children
-         * that transition visibility (the tab triggers) would otherwise linger.
-         */}
-        <div className="grid grid-cols-[minmax(0,1fr)] overflow-y-auto">
-          {STEPS.map((Step, i) => (
-            <div
+        <IconHelp aria-hidden />
+      </AlertDialogTrigger>
+      <Guide finish={m.common_done()} onFinish={() => setOpen(false)} />
+    </AlertDialog>
+  );
+}
+
+/**
+ * The guide's dialog, with its steps inside the popup so they unmount and
+ * start over whenever it closes.
+ */
+function Guide(props: GuideStepsProps) {
+  const nextRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <AlertDialogContent
+      initialFocus={nextRef}
+      className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-5 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-130"
+    >
+      <GuideSteps {...props} nextRef={nextRef} />
+    </AlertDialogContent>
+  );
+}
+
+type GuideStepsProps = {
+  /**
+   * The last step's button label.
+   */
+  finish: string;
+  onFinish: () => void;
+  pending?: boolean;
+};
+
+function GuideSteps({
+  finish,
+  onFinish,
+  pending = false,
+  nextRef,
+}: GuideStepsProps & { nextRef: RefObject<HTMLButtonElement | null> }) {
+  const [step, setStep] = useState(0);
+  const last = step === STEPS.length - 1;
+
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex gap-1.5">
+          {STEPS.map((_, i) => (
+            <button
               key={i}
-              inert={i !== step}
-              className={cn(
-                "col-start-1 row-start-1 flex flex-col gap-5",
-                i !== step && "invisible opacity-0",
-              )}
+              type="button"
+              aria-label={m.market_notice_step({ step: i + 1 })}
+              aria-current={i === step ? "step" : undefined}
+              onClick={() => setStep(i)}
+              className="flex-1 cursor-pointer py-1.5"
             >
-              <Step active={i === step} />
-            </div>
+              <span
+                className={cn(
+                  "block h-1 rounded-full",
+                  i <= step ? "bg-foreground" : "bg-foreground/15",
+                )}
+              />
+            </button>
           ))}
         </div>
-        <AlertDialogFooter className="flex-row justify-between">
-          {step > 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="max-sm:h-11"
-              onClick={() => {
-                setStep(step - 1);
-                // Back leaves with the first step, so focus moves on rather than dropping to the page
-                if (step === 1) nextRef.current?.focus();
-              }}
-            >
-              {m.common_back()}
-            </Button>
-          ) : (
-            <span />
-          )}
-          <Button
-            ref={nextRef}
-            type="button"
-            className="min-w-24 max-sm:h-11"
-            onClick={() => (last ? mutation.mutate() : setStep(step + 1))}
-            disabled={mutation.isPending}
+        <p className="text-xs font-medium text-muted-foreground tabular-nums">
+          {m.market_notice_progress({ step: step + 1, total: STEPS.length })}
+        </p>
+      </div>
+      {/**
+       * Every step shares one grid cell, so the dialog keeps the tallest
+       * one's height. Hidden steps also take opacity-0, because children
+       * that transition visibility (the tab triggers) would otherwise linger.
+       */}
+      <div className="grid grid-cols-[minmax(0,1fr)] overflow-y-auto">
+        {STEPS.map((Step, i) => (
+          <div
+            key={i}
+            inert={i !== step}
+            className={cn(
+              "col-start-1 row-start-1 flex flex-col gap-5",
+              i !== step && "invisible opacity-0",
+            )}
           >
-            {mutation.isPending && <Spinner />}
-            {last ? m.market_notice_accept() : m.market_notice_next()}
+            <Step active={i === step} />
+          </div>
+        ))}
+      </div>
+      <AlertDialogFooter className="flex-row justify-between">
+        {step > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="max-sm:h-11"
+            onClick={() => {
+              setStep(step - 1);
+              // Back leaves with the first step, so focus moves on rather than dropping to the page
+              if (step === 1) nextRef.current?.focus();
+            }}
+          >
+            {m.common_back()}
           </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        ) : (
+          <span />
+        )}
+        <Button
+          ref={nextRef}
+          type="button"
+          className="min-w-24 max-sm:h-11"
+          onClick={() => (last ? onFinish() : setStep(step + 1))}
+          disabled={pending}
+        >
+          {pending && <Spinner />}
+          {last ? finish : m.market_notice_next()}
+        </Button>
+      </AlertDialogFooter>
+    </>
   );
 }
 

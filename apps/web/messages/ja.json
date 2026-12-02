@@ -2398,6 +2398,7 @@
   "market_notice_step": "ステップ{step}",
   "market_notice_next": "次へ",
   "market_notice_accept": "トレードを始める",
+  "market_notice_open": "マーケットの使い方",
   "market_notice_transfers_title": "オブジェクトは自分で送ります",
   "market_notice_transfers": "{appName}はトレード相手を見つけて取引を記録するだけで、オブジェクトや支払いを預かることはありません。オブジェクトはそれぞれがCOSMOアプリで送り、支払いは当事者間で直接行います。",
   "market_notice_art_you": "あなた",

@@ -1,3 +1,4 @@
+import { MarketNoticeButton } from "@/components/market/market-notice";
 import { m } from "@/i18n/messages";
 import type { ReactNode } from "react";
 
@@ -18,15 +19,18 @@ type Props = {
 };
 
 /**
- * The title and the view's count.
+ * The title, a button that reopens the market notice, and the view's count.
  */
 export default function MarketHeader({ total, actions, children }: Props) {
   return (
     <div className="border-b border-border">
       <div className="relative container flex flex-wrap items-center gap-x-3 gap-y-3 py-3 md:h-14 md:flex-nowrap md:py-0">
-        <h1 className="order-1 font-cosmo text-xl leading-none font-black tracking-wide uppercase md:text-2xl">
-          {m.market_header()}
-        </h1>
+        <div className="order-1 flex items-center gap-1">
+          <h1 className="font-cosmo text-xl leading-none font-black tracking-wide uppercase md:text-2xl">
+            {m.market_header()}
+          </h1>
+          <MarketNoticeButton />
+        </div>
 
         <div className="order-2">{total}</div>
 

@@ -2400,6 +2400,7 @@
   "market_notice_step": "第 {step} 步",
   "market_notice_next": "下一步",
   "market_notice_accept": "開始交換",
+  "market_notice_open": "市場使用指南",
   "market_notice_transfers_title": "Objekt 由你自己傳送",
   "market_notice_transfers": "{appName} 只負責媒合交換雙方並記錄交換，從不經手你的 Objekt 或付款。雙方各自在 COSMO App 中傳送自己的 Objekt，付款也直接在雙方之間進行。",
   "market_notice_art_you": "你",

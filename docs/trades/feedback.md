@@ -61,4 +61,5 @@ The market has two dismissable notices, each remembered per browser in an httpOn
 - `$dismissNotice` sets the notice's cookie to its version in `NOTICE_VERSIONS` for a year (`useDismissNotice()` in `hooks/use-dismiss-notice.ts`).
 - The `/market` route reads every notice cookie on the server in one call (`$fetchDismissedNotices`, `dismissedNoticesQuery`), so SSR renders the dialog open or closed without a flash.
 - Bumping a notice's version in `NOTICE_VERSIONS` shows it to everyone again.
+- The `?` beside the market title (`MarketNoticeButton()`) reopens the market notice's guide on `/market` and `/market/collections` with Done in place of "Start trading", leaving the cookie alone.
 - The market notice's numbers come from `CLAIM_WINDOW` and `FEEDBACK_WINDOW_DAYS`, so its copy can't drift from the rules it describes.
