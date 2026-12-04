@@ -183,7 +183,7 @@ export function ListingSlipRow({
             <>
               <span className="md:hidden">{"· "}</span>
               <Timestamp
-                date={row.createdAt}
+                date={row.bumpedAt}
                 relative="narrow"
                 className="whitespace-nowrap"
               />

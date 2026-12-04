@@ -61,7 +61,6 @@ function pageIds(
 const slipColumns = {
   columns: {
     id: true,
-    createdAt: true,
     bumpedAt: true,
     unitSize: true,
     maxUnits: true,
@@ -123,7 +122,7 @@ export const $fetchListingFeed = createServerFn({ method: "GET" })
     return {
       rows: listings.map((listing) => ({
         id: listing.id,
-        createdAt: listing.createdAt,
+        bumpedAt: listing.bumpedAt,
         poster: listing.fromUser && toPublicUser(listing.fromUser),
         cosmoUsername: listing.fromCosmo?.username ?? null,
         rep: listing.fromUser && toFeedbackRep(reps.get(listing.fromUser.id)),
@@ -180,7 +179,7 @@ export const $fetchMyListings = createServerFn({ method: "GET" })
     return {
       rows: listings.map((listing) => ({
         id: listing.id,
-        createdAt: listing.createdAt,
+        bumpedAt: listing.bumpedAt,
         items: listing.items,
         options: listing.options,
         units: listingSize(listing),

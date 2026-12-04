@@ -372,7 +372,7 @@ export function listingSize(
  */
 export type ListingSlip = {
   id: string;
-  createdAt: Date;
+  bumpedAt: Date;
   items: ListingFeedItem[];
   options: ListingOption<ListingFeedWant>[];
   units: ListingSize;
