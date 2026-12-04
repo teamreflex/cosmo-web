@@ -11,6 +11,7 @@ import {
   MAX_LISTING_OPTIONS,
   MAX_OFFERED,
   MAX_PER_ROW,
+  MAX_POOL,
   MAX_TOTAL_WANTED,
   MAX_WANT_ROWS,
 } from "../src/caps";
@@ -188,9 +189,9 @@ const refused = [
     `options.0.0.count: A row can ask for at most ${MAX_PER_ROW} objekts`,
   ],
   [
-    "one objekt past the offer cap (SCH-08)",
-    { offered: tokens(MAX_OFFERED + 1), wants },
-    `offered: A listing can offer at most ${MAX_OFFERED} objekts`,
+    "one objekt past the pool cap (SCH-08)",
+    { offered: tokens(MAX_POOL + 1), wants },
+    `offered: A listing can offer at most ${MAX_POOL} objekts`,
   ],
   [
     "one row past the row cap (SCH-09)",
@@ -488,9 +489,9 @@ const accepted: [
     },
   ],
   [
-    "the offer cap (SCH-08)",
-    { offered: tokens(MAX_OFFERED), wants },
-    { offered: tokens(MAX_OFFERED), wants, note: null },
+    "the pool cap (SCH-08)",
+    { offered: tokens(MAX_POOL), wants },
+    { offered: tokens(MAX_POOL), wants, note: null },
   ],
   [
     "the row cap (SCH-09)",
@@ -1278,8 +1279,8 @@ describe("claimListingInputSchema", () => {
 });
 
 describe("offeredTokensInputSchema", () => {
-  test("takes one to MAX_OFFERED token ids", () => {
-    const ids = Array.from({ length: MAX_OFFERED }, (_, i) => i + 1);
+  test("takes one to MAX_POOL token ids", () => {
+    const ids = Array.from({ length: MAX_POOL }, (_, i) => i + 1);
     expect(
       offeredTokensInputSchema.parse({ address: ADDRESS, tokenIds: ids }),
     ).toEqual({ address: ADDRESS, tokenIds: ids });
@@ -1327,7 +1328,11 @@ describe("offerInputSchema", () => {
 
   test.each([
     ["one a side (UNIT-02)", [1], [2]],
-    ["MAX_OFFERED a side (UNIT-02)", ids(MAX_OFFERED), ids(MAX_OFFERED, 21)],
+    [
+      "MAX_OFFERED a side (UNIT-02)",
+      ids(MAX_OFFERED),
+      ids(MAX_OFFERED, MAX_OFFERED + 1),
+    ],
   ])("accepts %s (UNIT-02)", (_, give, get) => {
     expect(offerInputSchema.safeParse({ ...target, give, get })).toEqual({
       success: true,

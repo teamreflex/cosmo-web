@@ -8,6 +8,7 @@ import {
   MAX_NOTE_LENGTH,
   MAX_OFFERED,
   MAX_PER_ROW,
+  MAX_POOL,
   MAX_TOTAL_WANTED,
   MAX_WANT_ROWS,
 } from "./caps";
@@ -193,12 +194,12 @@ const listingFields = {
   // empty on a buy listing, which offers only its payment
   offered: z
     .array(z.strictObject({ tokenId: tokenIdSchema }))
-    .max(MAX_OFFERED, `A listing can offer at most ${MAX_OFFERED} objekts`),
+    .max(MAX_POOL, `A listing can offer at most ${MAX_POOL} objekts`),
   // the offered objekts one unit takes; every one of them when left out
   unitSize: z
     .int()
     .min(1, "Each trade needs at least one of the offered objekts")
-    .max(MAX_OFFERED)
+    .max(MAX_POOL)
     .optional(),
   // the most units a buy listing pays for, in place of offered objekts
   maxUnits: z
@@ -495,7 +496,7 @@ function withListingRules<TSchema extends z.ZodType<ListingTerms>>(
  */
 export const offeredTokensInputSchema = z.strictObject({
   address: accountAddressSchema,
-  tokenIds: z.array(tokenIdSchema).min(1).max(MAX_OFFERED),
+  tokenIds: z.array(tokenIdSchema).min(1).max(MAX_POOL),
   listingId: listingIdSchema.optional(),
 });
 
@@ -547,7 +548,7 @@ export const claimListingInputSchema = z
     // the payment per unit the claimer proposes, sent by whichever side pays, on a listing that takes offers on it
     amount: amountSchema.optional(),
     // none on a buy listing, which has no pool
-    picked: z.array(tokenIdSchema).max(MAX_OFFERED),
+    picked: z.array(tokenIdSchema).max(MAX_POOL),
     rows: z
       .array(z.array(tokenIdSchema).min(1).max(MAX_PER_ROW))
       .max(MAX_WANT_ROWS),

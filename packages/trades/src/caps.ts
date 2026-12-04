@@ -1,5 +1,11 @@
-// the most objekts one listing can offer
-export const MAX_OFFERED = 20;
+/**
+ * The most objekts one listing's pool can hold. A claim's picks and the unit
+ * size are bounded by it too, since a bundle hands the whole pool to one claim.
+ */
+export const MAX_POOL = 100;
+
+// the most objekts one side of a direct offer or counter can hold
+export const MAX_OFFERED = 50;
 
 /**
  * The most units a buy listing can ask for. At MAX_PAYMENT_AMOUNT a unit,

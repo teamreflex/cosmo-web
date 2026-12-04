@@ -3,7 +3,7 @@ import { formatTokenRefusal } from "@/lib/client/errors/trades";
 import { type ComposerShown, refusalLabel } from "@/lib/client/trade-listings";
 import type { TokenRefusalReason } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
-import { MAX_OFFERED } from "@apollo/trades/caps";
+import { MAX_POOL } from "@apollo/trades/caps";
 import { formatSerial } from "@apollo/util";
 import { IconPlus, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
@@ -38,7 +38,7 @@ export default function ComposerOffered({
   onRemove,
   action,
 }: OfferedProps) {
-  const full = tokenIds.length >= MAX_OFFERED;
+  const full = tokenIds.length >= MAX_POOL;
   const refused = tokenIds.flatMap((tokenId) => {
     const reason = refusals.get(tokenId);
     return reason === undefined
@@ -106,7 +106,7 @@ export default function ComposerOffered({
       )}
       {full && (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {m.listing_composer_offering_full({ count: MAX_OFFERED })}
+          {m.listing_composer_offering_full({ count: MAX_POOL })}
         </p>
       )}
       <FieldError errors={[{ message: error }]} />

@@ -51,7 +51,7 @@ import {
 } from "@/lib/universal/trade-listings";
 import { track } from "@/lib/utils";
 import type { ListingOfferMode } from "@apollo/database/web/types";
-import { MAX_NOTE_LENGTH, MAX_OFFERED } from "@apollo/trades/caps";
+import { MAX_NOTE_LENGTH, MAX_POOL } from "@apollo/trades/caps";
 import { totalWanted } from "@apollo/trades/composer";
 import {
   type ListingInput,
@@ -337,7 +337,7 @@ export default function ListingComposer({
       setOffered(offered.filter((item) => item.tokenId !== tokenId));
       return;
     }
-    if (offered.length >= MAX_OFFERED) return;
+    if (offered.length >= MAX_POOL) return;
 
     setDisplay((current) => ({
       ...current,
@@ -930,7 +930,7 @@ function PickerView({
         </>
       }
       picked={new Set(offered.map((item) => item.tokenId))}
-      full={offered.length >= MAX_OFFERED}
+      full={offered.length >= MAX_POOL}
       editedListing={editedListing}
       pickedLabel={m.listing_composer_pill_offering()}
       onToggle={onToggle}
