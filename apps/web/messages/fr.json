@@ -3006,6 +3006,7 @@
   "market_listings_buying_left": "{left} sur {max} restants",
   "market_listings_buying_all_bought": "Tout acheté",
   "payment_method_paypal_ff": "PayPal F&F",
+  "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",
   "payment_method_bank_transfer": "Virement bancaire",
   "payment_method_promptpay": "PromptPay",

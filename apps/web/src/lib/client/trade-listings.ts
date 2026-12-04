@@ -108,6 +108,7 @@ export function paymentMethodLabel(method: PaymentMethod) {
 
 const paymentMethodLabels = {
   paypal_ff: m.payment_method_paypal_ff,
+  paypal_gs: m.payment_method_paypal_gs,
   wise: m.payment_method_wise,
   bank_transfer: m.payment_method_bank_transfer,
   promptpay: m.payment_method_promptpay,

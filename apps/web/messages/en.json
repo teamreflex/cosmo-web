@@ -2988,6 +2988,7 @@
   "market_listings_buying_left": "{left} of {max} left",
   "market_listings_buying_all_bought": "All bought",
   "payment_method_paypal_ff": "PayPal F&F",
+  "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",
   "payment_method_bank_transfer": "Bank transfer",
   "payment_method_promptpay": "PromptPay",

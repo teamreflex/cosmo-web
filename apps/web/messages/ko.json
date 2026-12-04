@@ -2918,6 +2918,7 @@
   "market_listings_buying_left": "{max}개 중 {left}개 남음",
   "market_listings_buying_all_bought": "모두 구매함",
   "payment_method_paypal_ff": "PayPal F&F",
+  "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",
   "payment_method_bank_transfer": "계좌 이체",
   "payment_method_promptpay": "PromptPay",

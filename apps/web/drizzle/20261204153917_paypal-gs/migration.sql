@@ -1,0 +1,1 @@
+ALTER TYPE "payment_method" ADD VALUE 'paypal_gs' BEFORE 'wise';

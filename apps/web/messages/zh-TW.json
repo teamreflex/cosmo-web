@@ -2920,6 +2920,7 @@
   "market_listings_buying_left": "剩餘 {left}/{max}",
   "market_listings_buying_all_bought": "已全部買入",
   "payment_method_paypal_ff": "PayPal F&F",
+  "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",
   "payment_method_bank_transfer": "銀行轉帳",
   "payment_method_promptpay": "PromptPay",

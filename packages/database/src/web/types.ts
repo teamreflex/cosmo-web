@@ -512,6 +512,7 @@ export type ListingOfferMode = (typeof listingOfferModes)[number];
 
 export const paymentMethods = [
   "paypal_ff",
+  "paypal_gs",
   "wise",
   "bank_transfer",
   "promptpay",

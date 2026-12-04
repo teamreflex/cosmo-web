@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b4f9c9c1-159b-4716-bdab-104ff0b455ea",
+  "prevIds": [
+    "f291c288-0d54-41ef-a605-04a4d8a93048"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_method"
+      ],
+      "writes": [
+        "s|enum|public.payment_method"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"payment_method\"]",
+      "set": {
+        "values": [
+          "paypal_ff",
+          "paypal_gs",
+          "wise",
+          "bank_transfer",
+          "promptpay",
+          "kakaopay",
+          "toss",
+          "gcash",
+          "alipay",
+          "wechat_pay",
+          "venmo",
+          "cashapp",
+          "other"
+        ]
+      }
+    }
+  ]
+}
