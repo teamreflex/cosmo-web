@@ -1,0 +1,21 @@
+{
+  "name": "maintenance-web",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "PORT=3003 bun run --bun --watch ./src/main.ts",
+    "start": "bun run --bun ./src/main.ts",
+    "lint": "bun --bun oxlint --type-aware --type-check --report-unused-disable-directives-severity=error",
+    "lint:fix": "bun --bun oxlint --type-aware --type-check --report-unused-disable-directives-severity=error --fix",
+    "typecheck": "bun check",
+    "format": "bun fmt"
+  },
+  "devDependencies": {
+    "@apollo/lint": "workspace:*",
+    "@apollo/typescript": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}
