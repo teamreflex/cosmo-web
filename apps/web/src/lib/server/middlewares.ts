@@ -1,4 +1,5 @@
 import { env } from "@/lib/env/client";
+import { env as serverEnv } from "@/lib/env/server";
 import {
   ExpectedError,
   isExpectedError,
@@ -115,6 +116,20 @@ export const cosmoMiddleware = createMiddleware({ type: "function" })
       },
     });
   });
+
+/**
+ * Refuses while `COSMO_MAINTENANCE` is on.
+ * For writes that store what COSMO returns, or start something only an objekt transfer can finish.
+ */
+export const cosmoMaintenanceMiddleware = createMiddleware({
+  type: "function",
+}).server(async ({ next }) => {
+  if (serverEnv.COSMO_MAINTENANCE) {
+    throw new ExpectedError("cosmo_maintenance");
+  }
+
+  return next();
+});
 
 /**
  * Ensures the user's staff role holds every requested permission. Staff don't

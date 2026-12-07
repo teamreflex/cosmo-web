@@ -136,6 +136,7 @@
   "auth_error_not_signed_in": "请登录后继续。",
   "auth_error_cosmo_required": "请关联你的 COSMO 账号后继续。",
   "auth_error_cosmo_not_held": "该 COSMO 账号已不再关联你的 {appName} 账号。",
+  "auth_error_cosmo_maintenance": "COSMO 维护期间暂时无法使用此功能。",
   "auth_error_forbidden": "你无权执行此操作。",
   "auth_error_banned": "此账号已被封禁。",
   "auth_error_ban_self": "你不能封禁自己。",

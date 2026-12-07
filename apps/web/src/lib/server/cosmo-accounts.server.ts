@@ -20,6 +20,7 @@ import {
 import type { CosmoAccount } from "@apollo/database/web/types";
 import { addr, isAddress, isEqual } from "@apollo/util";
 import { and, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
+import { env } from "../env/server";
 import {
   type CosmoLink,
   type FullAccount,
@@ -196,6 +197,11 @@ export async function fetchFullAccount(
       lockedObjekts: [],
       pins: [],
     };
+  }
+
+  // an unknown nickname stays unknown during COSMO maintenance, because nothing COSMO returns is stored
+  if (env.COSMO_MAINTENANCE) {
+    return undefined;
   }
 
   // attempt to fetch from cosmo
