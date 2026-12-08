@@ -1,7 +1,7 @@
 /**
- * eRPC in front of Base mainnet for the indexer. Free public
- * endpoints carry the load, and a keyed provider joins the pool when its
- * environment variable is set. The rules behind each choice are in README.md.
+ * eRPC in front of Base mainnet for the indexer. A paid provider carries the
+ * load while its key is set, and free public endpoints take over whatever it
+ * fails. The rules behind each choice are in README.md.
  */
 
 const CHAIN_ID = 8453;
@@ -29,7 +29,11 @@ const publicUpstreams = [
   {
     id: "daybreak",
     endpoint: "https://base.daybreak-rpc.network",
-    evm: { getLogsAutoSplittingRangeThreshold: 2000 },
+    evm: {
+      getLogsAutoSplittingRangeThreshold: 2000,
+      // keeps ~130k blocks of receipts and answers eth_getLogs below them with an empty list
+      blockAvailability: { lower: { latestBlockMinus: 100000 } },
+    },
     // prunes state after ~10k blocks, which a pinned eth_call during catch-up reaches past
     ignoreMethods: ["eth_call"],
   },
@@ -37,6 +41,12 @@ const publicUpstreams = [
     id: "pocket",
     endpoint: "https://base.api.pocket.network",
     evm: { getLogsAutoSplittingRangeThreshold: 10000 },
+  },
+  {
+    id: "sentio",
+    endpoint: "https://base.rpc.sentio.xyz",
+    // a wider eth_getLogs is refused with a 429, which would count as throttling
+    evm: { getLogsAutoSplittingRangeThreshold: 1000 },
   },
   {
     id: "base",
@@ -50,40 +60,48 @@ const publicUpstreams = [
 ];
 
 /**
- * Keyed providers, each present only while its variable is set. They sit in
- * the fallback tier so their quota is spent only on what the free pool
- * couldn't serve.
+ * Keyed providers, each present only while its variable is set. A paid plan
+ * goes in `tier:paid`, ahead of the free pool; a free plan goes in
+ * `tier:fallback`, so its quota is spent only on what everything else failed.
+ * A free plan whose eth_getLogs span is narrow ignores the method instead of
+ * setting a range threshold, because eRPC splits every request by the
+ * smallest threshold in the pool.
  */
 const keyedUpstreams = [
-  {
-    id: "alchemy",
-    key: process.env.ALCHEMY_API_KEY,
-    endpoint: (key: string) => `https://base-mainnet.g.alchemy.com/v2/${key}`,
-  },
   {
     id: "chainstack",
     key: process.env.CHAINSTACK_API_KEY,
     endpoint: (key: string) =>
       `https://base-mainnet.core.chainstack.com/${key}`,
+    tags: ["tier:paid"],
+    evm: { getLogsAutoSplittingRangeThreshold: 10000 },
+  },
+  {
+    id: "alchemy",
+    key: process.env.ALCHEMY_API_KEY,
+    endpoint: (key: string) => `https://base-mainnet.g.alchemy.com/v2/${key}`,
+    tags: ["tier:fallback"],
+    // the free plan answers eth_getLogs over 10 blocks at most
+    ignoreMethods: ["eth_getLogs"],
   },
   {
     id: "coinbase",
     key: process.env.COINBASE_API_KEY,
     endpoint: (key: string) =>
       `https://api.developer.coinbase.com/rpc/v1/base/${key}`,
+    tags: ["tier:fallback"],
   },
   {
     id: "drpc",
     key: process.env.DRPC_API_KEY,
     endpoint: (key: string) =>
       `https://lb.drpc.org/ogrpc?network=base&dkey=${key}`,
-    // not in dRPC's free tier on Base
+    tags: ["tier:fallback"],
+    // the free plan answers eth_getLogs over 100 blocks at most
     ignoreMethods: ["eth_getLogs"],
   },
 ].flatMap(({ key, endpoint, ...upstream }) =>
-  key
-    ? [{ ...upstream, endpoint: endpoint(key), tags: ["tier:fallback"] }]
-    : [],
+  key ? [{ ...upstream, endpoint: endpoint(key) }] : [],
 );
 
 export default {
@@ -123,9 +141,9 @@ export default {
           /**
            * One ranking for every method. A ranking per method scores an
            * upstream the method hasn't used yet as perfect, which keeps
-           * unseating the primary. Primaries come first and the fallback
-           * tier is appended, so a request reaches it only after every
-           * primary failed.
+           * unseating the primary. The paid tier comes first, then the free
+           * primaries by score, then the fallback tier, so a request reaches
+           * each tier only after every upstream before it failed.
            */
           selectionPolicy: {
             evalInterval: "15s",
@@ -140,9 +158,14 @@ export default {
                 .whenEmpty(() => upstreams);
 
               return healthy
-                .byTag('!tier:fallback')
+                .byTag('tier:paid')
                 .sortByScore(PREFER_FASTEST)
-                .stickyPrimary({ hysteresis: 0.5, minSwitchInterval: '120s' })
+                .union(
+                  healthy
+                    .byTag(['!tier:paid', '!tier:fallback'])
+                    .sortByScore(PREFER_FASTEST)
+                    .stickyPrimary({ hysteresis: 0.5, minSwitchInterval: '120s' }),
+                )
                 .union(healthy.byTag('tier:fallback').sortByScore(PREFER_FASTEST))
                 .probeExcluded({ sampleRate: 0.02, minSamples: 10, minSamplesWindow: '120s', maxConcurrent: 1, timeout: '10s' });
             }`,

@@ -125,7 +125,7 @@ A `Revealed` log has a poll's running total of revealed votes but no candidates:
 
 ## RPC
 
-The processor reads Base only through eRPC, which spreads its requests over free public endpoints ([`apps/erpc/README.md`](../erpc/README.md)).
+The processor reads Base only through eRPC, which sends its requests to a paid Chainstack plan and fails over to free public endpoints ([`apps/erpc/README.md`](../erpc/README.md)).
 
 | Setting            | Value       | Why                                                                                                                        |
 | ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
