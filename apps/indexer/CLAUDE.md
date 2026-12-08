@@ -38,6 +38,7 @@ Everything in a batch runs in one Subsquid transaction and commits together with
   [ENABLE_OBJEKTS]        v
   startSerialBatch   batch starts <= last height? hot-block rollback: clear tops, frontier
   +-- per chunk of COSMO_PARALLEL_COUNT transfers -------------------------------+
+  |  moveRemintedObjekts  mint of a stored token: move its owner, drop it        |
   |  fetch v3 metadata for every transfer (retries up to 5 min); meanwhile       |
   |  read isObjektTransferable for the mints at the batch's last block           |
   |    any failure -> Sentry fatal, flush, THROW: the batch rolls back, the      |

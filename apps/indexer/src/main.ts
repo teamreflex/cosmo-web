@@ -71,7 +71,8 @@ processor.run(db, async (ctx) => {
     }
 
     // chunk everything into batches
-    await chunk(transfers, env.COSMO_PARALLEL_COUNT, async (chunk) => {
+    await chunk(transfers, env.COSMO_PARALLEL_COUNT, async (all) => {
+      const chunk = await moveRemintedObjekts(ctx, all);
       const transferBatch: Transfer[] = [];
       const collectionBatch = new Map<string, Collection>();
       const objektBatch = new Map<string, Objekt>();
@@ -387,6 +388,45 @@ async function handleObjekt(
     }),
     created: true,
   };
+}
+
+/**
+ * MODHAUS keeps re-minting Abstract objekts to accounts its bulk re-mint below COSMO_START_BLOCK
+ * skipped. Such an objekt keeps its Abstract history and its `received_at`, so its re-mint only
+ * moves it to the account's Base address: no transfer or outbox row, and no metadata fetch.
+ * Returns the transfers left to handle.
+ */
+async function moveRemintedObjekts(
+  ctx: ProcessorContext<Store>,
+  transfers: Transfer[],
+) {
+  const mints = transfers.filter((t) => t.from === Addresses.NULL);
+  if (mints.length === 0) {
+    return transfers;
+  }
+
+  // the collection is loaded so the upsert writes it back instead of clearing it
+  const reminted = await ctx.store.find(Objekt, {
+    where: { id: In(mints.map((t) => t.tokenId)) },
+    relations: { collection: true },
+  });
+  if (reminted.length === 0) {
+    return transfers;
+  }
+
+  const objektsById = new Map(reminted.map((o) => [o.id, o] as const));
+  for (const mint of mints) {
+    const objekt = objektsById.get(mint.tokenId);
+    if (objekt) {
+      objekt.owner = addr(mint.to);
+    }
+  }
+  ctx.log.info(`Moving ${reminted.length} re-minted objekts to Base owners`);
+  await ctx.store.upsert(reminted);
+
+  return transfers.filter(
+    (t) => t.from !== Addresses.NULL || !objektsById.has(t.tokenId),
+  );
 }
 
 /**
