@@ -96,3 +96,14 @@ export type SerialObjekt = {
   serial: number;
   transfers: SerialTransfer[];
 };
+
+/**
+ * One serial of a collection and the nearest serials that exist on either side of it.
+ * Serials have gaps, mostly in physical collections, so stepping goes through these.
+ */
+export type SerialLookup = {
+  // null when no objekt in the collection has the serial
+  objekt: SerialObjekt | null;
+  previous: number | null;
+  next: number | null;
+};

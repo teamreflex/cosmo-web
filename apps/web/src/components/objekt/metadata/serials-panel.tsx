@@ -5,7 +5,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useObjektSerial } from "@/hooks/use-objekt-serial";
 import { m } from "@/i18n/messages";
 import { objektSerialQuery } from "@/lib/queries/objekt-queries";
-import type { SerialTransfer } from "@/lib/universal/objekts";
+import type {
+  SerialLookup,
+  SerialObjekt,
+  SerialTransfer,
+} from "@/lib/universal/objekts";
+import { cn } from "@/lib/utils";
 import { Addresses, isEqual, padSerial } from "@apollo/util";
 import {
   IconChevronDown,
@@ -18,7 +23,8 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { Suspense, useDeferredValue } from "react";
+import type { ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useDebounceValue } from "usehooks-ts";
 import { MetadataDialogError } from "./common";
@@ -29,18 +35,19 @@ type Props = {
 
 export default function SerialsPanel(props: Props) {
   const { serial, setSerial } = useObjektSerial();
-  const [debounced] = useDebounceValue(serial, 300);
+  // a serial below 1 is no serial
+  const wanted = serial !== undefined && serial > 0 ? serial : undefined;
+  const [settled, setSettled] = useDebounceValue(wanted, 300);
+  // the serial on show stays up while the next one loads
+  const shown = useDeferredValue(settled);
 
-  function handleNext() {
-    setSerial((prev) => (prev ?? 0) + 1);
-  }
-
-  function handlePrevious() {
-    if (serial === 1 || serial === undefined) {
-      return;
-    }
-
-    setSerial((prev) => (prev ?? 0) - 1);
+  /**
+   * Moves to a serial the lookup named, skipping the debounce that waits out typing.
+   */
+  function handleStep(target: number) {
+    setSerial(target);
+    setSettled(target);
+    setSettled.flush();
   }
 
   function handleChange(value: string) {
@@ -53,55 +60,144 @@ export default function SerialsPanel(props: Props) {
   }
 
   return (
-    <div className="flex w-full flex-col gap-2">
-      <div className="flex flex-row gap-2">
-        <Input
-          type="number"
-          placeholder={m.objekt_serials_placeholder()}
-          value={serial ?? ""}
-          onChange={(e) => handleChange(e.target.value)}
-          className="flex-1"
-        />
+    <div className="grid w-full grid-cols-[1fr_auto_auto] gap-2">
+      <Input
+        type="number"
+        placeholder={m.objekt_serials_placeholder()}
+        value={serial ?? ""}
+        onChange={(e) => handleChange(e.target.value)}
+      />
 
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={handleNext}
-          aria-label={m.aria_next_serial()}
-        >
-          <IconChevronUp />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={handlePrevious}
-          aria-label={m.aria_previous_serial()}
-        >
-          <IconChevronDown />
-        </Button>
-      </div>
-
-      {debounced !== undefined && debounced > 0 && (
-        <QueryErrorResetBoundary>
-          {({ reset }) => (
-            <ErrorBoundary
-              FallbackComponent={MetadataDialogError}
-              onReset={reset}
+      <QueryErrorResetBoundary>
+        {({ reset }) => (
+          <ErrorBoundary
+            onReset={reset}
+            resetKeys={[shown]}
+            fallbackRender={(fallback) => (
+              <>
+                <StepButtons onStep={handleStep} />
+                <div className="col-span-full">
+                  <MetadataDialogError {...fallback} />
+                </div>
+              </>
+            )}
+          >
+            <Suspense
+              fallback={
+                <>
+                  <StepButtons onStep={handleStep} />
+                  {shown !== undefined && <Fallback />}
+                </>
+              }
             >
-              <Suspense fallback={<Fallback />}>
-                <Content serial={debounced} slug={props.slug} />
-              </Suspense>
-            </ErrorBoundary>
-          )}
-        </QueryErrorResetBoundary>
-      )}
+              <Lookup
+                slug={props.slug}
+                serial={shown}
+                current={shown === wanted}
+                onStep={handleStep}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </QueryErrorResetBoundary>
     </div>
+  );
+}
+
+type LookupProps = {
+  slug: string;
+  // undefined when no serial is entered
+  serial: number | undefined;
+  // false while the input is ahead of the serial on show
+  current: boolean;
+  onStep: (serial: number) => void;
+};
+
+/**
+ * The step buttons and the serial's owner and transfers, from one lookup.
+ * With no serial entered it reads #1, which tells the first step where to go.
+ */
+function Lookup({ slug, serial, current, onStep }: LookupProps) {
+  const { data } = useSuspenseQuery(objektSerialQuery(slug, serial ?? 1));
+  const steps =
+    serial === undefined
+      ? { previous: null, next: data.objekt ? 1 : data.next }
+      : data;
+
+  return (
+    <>
+      <StepButtons steps={current ? steps : undefined} onStep={onStep} />
+      {serial !== undefined && (
+        <div
+          className={cn(
+            "col-span-full transition-opacity",
+            !current && "opacity-50",
+          )}
+        >
+          <Content objekt={data.objekt} serial={serial} />
+        </div>
+      )}
+    </>
+  );
+}
+
+type StepButtonsProps = {
+  // undefined while there's no lookup for the serial in the input
+  steps?: Pick<SerialLookup, "previous" | "next"> | undefined;
+  onStep: (serial: number) => void;
+};
+
+function StepButtons({ steps, onStep }: StepButtonsProps) {
+  return (
+    <>
+      <StepButton
+        label={m.aria_next_serial()}
+        target={steps?.next}
+        onStep={onStep}
+      >
+        <IconChevronUp />
+      </StepButton>
+      <StepButton
+        label={m.aria_previous_serial()}
+        target={steps?.previous}
+        onStep={onStep}
+      >
+        <IconChevronDown />
+      </StepButton>
+    </>
+  );
+}
+
+type StepButtonProps = {
+  label: string;
+  // null when no serial exists on this side, undefined while that isn't known yet
+  target: number | null | undefined;
+  onStep: (serial: number) => void;
+  children: ReactNode;
+};
+
+function StepButton({ label, target, onStep, children }: StepButtonProps) {
+  return (
+    <Button
+      variant="outline"
+      size="icon"
+      aria-label={label}
+      disabled={target === null}
+      // stepping onto the first or last serial keeps focus here
+      focusableWhenDisabled
+      onClick={() => {
+        if (target != null) onStep(target);
+      }}
+      className="data-disabled:pointer-events-none data-disabled:opacity-50"
+    >
+      {children}
+    </Button>
   );
 }
 
 function Fallback() {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="col-span-full flex flex-col gap-2">
       <Skeleton className="h-16 rounded-lg" />
       <Skeleton className="h-32 rounded-lg" />
     </div>
@@ -109,29 +205,25 @@ function Fallback() {
 }
 
 type ContentProps = {
+  objekt: SerialObjekt | null;
   serial: number;
-  slug: string;
 };
 
-function Content(props: ContentProps) {
-  const { data: result } = useSuspenseQuery(
-    objektSerialQuery(props.slug, props.serial),
-  );
-
-  if (!result) {
+function Content({ objekt, serial }: ContentProps) {
+  if (!objekt) {
     return (
       <div className="flex flex-col items-center justify-center py-4">
         <IconHeartBroken className="size-8" />
         <span className="text-sm font-medium">
           {m.objekt_serials_not_exist({
-            serial: padSerial(props.serial),
+            serial: padSerial(serial),
           })}
         </span>
       </div>
     );
   }
 
-  const href = result.username ? `/@${result.username}` : `/@${result.address}`;
+  const href = objekt.username ? `/@${objekt.username}` : `/@${objekt.address}`;
 
   return (
     <div className="flex w-full flex-col gap-2">
@@ -142,7 +234,7 @@ function Content(props: ContentProps) {
       >
         <UserAvatar
           username={m.objekt_serials_profile_alt()}
-          avatar={result.avatar}
+          avatar={objekt.avatar}
           className="size-10"
         />
         <div className="flex flex-col">
@@ -150,13 +242,13 @@ function Content(props: ContentProps) {
             {m.objekt_serials_owner()}
           </span>
           <span className="font-medium group-hover:underline">
-            {result.username ?? result.address.substring(0, 8) + "..."}
+            {objekt.username ?? objekt.address.substring(0, 8) + "..."}
           </span>
         </div>
       </Link>
 
       {/* Transfers section */}
-      {result.transfers.length > 0 && (
+      {objekt.transfers.length > 0 && (
         <div className="overflow-hidden rounded-lg border">
           <div className="grid grid-cols-[2fr_2fr_2fr] gap-2 border-b bg-secondary/30 px-4 py-2 text-xs font-medium">
             <span>{m.transfer_from()}</span>
@@ -164,7 +256,7 @@ function Content(props: ContentProps) {
             <span className="text-right">{m.transfer_date_header()}</span>
           </div>
           <div className="md:max-h-36 md:overflow-y-auto">
-            {result.transfers.map((transfer) => (
+            {objekt.transfers.map((transfer) => (
               <TransferItem key={transfer.id} transfer={transfer} />
             ))}
           </div>
