@@ -1,8 +1,8 @@
 import * as z from "zod";
 
 const envSchema = z.object({
-  RPC_RATE_LIMIT: z.coerce.number().positive().default(2),
-  RPC_FINALITY: z.coerce.number().positive().default(60),
+  RPC_RATE_LIMIT: z.coerce.number().positive().default(30),
+  RPC_FINALITY: z.coerce.number().positive().default(400),
   RPC_ENDPOINT: z.url(),
   ENABLE_OBJEKTS: z.preprocess((x) => x === "true", z.coerce.boolean()),
   ENABLE_GRAVITY: z.preprocess((x) => x === "true", z.coerce.boolean()),

@@ -3,7 +3,7 @@ import { redisLayer } from "@apollo/services/redis";
 import { BunServices } from "@effect/platform-bun";
 import { Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { Abstract } from "./abstract";
+import { Chain } from "./chain";
 import { CosmoKey } from "./cosmo-key";
 import { DatabaseIndexer } from "./db-indexer";
 import { Discord } from "./discord";
@@ -34,7 +34,7 @@ export const servicesLayer = Layer.mergeAll(
   Exchangerate.layer,
   Mailer.layer,
   Discord.layer,
-  Abstract.layer,
+  Chain.layer,
   Typesense.layer,
   redisLayer,
 ).pipe(Layer.provideMerge(webDatabaseLayer));

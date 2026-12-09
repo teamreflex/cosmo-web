@@ -37,10 +37,12 @@ export function shortAddress(address: string) {
  */
 export const Addresses = {
   NULL: addr("0x0000000000000000000000000000000000000000"),
+  // where spun objekts are sent, the same account on Abstract and Base
   SPIN: addr("0xD3D5f29881ad87Bb10C1100e2c709c9596dE345F"),
-  OBJEKT: addr("0x99Bb83AE9bb0C0A6be865CaCF67760947f91Cb70"),
-  COMO: addr("0xd0EE3ba23a384A8eeFd43f33A957dED60eD12706"),
-  GRAVITY: addr("0xF1A787da84af2A6e8227aD87112a21181B7b9b39"),
+  // the objekt, COMO and gravity proxies on Base mainnet
+  OBJEKT: addr("0xffF1b07EA8439d571c35dd36e942c66e3F63f56C"),
+  COMO: addr("0x15dce03f0e2e8Bdb6F3B0E737cf7c38F7FEA7f5B"),
+  GRAVITY: addr("0x06e4f92d6284D12848FF4fA2e9394236bdf2ec12"),
 };
 
 /**

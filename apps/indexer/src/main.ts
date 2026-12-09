@@ -6,12 +6,13 @@ import {
   normalizeV3,
 } from "@apollo/cosmo/types/metadata";
 import { addr, Addresses, chunk, slugifyObjekt } from "@apollo/util";
-import * as Sentry from "@sentry/bun";
 import { type Store, TypeormDatabase } from "@subsquid/typeorm-store";
 import { randomUUID } from "crypto";
 import { In } from "typeorm";
 import { env } from "./env";
+import { fatal, settleAll } from "./errors";
 import { mirrorImages } from "./images";
+import { assertLogsComplete } from "./log-check";
 import {
   Collection,
   ComoBalance,
@@ -21,21 +22,46 @@ import {
   Vote,
 } from "./model";
 import {
+  assertContractsReviewed,
+  readReveals,
+  readTransferabilityUpdates,
+} from "./operators";
+import {
   type ComoBalanceEvent,
   parseBlocks,
   type RevealFunction,
   type TransferabilityUpdate,
   type VoteEvent,
 } from "./parser";
-import { CHAIN, processor, type ProcessorContext } from "./processor";
+import {
+  CHAIN,
+  LOG_REQUESTS,
+  processor,
+  type ProcessorContext,
+} from "./processor";
 import { numberNewObjekts, startSerialBatch } from "./serials";
 import { readTransferability } from "./transferability";
 
-const db = new TypeormDatabase({ supportHotBlocks: true });
+// Base's height is kept apart from `squid_processor`, which still holds Abstract's
+const db = new TypeormDatabase({
+  supportHotBlocks: true,
+  stateSchema: "squid_processor_base",
+});
 
 processor.run(db, async (ctx) => {
-  const { transfers, transferability, comoBalanceUpdates, votes, reveals } =
-    parseBlocks(ctx.blocks);
+  await assertLogsComplete(ctx, LOG_REQUESTS);
+
+  const {
+    transfers,
+    operatorCalls,
+    comoBalanceUpdates,
+    votes,
+    revealed,
+    roleGrants,
+    upgrades,
+  } = parseBlocks(ctx.blocks);
+
+  await assertContractsReviewed(ctx, roleGrants, upgrades);
 
   if (env.ENABLE_OBJEKTS) {
     startSerialBatch(ctx);
@@ -45,18 +71,17 @@ processor.run(db, async (ctx) => {
     }
 
     // chunk everything into batches
-    await chunk(transfers, env.COSMO_PARALLEL_COUNT, async (chunk) => {
+    await chunk(transfers, env.COSMO_PARALLEL_COUNT, async (all) => {
+      const chunk = await moveRemintedObjekts(ctx, all);
       const transferBatch: Transfer[] = [];
       const collectionBatch = new Map<string, Collection>();
       const objektBatch = new Map<string, Objekt>();
       const createdObjekts: { objekt: Objekt; collection: Collection }[] = [];
 
       // kick off metadata fetching
-      const metadataResults = Promise.allSettled(
-        chunk.map((transfer) =>
-          runCosmo(fetchMetadataV3(transfer.tokenId)).then((m) =>
-            normalizeV3(m, transfer.tokenId),
-          ),
+      const metadataResults = settleAll(chunk, (transfer) =>
+        runCosmo(fetchMetadataV3(transfer.tokenId)).then((m) =>
+          normalizeV3(m, transfer.tokenId),
         ),
       );
 
@@ -68,22 +93,8 @@ processor.run(db, async (ctx) => {
           .map((transfer) => transfer.tokenId),
       );
 
-      const results = await metadataResults;
-
-      const metadataBatch = [];
-      const failedTokenIds: string[] = [];
-      let failure: Error | undefined;
-
-      // pull valid metadata and failed tokens out
-      for (const [index, transfer] of chunk.entries()) {
-        const result = results[index];
-        if (result?.status === "fulfilled") {
-          metadataBatch.push({ transfer, metadata: result.value });
-        } else {
-          failedTokenIds.push(transfer.tokenId);
-          failure ??= result?.reason;
-        }
-      }
+      const { fulfilled, failed, failure } = await metadataResults;
+      const failedTokenIds = failed.map((transfer) => transfer.tokenId);
 
       // fail hard on any metadata fetch failure so nothing is lost
       if (failedTokenIds.length > 0) {
@@ -91,20 +102,18 @@ processor.run(db, async (ctx) => {
           `Unable to fetch metadata for ${failedTokenIds.length}/${chunk.length} tokens: ${failedTokenIds.join(", ")}`,
         );
 
-        // flush before throwing to avoid dropping queued events
-        const error = new Error("metadata fetch failed", { cause: failure });
-        Sentry.captureException(error, {
-          level: "fatal",
-          fingerprint: ["indexer-metadata-fetch-failed"],
-          tags: { failure: "metadata" },
-          extra: { failedTokenIds, chunkSize: chunk.length },
-        });
-        await Sentry.flush(2000);
-        throw error;
+        throw await fatal(
+          new Error("metadata fetch failed", { cause: failure }),
+          {
+            fingerprint: "indexer-metadata-fetch-failed",
+            tag: "metadata",
+            extra: { failedTokenIds, chunkSize: chunk.length },
+          },
+        );
       }
 
       // iterate over each objekt metadata request
-      for (const { transfer, metadata } of metadataBatch) {
+      for (const { item: transfer, value: metadata } of fulfilled) {
         // handle collection
         const collection = await handleCollection(
           ctx,
@@ -182,6 +191,10 @@ processor.run(db, async (ctx) => {
     });
 
     // process transferability updates separately from transfers
+    const transferability = await readTransferabilityUpdates(
+      ctx,
+      operatorCalls,
+    );
     if (transferability.length > 0) {
       ctx.log.info(
         `Handling ${transferability.length} transferability updates`,
@@ -239,6 +252,7 @@ processor.run(db, async (ctx) => {
     // #endregion
 
     // #region reveals
+    const reveals = await readReveals(ctx, revealed);
     if (reveals.length > 0) {
       ctx.log.info(`Processing ${reveals.length} gravity reveals`);
       await handleReveals(ctx, reveals);
@@ -358,6 +372,44 @@ async function handleObjekt(
     }),
     created: true,
   };
+}
+
+/**
+ * A mint of a stored token is MODHAUS re-minting an Abstract objekt its bulk re-mint skipped.
+ * The objekt keeps its history and `received_at`, so only its owner moves: no transfer or outbox
+ * row, no metadata fetch. Returns the transfers left to handle.
+ */
+async function moveRemintedObjekts(
+  ctx: ProcessorContext<Store>,
+  transfers: Transfer[],
+) {
+  const mints = transfers.filter((t) => t.from === Addresses.NULL);
+  if (mints.length === 0) {
+    return transfers;
+  }
+
+  // the collection is loaded so the upsert writes it back instead of clearing it
+  const reminted = await ctx.store.find(Objekt, {
+    where: { id: In(mints.map((t) => t.tokenId)) },
+    relations: { collection: true },
+  });
+  if (reminted.length === 0) {
+    return transfers;
+  }
+
+  const objektsById = new Map(reminted.map((o) => [o.id, o] as const));
+  for (const mint of mints) {
+    const objekt = objektsById.get(mint.tokenId);
+    if (objekt) {
+      objekt.owner = addr(mint.to);
+    }
+  }
+  ctx.log.info(`Moving ${reminted.length} re-minted objekts to Base owners`);
+  await ctx.store.upsert(reminted);
+
+  return transfers.filter(
+    (t) => t.from !== Addresses.NULL || !objektsById.has(t.tokenId),
+  );
 }
 
 /**

@@ -169,6 +169,28 @@ services:
     networks:
       - apollo-network
 
+  # rpc proxy in front of base mainnet, at localhost:8545/main/evm/8453
+  erpc:
+    build:
+      context: .
+      dockerfile: apps/erpc/Dockerfile
+    ports:
+      - "127.0.0.1:8545:4000"
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    environment:
+      # keeps the go heap under the limit above
+      - GOMEMLIMIT=200MiB
+      # each adds its provider to the pool when set
+      - ALCHEMY_API_KEY=${ERPC_ALCHEMY_API_KEY:-}
+      - CHAINSTACK_API_KEY=${ERPC_CHAINSTACK_API_KEY:-}
+      - COINBASE_API_KEY=${ERPC_COINBASE_API_KEY:-}
+      - DRPC_API_KEY=${ERPC_DRPC_API_KEY:-}
+    networks:
+      - apollo-network
+
   # indexer processor
   processor:
     build:
@@ -176,7 +198,7 @@ services:
       dockerfile: apps/indexer/Dockerfile
     environment:
       - FORCE_PRETTY_LOGGER=${INDEXER_FORCE_PRETTY_LOGGER}
-      - RPC_ENDPOINT=${INDEXER_RPC_ENDPOINT}
+      - RPC_ENDPOINT=http://erpc:4000/main/evm/8453
       - RPC_RATE_LIMIT=${INDEXER_RPC_RATE_LIMIT}
       - RPC_FINALITY=${INDEXER_RPC_FINALITY}
       - SQD_LOG_LABELS=${INDEXER_SQD_LOG_LABELS}
@@ -197,6 +219,8 @@ services:
       postgres-indexer:
         condition: service_healthy
       floci:
+        condition: service_healthy
+      erpc:
         condition: service_healthy
     networks:
       - apollo-network
@@ -235,7 +259,7 @@ services:
       - TYPESENSE_URL=http://typesense:8108
       - TYPESENSE_API_KEY=dev-local-key-do-not-use-in-production
       - EXCHANGERATE_API_KEY=${EXCHANGERATE_API_KEY}
-      - ABSTRACT_RPC
+      - RPC_ENDPOINT=http://erpc:4000/main/evm/8453
       - COSMO_KEY
       - APP_NAME=${VITE_APP_NAME}
       # links in emails open in the host's browser
@@ -258,6 +282,8 @@ services:
       floci:
         condition: service_healthy
       typesense:
+        condition: service_healthy
+      erpc:
         condition: service_healthy
     networks:
       - apollo-network
