@@ -96,6 +96,14 @@ export default function UpdateDialog() {
 
 const updates = [
   {
+    date: "2026-12-09",
+    changes: [
+      "Platform has been migrated over to the new network",
+      "Payment trades now support PayPal G&S",
+      "Unit class objekts are now supported by member filters",
+    ],
+  },
+  {
     date: "2026-12-03",
     changes: [
       "Multiple COSMO accounts are now supported, with a maximum of 5 and one set as primary",
