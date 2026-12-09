@@ -13,10 +13,7 @@ import {
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { getCosmoKey } from "@/lib/server/encryption.server";
-import {
-  authenticatedMiddleware,
-  cosmoMaintenanceMiddleware,
-} from "@/lib/server/middlewares";
+import { authenticatedMiddleware } from "@/lib/server/middlewares";
 import { assertSupportedCurrency } from "@/lib/server/objekts/fx.server";
 import { getProxiedToken } from "@/lib/server/proxied-token.server";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
@@ -72,7 +69,7 @@ export const $updateSettings = createServerFn({ method: "POST" })
  * `$verifyCosmoBio` are the authoritative ones.
  */
 export const $generateVerificationCode = createServerFn({ method: "POST" })
-  .middleware([authenticatedMiddleware, cosmoMaintenanceMiddleware])
+  .middleware([authenticatedMiddleware])
   .validator(generateVerificationCodeSchema)
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
@@ -106,7 +103,7 @@ export const $generateVerificationCode = createServerFn({ method: "POST" })
  * Verify a COSMO account by checking the user's bio contains the verification code.
  */
 export const $verifyCosmoBio = createServerFn({ method: "POST" })
-  .middleware([authenticatedMiddleware, cosmoMaintenanceMiddleware])
+  .middleware([authenticatedMiddleware])
   .validator(verifyCosmoBioSchema)
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;

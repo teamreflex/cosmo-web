@@ -1,4 +1,3 @@
-import { env } from "@/lib/env/server";
 import {
   cacheAccounts,
   searchCosmoAccounts,
@@ -12,16 +11,11 @@ import type { CosmoSearchResult } from "@apollo/cosmo/types/user";
  * Search for COSMO users via the dummy account's token, falling back to the
  * database when the COSMO API is unavailable.
  * Any new profiles COSMO returns are cached for future lookups.
- * While `COSMO_MAINTENANCE` is on only the database is searched, so nothing is cached.
  */
 export async function searchUsers(
   query: string,
   signal: AbortSignal | undefined,
 ): Promise<CosmoSearchResult> {
-  if (env.COSMO_MAINTENANCE) {
-    return await searchCosmoAccounts(query);
-  }
-
   // get the latest cosmo token
   const { accessToken } = await getProxiedToken(signal);
 

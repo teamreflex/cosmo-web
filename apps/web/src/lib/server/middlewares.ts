@@ -119,7 +119,7 @@ export const cosmoMiddleware = createMiddleware({ type: "function" })
 
 /**
  * Refuses while `COSMO_MAINTENANCE` is on.
- * For writes that store what COSMO returns, or start something only an objekt transfer can finish.
+ * For writes that start something only an objekt transfer can finish.
  */
 export const cosmoMaintenanceMiddleware = createMiddleware({
   type: "function",

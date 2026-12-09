@@ -40,7 +40,7 @@ export const env = createEnv({
     // browserless cdp
     COSMO_RECAPTCHA_KEY: z.string().min(1),
     COSMO_KEY: z.string().min(1),
-    // true while COSMO is down for maintenance: nothing COSMO returns is written to accounts, and no listing, offer or trade starts
+    // true while COSMO is down for maintenance: no listing, offer or trade starts
     COSMO_MAINTENANCE: z.stringbool().default(false),
     CDP_ENDPOINT: z.string().min(1),
     // spotify api
