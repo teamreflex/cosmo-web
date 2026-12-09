@@ -7,7 +7,7 @@ import {
   transactionCalls,
   transferabilityUpdates,
 } from "./calls";
-import { fatal } from "./errors";
+import { fatal, settleAll } from "./errors";
 import type {
   OperatorCall,
   RevealedEvent,
@@ -35,11 +35,9 @@ const ReceiptResult = z.object({
 });
 
 /**
- * Stop on an operator grant or an implementation upgrade nobody has looked
- * at. A new operator's calls and an upgrade's new interface are both
- * invisible until the code names them, and a batch committed without them
- * is never redone: the grant or upgrade always lands before its first use,
- * so stopping here loses nothing.
+ * Stop on an operator grant or an implementation upgrade nobody has reviewed, because a new
+ * operator's calls and an upgrade's new interface are invisible until the code names them.
+ * Both land before their first use, so stopping here loses nothing.
  */
 export async function assertContractsReviewed(
   ctx: ProcessorContext<Store>,
@@ -76,10 +74,7 @@ export async function assertContractsReviewed(
   }
 }
 
-/**
- * The candidates the batch's Revealed logs reveal, from the input of the
- * transactions that emitted them.
- */
+// the candidates the batch's Revealed logs reveal, read from their transactions' input
 export async function readReveals(
   ctx: ProcessorContext<Store>,
   revealed: RevealedEvent[],
@@ -106,10 +101,9 @@ export async function readReveals(
 }
 
 /**
- * The transferability updates among the batch's operator calls, in chain
- * order. A bundled call is read from its bundle's input, and its
- * UserOperationEvent already says it succeeded. A direct call has no such
- * log, so its receipt decides: anyone can send a reverting one.
+ * The transferability updates among the batch's operator calls, in chain order.
+ * A bundled call's UserOperationEvent already says it succeeded.
+ * A direct call needs its receipt, because anyone can send a reverting one.
  */
 export async function readTransferabilityUpdates(
   ctx: ProcessorContext<Store>,
@@ -160,9 +154,9 @@ function hashes(items: { hash: string }[]) {
 }
 
 /**
- * Fetch a transaction or receipt for each hash, once. A result from a block
- * other than the one the batch saw the transaction in counts as a failure,
- * so a hot block is never answered from another fork.
+ * Fetch a transaction or receipt for each hash, once.
+ * A result from another block than the batch saw it in fails, so a hot block is never answered
+ * from another fork.
  */
 async function fetchByHash<Result extends { blockHash: string }>(
   ctx: ProcessorContext<Store>,
@@ -171,29 +165,17 @@ async function fetchByHash<Result extends { blockHash: string }>(
   wanted: { hash: string; blockHash: string }[],
 ) {
   const blocks = new Map(wanted.map((item) => [item.hash, item.blockHash]));
-  const results = await Promise.allSettled(
-    Array.from(blocks, async ([hash, blockHash]) => {
+  const { fulfilled, failed, failure } = await settleAll(
+    Array.from(blocks),
+    async ([hash, blockHash]) => {
       const result = schema.parse(await ctx._chain.client.call(method, [hash]));
       if (result.blockHash !== blockHash) {
         throw new Error(`${hash} is in block ${result.blockHash}`);
       }
       return result;
-    }),
+    },
   );
-
-  const fetched = new Map<string, Result>();
-  const failedHashes: string[] = [];
-  let failure: Error | undefined;
-
-  for (const [index, hash] of Array.from(blocks.keys()).entries()) {
-    const result = results[index];
-    if (result?.status === "fulfilled") {
-      fetched.set(hash, result.value);
-    } else {
-      failedHashes.push(hash);
-      failure ??= result?.reason;
-    }
-  }
+  const failedHashes = failed.map(([hash]) => hash);
 
   // fail hard on any fetch failure so no reveal or update is lost
   if (failedHashes.length > 0) {
@@ -210,5 +192,5 @@ async function fetchByHash<Result extends { blockHash: string }>(
     );
   }
 
-  return fetched;
+  return new Map(fulfilled.map(({ item: [hash], value }) => [hash, value]));
 }

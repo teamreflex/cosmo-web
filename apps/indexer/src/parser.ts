@@ -6,7 +6,7 @@ import { ENTRY_POINTS, UserOperationEvent } from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
 import { Transfer } from "./model";
-import type { Fields, Log } from "./processor";
+import { type Fields, type Log, UPGRADEABLE } from "./processor";
 
 /**
  * Parse incoming blocks.
@@ -72,9 +72,6 @@ export function parseBlocks(blocks: BlockData<Fields>[]) {
       .map(parseUpgrade),
   };
 }
-
-// the proxies whose implementation `src/abi` has to match
-const UPGRADEABLE = [Addresses.OBJEKT, Addresses.GRAVITY];
 
 export type TransferEvent = {
   hash: string;
@@ -236,9 +233,8 @@ function parseRevealed(log: Log): RevealedEvent {
 }
 
 /**
- * A call an operator account made, by how it reached the chain: as a user
- * operation in an EntryPoint bundle, or as a transaction sent straight to
- * the objekt contract or to an operator account.
+ * A call an operator account made, by how it reached the chain: `bundled` as a user operation in
+ * an EntryPoint bundle, `direct` as a transaction to the objekt contract or an operator account.
  */
 export type OperatorCall = {
   hash: string;

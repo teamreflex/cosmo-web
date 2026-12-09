@@ -1,11 +1,5 @@
 import { addr } from "@apollo/util";
-import {
-  ENTRY_POINTS,
-  execute,
-  executeBatchV7,
-  executeBatchV8,
-  handleOps,
-} from "./abi/erc4337";
+import { ENTRY_POINTS, execute, executeBatch, handleOps } from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
 import type { RevealedEvent, RevealFunction } from "./parser";
@@ -13,35 +7,21 @@ import type { RevealedEvent, RevealFunction } from "./parser";
 const reveal = ABI_GRAVITY.functions.reveal;
 const transferability = ABI_OBJEKT.functions.batchUpdateObjektTransferability;
 
-/**
- * A contract call read out of transaction input: its lowercased target and
- * its calldata.
- */
-export type Call = { to: string; input: string };
+// a contract call read out of transaction input: its lowercased target and its calldata
+type Call = { to: string; input: string };
 
 // what identifies a transaction's calls; `to` is null for a contract creation
-export type TransactionInput = { to: string | null; input: string };
+type TransactionInput = { to: string | null; input: string };
 
-/**
- * The calls a SimpleAccount forwards when its input is execute or either
- * version's executeBatch, and undefined for any other input.
- */
-export function forwardedCalls(input: string): Call[] | undefined {
+// the calls a SimpleAccount forwards, or undefined when its input isn't execute or executeBatch
+function forwardedCalls(input: string): Call[] | undefined {
   if (execute.is(input)) {
     const { dest, func } = execute.decode(input);
     return [{ to: addr(dest), input: func }];
   }
 
-  if (executeBatchV7.is(input)) {
-    const { dest, func } = executeBatchV7.decode(input);
-    return dest.flatMap((to, index) => {
-      const input = func[index];
-      return input === undefined ? [] : [{ to: addr(to), input }];
-    });
-  }
-
-  if (executeBatchV8.is(input)) {
-    return executeBatchV8
+  if (executeBatch.is(input)) {
+    return executeBatch
       .decode(input)
       .calls.map((call) => ({ to: addr(call.target), input: call.data }));
   }
@@ -50,9 +30,9 @@ export function forwardedCalls(input: string): Call[] | undefined {
 }
 
 /**
- * Every call a transaction's input shows it making: the transaction itself,
- * what a SimpleAccount forwards, and for a handleOps bundle what each user
- * operation's account forwards. Says nothing about whether a call succeeded.
+ * Every call a transaction's input shows it making: itself, what a SimpleAccount forwards, and
+ * what each user operation of a handleOps bundle forwards.
+ * Says nothing about whether a call succeeded.
  */
 export function transactionCalls(tx: TransactionInput): Call[] {
   if (tx.to === null) {
@@ -72,10 +52,8 @@ export function transactionCalls(tx: TransactionInput): Call[] {
 }
 
 /**
- * The calls one user operation made its account forward. Throws when they
- * can't be read: the transaction isn't a handleOps bundle sent to an
- * EntryPoint, the operation isn't in it, or the account was called through
- * anything but execute or executeBatch.
+ * The calls one user operation made its account forward.
+ * Throws when they can't be read, because one of them may be a transferability update.
  */
 export function operationCalls(
   bundle: TransactionInput | undefined,
@@ -111,10 +89,7 @@ export function operationCalls(
   return calls;
 }
 
-/**
- * The transferability each batchUpdateObjektTransferability call among
- * `calls` sets, per token and in call order.
- */
+// what each batchUpdateObjektTransferability call among `calls` sets, per token in call order
 export function transferabilityUpdates(calls: Call[], objekt: string) {
   return calls
     .filter((call) => call.to === objekt && transferability.is(call.input))
@@ -128,13 +103,10 @@ export function transferabilityUpdates(calls: Call[], objekt: string) {
 }
 
 /**
- * The candidates each Revealed log reveals, read from the reveal call that
- * emitted it. The log has no candidates, only the poll's running total of
- * revealed votes, which always equals its call's offset + data.length: that
- * pins each log to one call of its transaction, so a reverted reveal or
- * another poll's reveal in the same bundle is never applied. Throws on a log
- * without a call, because skipping it leaves its votes without a candidate
- * for good.
+ * The candidates each Revealed log reveals, read from the reveal call that emitted it.
+ * A log's running total of revealed votes equals its call's offset + data.length, which pins it
+ * to one call: a reverted reveal or another poll's reveal in the same bundle is never applied.
+ * Throws on a log without a call, because skipping it leaves its votes without a candidate.
  */
 export function matchReveals(
   revealed: RevealedEvent[],

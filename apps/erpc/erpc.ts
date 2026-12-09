@@ -1,14 +1,13 @@
 /**
- * eRPC in front of Base mainnet for the indexer. A paid provider carries the
- * load while its key is set, and free public endpoints take over whatever it
- * fails. The rules behind each choice are in README.md.
+ * eRPC in front of Base mainnet for the indexer: a paid provider carries the load while its key
+ * is set, and free public endpoints take over what it fails. README.md has the why of each choice.
  */
 
 const CHAIN_ID = 8453;
 
 /**
- * Free public endpoints that held up under the indexer's load. Each range
- * threshold is the widest eth_getLogs span the endpoint answers in one call.
+ * Free public endpoints that held up under the indexer's load.
+ * Each range threshold is the widest eth_getLogs span the endpoint answers in one call.
  */
 const publicUpstreams = [
   {
@@ -60,12 +59,10 @@ const publicUpstreams = [
 ];
 
 /**
- * Keyed providers, each present only while its variable is set. A paid plan
- * goes in `tier:paid`, ahead of the free pool; a free plan goes in
- * `tier:fallback`, so its quota is spent only on what everything else failed.
- * A free plan whose eth_getLogs span is narrow ignores the method instead of
- * setting a range threshold, because eRPC splits every request by the
- * smallest threshold in the pool.
+ * Keyed providers, each present only while its variable is set.
+ * A free plan goes in `tier:fallback`, so its quota is spent only on what everything else failed.
+ * One with a narrow eth_getLogs span ignores the method instead of setting a range threshold,
+ * because eRPC splits every request by the smallest threshold in the pool.
  */
 const keyedUpstreams = [
   {
@@ -139,11 +136,9 @@ export default {
             },
           ],
           /**
-           * One ranking for every method. A ranking per method scores an
-           * upstream the method hasn't used yet as perfect, which keeps
-           * unseating the primary. The paid tier comes first, then the free
-           * primaries by score, then the fallback tier, so a request reaches
-           * each tier only after every upstream before it failed.
+           * One ranking for every method, because a ranking per method scores an upstream the
+           * method hasn't used yet as perfect, which keeps unseating the primary.
+           * A request reaches the free and fallback tiers only after every upstream before failed.
            */
           selectionPolicy: {
             evalInterval: "15s",

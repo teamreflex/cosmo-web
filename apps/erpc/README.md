@@ -5,8 +5,8 @@
 ## Why it exists
 
 - A paid Chainstack plan carries the load while `CHAINSTACK_API_KEY` is set, because free public endpoints throttle by data volume, lag and disappear.
-- eRPC moves a request to the next upstream when one fails, so a Chainstack failure falls through to the free pool and the client never sees it.
-- The free pool in `erpc.ts` is the set that held up under the indexer's load. Without the Chainstack key it carries everything.
+- eRPC moves a failed request to the next upstream, so a Chainstack failure falls through to the free pool and the client never sees it.
+- The free pool in `erpc.ts` is the set that held up under the indexer's load, and carries everything without the Chainstack key.
 
 ## A request
 
@@ -28,7 +28,7 @@
         +-- 30s passed -------------------> JSON-RPC error
 ```
 
-- Among the free primaries, the sticky one serves every method until another scores 50% better, with at most one switch every two minutes, so consecutive blocks come from one endpoint.
+- The sticky free primary serves every method until another scores 50% better, switching at most once every two minutes, so consecutive blocks come from one endpoint.
 - An upstream leaves the list while more than 20% of its answers are 429s or more than 50% are errors, and returns when the 2% of traffic mirrored to it comes back clean.
 - `eth_blockNumber` and `eth_chainId` are answered by eRPC itself. The head is the second-highest among the upstreams, so it trails the real one by a few seconds.
 
@@ -50,13 +50,13 @@
 - Never give eRPC a rate limit budget (`rateLimiters`, `rateLimitBudget`), because its rejection is a JSON-RPC error the indexer exits on. The indexer's `RPC_RATE_LIMIT` caps the load instead.
 - No hedging: a second copy of each request doubles the load that gets free endpoints to throttle.
 - No batching to upstreams (`jsonRpc.supportsBatch`), because some public endpoints answer batches with 503.
-- No `database` section. It is what would turn on the cache, and the indexer only reads the tip.
-- Keep `enforceGetLogsBlockRange` on. An upstream that hasn't reached a block, or has pruned its receipts, answers `eth_getLogs` with an empty list, and this check is what stops eRPC from asking one.
-- Give an upstream with pruned history `evm.blockAvailability.lower.latestBlockMinus`, because the check only knows how far back an upstream reaches from that bound. daybreak keeps about 130k blocks of receipts.
-- eRPC splits every `eth_getLogs` range by the smallest `getLogsAutoSplittingRangeThreshold` in the pool (`networkPreForward_eth_getLogs`), not per upstream. An upstream that only answers narrow ranges ignores `eth_getLogs` instead, or every range is cut to its size.
+- No `database` section, because it turns on the cache and the indexer only reads the tip.
+- Keep `enforceGetLogsBlockRange` on, because an upstream that hasn't reached a block or has pruned its receipts answers `eth_getLogs` with an empty list.
+- Give an upstream with pruned history `evm.blockAvailability.lower.latestBlockMinus`, because that check only knows how far back an upstream reaches from that bound.
+- An upstream that only answers narrow `eth_getLogs` ranges ignores the method, because eRPC splits every range by the smallest `getLogsAutoSplittingRangeThreshold` in the pool (`networkPreForward_eth_getLogs`), not per upstream.
 - A custom `evalFunc` replaces eRPC's whole default policy, so it has to exclude, rank and probe by itself.
-- Keep `evalScope: "network"`. With a ranking per method, an upstream a method hasn't used yet scores as perfect and takes the primary from endpoints that carry the head without a 429.
-- eRPC ranks only the upstreams that were up at boot until its second ranking 15 seconds in. The image's healthcheck first passes after 20, so a client that waits for it meets the whole pool.
+- Keep `evalScope: "network"`, because a ranking per method scores an upstream the method hasn't used yet as perfect, and it takes the primary from endpoints that carry the head without a 429.
+- The image's healthcheck first passes after 20 seconds, because until its second ranking at 15 eRPC only ranks the upstreams that were up at boot.
 - An upstream that sets `evm` or `failsafe` gets nothing from `upstreamDefaults` for that block.
 - `tags: ["tier:paid"]` puts an upstream ahead of the free primaries. `tags: ["tier:fallback"]` puts it after every primary, so it only sees what all of them failed.
 - Start eRPC with `--config`. Without a config it serves from every public endpoint it knows.
@@ -90,7 +90,7 @@
 
 - An unset or empty variable leaves the provider out of the pool. Compose passes each from `ERPC_<name>` in `.env`.
 - Chainstack's free plan refuses blocks more than about 120 behind the head as archive, so it can't serve catch-up. Growth serves them at 2 request units each, so a long catch-up or reindex draws on the monthly quota.
-- Coinbase hasn't been tried with a real key. Run the check below before relying on it.
+- Run the check below on Coinbase before relying on it.
 - To add one, append to `keyedUpstreams` in `erpc.ts` and pass its variable through `docker-compose.yml`.
 - Before trusting a new endpoint, force each request type onto it with the `X-ERPC-Use-Upstream: <id>` header: a full `eth_getBlockByNumber`, `eth_getLogs` with an address filter, `eth_call` with `{ "blockHash": "0x…", "requireCanonical": true }`, and `eth_getTransactionByHash`.
 

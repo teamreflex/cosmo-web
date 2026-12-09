@@ -16,7 +16,7 @@ Every source is subscribed from `COSMO_START_BLOCK` in `src/processor.ts`, decod
 | `Addresses.GRAVITY` `Revealed`                                     | log, then its transaction        | `vote.candidate_id` ([Reveals](#reveals))                 |
 | objekt `RoleGranted(OPERATOR_ROLE)`; objekt and gravity `Upgraded` | log                              | nothing; an unreviewed one stops the indexer              |
 
-- A transfer, COMO or vote log that fails to decode is skipped silently by the parser. A reveal or operator call that can't be read throws.
+- The parser silently skips a transfer, COMO or vote log that fails to decode; a reveal or operator call that can't be read throws.
 - Addresses are lowercased with `addr()` at parse time; never store a raw address.
 - `vote` holds the votes of every chain COSMO has run on ([how a poll's rows are found](../../docs/cosmo.md)). The processor writes `CHAIN` (`src/processor.ts`) on its votes and reveals only that chain's rows.
 
@@ -95,7 +95,7 @@ The objekt contract sets `isObjektTransferable` at mint and changes it through `
 
 ## Operator calls
 
-`reveal` and `batchUpdateObjektTransferability` are open only to accounts holding `OPERATOR_ROLE`, and MODHAUS sends them from ERC-4337 smart accounts: the call sits inside an EntryPoint `handleOps` transaction, where no filter on a transaction's `to` and selector finds it.
+`reveal` and `batchUpdateObjektTransferability` are open only to accounts holding `OPERATOR_ROLE`, which MODHAUS runs as ERC-4337 smart accounts: the call sits inside an EntryPoint `handleOps` transaction, where no filter on `to` and selector finds it.
 
 | Route                                                            | Found by                                                    | Read from                           | Known to have run by  |
 | ---------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------- | --------------------- |
@@ -105,50 +105,51 @@ The objekt contract sets `isObjektTransferable` at mint and changes it through `
 | call routed through any other contract                           | nothing                                                     |                                     |                       |
 
 - `OPERATORS` (`src/processor.ts`) lists every account holding the role on the objekt contract, because an account missing from it has its updates dropped silently.
-- `assertContractsReviewed` (`src/operators.ts`) throws on an objekt `RoleGranted(OPERATOR_ROLE)` to an account outside `OPERATORS` (fingerprint `indexer-unknown-operator`). A grant lands in an earlier block than the account's first call, so the batch that stops has lost nothing: add the account and redeploy.
-- It throws the same way on an `Upgraded` log whose implementation isn't in `REVIEWED_IMPLEMENTATIONS` (`indexer-contract-upgraded`), because a new implementation can change any signature in `src/abi`. Check the ABIs against it, then add it.
-- An account's calls are read from `execute` and `executeBatch` only, in both SimpleAccount v0.7's form (parallel arrays) and v0.8's (an array of calls) (`forwardedCalls` in `src/calls.ts`). A successful operator user operation with any other input throws (`indexer-operator-call-decoding-failed`), because one of its unreadable calls may be an update.
-- A direct call is applied only when its receipt says it succeeded, because anyone can send a reverting one to the objekt contract or to an operator account.
+- `assertContractsReviewed` (`src/operators.ts`) throws on a `RoleGranted(OPERATOR_ROLE)` to an account outside `OPERATORS` (fingerprint `indexer-unknown-operator`): add the account and redeploy. Nothing is lost, because a grant lands in an earlier block than the account's first call.
+- It throws on an `Upgraded` log of an `UPGRADEABLE` proxy whose implementation isn't in `REVIEWED_IMPLEMENTATIONS` (`indexer-contract-upgraded`), because a new implementation can change any signature in `src/abi`. Check the ABIs against it, then add it.
+- An account's calls are read from SimpleAccount v0.8's `execute` and `executeBatch` only (`forwardedCalls` in `src/calls.ts`); every operator bundle on Base mainnet calls `execute`.
+- A successful operator user operation with any other input throws (`indexer-operator-call-decoding-failed`), because one of its unreadable calls may be an update.
+- A direct call needs a receipt because anyone can send a reverting one to the objekt contract or to an operator account.
 - A fetched transaction or receipt must come from the block the batch saw it in, so a hot block is never answered from another fork. A failed fetch throws (`indexer-transaction-fetch-failed`).
 - Updates apply in chain order: `parseOperatorCalls` sorts a block's calls by transaction index, then log index.
 - The two `addTransaction` filters are why every block is fetched with its transactions, which is most of the processor's bandwidth.
-- `ENTRY_POINTS` (`src/abi/erc4337.ts`) is EntryPoint v0.7 and v0.8, which share `handleOps` and `UserOperationEvent`. MODHAUS moved its Base Sepolia accounts from v0.7 to v0.8 between deployment rounds, and an operator account on any other EntryPoint is invisible.
+- `ENTRY_POINTS` (`src/abi/erc4337.ts`) is EntryPoint v0.8, the only one operator accounts on Base mainnet have used. An operator account on any other EntryPoint is invisible.
 
 ## Reveals
 
 A `Revealed` log has a poll's running total of revealed votes but no candidates: those are in the calldata of the `reveal` call that emitted it.
 
-- `readReveals` fetches each log's transaction by hash, and `matchReveals` (`src/calls.ts`) collects the `reveal` calls to gravity its input shows: the transaction itself, what `execute` / `executeBatch` forwards, and the same for each user operation of a `handleOps` bundle.
-- A log claims the one call whose `tokenId`, `pollId` and `offset + data.length` equal its own values, because the running total always lands on the end of the call that emitted it. A reverted reveal, or another poll's reveal in the same bundle, is never applied.
+- `readReveals` fetches each log's transaction by hash, and `matchReveals` (`src/calls.ts`) looks for `reveal` calls to gravity among everything `transactionCalls` reads from its input.
+- A log claims the one call whose `tokenId`, `pollId` and `offset + data.length` equal its own values, so a reverted reveal or another poll's reveal in the same bundle is never applied.
 - A log with no such call throws (fingerprint `indexer-reveal-decoding-failed`). That is what a new kind of wrapper around the call looks like.
-- Reveals don't depend on `OPERATORS`: the log finds the transaction whoever sent it. So gravity's operator grants aren't watched, and a new reveal-only account needs no change here.
+- Reveals don't depend on `OPERATORS`, because the log finds the transaction whoever sent it: gravity's operator grants aren't watched, and a new reveal-only account needs no change here.
 
 ## RPC
 
-The processor reads Base only through eRPC, which sends its requests to a paid Chainstack plan and fails over to free public endpoints ([`apps/erpc/README.md`](../erpc/README.md)).
+The processor reads Base only through eRPC ([`apps/erpc/README.md`](../erpc/README.md)).
 
-| Setting            | Value       | Why                                                                                                                        |
-| ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `RPC_RATE_LIMIT`   | 30 a second | the head takes about 6, one block fetch per 200 ms block; the rest is catch-up speed. It is the only cap, as eRPC has none |
-| `RPC_FINALITY`     | 400 blocks  | 80 seconds on Base. Size it by time: hot blocks only cost `hot_change_log` rows                                            |
-| `maxBatchCallSize` | 1           | eRPC answers a batch with HTTP 200 whatever its items hit, and a lone request with 429 when every upstream is rate limited |
-| `requestTimeout`   | 25 seconds  | eRPC gives up after 30 with a JSON-RPC error, so the client has to give up first                                           |
+| Setting            | Value       | Why                                                                                                   |
+| ------------------ | ----------- | ----------------------------------------------------------------------------------------------------- |
+| `RPC_RATE_LIMIT`   | 30 a second | the head takes about 6 (one fetch per 200 ms block), the rest is catch-up; eRPC has no cap of its own |
+| `RPC_FINALITY`     | 400 blocks  | 80 seconds on Base. Size it by time: hot blocks only cost `hot_change_log` rows                       |
+| `maxBatchCallSize` | 1           | only a lone request gets HTTP 429 when every upstream is rate limited; a batch always gets 200        |
+| `requestTimeout`   | 25 seconds  | eRPC gives up after 30 with a JSON-RPC error, so the client has to give up first                      |
 
 - The Subsquid client retries connection errors and HTTP 408, 429, 502, 503 and 504 without limit, and exits on any JSON-RPC error. The last two settings keep eRPC's failures on the side it retries.
 - Calls from the batch handler go through `ctx._chain.client.call`, so they share the rate limit and the retries.
 - The processor trails the chain by about 10 seconds: Subsquid polls the head every 5, and eRPC reports a head a few seconds old.
-- The root `patches/@subsquid%2Fevm-processor@1.30.2.patch` makes ingestion send the subscribed addresses and topic0s with `eth_getLogs`. Stock Subsquid sends neither, downloads every log on the chain and filters locally.
-- The patch skips Subsquid's logs-bloom check on a filtered answer, which is legitimately empty for most blocks. [Empty log answers](#empty-log-answers) is what catches an endpoint that answers before it has the block.
+- The root `patches/@subsquid%2Fevm-processor@1.30.2.patch` makes ingestion send the subscribed addresses and topic0s with `eth_getLogs`, because stock Subsquid downloads every log on the chain and filters locally.
+- The patch skips Subsquid's logs-bloom check on a filtered answer, which is legitimately empty for most blocks; [Empty log answers](#empty-log-answers) catches an endpoint that answers before it has the block.
 - It falls back to an unfiltered request whenever a subscription could need other logs: a log request without an address, `transactionLogs`, or `logs` on a transaction or trace request. Don't add one.
-- Don't select a receipt field (`status`, `gasUsed`, …) on transactions or set `transaction: true` on a log request casually: the first fetches every block's receipts, the second needs full-transaction blocks.
+- Don't select a receipt field (`status`, `gasUsed`, …) on transactions, which fetches every block's receipts, or set `transaction: true` on a log request, which needs full-transaction blocks.
 
 ## Empty log answers
 
-The log query is filtered to the subscribed contracts, so an endpoint that answers before it has a block returns nothing for it, and that reads the same as a block with no COSMO activity.
+An endpoint that answers the filtered log query before it has a block returns nothing for it, which reads the same as a block with no COSMO activity.
 
 - `assertLogsComplete` (`src/log-check.ts`) runs first in every batch and proves every block that arrived with no logs. A block that arrived with any was answered by a node that had it.
-- The header's `logsBloom` settles most of them: a bloom never misses what was logged, so one that rules out every entry of `LOG_REQUESTS` proves the empty answer without a request.
-- An entry the bloom can't rule out is asked again with `eth_getLogs` by block hash, which a node without that block answers with an error, never an empty list. That is about 10 requests a minute at the head.
+- The header's `logsBloom` settles most of them without a request, because a bloom never misses what was logged.
+- An entry of `LOG_REQUESTS` the bloom can't rule out is asked again with `eth_getLogs` by block hash, which a node without that block answers with an error, never an empty list. That is about 10 requests a minute at the head.
 - A log found that way, or a check that can't finish, throws (fingerprint `indexer-log-check-failed`) and the batch is fetched again.
 - Add a log subscription to `LOG_REQUESTS` (`src/processor.ts`), never as an `addLog` of its own, because the check only covers that list.
 - An entry with an empty topic list matches nothing and is never asked about, because a node reads an empty list in a query as "any topic".
@@ -190,9 +191,9 @@ The drain spots a rolled-back transfer by its missing `transfer` row (see [`docs
 
 - Never skip or log-and-continue on work whose absence leaves a wrong row, because a committed batch is never reprocessed: a skipped transfer leaves its objekt with a stale owner for good.
 - Throwing is safe: Subsquid rolls the batch back, exits, and redoes the same blocks on restart.
-- Before throwing, settle every call (`Promise.allSettled`) and log `failed/total` with the ids, so one bad item and a COSMO outage can be told apart.
+- Before throwing, settle every call (`settleAll()` in `src/errors.ts`) and log `failed/total` with the ids, so one bad item and a COSMO outage can be told apart.
 - Capture one Sentry event with a fixed `fingerprint` and the first rejection as `cause`, so every failed batch lands in one issue and alerts count batches.
-- Flush before the throw, because Subsquid exits on the way out and drops queued events. `fatal()` (`src/errors.ts`) captures and flushes: throw what it returns.
+- Flush before the throw, because Subsquid exits on the way out and drops queued events: `fatal()` captures and flushes, so throw what it returns.
 - Log-and-continue is only for work that leaves nothing wrong behind: a transferability update for an unknown objekt, and image mirroring.
 - Sentry initialises only when `SENTRY_DSN` is set (`src/instrument.ts`).
 

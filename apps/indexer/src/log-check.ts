@@ -1,13 +1,10 @@
 import { keccak256 } from "@subsquid/evm-abi";
 import type { Store } from "@subsquid/typeorm-store";
 import * as z from "zod";
-import { fatal } from "./errors";
+import { fatal, settleAll } from "./errors";
 import type { ProcessorContext } from "./processor";
 
-/**
- * A log subscription: any of the addresses, carrying any of the listed
- * topics at each position that lists some.
- */
+// a log subscription: any of the addresses, with any of the listed topics at each position
 export type LogRequest = {
   address: string[];
   topic0: string[];
@@ -21,9 +18,8 @@ const LogsResult = z.array(z.object({ blockHash: z.string() }));
 const bloomBits = new Map<string, [number, number][]>();
 
 /**
- * The header bloom is 2048 bits, and every address and topic logged in the
- * block sets three of them, picked by the first three byte pairs of its hash
- * and counted from the end of the bloom.
+ * A header bloom is 2048 bits. Each logged address and topic sets three of them, picked by the
+ * first three byte pairs of its hash and counted from the end of the bloom.
  */
 function bitsOf(value: string) {
   let bits = bloomBits.get(value);
@@ -39,9 +35,8 @@ function bitsOf(value: string) {
 }
 
 /**
- * The requests a block can hold a log for, going by its header's bloom. A
- * bloom never misses what was logged, so a request left out is proven to
- * have no log in the block; one returned only may have.
+ * The requests a block may hold a log for, going by its header's bloom.
+ * A bloom never misses what was logged, so a request left out has no log in the block.
  */
 export function possibleRequests(logsBloom: string, requests: LogRequest[]) {
   const bloom = Buffer.from(logsBloom.slice(2), "hex");
@@ -56,12 +51,10 @@ export function possibleRequests(logsBloom: string, requests: LogRequest[]) {
 }
 
 /**
- * Prove no block of the batch lost its logs. The log query is filtered, so
- * an endpoint that answers before it has a block returns nothing for it and
- * Subsquid can't tell that from a block without matching logs. A block that
- * came with logs was answered by a node that had it. A block that came with
- * none is cleared by its header's bloom, or asked again by hash, which a
- * node without that block answers with an error instead of an empty list.
+ * Prove no block of the batch lost its logs: an endpoint that answers the filtered log query
+ * before it has a block returns nothing, which reads the same as a block with no matching logs.
+ * A block that came empty is cleared by its header's bloom, or asked again by hash, which a node
+ * without the block answers with an error instead of an empty list.
  */
 export async function assertLogsComplete(
   ctx: ProcessorContext<Store>,
@@ -76,8 +69,9 @@ export async function assertLogsComplete(
       })),
     );
 
-  const results = await Promise.allSettled(
-    unproven.map(async ({ header, request }) => {
+  const { failed, failure } = await settleAll(
+    unproven,
+    async ({ header, request }) => {
       const topics = [
         request.topic0,
         request.topic1 ?? null,
@@ -97,19 +91,9 @@ export async function assertLogsComplete(
           `block ${header.height} has ${logs.length} logs the batch lacks`,
         );
       }
-    }),
+    },
   );
-
-  const failedBlocks: number[] = [];
-  let failure: Error | undefined;
-
-  for (const [index, { header }] of unproven.entries()) {
-    const result = results[index];
-    if (result?.status !== "fulfilled") {
-      failedBlocks.push(header.height);
-      failure ??= result?.reason;
-    }
-  }
+  const failedBlocks = failed.map(({ header }) => header.height);
 
   // fail hard so the batch is fetched again instead of committed without its logs
   if (failedBlocks.length > 0) {

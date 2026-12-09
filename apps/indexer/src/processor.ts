@@ -5,14 +5,12 @@ import {
   EvmBatchProcessor,
   type EvmBatchProcessorFields,
   type Log as _Log,
-  type Transaction as _Transaction,
 } from "@subsquid/evm-processor";
 import * as ABI_COMO from "./abi/como";
 import {
   ENTRY_POINTS,
   execute,
-  executeBatchV7,
-  executeBatchV8,
+  executeBatch,
   UserOperationEvent,
 } from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
@@ -21,8 +19,8 @@ import { env } from "./env";
 import type { LogRequest } from "./log-check";
 
 /**
- * The first Base block after MODHAUS' bulk re-mint, so the re-mint's own mints never reach
- * `objekt`. Everything below it was moved over from the Abstract index by a one-off migration.
+ * The first Base block after MODHAUS' bulk re-mint, so its mints never reach `objekt`.
+ * Everything below it was carried over from the Abstract index by one-off migration scripts.
  */
 const COSMO_START_BLOCK = 67373256;
 
@@ -35,23 +33,24 @@ export const OPERATOR_ROLE =
 
 /**
  * Every account holding OPERATOR_ROLE on the objekt contract, lowercased.
- * Their calls are the only source of transferability updates, so an account
- * missing here has its updates dropped silently: a grant to one stops the
- * indexer until the account is added.
- *
- * Read from the objekt contract's `RoleGranted` and `RoleRevoked` logs up to COSMO_START_BLOCK,
- * because the indexer never sees a grant below it.
+ * An account missing here has its transferability updates dropped silently, so a grant to one
+ * stops the indexer. Holders granted below COSMO_START_BLOCK were read from the contract's logs.
  */
 export const OPERATORS: readonly string[] = [
   "0xdce2a0d3cd94165c5f3f55d6f9e3d3737cda8741",
 ];
 
 /**
- * Implementations the objekt and gravity proxies were upgraded to after
- * COSMO_START_BLOCK, lowercased, added once `src/abi` and the parser were
- * checked against them. An upgrade to any other stops the indexer.
+ * Implementations the UPGRADEABLE proxies were upgraded to after COSMO_START_BLOCK, lowercased.
+ * Add one once `src/abi` and the parser are checked against it: any other stops the indexer.
  */
 export const REVIEWED_IMPLEMENTATIONS: readonly string[] = [];
+
+// the proxies whose implementation `src/abi` has to match
+export const UPGRADEABLE: readonly string[] = [
+  Addresses.OBJEKT,
+  Addresses.GRAVITY,
+];
 
 // oxlint-disable-next-line no-console -- startup banner logs before the squid logger exists
 console.log(
@@ -59,11 +58,9 @@ console.log(
 );
 
 /**
- * The client retries HTTP errors and exits on a JSON-RPC error, so both
- * settings keep eRPC's failures on the HTTP side. eRPC answers a batch with
- * 200 whatever its items hit, but a lone request with 429 when every
- * upstream is rate limited. And eRPC's own 30s timeout is a JSON-RPC error,
- * so the client gives up first.
+ * The client retries HTTP errors and exits on a JSON-RPC error, so both settings keep eRPC's
+ * failures on the HTTP side: eRPC answers a rate-limited batch with 200 but a lone request with
+ * 429, and its own 30s timeout is a JSON-RPC error the client has to beat.
  */
 const processor = new EvmBatchProcessor()
   .setRpcEndpoint({
@@ -89,10 +86,7 @@ const processor = new EvmBatchProcessor()
   })
   .setFinalityConfirmation(env.RPC_FINALITY);
 
-/**
- * Every log the processor asks for. `assertLogsComplete` reads the same list
- * to tell which logs a block that came back empty has to be proven free of.
- */
+// every log the processor asks for; `assertLogsComplete` only covers this list
 export const LOG_REQUESTS: LogRequest[] = [
   // objekt transfers
   {
@@ -120,7 +114,7 @@ export const LOG_REQUESTS: LogRequest[] = [
   },
   // implementation upgrades
   {
-    address: [Addresses.OBJEKT, Addresses.GRAVITY],
+    address: [...UPGRADEABLE],
     topic0: [ABI_OBJEKT.events.Upgraded.topic],
   },
   // user operations of operator accounts
@@ -144,7 +138,7 @@ processor
   // calls sent straight to an operator account, skipping the EntryPoint
   .addTransaction({
     to: [...OPERATORS],
-    sighash: [execute.sighash, executeBatchV7.sighash, executeBatchV8.sighash],
+    sighash: [execute.sighash, executeBatch.sighash],
     range: { from: COSMO_START_BLOCK },
   });
 
@@ -152,5 +146,4 @@ export { processor };
 export type Fields = EvmBatchProcessorFields<typeof processor>;
 export type Block = BlockHeader<Fields>;
 export type Log = _Log<Fields>;
-export type Transaction = _Transaction<Fields>;
 export type ProcessorContext<Store> = DataHandlerContext<Store, Fields>;

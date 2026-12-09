@@ -10,7 +10,7 @@ import { type Store, TypeormDatabase } from "@subsquid/typeorm-store";
 import { randomUUID } from "crypto";
 import { In } from "typeorm";
 import { env } from "./env";
-import { fatal } from "./errors";
+import { fatal, settleAll } from "./errors";
 import { mirrorImages } from "./images";
 import { assertLogsComplete } from "./log-check";
 import {
@@ -79,11 +79,9 @@ processor.run(db, async (ctx) => {
       const createdObjekts: { objekt: Objekt; collection: Collection }[] = [];
 
       // kick off metadata fetching
-      const metadataResults = Promise.allSettled(
-        chunk.map((transfer) =>
-          runCosmo(fetchMetadataV3(transfer.tokenId)).then((m) =>
-            normalizeV3(m, transfer.tokenId),
-          ),
+      const metadataResults = settleAll(chunk, (transfer) =>
+        runCosmo(fetchMetadataV3(transfer.tokenId)).then((m) =>
+          normalizeV3(m, transfer.tokenId),
         ),
       );
 
@@ -95,22 +93,8 @@ processor.run(db, async (ctx) => {
           .map((transfer) => transfer.tokenId),
       );
 
-      const results = await metadataResults;
-
-      const metadataBatch = [];
-      const failedTokenIds: string[] = [];
-      let failure: Error | undefined;
-
-      // pull valid metadata and failed tokens out
-      for (const [index, transfer] of chunk.entries()) {
-        const result = results[index];
-        if (result?.status === "fulfilled") {
-          metadataBatch.push({ transfer, metadata: result.value });
-        } else {
-          failedTokenIds.push(transfer.tokenId);
-          failure ??= result?.reason;
-        }
-      }
+      const { fulfilled, failed, failure } = await metadataResults;
+      const failedTokenIds = failed.map((transfer) => transfer.tokenId);
 
       // fail hard on any metadata fetch failure so nothing is lost
       if (failedTokenIds.length > 0) {
@@ -129,7 +113,7 @@ processor.run(db, async (ctx) => {
       }
 
       // iterate over each objekt metadata request
-      for (const { transfer, metadata } of metadataBatch) {
+      for (const { item: transfer, value: metadata } of fulfilled) {
         // handle collection
         const collection = await handleCollection(
           ctx,
@@ -391,10 +375,9 @@ async function handleObjekt(
 }
 
 /**
- * MODHAUS keeps re-minting Abstract objekts to accounts its bulk re-mint below COSMO_START_BLOCK
- * skipped. Such an objekt keeps its Abstract history and its `received_at`, so its re-mint only
- * moves it to the account's Base address: no transfer or outbox row, and no metadata fetch.
- * Returns the transfers left to handle.
+ * A mint of a stored token is MODHAUS re-minting an Abstract objekt its bulk re-mint skipped.
+ * The objekt keeps its history and `received_at`, so only its owner moves: no transfer or outbox
+ * row, no metadata fetch. Returns the transfers left to handle.
  */
 async function moveRemintedObjekts(
   ctx: ProcessorContext<Store>,
