@@ -24,7 +24,7 @@ export default function TradeTimeline({ trade, side }: Props) {
       </h2>
       <ol className="flex flex-col gap-3 px-4 py-3">
         {trade.events.map(({ id, createdAt, event }) => {
-          const line = describeEvent(trade, side, event);
+          const line = describeEvent(trade, side, event, createdAt);
           const note = eventNote(event);
           return (
             line !== null && (

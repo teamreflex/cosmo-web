@@ -56,10 +56,21 @@ export type Chain = (typeof chains)[number];
 export const ABSTRACT_START = new Date("2025-04-18T11:24:00Z");
 
 /**
+ * When COSMO moved from Abstract to Base: Base block 67086948, just before MODHAUS re-minted
+ * every balance and objekt there. COSMO's last Abstract log is older, and every Base mint,
+ * including objekts that only exist on Base, is newer.
+ */
+export const BASE_START = new Date("2026-12-07T01:42:45Z");
+
+/**
  * The chain COSMO ran on at a point in time.
  */
 export function chainAt(timestamp: Date | string | number): Chain {
-  return new Date(timestamp) < ABSTRACT_START ? "polygon" : "abstract";
+  const at = new Date(timestamp);
+  if (at < ABSTRACT_START) {
+    return "polygon";
+  }
+  return at < BASE_START ? "abstract" : "base";
 }
 
 /**

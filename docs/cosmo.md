@@ -7,7 +7,7 @@ Apollo mirrors data from MODHAUS' COSMO app and the Abstract chain. This file co
 A `collection` is a type of objekt. It has:
 
 - a group (artist), e.g. tripleS, ARTMS
-- a member, e.g. Seoyeon, Heejin
+- one or more members, e.g. Seoyeon, Heejin ([Members](#members))
 - a season, e.g. Atom01, Binary01, Cream01
 - a class, e.g. First, Double, Special, Premier, Welcome
 - a number, e.g. 101Z, 201Z, 320Z, 401A
@@ -18,6 +18,22 @@ About the number:
 - The indexer sets `on_offline` to `online` only when the number contains `Z`, so an odd number such as `atom01-artmstest-100u` counts as offline.
 - The first digit hints at the class: 1 is Welcome or First, 2 Special, 3 Double, 4 Premier.
 - Welcome class objekts are always 100Z.
+
+### Members
+
+COSMO metadata carries one `Member` trait per member, so a collection can name several.
+
+| Collection                               | `Member` traits                 | `collection.member` |
+| ---------------------------------------- | ------------------------------- | ------------------- |
+| most                                     | `Xinyu`                         | `Xinyu`             |
+| Unit class                               | `Xinyu`, `ChaeWon`, `S15 x S21` | `S15 x S21`         |
+| `cream01-s21-325z` to `cream01-s24-325z` | `ChaeWon`, `S21`                | `S21`               |
+
+- `collection.members` holds every trait, de-duplicated and sorted; `collection.member` holds one, the pairing label for a Unit collection.
+- Member filters and search match on `members`, so a Unit collection shows under each of its members.
+- Progress, the progress leaderboard and stats key on `member`, so a Unit collection counts only under its pairing label, which no member's progress page shows.
+- COSMO writes the label's `x` in either case: `S1 X S13` in Cream02, `S15 x S21` in Divine02.
+- `CHK_collection_members` keeps `members` non-empty with no NULLs or repeats.
 
 ### Unobtainable collections
 
@@ -178,9 +194,10 @@ Gravity events are polls where users place COMO on candidates, such as the next 
 - A Polygon vote with a null `candidate_id` was never revealed and never will be, so Polygon summaries leave those votes out.
 - tripleS poll 59 (`Quaterfinal #1`) has 20 such votes, because the operator revealed positions 2721-2740 twice and the contract counted itself done. Apollo's total for it is 29 COMO below the on-chain result.
 - 44 Polygon polls in `vote` match no COSMO poll: they are MODHAUS' test polls, and nothing reads them.
-- COSMO doesn't say which chain a poll ran on, so it follows from when its gravity ended (`chainAt()` in `@apollo/util`).
-- A poll's rows in `vote` are found by `(chain, token_id, poll_id)`, because poll ids restart per chain and, on Polygon, per artist (`indexedPoll()` in `apps/web/src/lib/server/gravity.server.ts`).
-- On Abstract, the on-chain poll id is COSMO's poll id.
+- COSMO doesn't say which chain a poll ran on, so it follows from when its gravity ended (`chainAt()` in `@apollo/util`). No gravity is open across the move from Abstract to Base, so a poll's votes are all on one chain.
+- A poll's rows in `vote` are found by `(chain, token_id, poll_id)` (`indexedPoll()` in `apps/web/src/lib/server/gravity.server.ts`), because Polygon's on-chain poll ids overlap the later chains'.
+- `block_number` and `log_index` order votes within one chain only, because Base's block heights are below Abstract's. Every vote query stays inside one poll's `(chain, token_id, poll_id)`.
+- On Abstract and Base, the on-chain poll id is COSMO's poll id, so an artist's Base polls continue Abstract's numbering.
 - On Polygon, the on-chain id differs: gravity 2 uses COSMO's id minus 1, gravities up to 11 use COSMO's id, and later gravities use `pollIdOnChain` (`polygonPollId()` in `apps/web/src/lib/server/gravity.server.ts`).
 - Gravities are always posted within a day or two of their start; far-future poll dates never occur.
 - The web implementation (era branching, aggregation, slot model) lives in `apps/web/src/lib/server/gravity.server.ts` and `apps/web/src/lib/client/gravity/`.

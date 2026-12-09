@@ -38,6 +38,7 @@ export const Route = createFileRoute("/api/user/by-addresses")({
               username: true,
               address: true,
               polygonAddress: true,
+              abstractAddress: true,
             },
           });
 

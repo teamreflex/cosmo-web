@@ -37,6 +37,8 @@ export function describeEvent(
   trade: TradeView,
   side: TradeSide | null,
   event: TradeEvent,
+  /** when the event was recorded */
+  at: Date,
 ): ReactNode {
   const appName = env.VITE_APP_NAME;
   const nameOf = (party: TradeSide) => partyName(trade.parties[party]);
@@ -66,9 +68,9 @@ export function describeEvent(
         />
       );
     case "item_transferred":
-      return describeTransfer(trade, side, event);
+      return describeTransfer(trade, side, event, at);
     case "substitute_accepted":
-      return describeSubstitute(trade, side, event);
+      return describeSubstitute(trade, side, event, at);
     case "completed":
       return (
         <>
@@ -528,6 +530,7 @@ function describeTransfer(
   trade: TradeView,
   side: TradeSide | null,
   event: Extract<TradeEvent, { type: "item_transferred" }>,
+  at: Date,
 ) {
   const item = trade.items.find(({ id }) => id === event.itemId);
   if (item === undefined) return null;
@@ -551,16 +554,16 @@ function describeTransfer(
           markup={bold}
         />
       )}{" "}
-      {transferLink(event.hash)}
+      {transferLink(event.hash, at)}
     </>
   );
 }
 
 // a transfer's link to the block explorer, inline after an event's text
-function transferLink(hash: string) {
+function transferLink(hash: string, at: Date) {
   return (
     <a
-      href={txUrl(hash)}
+      href={txUrl(hash, at)}
       target="_blank"
       rel="noopener"
       aria-label={m.trade_page_view_transfer()}
@@ -586,6 +589,7 @@ function describeSubstitute(
   trade: TradeView,
   side: TradeSide | null,
   event: Extract<TradeEvent, { type: "substitute_accepted" }>,
+  at: Date,
 ) {
   const item = trade.items.find(({ id }) => id === event.itemId);
   if (item === undefined) return null;
@@ -610,7 +614,7 @@ function describeSubstitute(
           markup={bold}
         />
       )}{" "}
-      {transferLink(event.hash)}
+      {transferLink(event.hash, at)}
     </>
   );
 }

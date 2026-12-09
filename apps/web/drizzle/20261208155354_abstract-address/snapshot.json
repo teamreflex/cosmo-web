@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "39472c06-328b-4022-8893-ba6be8e1f199",
+  "prevIds": [
+    "b4f9c9c1-159b-4716-bdab-104ff0b455ea"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cosmo_account",
+        "abstract_address"
+      ],
+      "writes": [
+        "s|col|public.cosmo_account.abstract_address",
+        "n|col|public.cosmo_account.abstract_address",
+        "e|col|public.cosmo_account.abstract_address"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_account",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cosmo_account",
+        "cosmo_account_abstract_address_idx"
+      ],
+      "writes": [
+        "s|idx|public.cosmo_account_abstract_address_idx",
+        "n|idx|public.cosmo_account_abstract_address_idx",
+        "e|idx|public.cosmo_account_abstract_address_idx",
+        "n|rel|public.cosmo_account_abstract_address_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cosmo_account",
+        "n|sch|public",
+        "n|col|public.cosmo_account.abstract_address"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_account",
+        "name": "abstract_address",
+        "type": "citext",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": "NULL",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cosmo_account",
+        "name": "cosmo_account_abstract_address_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "abstract_address",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

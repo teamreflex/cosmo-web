@@ -408,7 +408,9 @@ function EventMarker({
 }) {
   const known = isKnownEvent(event) ? event : null;
   const line =
-    known === null ? m.chat_event_unknown() : describeEvent(trade, side, known);
+    known === null
+      ? m.chat_event_unknown()
+      : describeEvent(trade, side, known, at);
   if (line === null) return null;
   const note = known === null ? null : eventNote(known);
 

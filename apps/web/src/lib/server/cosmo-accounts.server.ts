@@ -214,6 +214,7 @@ export async function fetchFullAccount(
         address: user.address,
         username: user.nickname,
         polygonAddress: null,
+        abstractAddress: null,
       },
     ]);
 
@@ -412,6 +413,7 @@ export async function linkVerifiedAccount(
       userId,
       polygonAddress: null,
       isPrimary: links.length === 0,
+      abstractAddress: null,
     });
 
     await importObjektLists(tx, userId, linked.address);
