@@ -2,7 +2,6 @@ import { requireLinkedAddress } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import {
   authenticatedMiddleware,
-  cosmoMaintenanceMiddleware,
   cosmoMiddleware,
 } from "@/lib/server/middlewares";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
@@ -57,7 +56,7 @@ import { and, eq, type SQL, sql } from "drizzle-orm";
  */
 export const $sendOffer = createServerFn({ method: "POST" })
   .validator(offerInputSchema)
-  .middleware([authenticatedMiddleware, cosmoMaintenanceMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
     const actor = {
@@ -101,7 +100,7 @@ export const $sendOffer = createServerFn({ method: "POST" })
  */
 export const $counterOffer = createServerFn({ method: "POST" })
   .validator(counterOfferInputSchema)
-  .middleware([authenticatedMiddleware, cosmoMaintenanceMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
     const parties = await partyTrade(userId, data.tradeId);
@@ -172,7 +171,7 @@ export const $counterOffer = createServerFn({ method: "POST" })
  */
 export const $acceptOffer = createServerFn({ method: "POST" })
   .validator(tradeIdInputSchema)
-  .middleware([cosmoMiddleware, cosmoMaintenanceMiddleware])
+  .middleware([cosmoMiddleware])
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
     const parties = await partyTrade(userId, data.tradeId);

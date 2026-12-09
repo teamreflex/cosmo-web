@@ -40,8 +40,6 @@ export const env = createEnv({
     // browserless cdp
     COSMO_RECAPTCHA_KEY: z.string().min(1),
     COSMO_KEY: z.string().min(1),
-    // true while COSMO is down for maintenance: no listing, offer or trade starts
-    COSMO_MAINTENANCE: z.stringbool().default(false),
     CDP_ENDPOINT: z.string().min(1),
     // spotify api
     SPOTIFY_CLIENT_ID: z.string().min(1),
@@ -76,7 +74,6 @@ export const env = createEnv({
     MAIL_SES_ENDPOINT: process.env.MAIL_SES_ENDPOINT,
     COSMO_RECAPTCHA_KEY: process.env.COSMO_RECAPTCHA_KEY,
     COSMO_KEY: process.env.COSMO_KEY,
-    COSMO_MAINTENANCE: process.env.COSMO_MAINTENANCE,
     CDP_ENDPOINT: process.env.CDP_ENDPOINT,
     SPOTIFY_CLIENT_ID: process.env.SPOTIFY_CLIENT_ID,
     SPOTIFY_CLIENT_SECRET: process.env.SPOTIFY_CLIENT_SECRET,

@@ -136,7 +136,6 @@
   "auth_error_not_signed_in": "請先登入再繼續。",
   "auth_error_cosmo_required": "請先連結你的 COSMO 帳號再繼續。",
   "auth_error_cosmo_not_held": "該 COSMO 帳號已不再連結你的 {appName} 帳號。",
-  "auth_error_cosmo_maintenance": "COSMO 維護期間暫時無法使用此功能。",
   "auth_error_forbidden": "你沒有權限執行此動作。",
   "auth_error_banned": "此帳號已被停權。",
   "auth_error_ban_self": "你無法將自己停權。",

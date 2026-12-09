@@ -136,7 +136,6 @@
   "auth_error_not_signed_in": "Veuillez vous connecter pour continuer.",
   "auth_error_cosmo_required": "Veuillez associer votre compte COSMO pour continuer.",
   "auth_error_cosmo_not_held": "Ce compte COSMO n'est plus associé à votre compte {appName}.",
-  "auth_error_cosmo_maintenance": "Cette action est indisponible pendant la maintenance de COSMO.",
   "auth_error_forbidden": "Vous n'êtes pas autorisé à effectuer cette action.",
   "auth_error_banned": "Ce compte a été banni.",
   "auth_error_ban_self": "Vous ne pouvez pas vous bannir vous-même.",

@@ -9,7 +9,6 @@ import { readUserReps } from "@/lib/server/feedback.server";
 import {
   authenticatedMiddleware,
   authMiddleware,
-  cosmoMaintenanceMiddleware,
 } from "@/lib/server/middlewares";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
@@ -105,7 +104,7 @@ import * as z from "zod";
  */
 export const $postListing = createServerFn({ method: "POST" })
   .validator(postListingInputSchema)
-  .middleware([authenticatedMiddleware, cosmoMaintenanceMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data: { address: input, listing: data }, context }) => {
     const userId = context.session.user.id;
     const actor = {
@@ -300,7 +299,7 @@ export const $withdrawListing = createServerFn({ method: "POST" })
  */
 export const $bumpListing = createServerFn({ method: "POST" })
   .validator(listingIdInputSchema)
-  .middleware([authenticatedMiddleware, cosmoMaintenanceMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
     const [bumped] = await db
@@ -344,7 +343,7 @@ export const $bumpListing = createServerFn({ method: "POST" })
  */
 export const $claimListing = createServerFn({ method: "POST" })
   .validator(claimListingInputSchema)
-  .middleware([authenticatedMiddleware, cosmoMaintenanceMiddleware])
+  .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
     const links = await getCosmoLinks(db, userId);

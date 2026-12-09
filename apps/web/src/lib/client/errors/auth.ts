@@ -18,8 +18,6 @@ export function formatAuthError(code: string): string | null {
       return m.auth_error_cosmo_required();
     case "cosmo_not_held":
       return m.auth_error_cosmo_not_held({ appName: env.VITE_APP_NAME });
-    case "cosmo_maintenance":
-      return m.auth_error_cosmo_maintenance();
     case "forbidden":
       return m.auth_error_forbidden();
     case "EXPIRED":

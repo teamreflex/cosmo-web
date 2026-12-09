@@ -136,7 +136,6 @@
   "auth_error_not_signed_in": "계속하려면 로그인해 주세요.",
   "auth_error_cosmo_required": "계속하려면 코스모 계정을 연결해 주세요.",
   "auth_error_cosmo_not_held": "해당 코스모 계정은 더 이상 {appName} 계정에 연결되어 있지 않습니다.",
-  "auth_error_cosmo_maintenance": "코스모 점검 중에는 이용할 수 없습니다.",
   "auth_error_forbidden": "이 작업을 수행할 권한이 없습니다.",
   "auth_error_banned": "이 계정은 이용이 정지되었습니다.",
   "auth_error_ban_self": "자기 자신을 정지할 수 없습니다.",
