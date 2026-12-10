@@ -1,0 +1,1 @@
+DROP TABLE "polygon_votes";

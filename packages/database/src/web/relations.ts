@@ -17,10 +17,6 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.cosmoAccounts.userId,
       to: r.binders.userId,
     }),
-    polygonVotes: r.many.polygonVotes({
-      from: r.cosmoAccounts.polygonAddress,
-      to: r.polygonVotes.address,
-    }),
     idChanges: r.many.cosmoAccountChanges({
       from: r.cosmoAccounts.address,
       to: r.cosmoAccountChanges.address,
@@ -137,12 +133,6 @@ export const relations = defineRelations(schema, (r) => ({
     poll: r.one.gravityPolls({
       from: r.gravityPollCandidates.cosmoGravityPollId,
       to: r.gravityPolls.cosmoId,
-    }),
-  },
-  polygonVotes: {
-    cosmoAccount: r.one.cosmoAccounts({
-      from: r.polygonVotes.address,
-      to: r.cosmoAccounts.polygonAddress,
     }),
   },
   user: {

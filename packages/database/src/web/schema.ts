@@ -586,27 +586,6 @@ export const gravityPollCandidates = pgTable(
   ],
 );
 
-export const polygonVotes = pgTable(
-  "polygon_votes",
-  {
-    id: serial("id").primaryKey(),
-    address: citext("address", { length: 42 }).notNull(),
-    createdAt: timestamp("created_at", { mode: "date" }).notNull(),
-    contract: citext("contract", { length: 42 }).notNull(),
-    pollId: integer("poll_id").notNull(),
-    candidateId: integer("candidate_id"),
-    index: integer("index").notNull(),
-    amount: integer("amount").notNull(),
-    blockNumber: integer("block_number").notNull(),
-    hash: varchar("hash", { length: 66 }).notNull(),
-  },
-  (t) => [
-    index("polygon_votes_address_idx").on(t.address),
-    index("polygon_votes_poll_id_idx").on(t.pollId),
-    index("polygon_votes_contract_poll_id_idx").on(t.contract, t.pollId),
-  ],
-);
-
 // #region Moderation
 export const reports = pgTable(
   "reports",

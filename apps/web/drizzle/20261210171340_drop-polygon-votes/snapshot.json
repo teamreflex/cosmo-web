@@ -1,0 +1,91 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "21f350e7-3261-4403-a0ce-9bc7c0953d13",
+  "prevIds": [
+    "4e273298-2cb5-4219-b74e-3345c9d75dca"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "polygon_votes"
+      ],
+      "writes": [
+        "s|tbl|public.polygon_votes",
+        "n|tbl|public.polygon_votes",
+        "e|tbl|public.polygon_votes",
+        "n|rel|public.polygon_votes",
+        "n|type|public.polygon_votes"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"polygon_votes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"address\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"contract\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"poll_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"candidate_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"amount\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"block_number\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"polygon_votes\",\"hash\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"polygon_votes_address_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"polygon_votes_poll_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"polygon_votes_contract_poll_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"polygon_votes\",\"polygon_votes_pkey\"]"
+    }
+  ]
+}

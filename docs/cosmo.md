@@ -1,6 +1,6 @@
 # COSMO domain concepts
 
-Apollo mirrors data from MODHAUS' COSMO app and the Abstract chain. This file covers how collections, objekts, serials, grids, COMO and gravity work, including what COSMO doesn't document and we established from on-chain data.
+Apollo mirrors data from MODHAUS' COSMO app and the Base chain. This file covers how collections, objekts, serials, grids, COMO and gravity work, including what COSMO doesn't document and we established from on-chain data.
 
 ## Collections
 
@@ -47,7 +47,7 @@ COSMO metadata carries one `Member` trait per member, so a collection can name s
 
 ## Objekts
 
-An `objekt` is one NFT on the Abstract chain. Every objekt in a collection has its own serial number.
+An `objekt` is one NFT on the Base chain. Every objekt in a collection has its own serial number.
 
 - "Spin" is an in-app gacha that can swap a First or Double class objekt for a Special or Premier one.
 - Spun objekts are transferred to `Addresses.SPIN`, a sink with no outgoing transfers. They stay real rows owned by that address, not deletions.
@@ -190,7 +190,7 @@ Gravity events are polls where users place COMO on candidates, such as the next 
 - A unit poll (`unit-poll`) races the pairings directly. COSMO reports it in the single-poll shape (plain `choices`, `selectedContent`, `votedChoice` results) plus a `memberImages` alias-to-card map, with no slot metadata. The member roster is a separate request.
 - Every combination poll so far ran on Polygon and is fully revealed, so live reveal handling has only ever run against single polls.
 - Every chain's votes live in the indexer's `vote`, each row marked with its `chain`. Polygon polls are all finished.
-- A Polygon vote's `from` is the voter's Abstract address when COSMO re-minted the account's objekts on Abstract, and the Polygon address otherwise. 896 voters were never re-minted.
+- A Polygon vote's `from` is the voter's address on the last chain COSMO re-minted the account's objekts on: Base, otherwise Abstract, otherwise the Polygon address. 896 voters were never re-minted on Abstract.
 - A Polygon vote with a null `candidate_id` was never revealed and never will be, so Polygon summaries leave those votes out.
 - tripleS poll 59 (`Quaterfinal #1`) has 20 such votes, because the operator revealed positions 2721-2740 twice and the contract counted itself done. Apollo's total for it is 29 COMO below the on-chain result.
 - 44 Polygon polls in `vote` match no COSMO poll: they are MODHAUS' test polls, and nothing reads them.
