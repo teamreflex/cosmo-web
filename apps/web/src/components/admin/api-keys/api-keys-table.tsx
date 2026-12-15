@@ -40,9 +40,7 @@ export default function ApiKeysTable() {
             <TableHead>{m.admin_api_key_user()}</TableHead>
             <TableHead>{m.admin_api_key_key()}</TableHead>
             <TableHead>{m.admin_api_key_status()}</TableHead>
-            <TableHead className="text-right">
-              {m.admin_api_key_requests()}
-            </TableHead>
+            <TableHead>{m.admin_api_key_last_used()}</TableHead>
             <TableHead>{m.admin_api_key_expires()}</TableHead>
             <TableHead>{m.admin_api_key_created()}</TableHead>
             <TableHead className="w-0" />
@@ -65,8 +63,15 @@ export default function ApiKeysTable() {
                     : m.admin_api_key_status_disabled()}
                 </Badge>
               </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {key.requestCount}
+              <TableCell>
+                {key.lastRequest ? (
+                  <Timestamp
+                    date={key.lastRequest}
+                    format={{ dateStyle: "medium", timeStyle: "short" }}
+                  />
+                ) : (
+                  m.admin_api_key_last_used_never()
+                )}
               </TableCell>
               <TableCell>
                 {key.expiresAt ? (

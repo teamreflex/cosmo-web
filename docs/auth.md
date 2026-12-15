@@ -250,6 +250,7 @@ Admins issue keys for the public API routes (`routes/api/user/*`, `routes/api/v1
 - Create a key with `auth.api.createApiKey({ body: { userId, ... } })` and no headers. Headers switch the plugin to client mode, which ignores `userId`, and `hooks.before` would 404 the call anyway.
 - List, update and delete keys with Drizzle on the `apikey` table, because the plugin's own endpoints are scoped to the caller's session. The owner column is `reference_id`.
 - `rateLimit: { enabled: false }` is deliberate. The plugin's default of 10 verifications per day per key would break polling consumers.
+- With the limiter off the plugin never increments `request_count`. A verification only stamps `last_request`, which the admin table shows as the key's last use.
 - `enableSessionForAPIKeys` is off. `verifyRequestApiKey()` (`lib/server/api-key.server.ts`) returns a boolean, so a key carries no identity or permissions into the route.
 - `verifyRequestApiKey()` reads `Authorization` (with an optional `Bearer` prefix) or `x-api-key`. It calls `auth.api.verifyApiKey`, a server-only endpoint with no HTTP path, so the route block doesn't affect it.
 

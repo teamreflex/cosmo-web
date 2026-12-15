@@ -5,7 +5,6 @@ export type AdminApiKey = {
   name: string | null;
   start: string | null;
   enabled: boolean;
-  requestCount: number;
   lastRequest: Date | null;
   expiresAt: Date | null;
   createdAt: Date;

@@ -63,7 +63,6 @@ export const $listApiKeys = createServerFn({ method: "GET" })
       name: row.name,
       start: row.start,
       enabled: row.enabled ?? true,
-      requestCount: row.requestCount ?? 0,
       lastRequest: row.lastRequest,
       expiresAt: row.expiresAt,
       createdAt: row.createdAt,
