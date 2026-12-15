@@ -12,7 +12,7 @@ Windows are constants in `packages/trades/src/timers.ts`, listing limits in `cap
 | want rows per option                                  | `MAX_WANT_ROWS`       | 10              |
 | objekts one row asks for                              | `MAX_PER_ROW`         | 20              |
 | objekts per option's unit, and per claim              | `MAX_TOTAL_WANTED`    | 30              |
-| collections in a choice row                           | `MAX_CHOICE_OPTIONS`  | 10 (at least 2) |
+| collections in a choice row                           | `MAX_CHOICE_OPTIONS`  | 30 (at least 2) |
 | values in one range column                            | `MAX_RANGE_VALUES`    | 64              |
 | ranges in one range row                               | `MAX_RANGE_CLAUSES`   | 4 (at least 1)  |
 | note length                                           | `MAX_NOTE_LENGTH`     | 500             |
