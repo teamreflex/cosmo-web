@@ -9,6 +9,10 @@ import * as z from "zod";
 
 const schema = z.object({
   artist: artistSchema,
+  since: z.iso
+    .datetime({ offset: true })
+    .transform((since) => new Date(since))
+    .optional(),
   cursor: transferCursorSchema.optional(),
 });
 
@@ -16,7 +20,7 @@ export const Route = createFileRoute("/api/roy/transfers")({
   server: {
     handlers: {
       /**
-       * Page through an artist's transfers, oldest first, from after a cursor.
+       * Page through an artist's transfers, oldest first, from a time or from after a cursor.
        */
       GET: async ({ request }) => {
         if (!(await verifyRequestApiKey(request))) {
@@ -36,9 +40,7 @@ export const Route = createFileRoute("/api/roy/transfers")({
           );
         }
 
-        return Response.json(
-          await fetchTransferFeed(parsed.data.artist, parsed.data.cursor),
-        );
+        return Response.json(await fetchTransferFeed(parsed.data));
       },
     },
   },

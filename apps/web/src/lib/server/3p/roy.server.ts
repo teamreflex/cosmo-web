@@ -514,16 +514,24 @@ export async function getProgress(
   };
 }
 
+type TransferFeedQuery = {
+  artist: string;
+  // leaves out transfers before this time
+  since?: Date;
+  cursor?: TransferCursor;
+};
+
 /**
- * Fetch one page of an artist's transfers, oldest first, from after a cursor.
+ * Fetch one page of an artist's transfers, oldest first, from a time or from after a cursor.
  * A page never changes once served, so a consumer that keeps its cursor misses nothing.
  * Both timestamp bounds also keep Postgres on the (timestamp, id) index: given the cursor's
  * open-ended range alone, a cached plan sorts the whole table for every page.
  */
-export async function fetchTransferFeed(
-  artist: string,
-  cursor: TransferCursor | undefined,
-): Promise<RoyTransferFeed> {
+export async function fetchTransferFeed({
+  artist,
+  since,
+  cursor,
+}: TransferFeedQuery): Promise<RoyTransferFeed> {
   const rows = await indexer
     .select({
       id: transfers.id,
@@ -558,6 +566,7 @@ export async function fetchTransferFeed(
          * back and a later transfer exists, which means the indexer has moved past it.
          */
         sql`${transfers.timestamp} < least(now() - ${FEED_DELAY_SECONDS} * interval '1 second', (select max(${transfers.timestamp}) from ${transfers}))`,
+        ...(since ? [gte(transfers.timestamp, since)] : []),
         ...(cursor
           ? [
               sql`(${transfers.timestamp}, ${transfers.id}) > (${cursor.timestamp}::timestamptz, ${cursor.id})`,
