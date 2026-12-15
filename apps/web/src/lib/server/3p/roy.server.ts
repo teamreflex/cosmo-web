@@ -33,6 +33,7 @@ import {
   gte,
   max,
   min,
+  ne,
   notInArray,
   type SQL,
   sql,
@@ -107,7 +108,8 @@ export type RoyCollection = {
   class: string;
   frontImage: string;
   createdAt: string;
-  totalSupply: number;
+  // every copy minted, the ones the spin account holds, and the transferable ones outside it
+  copies: { total: number; inSpin: number; transferable: number };
   lastTransferAt: string | null;
   data: ObjektCollectionData | undefined;
   // null while nobody lists the collection for sale
@@ -262,7 +264,7 @@ type CollectionQuery = {
 };
 
 /**
- * Look up a single collection with its supply, last transfer, event and listing prices.
+ * Look up a single collection with its copy counts, last transfer, event and listing prices.
  */
 export async function getCollection(
   query: CollectionQuery,
@@ -277,10 +279,8 @@ export async function getCollection(
       class: collections.class,
       frontImage: collections.frontImage,
       createdAt: collections.createdAt,
-      totalSupply: circulating,
     })
     .from(collections)
-    .leftJoin(collectionStats, eq(collectionStats.collectionId, collections.id))
     .where(
       and(
         eq(collections.artist, query.artist),
@@ -296,11 +296,19 @@ export async function getCollection(
   }
 
   /**
+   * One read of the collection's objekts gives its copy counts and its last transfer.
    * A transfer stamps its objekt's received_at, so the newest is the collection's last transfer.
-   * No index covers it, so the read visits every objekt row of the collection.
+   * No index covers received_at, so the read visits every objekt row of the collection.
    */
-  const [received] = await indexer
-    .select({ last: max(objekts.receivedAt) })
+  const [held] = await indexer
+    .select({
+      total: count(),
+      inSpin: countWhere(eq(objekts.owner, Addresses.SPIN)),
+      transferable: countWhere(
+        sql`${objekts.transferable} and ${ne(objekts.owner, Addresses.SPIN)}`,
+      ),
+      last: max(objekts.receivedAt),
+    })
     .from(objekts)
     .where(eq(objekts.collectionId, collection.id))
     .comment({ fn: "roy.getCollection" });
@@ -312,8 +320,12 @@ export async function getCollection(
     class: collection.class,
     frontImage: collection.frontImage,
     createdAt: collection.createdAt.toISOString(),
-    totalSupply: collection.totalSupply,
-    lastTransferAt: received?.last?.toISOString() ?? null,
+    copies: {
+      total: held?.total ?? 0,
+      inSpin: held?.inSpin ?? 0,
+      transferable: held?.transferable ?? 0,
+    },
+    lastTransferAt: held?.last?.toISOString() ?? null,
     data: await fetchCollectionEvent(collection.slug),
     priceStats: await fetchPriceStats(collection.slug),
   };
