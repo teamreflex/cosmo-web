@@ -1,0 +1,45 @@
+import {
+  artistSchema,
+  fetchTransferFeed,
+  transferCursorSchema,
+} from "@/lib/server/3p/roy.server";
+import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+import { createFileRoute } from "@tanstack/react-router";
+import * as z from "zod";
+
+const schema = z.object({
+  artist: artistSchema,
+  cursor: transferCursorSchema.optional(),
+});
+
+export const Route = createFileRoute("/api/roy/transfers")({
+  server: {
+    handlers: {
+      /**
+       * Page through an artist's transfers, oldest first, from after a cursor.
+       */
+      GET: async ({ request }) => {
+        if (!(await verifyRequestApiKey(request))) {
+          return Response.json(
+            { error: "invalid authorization" },
+            { status: 401 },
+          );
+        }
+
+        const parsed = schema.safeParse(
+          Object.fromEntries(new URL(request.url).searchParams),
+        );
+        if (!parsed.success) {
+          return Response.json(
+            { error: "validation error", details: parsed.error.issues },
+            { status: 422 },
+          );
+        }
+
+        return Response.json(
+          await fetchTransferFeed(parsed.data.artist, parsed.data.cursor),
+        );
+      },
+    },
+  },
+});

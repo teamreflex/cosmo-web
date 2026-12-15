@@ -57,6 +57,7 @@ import { Route as ApiRoyCompareRouteImport } from './routes/api/roy/compare'
 import { Route as ApiRoyDuplicatesRouteImport } from './routes/api/roy/duplicates'
 import { Route as ApiRoyProfileRouteImport } from './routes/api/roy/profile'
 import { Route as ApiRoyProgressRouteImport } from './routes/api/roy/progress'
+import { Route as ApiRoyTransfersRouteImport } from './routes/api/roy/transfers'
 import { Route as ApiUserByAddressesRouteImport } from './routes/api/user/by-addresses'
 import { Route as GravityArtistIdRouteImport } from './routes/gravity/$artist/$id'
 import { Route as MarketListingIdRouteImport } from './routes/market/listing.$id'
@@ -319,6 +320,11 @@ const ApiRoyProgressRoute = ApiRoyProgressRouteImport.update({
   path: '/api/roy/progress',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRoyTransfersRoute = ApiRoyTransfersRouteImport.update({
+  id: '/api/roy/transfers',
+  path: '/api/roy/transfers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUserByAddressesRoute = ApiUserByAddressesRouteImport.update({
   id: '/api/user/by-addresses',
   path: '/api/user/by-addresses',
@@ -435,6 +441,7 @@ export interface FileRoutesByFullPath {
   '/api/roy/duplicates': typeof ApiRoyDuplicatesRoute
   '/api/roy/profile': typeof ApiRoyProfileRoute
   '/api/roy/progress': typeof ApiRoyProgressRoute
+  '/api/roy/transfers': typeof ApiRoyTransfersRoute
   '/api/user/by-addresses': typeof ApiUserByAddressesRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
   '/market/listing/$id': typeof MarketListingIdRoute
@@ -494,6 +501,7 @@ export interface FileRoutesByTo {
   '/api/roy/duplicates': typeof ApiRoyDuplicatesRoute
   '/api/roy/profile': typeof ApiRoyProfileRoute
   '/api/roy/progress': typeof ApiRoyProgressRoute
+  '/api/roy/transfers': typeof ApiRoyTransfersRoute
   '/api/user/by-addresses': typeof ApiUserByAddressesRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
   '/market/listing/$id': typeof MarketListingIdRoute
@@ -557,6 +565,7 @@ export interface FileRoutesById {
   '/api/roy/duplicates': typeof ApiRoyDuplicatesRoute
   '/api/roy/profile': typeof ApiRoyProfileRoute
   '/api/roy/progress': typeof ApiRoyProgressRoute
+  '/api/roy/transfers': typeof ApiRoyTransfersRoute
   '/api/user/by-addresses': typeof ApiUserByAddressesRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
   '/market/listing/$id': typeof MarketListingIdRoute
@@ -621,6 +630,7 @@ export interface FileRouteTypes {
     | '/api/roy/duplicates'
     | '/api/roy/profile'
     | '/api/roy/progress'
+    | '/api/roy/transfers'
     | '/api/user/by-addresses'
     | '/gravity/$artist/$id'
     | '/market/listing/$id'
@@ -680,6 +690,7 @@ export interface FileRouteTypes {
     | '/api/roy/duplicates'
     | '/api/roy/profile'
     | '/api/roy/progress'
+    | '/api/roy/transfers'
     | '/api/user/by-addresses'
     | '/gravity/$artist/$id'
     | '/market/listing/$id'
@@ -742,6 +753,7 @@ export interface FileRouteTypes {
     | '/api/roy/duplicates'
     | '/api/roy/profile'
     | '/api/roy/progress'
+    | '/api/roy/transfers'
     | '/api/user/by-addresses'
     | '/gravity/$artist/$id'
     | '/market/listing/$id'
@@ -781,6 +793,7 @@ export interface RootRouteChildren {
   ApiRoyDuplicatesRoute: typeof ApiRoyDuplicatesRoute
   ApiRoyProfileRoute: typeof ApiRoyProfileRoute
   ApiRoyProgressRoute: typeof ApiRoyProgressRoute
+  ApiRoyTransfersRoute: typeof ApiRoyTransfersRoute
   ApiUserByAddressesRoute: typeof ApiUserByAddressesRoute
   GravityArtistIdRoute: typeof GravityArtistIdRoute
   ApiGravityPollIdAggregatedRoute: typeof ApiGravityPollIdAggregatedRoute
@@ -1132,6 +1145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRoyProgressRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/roy/transfers': {
+      id: '/api/roy/transfers'
+      path: '/api/roy/transfers'
+      fullPath: '/api/roy/transfers'
+      preLoaderRoute: typeof ApiRoyTransfersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/user/by-addresses': {
       id: '/api/user/by-addresses'
       path: '/api/user/by-addresses'
@@ -1331,6 +1351,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRoyDuplicatesRoute: ApiRoyDuplicatesRoute,
   ApiRoyProfileRoute: ApiRoyProfileRoute,
   ApiRoyProgressRoute: ApiRoyProgressRoute,
+  ApiRoyTransfersRoute: ApiRoyTransfersRoute,
   ApiUserByAddressesRoute: ApiUserByAddressesRoute,
   GravityArtistIdRoute: GravityArtistIdRoute,
   ApiGravityPollIdAggregatedRoute: ApiGravityPollIdAggregatedRoute,

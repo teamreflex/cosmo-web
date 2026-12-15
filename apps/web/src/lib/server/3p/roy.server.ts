@@ -32,6 +32,7 @@ import {
   eq,
   gte,
   max,
+  min,
   notInArray,
   type SQL,
   sql,
@@ -40,6 +41,13 @@ import * as z from "zod";
 
 const PROFILE_CACHE_TTL = 60 * 15; // 15 minutes
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const FEED_PAGE_SIZE = 1000;
+
+/**
+ * How far behind the chain the transfer feed stays. The indexer can roll back blocks newer than
+ * its RPC_FINALITY, 80 seconds, and a transfer it indexes again comes back under a new id.
+ */
+const FEED_DELAY_SECONDS = 120;
 
 /**
  * An artist id in any casing, parsed into the lowercase id the indexer stores.
@@ -59,6 +67,30 @@ export const memberFilterSchema = z
   .transform((member) =>
     member === undefined || member.toLowerCase() === "all" ? null : member,
   );
+
+/**
+ * A place in the transfer feed: the timestamp, in epoch milliseconds, and the id of the last
+ * transfer a page returned, joined by an underscore.
+ */
+export const transferCursorSchema = z
+  .string()
+  .transform((cursor) => {
+    const separator = cursor.indexOf("_");
+    return {
+      timestamp: cursor.slice(0, separator),
+      id: cursor.slice(separator + 1),
+    };
+  })
+  .pipe(
+    z.object({
+      // 8.64e15 is the last millisecond a Date can hold
+      timestamp: z.coerce.number<string>().int().min(0).max(8.64e15),
+      id: z.uuid(),
+    }),
+  )
+  .transform(({ timestamp, id }) => ({ timestamp: new Date(timestamp), id }));
+
+export type TransferCursor = z.infer<typeof transferCursorSchema>;
 
 export type ResolvedUser = {
   address: string;
@@ -163,6 +195,25 @@ export type RoyProfile = {
     spinScoCount: number;
   };
   highlights: RoyProfileHighlight[];
+};
+
+// One transfer of an artist's objekt.
+export type RoyTransfer = {
+  id: string;
+  timestamp: string;
+  tokenId: string;
+  from: string;
+  to: string;
+  // COSMO's own id for the collection, such as "Atom01 SeoYeon 101Z"
+  collectionId: string;
+  collectionSlug: string;
+};
+
+// One page of an artist's transfers, oldest first.
+export type RoyTransferFeed = {
+  transfers: RoyTransfer[];
+  // where this page ends, sent back as the cursor to read on; null before the first transfer
+  nextCursor: string | null;
 };
 
 // copies of a collection outside the spin account, zero for a collection without objekts
@@ -448,6 +499,72 @@ export async function getProgress(
       .filter((row) => row.owned)
       .map(({ season, collectionNo }) => ({ season, collectionNo })),
     catalog: rows.map(({ owned: _, ...collection }) => collection),
+  };
+}
+
+/**
+ * Fetch one page of an artist's transfers, oldest first, from after a cursor.
+ * A page never changes once served, so a consumer that keeps its cursor misses nothing.
+ * Both timestamp bounds also keep Postgres on the (timestamp, id) index: given the cursor's
+ * open-ended range alone, a cached plan sorts the whole table for every page.
+ */
+export async function fetchTransferFeed(
+  artist: string,
+  cursor: TransferCursor | undefined,
+): Promise<RoyTransferFeed> {
+  const rows = await indexer
+    .select({
+      id: transfers.id,
+      timestamp: transfers.timestamp,
+      tokenId: transfers.tokenId,
+      from: transfers.from,
+      to: transfers.to,
+      collectionId: collections.collectionId,
+      collectionSlug: collections.slug,
+    })
+    .from(transfers)
+    .innerJoin(collections, eq(transfers.collectionId, collections.id))
+    .where(
+      and(
+        eq(collections.artist, artist),
+        /**
+         * An artist's first transfer creates its first collection, so the artist has no transfer
+         * before that collection. Without this bound, a read from the start walks every earlier
+         * transfer of the other artists.
+         */
+        gte(
+          transfers.timestamp,
+          indexer
+            .select({ first: min(collections.createdAt) })
+            .from(collections)
+            .where(eq(collections.artist, artist)),
+        ),
+        /**
+         * Timestamps are whole seconds that several blocks share and ids are random, so a
+         * transfer indexed later can sort before one already served in the same second.
+         * A second is only served once it is older than the blocks the indexer can still roll
+         * back and a later transfer exists, which means the indexer has moved past it.
+         */
+        sql`${transfers.timestamp} < least(now() - ${FEED_DELAY_SECONDS} * interval '1 second', (select max(${transfers.timestamp}) from ${transfers}))`,
+        ...(cursor
+          ? [
+              sql`(${transfers.timestamp}, ${transfers.id}) > (${cursor.timestamp}::timestamptz, ${cursor.id})`,
+            ]
+          : []),
+      ),
+    )
+    .orderBy(transfers.timestamp, transfers.id)
+    .limit(FEED_PAGE_SIZE)
+    .comment({ fn: "roy.fetchTransferFeed" });
+
+  const last = rows.at(-1) ?? cursor;
+
+  return {
+    transfers: rows.map((row) => ({
+      ...row,
+      timestamp: row.timestamp.toISOString(),
+    })),
+    nextCursor: last ? `${last.timestamp.getTime()}_${last.id}` : null,
   };
 }
 

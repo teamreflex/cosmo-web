@@ -124,6 +124,8 @@ A prefetch only helps when the component subscribes with exactly the key the loa
 - Partner endpoints authenticate with `verifyRequestApiKey()` ([auth.md](auth.md)).
 - `routes/api/roy/*` serve a single third-party client, with their queries in `lib/server/3p/roy.server.ts`.
 - The `Roy*` response types there are a contract with code outside the repo, so they only ever gain fields.
+- `routes/api/roy/transfers.ts` pages transfers oldest first and holds back the newest `FEED_DELAY_SECONDS`, because the indexer can still roll those blocks back ([Hot-block rollbacks](../apps/indexer/CLAUDE.md#hot-block-rollbacks)) and a consumer keeps whatever a page gave it.
+- It reads the indexer's `idx_transfer_timestamp_id`; without that index every page sorts the whole `transfer` table.
 
 ## Mutations and invalidation
 
