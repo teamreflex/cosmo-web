@@ -8,11 +8,14 @@ import {
 import type { Collection } from "@apollo/database/indexer/types";
 import { and, asc, count, desc, eq, notInArray } from "drizzle-orm";
 
-// the member's collections that progress counts: every class but Welcome and Zero, as progress_leaderboard does
+// the classes progress leaves out, as progress_leaderboard does
+export const NON_PROGRESS_CLASSES = ["Welcome", "Zero"];
+
+// the member's collections that progress counts
 const progressCollections = (member: string) =>
   and(
     eq(collections.member, member),
-    notInArray(collections.class, ["Welcome", "Zero"]),
+    notInArray(collections.class, NON_PROGRESS_CLASSES),
   );
 
 /**
