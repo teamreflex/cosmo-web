@@ -75,7 +75,7 @@ export function useLinkAccount(provider: Provider) {
     mutationFn: async () => {
       const result = await authClient.linkSocial({
         provider: provider,
-        errorCallbackURL: "/auth/error",
+        errorCallbackURL: "/auth/error?flow=link",
       });
       if (result.error) {
         throw new LocalizedError(getAuthErrorMessage(result.error));

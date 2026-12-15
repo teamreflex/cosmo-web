@@ -8,23 +8,28 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { m } from "@/i18n/messages";
+import { env } from "@/lib/env/client";
 import { defineHead } from "@/lib/meta";
 import { EMAIL_REQUIRED_ERROR } from "@/lib/universal/auth";
 import { IconUserExclamation } from "@tabler/icons-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as z from "zod";
 
+const flowSchema = z.enum(["sign-in", "link"]);
+type Flow = z.infer<typeof flowSchema>;
+
 /**
  * Where Better Auth sends an OAuth sign-in or account link that it refused,
- * with the reason in `error`.
+ * with the reason in `error`. Account linking adds `flow=link`.
  */
 export const Route = createFileRoute("/auth/error")({
   validateSearch: z.object({
     error: z.string().optional(),
+    flow: flowSchema.default("sign-in").catch("sign-in"),
   }),
-  head: () =>
+  head: ({ match }) =>
     defineHead({
-      title: m.auth_sign_in_error_title(),
+      title: errorTitle(match.search.flow),
       canonical: "/auth/error",
       denyRobots: true,
     }),
@@ -32,7 +37,7 @@ export const Route = createFileRoute("/auth/error")({
 });
 
 function RouteComponent() {
-  const { error } = Route.useSearch();
+  const { error, flow } = Route.useSearch();
 
   return (
     <main className="container flex flex-col py-6 md:py-12">
@@ -41,10 +46,8 @@ function RouteComponent() {
           <EmptyMedia variant="icon">
             <IconUserExclamation />
           </EmptyMedia>
-          <EmptyTitle className="text-base">
-            {m.auth_sign_in_error_title()}
-          </EmptyTitle>
-          <EmptyDescription>{describeError(error)}</EmptyDescription>
+          <EmptyTitle className="text-base">{errorTitle(flow)}</EmptyTitle>
+          <EmptyDescription>{describeError(error, flow)}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Link to="/" className={buttonVariants()}>
@@ -56,16 +59,49 @@ function RouteComponent() {
   );
 }
 
-function describeError(error: string | undefined) {
+function errorTitle(flow: Flow) {
+  return flow === "link"
+    ? m.auth_link_error_title()
+    : m.auth_sign_in_error_title();
+}
+
+/**
+ * `EMAIL_REQUIRED_ERROR` is Apollo's own code.
+ * Every other case is a code Better Auth's OAuth callback redirects with.
+ */
+function describeError(error: string | undefined, flow: Flow) {
+  const appName = env.VITE_APP_NAME;
   switch (error) {
     case EMAIL_REQUIRED_ERROR:
       return m.auth_sign_in_error_email_required();
-    // Better Auth's own code for a provider that returned no email (Discord)
+    // the provider returned no email (Discord)
     case "email_not_found":
       return m.auth_sign_in_error_email_not_found();
     case "BANNED_USER":
       return m.auth_error_banned();
+    // another user holds the provider's email, and Better Auth won't link the two on sign-in
+    case "account_not_linked":
+      return m.auth_sign_in_error_account_not_linked({
+        appName,
+        section: m.account_section_sign_in(),
+      });
+    // the OAuth state expired, was already used, or came back to a browser without its cookie
+    case "state_mismatch":
+    case "state_not_found":
+      return m.auth_sign_in_error_expired({ appName });
+    // the user declined on the provider's consent screen
+    case "access_denied":
+      return m.auth_sign_in_error_cancelled();
+    case "account_already_linked_to_different_user":
+      return m.auth_link_error_linked_elsewhere({ appName });
+    // the session that started the link ended, or the provider's email is unverified
+    case "unable_to_link_account":
+      return flow === "link"
+        ? m.auth_link_error_unable({ appName })
+        : m.auth_sign_in_error_unknown();
     default:
-      return m.auth_sign_in_error_unknown();
+      return flow === "link"
+        ? m.auth_link_error_unknown()
+        : m.auth_sign_in_error_unknown();
   }
 }

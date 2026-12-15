@@ -62,7 +62,16 @@ Better Auth runs inside apps/web at `/api/auth/*`, configured in `apps/web/src/l
 - Discord and Twitter run with `overrideUserInfoOnSignIn`, and account linking runs with `allowDifferentEmails`. A sign-in can overwrite `email` and `email_verified`, which decide [account protection](#protected-accounts). This is deliberate.
 - Better Auth's Twitter provider gives an account with no confirmed email a placeholder, `<id>@twitter.placeholder.invalid`, which passes `z.email()`. `hasDeliverableEmail()` refuses the `.invalid` TLD, and the `user` create and update `databaseHooks` refuse any email it rejects, so that sign-up fails, and so does a sign-in that would write the placeholder over an existing account.
 - An account whose `email` holds a bare Twitter username has no deliverable email. It can sign in with Twitter again once its Twitter email is confirmed, which the sign-in then writes.
-- A refused OAuth sign-up or sign-in redirects with a code as `error`: the hook's `APIError` code (`EMAIL_REQUIRED_ERROR`), or Better Auth's own `email_not_found` when Discord returns no email. Social sign-in and linking pass `errorCallbackURL: "/auth/error"`, whose `describeError()` explains each code.
+- Both refusals reach the [OAuth error page](#oauth-error-page): the hook's `APIError` code (`EMAIL_REQUIRED_ERROR`), and Better Auth's own `email_not_found` when Discord returns no email.
+
+### OAuth error page
+
+A refused OAuth sign-in or account link redirects to `/auth/error` with a code as `error`, which `describeError()` (`routes/auth/error.tsx`) turns into a message.
+
+- The code is a hook's `APIError` code or one of Better Auth's own, such as `state_mismatch` or `account_already_linked_to_different_user`. A code without a case gets a generic message.
+- Sign-in passes `errorCallbackURL: "/auth/error"` and linking passes `"/auth/error?flow=link"`. `flow` picks the page's title and its generic message.
+- Better Auth keeps that URL in the OAuth state. A callback that can't read its state, because it expired or an earlier load of the same callback URL used it, redirects to `onAPIError.errorURL`: the same page, never with `flow`.
+- Better Auth logs nothing when it refuses a link because another user owns the provider account, so that refusal shows only on the page.
 
 ### Client-written user fields
 
