@@ -307,6 +307,11 @@ type UserObjekt = {
   season: string;
   collectionNo: string;
   class: string;
+  // the collection's slug, as GET /collection/$slug takes it
+  slug: string;
+  // the front image 600 pixels wide
+  frontImage: string;
+  tokenId: string;
   serial: number;
   transferable: boolean;
 };
@@ -318,7 +323,8 @@ type Response = {
 ```
 
 - The list is ordered by member, season, collection number and serial.
-- It is not paged, so a very large account returns several megabytes.
+- `frontImage` points at Apollo's CDN once the image is mirrored, and at COSMO's until then.
+- It is not paged, so a very large account returns tens of megabytes.
 
 ### `GET /user/compare`
 

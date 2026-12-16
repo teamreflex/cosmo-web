@@ -155,6 +155,11 @@ export type ApiUserObjekt = {
   season: string;
   collectionNo: string;
   class: string;
+  // the collection's slug
+  slug: string;
+  // 600 pixels wide, from Apollo's CDN once mirrored and from COSMO until then
+  frontImage: string;
+  tokenId: string;
   serial: number;
   transferable: boolean;
 };
@@ -426,6 +431,9 @@ export async function fetchUserObjekts(
       season: collections.season,
       collectionNo: collections.collectionNo,
       class: collections.class,
+      slug: collections.slug,
+      frontImage: collections.frontImage,
+      frontImageVersion: collections.frontImageVersion,
       position:
         sql<number>`row_number() over (order by ${collections.member}, ${collections.season}, ${collections.collectionNo})`
           .mapWith(Number)
@@ -451,6 +459,10 @@ export async function fetchUserObjekts(
       season: held.season,
       collectionNo: held.collectionNo,
       class: held.class,
+      slug: held.slug,
+      frontImage: held.frontImage,
+      frontImageVersion: held.frontImageVersion,
+      tokenId: objekts.id,
       serial: objekts.serial,
       transferable: objekts.transferable,
     })
@@ -471,7 +483,14 @@ export async function fetchUserObjekts(
    */
   return rows
     .sort((a, b) => a.position - b.position || a.serial - b.serial)
-    .map(({ position: _, ...objekt }) => objekt);
+    .map(({ position: _, frontImageVersion, ...objekt }) => ({
+      ...objekt,
+      frontImage: objektFrontImageUrl(
+        env.VITE_CDN_URL,
+        { ...objekt, frontImageVersion },
+        "thumbnail",
+      ),
+    }));
 }
 
 type ProgressQuery = {
