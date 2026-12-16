@@ -7,6 +7,7 @@ import type {
   GridOwnedToken,
 } from "@/lib/universal/grid";
 import { sourceClassFor } from "@/lib/universal/grid";
+import { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
 import { collections, members, objekts } from "@apollo/database/indexer/schema";
 import { and, count, eq, inArray } from "drizzle-orm";
@@ -112,6 +113,20 @@ export async function fetchGridSourceTokens(
       ),
     )
     .comment({ fn: "fetchGridSourceTokens" });
+}
+
+/**
+ * Fetch the collections pooled into an edition's numbers, by slug, as a listing drafted from the
+ * grid shows them on its cards.
+ */
+export async function fetchGridCollections(
+  slugs: string[],
+): Promise<Objekt.Collection[]> {
+  const rows = await indexer
+    .select()
+    .from(collections)
+    .where(inArray(collections.slug, slugs));
+  return rows.map(Objekt.fromIndexer);
 }
 
 /**

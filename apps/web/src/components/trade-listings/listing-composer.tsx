@@ -9,6 +9,7 @@ import { formatTokenRefusal } from "@/lib/client/errors/trades";
 import {
   collectionShown,
   type ComposerDisplay,
+  draftComposerDisplay,
   emptyComposerDisplay,
   formatAmount,
   joinOptions,
@@ -124,8 +125,9 @@ type Props = {
 /**
  * Posts a trade listing, or replaces the terms of the poster's open one: the
  * objekts it offers, the rows it asks for, the ratio between them and a
- * note. A centred dialog on desktop and a tall bottom drawer on phones; the
- * form lives above that switch, so crossing the breakpoint keeps everything
+ * note. A new listing starts empty, or from the draft its mode carries. A
+ * centred dialog on desktop and a tall bottom drawer on phones; the form
+ * lives above that switch, so crossing the breakpoint keeps everything
  * entered.
  */
 export default function ListingComposer({
@@ -141,11 +143,15 @@ export default function ListingComposer({
   const invalidateListings = useInvalidateListing();
   const navigate = useNavigate();
   const initialValues = () =>
-    mode.kind === "edit" ? listingToFormValues(mode.listing) : emptyListingForm;
+    mode.kind === "edit"
+      ? listingToFormValues(mode.listing)
+      : (mode.draft?.values ?? emptyListingForm);
   const initialDisplay = () =>
     mode.kind === "edit"
       ? listingComposerDisplay(mode.listing)
-      : emptyComposerDisplay;
+      : mode.draft === undefined
+        ? emptyComposerDisplay
+        : draftComposerDisplay(mode.draft);
 
   const form = useForm<ListingFormValues, unknown, ListingInput>({
     resolver: standardSchemaResolver(listingInputSchema),

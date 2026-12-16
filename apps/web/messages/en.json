@@ -2022,6 +2022,7 @@
   "grid_target_increase": "Increase target grids",
   "grid_target_decrease": "Decrease target grids",
   "grid_add_missing": "Add missing to want list",
+  "grid_list_missing": "List spares for missing",
   "grid_include_nontransferable": "Include non-transferable",
   "grid_include_dialog_title": "Include non-transferable objekts",
   "grid_include_dialog_description": "Event rewards can be non-transferable but still usable for grids in COSMO. Included copies only affect this view and reset on reload.",

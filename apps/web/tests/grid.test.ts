@@ -14,6 +14,7 @@ import {
   deficitsFor,
   excludeLockedTokens,
   lockedCountFor,
+  sparesFor,
 } from "../src/lib/universal/grid";
 
 function catalogRow(
@@ -328,6 +329,23 @@ describe("buildGridLedger", () => {
       { tokenId: "9002", serial: 42, collectionNo: "101A" },
     ]);
   });
+
+  it("names every collection pooled into a number, the Z one first", () => {
+    const ledger = build({
+      artist: "tripleS",
+      catalog: [
+        catalogRow("Atom02", "SeoYeon", "First", "101A"),
+        ...fullSeasonCatalog("Atom02", "SeoYeon"),
+      ],
+      owned: [ownedRow("Atom02", "SeoYeon", "First", "101A", true)],
+    });
+
+    const [pool, other] =
+      ledger.members[0]?.seasons[0]?.editions[0]?.numbers ?? [];
+    expect(pool?.slug).toBe("atom02-seoyeon-101z");
+    expect(pool?.slugs).toEqual(["atom02-seoyeon-101z", "atom02-seoyeon-101a"]);
+    expect(other?.slugs).toEqual(["atom02-seoyeon-102z"]);
+  });
 });
 
 describe("idntt units", () => {
@@ -491,6 +509,43 @@ describe("excludeLockedTokens", () => {
     if (!edition) throw new Error("expected an edition");
     expect(lockedCountFor(edition, new Set([1000, 1001]))).toBe(2);
     expect(lockedCountFor(edition, new Set([9999]))).toBe(0);
+  });
+});
+
+describe("sparesFor", () => {
+  // a 3rd edition holding 117 five times, 118 twice, 119 once and 120 never
+  const copies = { "117": 5, "118": 2, "119": 1 };
+  const edition = buildGridLedger({
+    artist: "artms",
+    catalog: fullSeasonCatalog("Atom02", "HeeJin"),
+    owned: Object.entries(copies).map(([no, count]) =>
+      ownedRow("Atom02", "HeeJin", "First", `${no}Z`, true, count),
+    ),
+    // a token's id is its number then its serial
+    sourceTokens: Object.entries(copies).flatMap(([no, count]) =>
+      range(1, count).map((serial) =>
+        token("Atom02", "HeeJin", `${no}Z`, no + serial, Number(serial), true),
+      ),
+    ),
+    memberOrder: memberRefs,
+  }).members[0]?.seasons[0]?.editions[2];
+  if (!edition) throw new Error("expected a 3rd edition");
+
+  const spares = (target: number, held: number[], limit: number) =>
+    sparesFor(edition.numbers, target, new Set(held), limit).map(
+      (spare) => spare.tokenId,
+    );
+
+  it("spares what a pool holds beyond the target, highest serial first", () => {
+    expect(spares(2, [], 10)).toEqual(["1175", "1174", "1173"]);
+  });
+
+  it("keeps held copies as the grid's own", () => {
+    expect(spares(2, [1175, 1174, 1173], 10)).toEqual(["1172", "1171"]);
+  });
+
+  it("takes from the pool with the most to spare under the limit", () => {
+    expect(spares(1, [], 4)).toEqual(["1175", "1174", "1173", "1172"]);
   });
 });
 

@@ -1,5 +1,6 @@
 import AddMissingMenu from "@/components/grid/add-missing-menu";
 import IncludeTokensDialog from "@/components/grid/include-tokens-dialog";
+import ListMissingButton from "@/components/grid/list-missing-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useProfileLocks } from "@/hooks/use-profile";
@@ -146,17 +147,20 @@ export default function GridEditionRow(props: Props) {
       {(props.isOwner || candidates > 0 || lockedCandidates > 0) && (
         <div className="flex flex-wrap items-center gap-2">
           {props.isOwner && (
-            <AddMissingMenu
-              deficits={deficits}
-              label={
-                extraGrids === 0
-                  ? m.grid_missing_for_next({ count: totalNeeded.toString() })
-                  : m.grid_missing_for_target({
-                      count: totalNeeded.toString(),
-                      target: target.toString(),
-                    })
-              }
-            />
+            <>
+              <AddMissingMenu
+                deficits={deficits}
+                label={
+                  extraGrids === 0
+                    ? m.grid_missing_for_next({ count: totalNeeded.toString() })
+                    : m.grid_missing_for_target({
+                        count: totalNeeded.toString(),
+                        target: target.toString(),
+                      })
+                }
+              />
+              <ListMissingButton numbers={edition.numbers} target={target} />
+            </>
           )}
 
           {candidates > 0 && (

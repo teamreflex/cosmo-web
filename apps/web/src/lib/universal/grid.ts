@@ -111,17 +111,25 @@ export type GridMemberRef = {
   sortOrder: number;
 };
 
+// one owned copy; its full collectionNo keeps the A/Z designation pooled into a number
+export type GridToken = {
+  tokenId: string;
+  serial: number;
+  collectionNo: string;
+};
+
 export type NumberPool = {
   collectionNo: string;
   slug: string;
+  // every collection pooled into this number, the Z one first
+  slugs: string[];
   frontImage: string;
   frontImageVersion: string | null;
   usable: number;
   total: number;
-  // full collectionNo retains the A/Z designation pooled into this number
-  nonTransferable: { tokenId: string; serial: number; collectionNo: string }[];
-  // transferable token ids in this pool, for matching against the viewer's locked set
-  transferableTokenIds: string[];
+  nonTransferable: GridToken[];
+  // matched against the viewer's locked set, and what a listing can offer
+  transferable: GridToken[];
 };
 
 export type RewardPool = {
@@ -247,6 +255,7 @@ type CatalogEntry = Pick<
   GridCatalogRow,
   "slug" | "frontImage" | "frontImageVersion"
 >;
+type SourceEntry = CatalogEntry & Pick<NumberPool, "slugs">;
 
 /**
  * Builds the full grid ledger for one artist from indexer-derived rows.
@@ -337,15 +346,15 @@ export function buildGridLedger(input: GridLedgerInput): GridLedger {
 }
 
 /**
- * Catalog lookups: source-class entry per stripped number (Z preferred over
- * A), Z-designation Special entries, and idntt unit pair slugs per season.
+ * Catalog lookups: source-class entry per stripped number (Z preferred over A, naming both),
+ * Z-designation Special entries, and idntt unit pair slugs per season.
  */
 function indexCatalog(
   catalog: GridCatalogRow[],
   sourceClass: "First" | "Basic",
   unitNo: string | null,
 ) {
-  const sourceCatalog = new MemberSeasonMap<Map<string, CatalogEntry>>();
+  const sourceCatalog = new MemberSeasonMap<Map<string, SourceEntry>>();
   const rewardCatalog = new MemberSeasonMap<Map<string, CatalogEntry>>();
   const unitCatalog = new Map<string, Map<string, string>>();
 
@@ -364,7 +373,12 @@ function indexCatalog(
         row.season,
         () => new Map(),
       );
-      if (isZ || !numbers.has(no)) numbers.set(no, entry);
+      const slugs = numbers.get(no)?.slugs ?? [];
+      // the Z collection is the number's entry and leads its slugs
+      if (isZ) numbers.set(no, { ...entry, slugs: [row.slug, ...slugs] });
+      else if (slugs.length === 0)
+        numbers.set(no, { ...entry, slugs: [row.slug] });
+      else slugs.push(row.slug);
     } else if (row.class === "Special" && isZ) {
       rewardCatalog
         .getOrCreate(row.member, row.season, () => new Map())
@@ -433,40 +447,28 @@ function indexOwned(
 }
 
 /**
- * Source tokens split per pool: non-transferable copies feed the include
- * toggle, transferable ids feed locked matching in the viewer's browser.
+ * Source tokens split per pool, each lowest serial first: non-transferable copies feed the include
+ * toggle, transferable ones feed locked matching in the viewer's browser and what a listing offers.
  */
 function indexSourceTokens(sourceTokens: GridOwnedToken[]) {
-  const nonTransferableByPool = new MemberSeasonMap<
-    Map<string, NumberPool["nonTransferable"]>
-  >();
-  const transferableByPool = new MemberSeasonMap<Map<string, string[]>>();
+  const nonTransferableByPool = new MemberSeasonMap<Map<string, GridToken[]>>();
+  const transferableByPool = new MemberSeasonMap<Map<string, GridToken[]>>();
 
   for (const token of sourceTokens) {
-    const no = stripNo(token.collectionNo);
-    if (token.transferable) {
-      const pools = transferableByPool.getOrCreate(
-        token.member,
-        token.season,
-        () => new Map(),
-      );
-      getOrCreate(pools, no, () => []).push(token.tokenId);
-    } else {
-      const pools = nonTransferableByPool.getOrCreate(
-        token.member,
-        token.season,
-        () => new Map(),
-      );
-      getOrCreate(pools, no, () => []).push({
-        tokenId: token.tokenId,
-        serial: token.serial,
-        collectionNo: token.collectionNo,
-      });
-    }
+    const pools = (
+      token.transferable ? transferableByPool : nonTransferableByPool
+    ).getOrCreate(token.member, token.season, () => new Map());
+    getOrCreate(pools, stripNo(token.collectionNo), () => []).push({
+      tokenId: token.tokenId,
+      serial: token.serial,
+      collectionNo: token.collectionNo,
+    });
   }
-  for (const [, , pools] of nonTransferableByPool.entries()) {
-    for (const tokens of pools.values()) {
-      tokens.sort((a, b) => a.serial - b.serial);
+  for (const byPool of [nonTransferableByPool, transferableByPool]) {
+    for (const [, , pools] of byPool.entries()) {
+      for (const tokens of pools.values()) {
+        tokens.sort((a, b) => a.serial - b.serial);
+      }
     }
   }
 
@@ -505,11 +507,11 @@ function relevantMemberSeasons(
  */
 function editionPools(
   def: GridEditionDef,
-  catalogNumbers: Map<string, CatalogEntry>,
+  catalogNumbers: Map<string, SourceEntry>,
   season: {
     pools: Map<string, SourcePool> | undefined;
-    nonTransferable: Map<string, NumberPool["nonTransferable"]> | undefined;
-    transferable: Map<string, string[]> | undefined;
+    nonTransferable: Map<string, GridToken[]> | undefined;
+    transferable: Map<string, GridToken[]> | undefined;
   },
 ): NumberPool[] | null {
   const numbers: NumberPool[] = [];
@@ -521,12 +523,13 @@ function editionPools(
     numbers.push({
       collectionNo: no,
       slug: entry.slug,
+      slugs: entry.slugs,
       frontImage: entry.frontImage,
       frontImageVersion: entry.frontImageVersion,
       usable: pool?.transferable ?? 0,
       total: pool?.total ?? 0,
       nonTransferable: season.nonTransferable?.get(no) ?? [],
-      transferableTokenIds: season.transferable?.get(no) ?? [],
+      transferable: season.transferable?.get(no) ?? [],
     });
   }
   return numbers;
@@ -546,6 +549,35 @@ export function deficitsFor(
       slug: n.slug,
       needed: target - n.usable,
     }));
+}
+
+/**
+ * The copies an edition can give away and still complete `target` grids, at most `limit` of them.
+ * A pool spares what it holds beyond the target, from its transferable copies not in `held` (the
+ * owner's locked objekts and those live in a trade, which stay as the grid's own), highest serial
+ * first. Under the limit the pools with the most to spare give first, one copy at a time.
+ */
+export function sparesFor(
+  numbers: NumberPool[],
+  target: number,
+  held: ReadonlySet<number>,
+  limit: number,
+): GridToken[] {
+  const pools = numbers.map((pool) =>
+    pool.transferable
+      .filter((token) => !held.has(Number(token.tokenId)))
+      .toReversed()
+      .slice(0, Math.max(0, pool.usable - target)),
+  );
+
+  const spares: GridToken[] = [];
+  while (spares.length < limit) {
+    const fullest = pools.reduce((a, b) => (b.length > a.length ? b : a));
+    const token = fullest.shift();
+    if (token === undefined) break;
+    spares.push(token);
+  }
+  return spares;
 }
 
 /**
@@ -717,8 +749,9 @@ export function lockedCountFor(
   return edition.numbers.reduce(
     (acc, pool) =>
       acc +
-      pool.transferableTokenIds.filter((id) => lockedTokenIds.has(Number(id)))
-        .length,
+      pool.transferable.filter((token) =>
+        lockedTokenIds.has(Number(token.tokenId)),
+      ).length,
     0,
   );
 }
@@ -733,8 +766,8 @@ export function excludeLockedTokens(
   lockedTokenIds: ReadonlySet<number>,
 ): EditionLedger {
   const numbers = edition.numbers.map((pool) => {
-    const locked = pool.transferableTokenIds.filter((id) =>
-      lockedTokenIds.has(Number(id)),
+    const locked = pool.transferable.filter((token) =>
+      lockedTokenIds.has(Number(token.tokenId)),
     ).length;
     return locked > 0
       ? { ...pool, usable: Math.max(0, pool.usable - locked) }

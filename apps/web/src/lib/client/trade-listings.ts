@@ -2,6 +2,7 @@ import type { PickerScope } from "@/components/objekt-picker/picker-filters";
 import { m } from "@/i18n/messages";
 import { getLocale } from "@/i18n/runtime";
 import { artistName, type Objekt } from "@/lib/universal/objekt-conversion";
+import type { ListingDraft } from "@/lib/universal/trade-listing-form";
 import {
   type ClosedListingState,
   hasRatio,
@@ -466,6 +467,26 @@ export function listingComposerDisplay(listing: TradeListing): ComposerDisplay {
               return [];
           }
         }),
+    ),
+  };
+}
+
+/**
+ * What the composer needs to show a draft's terms.
+ */
+export function draftComposerDisplay(draft: ListingDraft): ComposerDisplay {
+  return {
+    tokens: new Map(
+      draft.tokens.map(({ tokenId, serial, collection }) => [
+        tokenId,
+        { ...collectionShown(collection), serial },
+      ]),
+    ),
+    collections: new Map(
+      draft.collections.map((collection) => [
+        collection.slug,
+        collectionShown(collection),
+      ]),
     ),
   };
 }

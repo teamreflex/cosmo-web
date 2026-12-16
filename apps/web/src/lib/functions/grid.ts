@@ -1,12 +1,16 @@
 import {
   fetchGridCatalog,
+  fetchGridCollections,
   fetchGridMembers,
   fetchGridSourceTokens,
   fetchOwnedGridCounts,
 } from "@/lib/server/grid.server";
 import type { GridLedger } from "@/lib/universal/grid";
 import { buildGridLedger } from "@/lib/universal/grid";
-import { gridLedgerSchema } from "@/lib/universal/schema/grid";
+import {
+  gridCollectionsSchema,
+  gridLedgerSchema,
+} from "@/lib/universal/schema/grid";
 import { Addresses, isEqual } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -33,3 +37,11 @@ export const $fetchGridLedger = createServerFn({ method: "GET" })
       memberOrder: await fetchGridMembers(data.artist),
     });
   });
+
+/**
+ * Fetch the collections of one edition's numbers, for the cards of a listing drafted from the
+ * grid. Public read, like the ledger.
+ */
+export const $fetchGridCollections = createServerFn({ method: "GET" })
+  .validator(gridCollectionsSchema)
+  .handler(({ data }) => fetchGridCollections(data.slugs));

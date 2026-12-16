@@ -31,6 +31,7 @@ import {
 } from "@apollo/trades/range";
 import { isDistinct } from "@apollo/util";
 import type { z } from "zod";
+import type { Objekt } from "./objekt-conversion";
 import type { cosmoSchema } from "./parsers";
 import {
   hasRatio,
@@ -59,10 +60,26 @@ export type RangeFormFilter = Extract<
 >["ranges"][number];
 
 /**
- * Whether the composer posts a new listing or replaces an open one's terms.
+ * A new listing's starting terms, built outside the composer, with what its cards show: each
+ * offered objekt's serial and collection, and the collections its want rows name.
+ */
+export type ListingDraft = {
+  values: ListingFormValues;
+  tokens: readonly {
+    tokenId: number;
+    serial: number;
+    collection: Objekt.Collection;
+  }[];
+  collections: readonly Objekt.Collection[];
+};
+
+/**
+ * Whether the composer posts a new listing, from an empty form or a draft, or replaces an open
+ * one's terms.
  */
 export type ComposerMode =
-  { kind: "create" } | { kind: "edit"; listing: TradeListing };
+  | { kind: "create"; draft?: ListingDraft }
+  | { kind: "edit"; listing: TradeListing };
 
 /**
  * What the composer sends: the schema's input, which the server parses

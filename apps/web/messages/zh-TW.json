@@ -1989,6 +1989,7 @@
   "grid_target_increase": "增加目標網格數",
   "grid_target_decrease": "減少目標網格數",
   "grid_add_missing": "將缺少的加入徵卡清單",
+  "grid_list_missing": "用多餘的刊登換缺少的",
   "grid_include_nontransferable": "包含不可傳送的 Objekt",
   "grid_include_dialog_title": "包含不可傳送的 Objekt",
   "grid_include_dialog_description": "活動獎勵可能無法傳送，但在 COSMO 中仍可用於網格。納入的卡片只會影響目前的畫面，重新載入後會重設。",
