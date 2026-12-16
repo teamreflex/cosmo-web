@@ -216,7 +216,8 @@ export const collectionOwners = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.collectionId, t.owner] }),
-    index("idx_collection_owner_progress").on(t.owner, t.collectionId),
+    // the index also carries copies (INCLUDE), which Drizzle can't declare
+    index("idx_collection_owner_copies").on(t.owner, t.collectionId),
   ],
 );
 

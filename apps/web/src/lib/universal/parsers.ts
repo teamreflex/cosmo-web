@@ -122,6 +122,7 @@ export const userCollectionFrontendSchema = cosmoSchema
 
 // user collection backend
 export const userCollectionBackendSchema = cosmoSchema.extend({
+  address: z.string().min(1),
   page: z.coerce.number().int().nonnegative().default(0),
   artists: z.string().array().default([]),
 });
