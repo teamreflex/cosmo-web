@@ -15,6 +15,7 @@ import {
   excludeLockedTokens,
   lockedCountFor,
   sparesFor,
+  summarizeGrid,
 } from "../src/lib/universal/grid";
 
 function catalogRow(
@@ -448,29 +449,74 @@ describe("applyGridOverrides", () => {
     memberOrder: memberRefs,
   };
 
+  const edition = buildGridLedger(input).members[0]?.seasons[0]?.editions[0];
+  if (!edition) throw new Error("expected an edition");
+
   it("counts included tokens as usable and recomputes completion", () => {
-    const ledger = buildGridLedger(input);
-    const before = ledger.members[0]?.seasons[0]?.editions[0];
-    expect(before?.completable).toBe(0);
-    expect(before?.deficits).toEqual([
+    expect(edition.completable).toBe(0);
+    expect(edition.deficits).toEqual([
       { collectionNo: "101", slug: "atom02-seoyeon-101z", needed: 1 },
     ]);
 
-    const adjusted = applyGridOverrides(ledger, new Set(["9001"]));
-    const after = adjusted.members[0]?.seasons[0]?.editions[0];
-    expect(after?.completable).toBe(1);
-    expect(after?.numbers.find((n) => n.collectionNo === "101")?.usable).toBe(
-      1,
-    );
-    expect(after?.deficits).toHaveLength(8);
+    const after = applyGridOverrides(edition, new Set(["9001"]));
+    expect(after.completable).toBe(1);
+    expect(after.numbers.find((n) => n.collectionNo === "101")?.usable).toBe(1);
+    expect(after.deficits).toHaveLength(8);
   });
 
   it("ignores unknown token ids", () => {
-    const adjusted = applyGridOverrides(
-      buildGridLedger(input),
-      new Set(["nope"]),
+    expect(applyGridOverrides(edition, new Set(["nope"])).completable).toBe(0);
+  });
+});
+
+describe("summarizeGrid", () => {
+  it("counts each member and season from owned counts alone", () => {
+    const summary = summarizeGrid(
+      build({
+        artist: "artms",
+        catalog: [
+          ...fullSeasonCatalog("Atom01", "HeeJin"),
+          ...fullSeasonCatalog("Atom02", "HeeJin"),
+        ],
+        owned: [
+          // Atom02: the 1st edition twice over, one number of the 2nd, and one reward
+          ...range(101, 108).map((no) =>
+            ownedRow("Atom02", "HeeJin", "First", `${no}Z`, true, 2),
+          ),
+          ownedRow("Atom02", "HeeJin", "First", "109Z", true),
+          ownedRow("Atom02", "HeeJin", "Special", "201Z", false),
+          // Atom01: a copy that can't be used, and the 3rd edition once
+          ownedRow("Atom01", "HeeJin", "First", "101Z", false),
+          ...range(117, 120).map((no) =>
+            ownedRow("Atom01", "HeeJin", "First", `${no}Z`, true),
+          ),
+        ],
+      }),
     );
-    expect(adjusted.members[0]?.seasons[0]?.editions[0]?.completable).toBe(0);
+
+    expect(summary.members).toEqual([
+      {
+        member: "HeeJin",
+        completable: 3,
+        specials: 1,
+        seasons: [
+          {
+            season: "Atom02",
+            completable: 2,
+            held: 9,
+            numbers: 20,
+            specials: 1,
+          },
+          {
+            season: "Atom01",
+            completable: 1,
+            held: 4,
+            numbers: 20,
+            specials: 0,
+          },
+        ],
+      },
+    ]);
   });
 });
 

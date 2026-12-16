@@ -24,21 +24,28 @@ export function useGridFilters() {
   };
 
   /**
-   * Shared by the member filter and the ledger's member links.
+   * Shared by the member filter and the overview's member tiles. A season belongs to the member
+   * it was picked for, so another member starts at their own newest.
    */
   const setActiveMember = (member: string) => {
     setFilters((prev) => ({
       // deselecting a member falls back to their artist's overview
       artist: prev.member === member ? getArtistForMember(member) : undefined,
       member: prev.member === member ? undefined : member,
+      season: undefined,
     }));
   };
 
   const setActiveArtist = (artist: ValidArtist) => {
     setFilters((prev) => ({
       member: undefined,
+      season: undefined,
       artist: prev.artist === artist ? undefined : artist,
     }));
+  };
+
+  const setActiveSeason = (season: string) => {
+    setFilters({ season });
   };
 
   return {
@@ -46,6 +53,7 @@ export function useGridFilters() {
     setFilters,
     setActiveMember,
     setActiveArtist,
+    setActiveSeason,
   };
 }
 

@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { m } from "@/i18n/messages";
+import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import type { EditionLedger } from "@/lib/universal/grid";
 import { cn } from "@/lib/utils";
 import { formatSerial } from "@apollo/util";
@@ -23,8 +24,9 @@ type Props = {
 };
 
 /**
- * Toggles non-transferable copies into the edition's usable counts. The
- * selection is view-local and resets on reload.
+ * Toggles non-transferable copies into the edition's usable counts, a row per copy under its
+ * number, whose card shows once, on the number's first row. The selection is view-local and
+ * resets on reload.
  */
 export default function IncludeTokensDialog(props: Props) {
   const pools = props.edition.numbers.filter(
@@ -55,9 +57,13 @@ export default function IncludeTokensDialog(props: Props) {
                   key={pool.collectionNo}
                   className="flex flex-col border-b border-border last:border-b-0"
                 >
-                  {pool.nonTransferable.map((token) => (
+                  {pool.nonTransferable.map((token, index) => (
                     <TokenRow
                       key={token.tokenId}
+                      image={
+                        index === 0 ? getObjektFrontImageUrl(pool, "xs") : null
+                      }
+                      alt={`${props.season} ${props.member} ${pool.collectionNo}`}
                       collectionNo={token.collectionNo}
                       serial={token.serial}
                       isChecked={props.includedTokenIds.has(token.tokenId)}
@@ -75,6 +81,9 @@ export default function IncludeTokensDialog(props: Props) {
 }
 
 function TokenRow(props: {
+  // the number's card, on its first row alone
+  image: string | null;
+  alt: string;
   collectionNo: string;
   serial: number;
   isChecked: boolean;
@@ -86,7 +95,18 @@ function TokenRow(props: {
       onClick={props.onToggle}
       className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4 sm:px-5"
     >
-      <div className="w-20 shrink-0 font-mono text-sm font-bold tabular-nums sm:w-24 sm:text-lg">
+      <div className="@container w-9 shrink-0">
+        {props.image !== null && (
+          <img
+            src={props.image}
+            alt={props.alt}
+            loading="lazy"
+            className="aspect-photocard w-full rounded-photocard bg-secondary object-cover"
+          />
+        )}
+      </div>
+
+      <div className="w-16 shrink-0 font-mono text-sm font-bold tabular-nums sm:w-20 sm:text-lg">
         {props.collectionNo}
       </div>
 

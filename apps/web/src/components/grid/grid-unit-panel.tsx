@@ -19,7 +19,7 @@ export default function GridUnitPanel({ season, member }: Props) {
   const pairs = season.pairs.filter((p) => p.members.includes(member));
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border px-4 py-3">
+    <div className="flex flex-col gap-4 rounded-lg border border-border px-4 py-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
         {color !== null && (
           <span
@@ -36,7 +36,7 @@ export default function GridUnitPanel({ season, member }: Props) {
         </Badge>
       </div>
 
-      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      <div className="flex flex-wrap gap-x-10 gap-y-2">
         <CapacityStat
           label={m.grid_owned_units()}
           value={capacity?.ownedUnits ?? 0}
@@ -51,7 +51,7 @@ export default function GridUnitPanel({ season, member }: Props) {
         />
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {pairs.map((pair) => {
           const partner =
             pair.members[0] === member ? pair.members[1] : pair.members[0];
@@ -59,7 +59,7 @@ export default function GridUnitPanel({ season, member }: Props) {
             <span
               key={pair.slug}
               className={cn(
-                "rounded-md border px-1.5 py-0.5 font-mono text-xs tabular-nums",
+                "rounded-md border px-2.5 py-1 text-sm tabular-nums",
                 pair.owned > 0
                   ? "border-transparent bg-cosmo/30 text-cosmo-text"
                   : pair.achievable
@@ -79,9 +79,11 @@ export default function GridUnitPanel({ season, member }: Props) {
 
 function CapacityStat({ label, value }: { label: string; value: number }) {
   return (
-    <span className="text-muted-foreground">
-      {label}:{" "}
-      <span className="font-semibold text-foreground tabular-nums">
+    <span className="flex flex-col gap-0.5">
+      <span className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
+        {label}
+      </span>
+      <span className="font-mono text-2xl font-semibold tabular-nums">
         {value}
       </span>
     </span>

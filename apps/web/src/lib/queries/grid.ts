@@ -1,15 +1,46 @@
+import type { GridSummary } from "@/lib/universal/grid";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
 import { queryOptions } from "@tanstack/react-query";
-import { $fetchGridCollections, $fetchGridLedger } from "../functions/grid";
+import {
+  $fetchGridCollections,
+  $fetchGridSeason,
+  $fetchGridSummary,
+} from "../functions/grid";
 
 /**
- * Fetch the grid ledger for an address and artist.
+ * Fetch the grid summary for an address and artist: every member's, or one member's. The
+ * artist's summary holds each member's, so a member opened from the overview reads nothing more.
  */
-export const gridLedgerQuery = (address: string, artist: ValidArtist) =>
+export const gridSummaryQuery = (
+  address: string,
+  artist: ValidArtist,
+  member?: string,
+) =>
   queryOptions({
-    queryKey: ["grid-ledger", address, artist],
+    queryKey: ["grid-summary", address, artist, member ?? null],
+    queryFn: ({ signal, client }): GridSummary | Promise<GridSummary> =>
+      (member === undefined
+        ? undefined
+        : client.getQueryData(gridSummaryQuery(address, artist).queryKey)) ??
+      $fetchGridSummary({ signal, data: { address, artist, member } }),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+  });
+
+/**
+ * Fetch one member's season of an address's grids.
+ */
+export const gridSeasonQuery = (
+  address: string,
+  artist: ValidArtist,
+  member: string,
+  season: string,
+) =>
+  queryOptions({
+    queryKey: ["grid-season", address, artist, member, season],
     queryFn: ({ signal }) =>
-      $fetchGridLedger({ signal, data: { address, artist } }),
+      $fetchGridSeason({ signal, data: { address, artist, member, season } }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnMount: false,

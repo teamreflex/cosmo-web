@@ -93,16 +93,12 @@ export default function ListMissingButton({ numbers, target }: Props) {
     <>
       <Button
         variant="default"
-        size="xs"
+        className="max-sm:h-10"
         disabled={prepare.isPending}
         onClick={() => prepare.mutate(linked.address)}
       >
-        {prepare.isPending ? (
-          <Spinner className="size-3.5" />
-        ) : (
-          <IconArrowsExchange className="size-3.5" />
-        )}
-        {m.grid_list_missing()}
+        {prepare.isPending ? <Spinner /> : <IconArrowsExchange />}
+        {m.grid_create_listing()}
       </Button>
       {draft !== null && (
         <ListingComposer

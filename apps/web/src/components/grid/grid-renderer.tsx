@@ -14,7 +14,7 @@ type Props = {
 };
 
 export default function GridRenderer(props: Props) {
-  const { filters, setActiveMember } = useGridFilters();
+  const { filters, setActiveMember, setActiveSeason } = useGridFilters();
   const { getArtistForMember } = useArtists();
 
   const memberArtist = filters.member
@@ -51,7 +51,7 @@ export default function GridRenderer(props: Props) {
               >
                 <Suspense
                   fallback={
-                    <GridLedgerSkeleton detail={filters.member !== undefined} />
+                    <GridLedgerSkeleton detail={Boolean(filters.member)} />
                   }
                 >
                   <GridLedgerView
@@ -59,7 +59,9 @@ export default function GridRenderer(props: Props) {
                     address={props.address}
                     artist={artist}
                     member={filters.member ?? undefined}
+                    season={filters.season ?? undefined}
                     onSelectMember={setActiveMember}
+                    onSelectSeason={setActiveSeason}
                   />
                 </Suspense>
               </ErrorBoundary>

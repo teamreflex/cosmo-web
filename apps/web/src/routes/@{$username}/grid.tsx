@@ -6,7 +6,7 @@ import { findArtistForMember } from "@/hooks/use-artists";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { artistsQuery, currentAccountQuery } from "@/lib/queries/core";
-import { gridLedgerQuery } from "@/lib/queries/grid";
+import { gridSeasonQuery, gridSummaryQuery } from "@/lib/queries/grid";
 import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
 import { gridFrontendSchema } from "@/lib/universal/parsers";
 import { noop } from "@tanstack/react-query";
@@ -41,9 +41,19 @@ export const Route = createFileRoute("/@{$username}/grid")({
     }
 
     if (artist) {
+      const { member, season } = deps.searchParams;
       void context.queryClient
-        .query(gridLedgerQuery(target.cosmo.address, artist))
+        .query(
+          gridSummaryQuery(target.cosmo.address, artist, member ?? undefined),
+        )
         .catch(noop);
+
+      // a URL naming the season needs no summary to know which one opens
+      if (member && season) {
+        void context.queryClient
+          .query(gridSeasonQuery(target.cosmo.address, artist, member, season))
+          .catch(noop);
+      }
     }
 
     return { target };

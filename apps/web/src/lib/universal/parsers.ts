@@ -314,13 +314,15 @@ export const progressFrontendSchema = cosmoSchema
   })
   .partial();
 
-// grid ledger frontend - one artist at a time, optional member focus
+// grid frontend - one artist at a time, then a member and one of their seasons
 export const gridFrontendSchema = cosmoSchema
   .pick({
     artist: true,
   })
   .extend({
-    member: z.string().nullish(),
+    // an empty `?member=` reads as none and leaves the URL, since the grid's reads refuse one
+    member: z.string().min(1).nullish().catch(undefined),
+    season: z.string().min(1).nullish().catch(undefined),
   })
   .partial();
 

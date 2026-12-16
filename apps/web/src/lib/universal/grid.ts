@@ -48,6 +48,14 @@ function unitNoFor(artist: ValidArtist): string | null {
 }
 
 /**
+ * Whether the artist's grids have a unit tier. A unit pairs two members, so its counts are never
+ * one member's alone.
+ */
+export function hasUnits(artist: ValidArtist) {
+  return unitNoFor(artist) !== null;
+}
+
+/**
  * The edition recipes that can exist for the given artist and season. Which
  * editions actually exist is derived from the catalog in buildGridLedger.
  */
@@ -190,6 +198,32 @@ export type GridLedger = {
   units: UnitSeasonLedger[] | null;
 };
 
+// one season of a member as the pickers show it, from counts alone
+export type SeasonSummary = {
+  season: string;
+  completable: number;
+  // the numbers held at least once, of every number its editions take
+  held: number;
+  numbers: number;
+  specials: number;
+};
+
+export type MemberSummary = {
+  member: string;
+  completable: number;
+  specials: number;
+  seasons: SeasonSummary[];
+};
+
+/**
+ * What the grid page shows before a season is opened: every member and season the account holds,
+ * each with how many grids it can complete and how many reward Specials it owns.
+ */
+export type GridSummary = {
+  members: MemberSummary[];
+  units: UnitSeasonLedger[] | null;
+};
+
 export type GridLedgerInput = {
   artist: ValidArtist;
   catalog: GridCatalogRow[];
@@ -258,7 +292,8 @@ type CatalogEntry = Pick<
 type SourceEntry = CatalogEntry & Pick<NumberPool, "slugs">;
 
 /**
- * Builds the full grid ledger for one artist from indexer-derived rows.
+ * Builds an artist's grid ledger from indexer-derived rows: every member and season the owned
+ * rows name, so rows read for one member or one season build that part alone.
  */
 export function buildGridLedger(input: GridLedgerInput): GridLedger {
   const { artist, catalog, owned, sourceTokens, memberOrder } = input;
@@ -343,6 +378,41 @@ export function buildGridLedger(input: GridLedgerInput): GridLedger {
           })
         : null,
   };
+}
+
+/**
+ * Reduces a ledger to its summary (GridSummary). The counts need no source tokens, so a ledger
+ * built without them summarises the same.
+ */
+export function summarizeGrid(ledger: GridLedger): GridSummary {
+  return {
+    members: ledger.members.map(({ member, seasons }) => {
+      const summaries = seasons.map(({ season, editions }) => ({
+        season,
+        completable: sum(editions, (edition) => edition.completable),
+        held: sum(
+          editions,
+          (edition) => edition.numbers.filter((pool) => pool.usable > 0).length,
+        ),
+        numbers: sum(editions, (edition) => edition.numbers.length),
+        specials: sum(
+          editions,
+          (edition) => edition.rewards[0].owned + edition.rewards[1].owned,
+        ),
+      }));
+      return {
+        member,
+        completable: sum(summaries, (season) => season.completable),
+        specials: sum(summaries, (season) => season.specials),
+        seasons: summaries,
+      };
+    }),
+    units: ledger.units,
+  };
+}
+
+function sum<T>(items: readonly T[], value: (item: T) => number) {
+  return items.reduce((total, item) => total + value(item), 0);
 }
 
 /**
@@ -701,41 +771,27 @@ function buildUnitLedgers(input: {
  * distinct members and repeat pairings are allowed: min(⌊S/2⌋, S − max).
  */
 export function computeMaxUnits(capacities: number[]): number {
-  const sum = capacities.reduce((acc, c) => acc + c, 0);
-  return Math.min(Math.floor(sum / 2), sum - Math.max(...capacities));
+  const total = capacities.reduce((acc, c) => acc + c, 0);
+  return Math.min(Math.floor(total / 2), total - Math.max(...capacities));
 }
 
 /**
- * Recompute a ledger with the given non-transferable tokens counted as usable.
+ * Recompute an edition with the given non-transferable tokens counted as usable.
  * View-local: the selection is never persisted.
  */
 export function applyGridOverrides(
-  ledger: GridLedger,
+  edition: EditionLedger,
   includedTokenIds: ReadonlySet<string>,
-): GridLedger {
-  if (includedTokenIds.size === 0) return ledger;
+): EditionLedger {
+  if (includedTokenIds.size === 0) return edition;
 
-  return {
-    ...ledger,
-    members: ledger.members.map((member) => ({
-      ...member,
-      seasons: member.seasons.map((season) => ({
-        ...season,
-        editions: season.editions.map((edition) => {
-          const numbers = edition.numbers.map((pool) => {
-            const included = pool.nonTransferable.filter((t) =>
-              includedTokenIds.has(t.tokenId),
-            ).length;
-            return included > 0
-              ? { ...pool, usable: pool.usable + included }
-              : pool;
-          });
-
-          return { ...edition, numbers, ...completion(numbers) };
-        }),
-      })),
-    })),
-  };
+  const numbers = edition.numbers.map((pool) => {
+    const included = pool.nonTransferable.filter((t) =>
+      includedTokenIds.has(t.tokenId),
+    ).length;
+    return included > 0 ? { ...pool, usable: pool.usable + included } : pool;
+  });
+  return { ...edition, numbers, ...completion(numbers) };
 }
 
 /**

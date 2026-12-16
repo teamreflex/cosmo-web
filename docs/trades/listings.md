@@ -74,7 +74,7 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 - Changing the account at the top clears the picked objekts, and the composer's reads (`$fetchTradeTokenStates`, `$fetchOfferedTokenRefusals`) take its address.
 - A new listing starts empty, or from the `ListingDraft` its mode carries: the form's values and what their cards show. A draft is only a starting point, so Post checks it like anything typed.
-- The grid page's "List spares for missing" (`components/grid/list-missing-button.tsx`) opens a draft that trades an edition's spare copies one for one for the copies it is missing (`gridListingTerms()` in `lib/universal/grid-listing.ts`).
+- The grid page's "Create market listing" (`components/grid/list-missing-button.tsx`) opens a draft that trades an edition's spare copies one for one for the copies it is missing (`gridListingTerms()` in `lib/universal/grid-listing.ts`).
 - Only the `/market` layout preloads `dismissedNoticesQuery`, which the composer reads with `useSuspenseQuery`, so a composer opened on another page awaits that query before mounting, because mounting it cold suspends the page around it.
 - The Ratio control shows once the want rows ask for something and two or more objekts are offered, or when an edit's ratio takes more than the pool holds. The poster steps their side, the unit size, from 1 to the pool's size; the other side is the want rows' total, shown with how many trades the pool makes.
 - The form's unit size is none, a bundle that takes the whole pool however the pool changes, or a number, and Post and Save send it. A new listing starts as a bundle, and stepping the ratio up to the pool's size makes it one again (`stepUnitSize()`).

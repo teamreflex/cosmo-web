@@ -39,8 +39,10 @@ export default function AddMissingMenu(props: Props) {
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger render={<Button variant="default" size="xs" />}>
-        <IconPlaylistAdd className="size-3.5" />
+      <DropdownMenuTrigger
+        render={<Button variant="default" className="max-sm:h-10" />}
+      >
+        <IconPlaylistAdd />
         {m.grid_add_missing()} ({totalNeeded})
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-fit">

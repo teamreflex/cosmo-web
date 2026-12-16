@@ -50,12 +50,28 @@ export async function fetchGridCatalog(
   );
 }
 
+// one member, or one of their seasons, which narrows a read to what the page shows
+type GridScope = { member: string; season?: string };
+
+function inScope(scope: GridScope | undefined) {
+  return scope === undefined
+    ? undefined
+    : and(
+        eq(collections.member, scope.member),
+        scope.season === undefined
+          ? undefined
+          : eq(collections.season, scope.season),
+      );
+}
+
 /**
- * Fetch per-collection ownership counts of grid-relevant objekts, split by transferability.
+ * Fetch per-collection ownership counts of grid-relevant objekts, split by transferability: all
+ * of the artist's, which the overview counts, one member's, or one of their seasons.
  */
 export async function fetchOwnedGridCounts(
   address: string,
   artist: ValidArtist,
+  scope?: GridScope,
 ): Promise<GridOwnedRow[]> {
   return indexer
     .select({
@@ -73,6 +89,7 @@ export async function fetchOwnedGridCounts(
         eq(objekts.owner, address.toLowerCase()),
         eq(collections.artist, artist.toLowerCase()),
         inArray(collections.class, gridClasses(artist)),
+        inScope(scope),
       ),
     )
     .groupBy(
@@ -86,13 +103,15 @@ export async function fetchOwnedGridCounts(
 }
 
 /**
- * Fetch the individual source-class tokens owned by the address, split by
- * transferability. Non-transferable copies feed the "include non-transferable"
- * toggle; transferable ids feed the "exclude locked" toggle.
+ * Fetch the individual source-class tokens the address owns in one member's season, split by
+ * transferability. Non-transferable copies feed the "include non-transferable" toggle;
+ * transferable ones feed the "exclude locked" toggle and what a listing offers. Always scoped,
+ * because a large account holds tens of thousands of them across an artist.
  */
 export async function fetchGridSourceTokens(
   address: string,
   artist: ValidArtist,
+  scope: Required<GridScope>,
 ): Promise<GridOwnedToken[]> {
   return indexer
     .select({
@@ -110,6 +129,7 @@ export async function fetchGridSourceTokens(
         eq(objekts.owner, address.toLowerCase()),
         eq(collections.artist, artist.toLowerCase()),
         eq(collections.class, sourceClassFor(artist)),
+        inScope(scope),
       ),
     )
     .comment({ fn: "fetchGridSourceTokens" });
