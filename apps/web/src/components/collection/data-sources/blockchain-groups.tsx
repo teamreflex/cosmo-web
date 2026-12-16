@@ -12,6 +12,7 @@ import { m } from "@/i18n/messages";
 import { userCollectionBlockchainGroupsQuery } from "@/lib/queries/objekt-queries";
 import type { PublicCosmo } from "@/lib/universal/cosmo-accounts";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
+import { useSearch } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { BlockchainGroupsGridItem } from "./blockchain-groups-grid-item";
 
@@ -26,10 +27,15 @@ export default function BlockchainGroups(props: Props) {
   const { pins, onReorderPins } = usePinReorder();
   const authenticated = useAuthenticated();
   const { filters } = useCosmoFilters();
+  const search = useSearch({
+    from: "/@{$username}/",
+    select: (params) => params.search,
+  });
   const { selectedIds } = useArtists();
   const gridColumns = useGridColumns();
 
-  const usingFilters = filtersAreDirty(filters) || !props.showLocked;
+  const usingFilters =
+    filtersAreDirty(filters) || !props.showLocked || Boolean(search);
 
   /**
    * Determine if the group should be rendered
@@ -52,7 +58,7 @@ export default function BlockchainGroups(props: Props) {
   const options = objektOptions({
     query: userCollectionBlockchainGroupsQuery(
       props.targetCosmo.address,
-      filters,
+      { ...filters, search },
       selectedIds,
     ),
     totalPortalTarget: "#profile-total-stat",

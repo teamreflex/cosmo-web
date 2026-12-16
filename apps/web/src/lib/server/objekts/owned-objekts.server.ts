@@ -30,6 +30,7 @@ import {
   type SQLWrapper,
 } from "drizzle-orm";
 import type * as z from "zod";
+import { searchConditions } from "./filter-data.server";
 import {
   type CollectionOrderSort,
   type CountSort,
@@ -53,7 +54,7 @@ import {
  * this is a complete shitshow because the @cosmo-spin account doesn't get emptied,
  * it just keeps growing (4.2m rows at the time of writing)
  *
- * spin gets no count, and we only look at the last month of objekts it received.
+ * spin gets no count and no search, and we only look at the last month of objekts it received.
  */
 
 const PER_PAGE = 60;
@@ -61,7 +62,9 @@ const PER_PAGE = 60;
 export type OwnedObjektsInput = z.infer<typeof userCollectionBackendSchema>;
 
 /**
- * One page of the owner's objekts under the collection `conditions`, with the total on page 0.
+ * One page of the owner's objekts under the collection `conditions` and the request's search,
+ * with the total on page 0.
+ * `within` below is both, as conditions on a collection.
  */
 export async function fetchOwnedObjektsPage(
   data: OwnedObjektsInput,
@@ -69,11 +72,15 @@ export async function fetchOwnedObjektsPage(
 ) {
   const isSpin = isEqual(data.address, Addresses.SPIN);
   const owner = data.address.toLowerCase();
+  const within = [
+    ...conditions,
+    ...(isSpin ? [] : await searchConditions(data.search)),
+  ];
 
   // the client only reads `total` from page 0, so skip the count elsewhere
   const total =
-    isSpin || data.page > 0 ? 0 : await fetchCount(owner, data, conditions);
-  const results = await fetchObjekts(data, owner, isSpin, conditions);
+    isSpin || data.page > 0 ? 0 : await fetchCount(owner, data, within);
+  const results = await fetchObjekts(data, owner, isSpin, within);
 
   const hasNext = results.length === PER_PAGE;
   const nextStartAfter = hasNext ? data.page + 1 : undefined;

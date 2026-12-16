@@ -1,3 +1,5 @@
+import { seasonShortCode } from "@apollo/cosmo/search";
+
 /**
  * Get the edition of a collection.
  * @example {collectionNo: "101Z", className: "First"} → "1st"
@@ -32,10 +34,5 @@ export function getEdition(collectionNo: string, className: string) {
  * @example {collectionNo: "101Z", season: "Binary01"} → "b101z"
  */
 export function getShortCode(collectionNo: string, season: string) {
-  const match = season.match(/([A-Za-z]+)(\d+)/);
-  if (!match) return `${season.at(0)}${collectionNo}`;
-  const [, seasonText = "", seasonNum = ""] = match;
-  const firstLetter = seasonText.at(0) || "";
-  const seasonPart = firstLetter.repeat(parseInt(seasonNum, 10));
-  return `${seasonPart}${collectionNo}`;
+  return `${seasonShortCode(season)}${collectionNo}`;
 }

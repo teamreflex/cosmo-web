@@ -17,6 +17,7 @@ import {
 import { Addresses, isEqual } from "@apollo/util";
 import { and, asc, eq, inArray, max, sql, type SQLWrapper } from "drizzle-orm";
 import type * as z from "zod";
+import { searchConditions } from "./filter-data.server";
 import {
   isCollectionOrderSort,
   mintOrder,
@@ -50,6 +51,7 @@ async function fetchCollectionPage(
     ...withOnlineType(data.on_offline ?? []),
     ...withMember(data.member),
     ...withSelectedArtists(data.artists),
+    ...(await searchConditions(data.search)),
   ];
 
   // what a sort by an objekt column orders a collection by

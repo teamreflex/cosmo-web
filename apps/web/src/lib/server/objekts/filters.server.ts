@@ -1,3 +1,4 @@
+import type { SearchMatch } from "@/lib/universal/objekt-search";
 import type { IndexSort } from "@/lib/universal/sorts";
 import {
   isMemberSort,
@@ -217,6 +218,20 @@ export function withWantMatch(
     ...ranges.map(withRange),
     slugs.length > 0 ? inArray(collections.slug, [...slugs]) : undefined,
   );
+}
+
+/**
+ * Filter to the collections a search matches, as parseObjektSearch() read it.
+ */
+export function withSearch(match: SearchMatch) {
+  switch (match.kind) {
+    case "all":
+      return [];
+    case "ranges":
+      return [withWantMatch(match.ranges, [])];
+    case "none":
+      return [sql`false`];
+  }
 }
 
 /**

@@ -125,6 +125,7 @@ export function userCollectionBlockchainGroupsQuery(
       address,
       {
         ...normalizeFilters(searchParams),
+        search: searchParams.search || null,
         artists: selectedArtists,
       },
     ],
@@ -213,6 +214,7 @@ function collectionPagesQuery(
       address,
       {
         ...normalizeFilters(searchParams),
+        search: searchParams.search || null,
         artists: selectedArtists,
         ...match,
       },

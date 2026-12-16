@@ -113,11 +113,11 @@ A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-group
 | grouped | newest, oldest, serial                   | one pass over the owner's objekts, grouped by collection                    | `objekt`                                       |
 | count   | any                                      | the sum of the owner's copies                                               | `collection_owner`                             |
 
-- Collection filters never join `collection` to an owner's rows. `withCollectionsMatching()` wraps them as `(collection_id in (select ...)) is true`, a hashed filter, because a join lets the planner reorder around its guess at how many of the owner's rows match, which is off by orders of magnitude for a large account.
+- Collection filters and the search never join `collection` to an owner's rows. `withCollectionsMatching()` wraps them as `(collection_id in (select ...)) is true`, a hashed filter, because a join lets the planner reorder around its guess at how many of the owner's rows match, which is off by orders of magnitude for a large account.
 - Those `collection_owner` reads are index-only: `idx_collection_owner_copies` carries `copies`, because one owner's rows are scattered across the table and visiting them costs a large account a page read per collection.
 - With `copies` in an index, the triggers' `copies` updates are never heap-only: each writes an entry to both of the table's indexes, about twice the WAL of a heap-only update, a cost taken for those reads.
 - `collection_owner` can't tell which copies are transferable, so under that filter the count, the ranking and the grouped page count the owner's objekts instead.
-- The spin account lists only the last month of objekts it received, and has no count or grouped page.
+- The spin account lists only the last month of objekts it received, and has no count, grouped page or [search](search.md#profile-search).
 - `collection_owner` has no rows for spin, so its ranking counts that month's objekts.
 - Spin fetches a page's copies in a second pass over its month, never one collection at a time, because it holds thousands of old copies of a collection and a probe by collection reads them all.
 - A sort by a collection column keeps each collection's copies together, which is what lets a page be cut from a running sum of copies. A sort that interleaves collections belongs on the index walk, with an owner index that leads with its key.

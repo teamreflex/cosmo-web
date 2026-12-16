@@ -1,6 +1,6 @@
 # Search
 
-Objekt search runs on Typesense: the `sync-typesense` task in apps/schedules fills the `collections` collection, and apps/web queries it from the browser and the server.
+The objekt index searches collections through Typesense: the `sync-typesense` task in apps/schedules fills the `collections` collection, and apps/web queries it from the browser and the server. A profile searches its owner's objekts with a query parser and the indexer database alone ([Profile search](#profile-search)).
 
 ## The sync
 
@@ -70,7 +70,8 @@ imported = some {        imported unchanged, so the retry and the
 
 ## Synonyms
 
-- `setupTypesenseSynonyms()` upserts one synonym per entry of the `units`, `members` and `classes` dictionaries in `apps/schedules/src/search/synonyms.ts`.
+- `setupTypesenseSynonyms()` upserts one synonym per entry of the `units`, `members` and `classes` dictionaries in `packages/cosmo/src/search.ts`.
+- The profile search reads the same dictionaries when it parses, so an entry reaches it on deploy with no setup.
 - Synonyms are upserted by id and never deleted, so removing a dictionary entry leaves its synonym in Typesense until the collection is recreated.
 - A new entry in an existing dictionary needs no setup change. A new dictionary needs its own loop in `setupTypesenseSynonyms()`.
 
@@ -84,6 +85,35 @@ imported = some {        imported unchanged, so the retry and the
 - `DEV_TYPESENSE=true` starts Typesense. The task runs with the rest of apps/schedules, or alone with `bun run task sync-typesense` there.
 - Run `turbo image:mirror` before the first run, for the reason in [`packages/image/README.md`](../packages/image/README.md#mirroring-a-whole-environment).
 
+## Profile search
+
+Every attribute a search can name belongs to the collection, so a profile's search resolves to collections and filters the owner's objekts by collection id.
+
+```
+?search=oec aa101
+      |
+      v
+searchConditions() -- no search --> no condition, and no vocabulary read
+      |
+      v
+fetchSearchVocabulary()   members, seasons, classes, collection numbers (Redis, 1 hour)
+      |
+      v
+parseObjektSearch() --> SearchMatch
+      |                   all     a blank query
+      |                   ranges  RangeFilters, OR'd
+      |                   none    a term names nothing, or the terms rule each other out
+      v
+withSearch() --> conditions on collection, applied with the other collection filters
+```
+
+- The conditions join the dropdown filters, so every sort, the count, paging and the grouped view run as they do without a search ([database.md](database.md#listing-an-owners-objekts)).
+- What a term can name, the order its readings are tried in and how terms combine into ranges: `parseObjektSearch()`'s docblock and `readTerms()` in `apps/web/src/lib/universal/objekt-search.ts`.
+- A term that names nothing makes the search match no objekt instead of being dropped, so results never hold objekts the query didn't ask for.
+- A short code's season letters come from `seasonShortCode()`, which also builds Typesense's `shortCode` field, so both searches read "aa101" alike.
+- The spin profile has no search: its box is hidden and `fetchOwnedObjektsPage()` ignores the param, because a search there isn't worth its query time.
+- A new member, season, class or collection number reaches the parser when the vocabulary cache expires, or when staff clear the filter data cache (`$clearFilterDataCache`).
+
 ## Where to start
 
 - New field:
@@ -92,3 +122,4 @@ imported = some {        imported unchanged, so the retry and the
   3. A computed field gets a helper in `apps/schedules/src/search/collections.ts` and an entry on the document in `sync-typesense.ts`.
   4. If web queries it, update `apps/web/src/lib/client/typesense.ts`. If web reads it from a hit, add it to `collectionDocumentSchema`.
 - `shortCode` and `edition` rules: the examples on `getShortCode()` and `getEdition()` in `apps/schedules/src/search/collections.ts`.
+- New kind of profile search term: a reading in `readTerms()`, and a row in `apps/web/tests/objekt-search.test.ts`.

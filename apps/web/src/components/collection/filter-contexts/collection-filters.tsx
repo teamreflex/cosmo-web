@@ -10,6 +10,7 @@ import ClassFilter from "../filter-class";
 import FilterDataSource from "../filter-data-source";
 import LockedFilter from "../filter-locked";
 import OnlineFilter from "../filter-online";
+import FilterSearch from "../filter-search";
 import SeasonFilter from "../filter-season";
 import SortFilter from "../filter-sort";
 import TransferableFilter from "../filter-transferable";
@@ -100,6 +101,8 @@ export default function CollectionFilters({
       />
 
       <FilterDataSource dataSource={dataSource} setDataSource={setDataSource} />
+
+      {!isSpin && <FilterSearch />}
 
       <ResetFilters count={count} onReset={handleReset} />
     </div>

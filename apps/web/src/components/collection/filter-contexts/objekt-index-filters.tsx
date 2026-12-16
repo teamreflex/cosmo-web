@@ -3,6 +3,7 @@ import CollectionFilter from "@/components/objekt-index/collection-filter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type CosmoFilters, useCosmoFilters } from "@/hooks/use-cosmo-filters";
 import { collectionSorts, indexSorts } from "@/lib/universal/sorts";
+import { noop } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -16,6 +17,16 @@ import ResetFilters from "../reset-filters";
 type Props = {
   search?: boolean;
 };
+
+/**
+ * The first search runs once the Typesense client has downloaded, so focusing the input starts
+ * that.
+ * It sits outside the component because the React Compiler skips a component that contains a
+ * dynamic import.
+ */
+function preloadSearchClient() {
+  void import("@/lib/client/typesense").catch(noop);
+}
 
 /**
  * used on:
@@ -99,7 +110,7 @@ export default function ObjektIndexFilters({ search = false }: Props) {
         sorts={searching ? collectionSorts : indexSorts}
       />
 
-      {search && <FilterSearch />}
+      {search && <FilterSearch onFocus={preloadSearchClient} />}
 
       <ResetFilters count={count} onReset={handleReset} />
     </div>

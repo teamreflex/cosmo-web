@@ -1,9 +1,15 @@
+import {
+  parseObjektSearch,
+  type SearchVocabulary,
+} from "@/lib/universal/objekt-search";
 import { collections } from "@apollo/database/indexer/schema";
-import { asc } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import { remember } from "../cache.server";
 import { indexer } from "../db/indexer";
+import { withSearch } from "./filters.server";
 
 export const ROSTERS_CACHE_KEY = "artist-rosters";
+export const SEARCH_VOCABULARY_CACHE_KEY = "search-vocabulary";
 
 /**
  * Each artist's members as the indexer names them, keyed by the artist as
@@ -25,6 +31,48 @@ export function fetchRosters() {
     }
     return rosters;
   });
+}
+
+/**
+ * Every value a collection search term can name, for parseObjektSearch().
+ * Members come from `members`, so a member only Unit collections name counts.
+ * Cached for 1 hour.
+ */
+export function fetchSearchVocabulary() {
+  return remember(
+    SEARCH_VOCABULARY_CACHE_KEY,
+    60 * 60,
+    async (): Promise<SearchVocabulary> => {
+      const rows = await indexer
+        .selectDistinct({
+          season: collections.season,
+          class: collections.class,
+          collectionNo: collections.collectionNo,
+        })
+        .from(collections);
+      const members = await indexer
+        .selectDistinct({
+          name: sql<string>`unnest(${collections.members})`,
+        })
+        .from(collections);
+
+      return {
+        members: members.map((member) => member.name),
+        seasons: [...new Set(rows.map((row) => row.season))],
+        classes: [...new Set(rows.map((row) => row.class))],
+        collectionNos: [...new Set(rows.map((row) => row.collectionNo))],
+      };
+    },
+  );
+}
+
+/**
+ * A request's search as collection conditions.
+ * A request without one reads no vocabulary.
+ */
+export async function searchConditions(search: string | null | undefined) {
+  if (!search) return [];
+  return withSearch(parseObjektSearch(search, await fetchSearchVocabulary()));
 }
 
 /**

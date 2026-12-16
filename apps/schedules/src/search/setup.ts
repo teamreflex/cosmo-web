@@ -1,6 +1,6 @@
 import { Typesense } from "@/typesense";
+import { classes, members, units } from "@apollo/cosmo/search";
 import { Data, Effect } from "effect";
-import { classes, members, units } from "./synonyms";
 
 export const COLLECTION_NAME = "collections";
 const KEY_DESCRIPTION = "frontend";

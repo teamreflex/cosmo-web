@@ -1,31 +1,29 @@
 import { m } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { IconSearch, IconX } from "@tabler/icons-react";
-import { noop } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useDebounceCallback } from "usehooks-ts";
 
-/**
- * The first search runs once the Typesense client has downloaded, so focusing
- * the input starts that. It sits outside the component because the React
- * Compiler skips a component that contains a dynamic import, and an
- * uncompiled one would rebuild its debounce on every keystroke.
- */
-function preloadSearchClient() {
-  void import("@/lib/client/typesense").catch(noop);
-}
+type Props = {
+  // runs on focus, to start loading whatever the first search needs
+  onFocus?: () => void;
+};
 
-export default function FilterSearch() {
+/**
+ * The `search` param of whichever route renders it.
+ */
+export default function FilterSearch({ onFocus }: Props) {
   const search = useSearch({
-    from: "/",
+    strict: false,
     select: (params) => params.search,
   });
   const [query, setQuery] = useState(() => search ?? undefined);
-  const navigate = useNavigate({ from: "/" });
+  const navigate = useNavigate();
 
   const setDebounced = useDebounceCallback((term: string | undefined) => {
     void navigate({
+      to: ".",
       search: (prev) => ({
         ...prev,
         search: term,
@@ -53,7 +51,7 @@ export default function FilterSearch() {
         placeholder={m.common_search_placeholder()}
         value={query ?? ""}
         onChange={(e) => set(e.currentTarget.value || undefined)}
-        onFocus={preloadSearchClient}
+        onFocus={onFocus}
         className="h-full w-full grow bg-transparent text-xs outline-none placeholder:text-xs placeholder:text-muted-foreground any-pointer-coarse:text-base"
         maxLength={32}
       />

@@ -9,6 +9,7 @@
     "./schema/*": "./src/schema/*.ts",
     "./server/*": "./src/server/*.ts",
     "./runtime": "./src/runtime.ts",
+    "./search": "./src/search.ts",
     "./errors": "./src/errors.ts",
     "./bands": "./src/bands.ts"
   },

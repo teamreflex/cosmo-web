@@ -13,6 +13,7 @@ import { userCollectionBlockchainQuery } from "@/lib/queries/objekt-queries";
 import type { PublicCosmo } from "@/lib/universal/cosmo-accounts";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { Addresses, isEqual } from "@apollo/util";
+import { useSearch } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { BlockchainGridItem } from "./blockchain-grid-item";
 
@@ -27,10 +28,15 @@ export default function Blockchain(props: Props) {
   const { pins, onReorderPins } = usePinReorder();
   const authenticated = useAuthenticated();
   const { filters } = useCosmoFilters();
+  const search = useSearch({
+    from: "/@{$username}/",
+    select: (params) => params.search,
+  });
   const { selectedIds } = useArtists();
   const gridColumns = useGridColumns();
 
-  const usingFilters = filtersAreDirty(filters) || !props.showLocked;
+  const usingFilters =
+    filtersAreDirty(filters) || !props.showLocked || Boolean(search);
   const isSpin = isEqual(props.targetCosmo.address, Addresses.SPIN);
 
   /**
@@ -62,7 +68,7 @@ export default function Blockchain(props: Props) {
   const options = objektOptions({
     query: userCollectionBlockchainQuery(
       props.targetCosmo.address,
-      filters,
+      { ...filters, search },
       selectedIds,
     ),
     totalPortalTarget: "#profile-total-stat",
