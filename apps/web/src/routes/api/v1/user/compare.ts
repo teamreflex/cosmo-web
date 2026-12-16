@@ -1,11 +1,11 @@
+import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import {
+  type ApiCompareResult,
   artistSchema,
   fetchUserObjekts,
   memberFilterSchema,
   resolveUser,
-  type RoyCompareResult,
-} from "@/lib/server/3p/roy.server";
-import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+} from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
@@ -16,7 +16,7 @@ const schema = z.object({
   member: memberFilterSchema,
 });
 
-export const Route = createFileRoute("/api/roy/compare")({
+export const Route = createFileRoute("/api/v1/user/compare")({
   server: {
     handlers: {
       /**
@@ -68,7 +68,7 @@ export const Route = createFileRoute("/api/roy/compare")({
               transferableOnly: true,
             }),
           },
-        } satisfies RoyCompareResult);
+        } satisfies ApiCompareResult);
       },
     },
   },

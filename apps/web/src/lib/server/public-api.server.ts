@@ -11,6 +11,7 @@ import {
   countObtainable,
   NON_PROGRESS_CLASSES,
 } from "@/lib/server/progress.server";
+import { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ObjektCollectionData, PriceStats } from "@/lib/universal/objekts";
 import { validArtists } from "@apollo/cosmo/types/common";
 import {
@@ -22,7 +23,12 @@ import {
   progressLeaderboard,
   transfers,
 } from "@apollo/database/indexer/schema";
-import { userAvatarUrl } from "@apollo/image";
+import {
+  objektBackImageUrl,
+  objektFrontImageUrl,
+  type ObjektImageName,
+  userAvatarUrl,
+} from "@apollo/image";
 import { addr, Addresses, isAddress, isEqual } from "@apollo/util";
 import {
   and,
@@ -100,16 +106,29 @@ export type ResolvedUser = {
   avatar: string | null;
 };
 
-// A single collection lookup with global supply, event metadata and listing prices.
-export type RoyCollection = {
-  member: string;
-  season: string;
-  collectionNo: string;
-  class: string;
-  frontImage: string;
+// Every copy minted, the ones the spin account holds, and the transferable ones outside it.
+export type ApiCopies = {
+  total: number;
+  inSpin: number;
+  transferable: number;
+};
+
+// A collection's image URLs, from Apollo's CDN once mirrored and from COSMO until then.
+export type ApiCollectionImages = {
+  // the front at full size and at 1200, 600 and 300 pixels wide
+  front: Record<ObjektImageName, string>;
+  // full size only, null for a collection without a back image
+  back: string | null;
+};
+
+// A single collection with its images, copy counts, event metadata and listing prices.
+export type ApiCollection = Objekt.Collection & {
   createdAt: string;
-  // every copy minted, the ones the spin account holds, and the transferable ones outside it
-  copies: { total: number; inSpin: number; transferable: number };
+  accentColor: string;
+  comoAmount: number;
+  unobtainable: boolean;
+  images: ApiCollectionImages;
+  copies: ApiCopies;
   lastTransferAt: string | null;
   data: ObjektCollectionData | undefined;
   // null while nobody lists the collection for sale
@@ -117,7 +136,7 @@ export type RoyCollection = {
 };
 
 // Per-member copy breakdown for a single collection number.
-export type RoyCollectionCopies = {
+export type ApiCollectionCopies = {
   season: string;
   collectionNo: string;
   class: string;
@@ -131,7 +150,7 @@ export type RoyCollectionCopies = {
 };
 
 // A flat projection of a single owned objekt.
-export type RoyUserObjekt = {
+export type ApiUserObjekt = {
   member: string;
   season: string;
   collectionNo: string;
@@ -141,19 +160,19 @@ export type RoyUserObjekt = {
 };
 
 // Comparison of two users' collections (user2 is tradeable-only).
-export type RoyCompareResult = {
-  user1: { nickname: string; objekts: RoyUserObjekt[] };
-  user2: { nickname: string; objekts: RoyUserObjekt[] };
+export type ApiCompareResult = {
+  user1: { nickname: string; objekts: ApiUserObjekt[] };
+  user2: { nickname: string; objekts: ApiUserObjekt[] };
 };
 
 // A user's full owned objekt list, including duplicates.
-export type RoyObjektList = {
+export type ApiObjektList = {
   nickname: string;
-  objekts: RoyUserObjekt[];
+  objekts: ApiUserObjekt[];
 };
 
 // Owned collections vs. the full catalog for a member.
-export type RoyProgress = {
+export type ApiProgress = {
   owned: { season: string; collectionNo: string }[];
   catalog: {
     season: string;
@@ -163,10 +182,10 @@ export type RoyProgress = {
   }[];
 };
 
-export type RoyHighlightLabel = "last" | "low-serial" | "most" | "first";
+export type ApiHighlightLabel = "last" | "low-serial" | "most" | "first";
 
-export type RoyProfileHighlight = {
-  label: RoyHighlightLabel;
+export type ApiProfileHighlight = {
+  label: ApiHighlightLabel;
   member: string;
   season: string;
   collectionNo: string;
@@ -176,7 +195,7 @@ export type RoyProfileHighlight = {
 };
 
 // Aggregated profile stats for a single wallet.
-export type RoyProfile = {
+export type ApiProfile = {
   nickname: string;
   profileImageUrl: string | null;
   totalObjekts: number;
@@ -196,11 +215,11 @@ export type RoyProfile = {
     spinCount: number;
     spinScoCount: number;
   };
-  highlights: RoyProfileHighlight[];
+  highlights: ApiProfileHighlight[];
 };
 
 // One transfer of an artist's objekt.
-export type RoyTransfer = {
+export type ApiTransfer = {
   id: string;
   timestamp: string;
   tokenId: string;
@@ -212,8 +231,8 @@ export type RoyTransfer = {
 };
 
 // One page of an artist's transfers, oldest first.
-export type RoyTransferFeed = {
-  transfers: RoyTransfer[];
+export type ApiTransferFeed = {
+  transfers: ApiTransfer[];
   // where this page ends, sent back as the cursor to read on; null before the first transfer
   nextCursor: string | null;
 };
@@ -256,42 +275,20 @@ export async function resolveUser(
   };
 }
 
-type CollectionQuery = {
-  artist: string;
-  member: string;
-  season: string;
-  collectionNo: string;
-};
-
 /**
- * Look up a single collection with its copy counts, last transfer, event and listing prices.
+ * Look up a single collection by its slug, with its images, copy counts, last transfer, event and
+ * listing prices.
  */
 export async function getCollection(
-  query: CollectionQuery,
-): Promise<RoyCollection | undefined> {
-  const [collection] = await indexer
-    .select({
-      id: collections.id,
-      slug: collections.slug,
-      member: collections.member,
-      season: collections.season,
-      collectionNo: collections.collectionNo,
-      class: collections.class,
-      frontImage: collections.frontImage,
-      createdAt: collections.createdAt,
-    })
+  slug: string,
+): Promise<ApiCollection | undefined> {
+  const [row] = await indexer
+    .select()
     .from(collections)
-    .where(
-      and(
-        eq(collections.artist, query.artist),
-        eq(collections.member, query.member),
-        eq(collections.season, query.season),
-        eq(collections.collectionNo, query.collectionNo),
-      ),
-    )
-    .comment({ fn: "roy.getCollection" });
+    .where(eq(collections.slug, slug))
+    .comment({ fn: "api.getCollection" });
 
-  if (!collection) {
+  if (!row) {
     return undefined;
   }
 
@@ -310,16 +307,32 @@ export async function getCollection(
       last: max(objekts.receivedAt),
     })
     .from(objekts)
-    .where(eq(objekts.collectionId, collection.id))
-    .comment({ fn: "roy.getCollection" });
+    .where(eq(objekts.collectionId, row.id))
+    .comment({ fn: "api.getCollection" });
+
+  const collection = Objekt.fromIndexer(row);
+  // a collection whose metadata never carried a back image stores an empty URL
+  const back = objektBackImageUrl(env.VITE_CDN_URL, collection);
 
   return {
-    member: collection.member,
-    season: collection.season,
-    collectionNo: collection.collectionNo,
-    class: collection.class,
-    frontImage: collection.frontImage,
-    createdAt: collection.createdAt.toISOString(),
+    ...collection,
+    createdAt: row.createdAt.toISOString(),
+    accentColor: row.accentColor,
+    comoAmount: row.comoAmount,
+    unobtainable: row.unobtainable,
+    images: {
+      front: {
+        original: objektFrontImageUrl(env.VITE_CDN_URL, collection, "original"),
+        grid: objektFrontImageUrl(env.VITE_CDN_URL, collection, "grid"),
+        thumbnail: objektFrontImageUrl(
+          env.VITE_CDN_URL,
+          collection,
+          "thumbnail",
+        ),
+        xs: objektFrontImageUrl(env.VITE_CDN_URL, collection, "xs"),
+      },
+      back: back === "" ? null : back,
+    },
     copies: {
       total: held?.total ?? 0,
       inSpin: held?.inSpin ?? 0,
@@ -342,7 +355,7 @@ type CopiesQuery = {
  */
 export async function getCollectionCopies(
   query: CopiesQuery,
-): Promise<RoyCollectionCopies | undefined> {
+): Promise<ApiCollectionCopies | undefined> {
   const rows = await indexer
     .select({
       member: collections.member,
@@ -360,7 +373,7 @@ export async function getCollectionCopies(
         eq(collections.collectionNo, query.collectionNo),
       ),
     )
-    .comment({ fn: "roy.getCollectionCopies" });
+    .comment({ fn: "api.getCollectionCopies" });
 
   const first = rows[0];
   if (!first) {
@@ -401,7 +414,7 @@ type UserObjektsQuery = {
 export async function fetchUserObjekts(
   address: string,
   query: UserObjektsQuery,
-): Promise<RoyUserObjekt[]> {
+): Promise<ApiUserObjekt[]> {
   /**
    * The collections the address holds, each numbered by its place in the returned order.
    * Read through collection_owner, so only the held collections are read and sorted by name.
@@ -449,7 +462,7 @@ export async function fetchUserObjekts(
         ...(query.transferableOnly ? [eq(objekts.transferable, true)] : []),
       ),
     )
-    .comment({ fn: "roy.fetchUserObjekts" });
+    .comment({ fn: "api.fetchUserObjekts" });
 
   /**
    * Sorted here on two integers. Ordering the statement by the collection columns instead has
@@ -475,7 +488,7 @@ type ProgressQuery = {
 export async function getProgress(
   address: string,
   query: ProgressQuery,
-): Promise<RoyProgress> {
+): Promise<ApiProgress> {
   const rows = await indexer
     .select({
       season: collections.season,
@@ -504,7 +517,7 @@ export async function getProgress(
           : notInArray(collections.class, NON_PROGRESS_CLASSES),
       ),
     )
-    .comment({ fn: "roy.getProgress" });
+    .comment({ fn: "api.getProgress" });
 
   return {
     owned: rows
@@ -531,7 +544,7 @@ export async function fetchTransferFeed({
   artist,
   since,
   cursor,
-}: TransferFeedQuery): Promise<RoyTransferFeed> {
+}: TransferFeedQuery): Promise<ApiTransferFeed> {
   const rows = await indexer
     .select({
       id: transfers.id,
@@ -576,7 +589,7 @@ export async function fetchTransferFeed({
     )
     .orderBy(transfers.timestamp, transfers.id)
     .limit(FEED_PAGE_SIZE)
-    .comment({ fn: "roy.fetchTransferFeed" });
+    .comment({ fn: "api.fetchTransferFeed" });
 
   const last = rows.at(-1) ?? cursor;
 
@@ -595,9 +608,9 @@ export async function fetchTransferFeed({
 export async function getProfile(
   user: ResolvedUser,
   artist: string,
-): Promise<RoyProfile> {
+): Promise<ApiProfile> {
   return remember(
-    `roy-profile:${user.address}:${artist}`,
+    `api-profile:${user.address}:${artist}`,
     PROFILE_CACHE_TTL,
     () => buildProfile(user, artist),
   );
@@ -606,7 +619,7 @@ export async function getProfile(
 async function buildProfile(
   user: ResolvedUser,
   artist: string,
-): Promise<RoyProfile> {
+): Promise<ApiProfile> {
   const { address } = user;
   const monthAgo = new Date(Date.now() - THIRTY_DAYS_MS);
 
@@ -709,7 +722,7 @@ async function fetchOwnedCollections(address: string, artist: string) {
     )
     // a fixed order, so collections that tie for a highlight resolve the same way on every call
     .orderBy(collections.member, collections.season, collections.collectionNo)
-    .comment({ fn: "roy.fetchOwnedCollections" });
+    .comment({ fn: "api.fetchOwnedCollections" });
 }
 
 /**
@@ -788,13 +801,13 @@ async function fetchReceivedEnd(
       end === "newest" ? desc(objekts.receivedAt) : asc(objekts.receivedAt),
     )
     .limit(1)
-    .comment({ fn: "roy.fetchReceivedEnd" });
+    .comment({ fn: "api.fetchReceivedEnd" });
 
   return row;
 }
 
 type HighlightSource = Pick<
-  RoyProfileHighlight,
+  ApiProfileHighlight,
   "member" | "season" | "collectionNo" | "serial" | "frontImage"
 >;
 
@@ -802,10 +815,10 @@ type HighlightSource = Pick<
  * Build a highlight entry from an owned objekt.
  */
 function toHighlight(
-  label: RoyHighlightLabel,
+  label: ApiHighlightLabel,
   source: HighlightSource,
   sub: string | null,
-): RoyProfileHighlight {
+): ApiProfileHighlight {
   return {
     label,
     member: source.member,
@@ -849,7 +862,7 @@ async function fetchSentActivity(address: string, artist: string, since: Date) {
     .from(transfers)
     .innerJoin(collections, eq(transfers.collectionId, collections.id))
     .where(and(eq(transfers.from, address), eq(collections.artist, artist)))
-    .comment({ fn: "roy.fetchSentActivity" });
+    .comment({ fn: "api.fetchSentActivity" });
 
   return {
     totalSent: row?.totalSent ?? 0,
@@ -880,7 +893,7 @@ async function fetchReceivedActivity(
     .from(transfers)
     .innerJoin(collections, eq(transfers.collectionId, collections.id))
     .where(and(eq(transfers.to, address), eq(collections.artist, artist)))
-    .comment({ fn: "roy.fetchReceivedActivity" });
+    .comment({ fn: "api.fetchReceivedActivity" });
 
   return {
     objektsMinted: row?.objektsMinted ?? 0,
@@ -908,7 +921,7 @@ async function fetchCompletion(
         eq(progressLeaderboard.onOffline, ""),
       ),
     )
-    .comment({ fn: "roy.fetchCompletion" });
+    .comment({ fn: "api.fetchCompletion" });
   const total = await countObtainable({
     member,
     onlineType: null,

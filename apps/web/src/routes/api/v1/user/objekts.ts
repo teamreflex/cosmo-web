@@ -1,11 +1,11 @@
+import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import {
+  type ApiObjektList,
   artistSchema,
   fetchUserObjekts,
   memberFilterSchema,
   resolveUser,
-  type RoyObjektList,
-} from "@/lib/server/3p/roy.server";
-import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+} from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
@@ -15,7 +15,7 @@ const schema = z.object({
   member: memberFilterSchema,
 });
 
-export const Route = createFileRoute("/api/roy/duplicates")({
+export const Route = createFileRoute("/api/v1/user/objekts")({
   server: {
     handlers: {
       /**
@@ -51,7 +51,7 @@ export const Route = createFileRoute("/api/roy/duplicates")({
             member: parsed.data.member,
             transferableOnly: false,
           }),
-        } satisfies RoyObjektList);
+        } satisfies ApiObjektList);
       },
     },
   },

@@ -108,6 +108,31 @@ export function objektFrontImageUrl(
 }
 
 /**
+ * Full-size back image URL, from our CDN once mirrored and from COSMO until then.
+ * Back images are only mirrored at full size.
+ */
+export function objektBackImageUrl(
+  cdnUrl: string,
+  collection: {
+    slug: string;
+    backImage: string;
+    backImageVersion: string | null;
+  },
+) {
+  return collection.backImageVersion === null
+    ? collection.backImage
+    : objektImageUrl(
+        cdnUrl,
+        {
+          side: "back",
+          slug: collection.slug,
+          version: collection.backImageVersion,
+        },
+        "original",
+      );
+}
+
+/**
  * `srcset` offering resized renditions at their target widths. `grid` is
  * declared at 1200w even when the source was narrower and never upscaled,
  * which only nudges the browser towards it slightly early.

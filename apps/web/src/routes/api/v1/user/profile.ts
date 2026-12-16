@@ -1,26 +1,22 @@
+import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import {
   artistSchema,
-  fetchTransferFeed,
-  transferCursorSchema,
-} from "@/lib/server/3p/roy.server";
-import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+  getProfile,
+  resolveUser,
+} from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
 const schema = z.object({
   artist: artistSchema,
-  since: z.iso
-    .datetime({ offset: true })
-    .transform((since) => new Date(since))
-    .optional(),
-  cursor: transferCursorSchema.optional(),
+  user: z.string().min(1),
 });
 
-export const Route = createFileRoute("/api/roy/transfers")({
+export const Route = createFileRoute("/api/v1/user/profile")({
   server: {
     handlers: {
       /**
-       * Page through an artist's transfers, oldest first, from a time or from after a cursor.
+       * Return aggregated profile stats for a user. Cached for 15 minutes.
        */
       GET: async ({ request }) => {
         if (!(await verifyRequestApiKey(request))) {
@@ -40,7 +36,12 @@ export const Route = createFileRoute("/api/roy/transfers")({
           );
         }
 
-        return Response.json(await fetchTransferFeed(parsed.data));
+        const resolved = await resolveUser(parsed.data.user);
+        if (!resolved) {
+          return Response.json({ error: "user not found" }, { status: 404 });
+        }
+
+        return Response.json(await getProfile(resolved, parsed.data.artist));
       },
     },
   },

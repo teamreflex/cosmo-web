@@ -1,25 +1,22 @@
+import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import {
   artistSchema,
-  getProgress,
-  resolveUser,
-} from "@/lib/server/3p/roy.server";
-import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+  getCollectionCopies,
+} from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
 const schema = z.object({
   artist: artistSchema,
-  user: z.string().min(1),
-  member: z.string().min(1),
-  season: z.string().min(1).nullable().default(null),
-  class: z.string().min(1).nullable().default(null),
+  season: z.string().min(1),
+  collectionNo: z.string().min(1).toUpperCase(),
 });
 
-export const Route = createFileRoute("/api/roy/progress")({
+export const Route = createFileRoute("/api/v1/collection-copies")({
   server: {
     handlers: {
       /**
-       * Return the collections a user owns vs. the full catalog for a member.
+       * Count copies of a collection number per member.
        */
       GET: async ({ request }) => {
         if (!(await verifyRequestApiKey(request))) {
@@ -39,14 +36,15 @@ export const Route = createFileRoute("/api/roy/progress")({
           );
         }
 
-        const { user, ...query } = parsed.data;
-
-        const resolved = await resolveUser(user);
-        if (!resolved) {
-          return Response.json({ error: "user not found" }, { status: 404 });
+        const copies = await getCollectionCopies(parsed.data);
+        if (!copies) {
+          return Response.json(
+            { error: "collection not found" },
+            { status: 404 },
+          );
         }
 
-        return Response.json(await getProgress(resolved.address, query));
+        return Response.json(copies);
       },
     },
   },

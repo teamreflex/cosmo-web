@@ -51,25 +51,24 @@ import { Route as TradeIdRouteImport } from './routes/trade/$id'
 import { Route as AtChar123usernameChar125BinderSlugRouteImport } from './routes/@{$username}/binder.$slug'
 import { Route as AtChar123usernameChar125ListSlugRouteImport } from './routes/@{$username}/list.$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as ApiRoyCollectionRouteImport } from './routes/api/roy/collection'
-import { Route as ApiRoyCollectionCopiesRouteImport } from './routes/api/roy/collection-copies'
-import { Route as ApiRoyCompareRouteImport } from './routes/api/roy/compare'
-import { Route as ApiRoyDuplicatesRouteImport } from './routes/api/roy/duplicates'
-import { Route as ApiRoyProfileRouteImport } from './routes/api/roy/profile'
-import { Route as ApiRoyProgressRouteImport } from './routes/api/roy/progress'
-import { Route as ApiRoyTransfersRouteImport } from './routes/api/roy/transfers'
-import { Route as ApiUserByAddressesRouteImport } from './routes/api/user/by-addresses'
+import { Route as ApiV1CollectionCopiesRouteImport } from './routes/api/v1/collection-copies'
+import { Route as ApiV1TransfersRouteImport } from './routes/api/v1/transfers'
 import { Route as GravityArtistIdRouteImport } from './routes/gravity/$artist/$id'
 import { Route as MarketListingIdRouteImport } from './routes/market/listing.$id'
 import { Route as ApiGravityPollIdAggregatedRouteImport } from './routes/api/gravity/$pollId.aggregated'
-import { Route as ApiObjektListForUserIdentifierRouteImport } from './routes/api/objekt-list/for-user.$identifier'
 import { Route as ApiObjektsBySlugSlugRouteImport } from './routes/api/objekts/by-slug.$slug'
 import { Route as ApiOgProfileIdentifierRouteImport } from './routes/api/og/profile.$identifier'
+import { Route as ApiV1CollectionSlugRouteImport } from './routes/api/v1/collection.$slug'
+import { Route as ApiV1UserByAddressesRouteImport } from './routes/api/v1/user/by-addresses'
+import { Route as ApiV1UserCompareRouteImport } from './routes/api/v1/user/compare'
+import { Route as ApiV1UserObjektsRouteImport } from './routes/api/v1/user/objekts'
+import { Route as ApiV1UserProfileRouteImport } from './routes/api/v1/user/profile'
+import { Route as ApiV1UserProgressRouteImport } from './routes/api/v1/user/progress'
 import { Route as ApiV1UserSearchRouteImport } from './routes/api/v1/user/search'
 import { Route as ApiObjektsMetadataSlugIndexRouteImport } from './routes/api/objekts/metadata/$slug/index'
-import { Route as ApiUserByAddressAddressIndexRouteImport } from './routes/api/user/by-address/$address/index'
-import { Route as ApiUserByAddressAddressComoRouteImport } from './routes/api/user/by-address/$address/como'
-import { Route as ApiUserByAddressAddressStatsRouteImport } from './routes/api/user/by-address/$address/stats'
+import { Route as ApiV1UserByAddressAddressIndexRouteImport } from './routes/api/v1/user/by-address/$address/index'
+import { Route as ApiV1UserByAddressAddressComoRouteImport } from './routes/api/v1/user/by-address/$address/como'
+import { Route as ApiV1UserByAddressAddressStatsRouteImport } from './routes/api/v1/user/by-address/$address/stats'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -290,44 +289,14 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiRoyCollectionRoute = ApiRoyCollectionRouteImport.update({
-  id: '/api/roy/collection',
-  path: '/api/roy/collection',
+const ApiV1CollectionCopiesRoute = ApiV1CollectionCopiesRouteImport.update({
+  id: '/api/v1/collection-copies',
+  path: '/api/v1/collection-copies',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiRoyCollectionCopiesRoute = ApiRoyCollectionCopiesRouteImport.update({
-  id: '/api/roy/collection-copies',
-  path: '/api/roy/collection-copies',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiRoyCompareRoute = ApiRoyCompareRouteImport.update({
-  id: '/api/roy/compare',
-  path: '/api/roy/compare',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiRoyDuplicatesRoute = ApiRoyDuplicatesRouteImport.update({
-  id: '/api/roy/duplicates',
-  path: '/api/roy/duplicates',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiRoyProfileRoute = ApiRoyProfileRouteImport.update({
-  id: '/api/roy/profile',
-  path: '/api/roy/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiRoyProgressRoute = ApiRoyProgressRouteImport.update({
-  id: '/api/roy/progress',
-  path: '/api/roy/progress',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiRoyTransfersRoute = ApiRoyTransfersRouteImport.update({
-  id: '/api/roy/transfers',
-  path: '/api/roy/transfers',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiUserByAddressesRoute = ApiUserByAddressesRouteImport.update({
-  id: '/api/user/by-addresses',
-  path: '/api/user/by-addresses',
+const ApiV1TransfersRoute = ApiV1TransfersRouteImport.update({
+  id: '/api/v1/transfers',
+  path: '/api/v1/transfers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GravityArtistIdRoute = GravityArtistIdRouteImport.update({
@@ -346,12 +315,6 @@ const ApiGravityPollIdAggregatedRoute =
     path: '/api/gravity/$pollId/aggregated',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiObjektListForUserIdentifierRoute =
-  ApiObjektListForUserIdentifierRouteImport.update({
-    id: '/api/objekt-list/for-user/$identifier',
-    path: '/api/objekt-list/for-user/$identifier',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiObjektsBySlugSlugRoute = ApiObjektsBySlugSlugRouteImport.update({
   id: '/api/objekts/by-slug/$slug',
   path: '/api/objekts/by-slug/$slug',
@@ -360,6 +323,36 @@ const ApiObjektsBySlugSlugRoute = ApiObjektsBySlugSlugRouteImport.update({
 const ApiOgProfileIdentifierRoute = ApiOgProfileIdentifierRouteImport.update({
   id: '/api/og/profile/$identifier',
   path: '/api/og/profile/$identifier',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1CollectionSlugRoute = ApiV1CollectionSlugRouteImport.update({
+  id: '/api/v1/collection/$slug',
+  path: '/api/v1/collection/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UserByAddressesRoute = ApiV1UserByAddressesRouteImport.update({
+  id: '/api/v1/user/by-addresses',
+  path: '/api/v1/user/by-addresses',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UserCompareRoute = ApiV1UserCompareRouteImport.update({
+  id: '/api/v1/user/compare',
+  path: '/api/v1/user/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UserObjektsRoute = ApiV1UserObjektsRouteImport.update({
+  id: '/api/v1/user/objekts',
+  path: '/api/v1/user/objekts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UserProfileRoute = ApiV1UserProfileRouteImport.update({
+  id: '/api/v1/user/profile',
+  path: '/api/v1/user/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1UserProgressRoute = ApiV1UserProgressRouteImport.update({
+  id: '/api/v1/user/progress',
+  path: '/api/v1/user/progress',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1UserSearchRoute = ApiV1UserSearchRouteImport.update({
@@ -373,22 +366,22 @@ const ApiObjektsMetadataSlugIndexRoute =
     path: '/api/objekts/metadata/$slug/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiUserByAddressAddressIndexRoute =
-  ApiUserByAddressAddressIndexRouteImport.update({
-    id: '/api/user/by-address/$address/',
-    path: '/api/user/by-address/$address/',
+const ApiV1UserByAddressAddressIndexRoute =
+  ApiV1UserByAddressAddressIndexRouteImport.update({
+    id: '/api/v1/user/by-address/$address/',
+    path: '/api/v1/user/by-address/$address/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiUserByAddressAddressComoRoute =
-  ApiUserByAddressAddressComoRouteImport.update({
-    id: '/api/user/by-address/$address/como',
-    path: '/api/user/by-address/$address/como',
+const ApiV1UserByAddressAddressComoRoute =
+  ApiV1UserByAddressAddressComoRouteImport.update({
+    id: '/api/v1/user/by-address/$address/como',
+    path: '/api/v1/user/by-address/$address/como',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiUserByAddressAddressStatsRoute =
-  ApiUserByAddressAddressStatsRouteImport.update({
-    id: '/api/user/by-address/$address/stats',
-    path: '/api/user/by-address/$address/stats',
+const ApiV1UserByAddressAddressStatsRoute =
+  ApiV1UserByAddressAddressStatsRouteImport.update({
+    id: '/api/v1/user/by-address/$address/stats',
+    path: '/api/v1/user/by-address/$address/stats',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -435,25 +428,24 @@ export interface FileRoutesByFullPath {
   '/@{$username}/binder/$slug': typeof AtChar123usernameChar125BinderSlugRoute
   '/@{$username}/list/$slug': typeof AtChar123usernameChar125ListSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/roy/collection': typeof ApiRoyCollectionRoute
-  '/api/roy/collection-copies': typeof ApiRoyCollectionCopiesRoute
-  '/api/roy/compare': typeof ApiRoyCompareRoute
-  '/api/roy/duplicates': typeof ApiRoyDuplicatesRoute
-  '/api/roy/profile': typeof ApiRoyProfileRoute
-  '/api/roy/progress': typeof ApiRoyProgressRoute
-  '/api/roy/transfers': typeof ApiRoyTransfersRoute
-  '/api/user/by-addresses': typeof ApiUserByAddressesRoute
+  '/api/v1/collection-copies': typeof ApiV1CollectionCopiesRoute
+  '/api/v1/transfers': typeof ApiV1TransfersRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
   '/market/listing/$id': typeof MarketListingIdRoute
   '/api/gravity/$pollId/aggregated': typeof ApiGravityPollIdAggregatedRoute
-  '/api/objekt-list/for-user/$identifier': typeof ApiObjektListForUserIdentifierRoute
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
+  '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
+  '/api/v1/user/by-addresses': typeof ApiV1UserByAddressesRoute
+  '/api/v1/user/compare': typeof ApiV1UserCompareRoute
+  '/api/v1/user/objekts': typeof ApiV1UserObjektsRoute
+  '/api/v1/user/profile': typeof ApiV1UserProfileRoute
+  '/api/v1/user/progress': typeof ApiV1UserProgressRoute
   '/api/v1/user/search': typeof ApiV1UserSearchRoute
-  '/api/user/by-address/$address/como': typeof ApiUserByAddressAddressComoRoute
-  '/api/user/by-address/$address/stats': typeof ApiUserByAddressAddressStatsRoute
   '/api/objekts/metadata/$slug/': typeof ApiObjektsMetadataSlugIndexRoute
-  '/api/user/by-address/$address/': typeof ApiUserByAddressAddressIndexRoute
+  '/api/v1/user/by-address/$address/como': typeof ApiV1UserByAddressAddressComoRoute
+  '/api/v1/user/by-address/$address/stats': typeof ApiV1UserByAddressAddressStatsRoute
+  '/api/v1/user/by-address/$address/': typeof ApiV1UserByAddressAddressIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -495,25 +487,24 @@ export interface FileRoutesByTo {
   '/@{$username}/binder/$slug': typeof AtChar123usernameChar125BinderSlugRoute
   '/@{$username}/list/$slug': typeof AtChar123usernameChar125ListSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/roy/collection': typeof ApiRoyCollectionRoute
-  '/api/roy/collection-copies': typeof ApiRoyCollectionCopiesRoute
-  '/api/roy/compare': typeof ApiRoyCompareRoute
-  '/api/roy/duplicates': typeof ApiRoyDuplicatesRoute
-  '/api/roy/profile': typeof ApiRoyProfileRoute
-  '/api/roy/progress': typeof ApiRoyProgressRoute
-  '/api/roy/transfers': typeof ApiRoyTransfersRoute
-  '/api/user/by-addresses': typeof ApiUserByAddressesRoute
+  '/api/v1/collection-copies': typeof ApiV1CollectionCopiesRoute
+  '/api/v1/transfers': typeof ApiV1TransfersRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
   '/market/listing/$id': typeof MarketListingIdRoute
   '/api/gravity/$pollId/aggregated': typeof ApiGravityPollIdAggregatedRoute
-  '/api/objekt-list/for-user/$identifier': typeof ApiObjektListForUserIdentifierRoute
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
+  '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
+  '/api/v1/user/by-addresses': typeof ApiV1UserByAddressesRoute
+  '/api/v1/user/compare': typeof ApiV1UserCompareRoute
+  '/api/v1/user/objekts': typeof ApiV1UserObjektsRoute
+  '/api/v1/user/profile': typeof ApiV1UserProfileRoute
+  '/api/v1/user/progress': typeof ApiV1UserProgressRoute
   '/api/v1/user/search': typeof ApiV1UserSearchRoute
-  '/api/user/by-address/$address/como': typeof ApiUserByAddressAddressComoRoute
-  '/api/user/by-address/$address/stats': typeof ApiUserByAddressAddressStatsRoute
   '/api/objekts/metadata/$slug': typeof ApiObjektsMetadataSlugIndexRoute
-  '/api/user/by-address/$address': typeof ApiUserByAddressAddressIndexRoute
+  '/api/v1/user/by-address/$address/como': typeof ApiV1UserByAddressAddressComoRoute
+  '/api/v1/user/by-address/$address/stats': typeof ApiV1UserByAddressAddressStatsRoute
+  '/api/v1/user/by-address/$address': typeof ApiV1UserByAddressAddressIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -559,25 +550,24 @@ export interface FileRoutesById {
   '/@{$username}/binder/$slug': typeof AtChar123usernameChar125BinderSlugRoute
   '/@{$username}/list/$slug': typeof AtChar123usernameChar125ListSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/roy/collection': typeof ApiRoyCollectionRoute
-  '/api/roy/collection-copies': typeof ApiRoyCollectionCopiesRoute
-  '/api/roy/compare': typeof ApiRoyCompareRoute
-  '/api/roy/duplicates': typeof ApiRoyDuplicatesRoute
-  '/api/roy/profile': typeof ApiRoyProfileRoute
-  '/api/roy/progress': typeof ApiRoyProgressRoute
-  '/api/roy/transfers': typeof ApiRoyTransfersRoute
-  '/api/user/by-addresses': typeof ApiUserByAddressesRoute
+  '/api/v1/collection-copies': typeof ApiV1CollectionCopiesRoute
+  '/api/v1/transfers': typeof ApiV1TransfersRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
   '/market/listing/$id': typeof MarketListingIdRoute
   '/api/gravity/$pollId/aggregated': typeof ApiGravityPollIdAggregatedRoute
-  '/api/objekt-list/for-user/$identifier': typeof ApiObjektListForUserIdentifierRoute
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
+  '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
+  '/api/v1/user/by-addresses': typeof ApiV1UserByAddressesRoute
+  '/api/v1/user/compare': typeof ApiV1UserCompareRoute
+  '/api/v1/user/objekts': typeof ApiV1UserObjektsRoute
+  '/api/v1/user/profile': typeof ApiV1UserProfileRoute
+  '/api/v1/user/progress': typeof ApiV1UserProgressRoute
   '/api/v1/user/search': typeof ApiV1UserSearchRoute
-  '/api/user/by-address/$address/como': typeof ApiUserByAddressAddressComoRoute
-  '/api/user/by-address/$address/stats': typeof ApiUserByAddressAddressStatsRoute
   '/api/objekts/metadata/$slug/': typeof ApiObjektsMetadataSlugIndexRoute
-  '/api/user/by-address/$address/': typeof ApiUserByAddressAddressIndexRoute
+  '/api/v1/user/by-address/$address/como': typeof ApiV1UserByAddressAddressComoRoute
+  '/api/v1/user/by-address/$address/stats': typeof ApiV1UserByAddressAddressStatsRoute
+  '/api/v1/user/by-address/$address/': typeof ApiV1UserByAddressAddressIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -624,25 +614,24 @@ export interface FileRouteTypes {
     | '/@{$username}/binder/$slug'
     | '/@{$username}/list/$slug'
     | '/api/auth/$'
-    | '/api/roy/collection'
-    | '/api/roy/collection-copies'
-    | '/api/roy/compare'
-    | '/api/roy/duplicates'
-    | '/api/roy/profile'
-    | '/api/roy/progress'
-    | '/api/roy/transfers'
-    | '/api/user/by-addresses'
+    | '/api/v1/collection-copies'
+    | '/api/v1/transfers'
     | '/gravity/$artist/$id'
     | '/market/listing/$id'
     | '/api/gravity/$pollId/aggregated'
-    | '/api/objekt-list/for-user/$identifier'
     | '/api/objekts/by-slug/$slug'
     | '/api/og/profile/$identifier'
+    | '/api/v1/collection/$slug'
+    | '/api/v1/user/by-addresses'
+    | '/api/v1/user/compare'
+    | '/api/v1/user/objekts'
+    | '/api/v1/user/profile'
+    | '/api/v1/user/progress'
     | '/api/v1/user/search'
-    | '/api/user/by-address/$address/como'
-    | '/api/user/by-address/$address/stats'
     | '/api/objekts/metadata/$slug/'
-    | '/api/user/by-address/$address/'
+    | '/api/v1/user/by-address/$address/como'
+    | '/api/v1/user/by-address/$address/stats'
+    | '/api/v1/user/by-address/$address/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -684,25 +673,24 @@ export interface FileRouteTypes {
     | '/@{$username}/binder/$slug'
     | '/@{$username}/list/$slug'
     | '/api/auth/$'
-    | '/api/roy/collection'
-    | '/api/roy/collection-copies'
-    | '/api/roy/compare'
-    | '/api/roy/duplicates'
-    | '/api/roy/profile'
-    | '/api/roy/progress'
-    | '/api/roy/transfers'
-    | '/api/user/by-addresses'
+    | '/api/v1/collection-copies'
+    | '/api/v1/transfers'
     | '/gravity/$artist/$id'
     | '/market/listing/$id'
     | '/api/gravity/$pollId/aggregated'
-    | '/api/objekt-list/for-user/$identifier'
     | '/api/objekts/by-slug/$slug'
     | '/api/og/profile/$identifier'
+    | '/api/v1/collection/$slug'
+    | '/api/v1/user/by-addresses'
+    | '/api/v1/user/compare'
+    | '/api/v1/user/objekts'
+    | '/api/v1/user/profile'
+    | '/api/v1/user/progress'
     | '/api/v1/user/search'
-    | '/api/user/by-address/$address/como'
-    | '/api/user/by-address/$address/stats'
     | '/api/objekts/metadata/$slug'
-    | '/api/user/by-address/$address'
+    | '/api/v1/user/by-address/$address/como'
+    | '/api/v1/user/by-address/$address/stats'
+    | '/api/v1/user/by-address/$address'
   id:
     | '__root__'
     | '/'
@@ -747,25 +735,24 @@ export interface FileRouteTypes {
     | '/@{$username}/binder/$slug'
     | '/@{$username}/list/$slug'
     | '/api/auth/$'
-    | '/api/roy/collection'
-    | '/api/roy/collection-copies'
-    | '/api/roy/compare'
-    | '/api/roy/duplicates'
-    | '/api/roy/profile'
-    | '/api/roy/progress'
-    | '/api/roy/transfers'
-    | '/api/user/by-addresses'
+    | '/api/v1/collection-copies'
+    | '/api/v1/transfers'
     | '/gravity/$artist/$id'
     | '/market/listing/$id'
     | '/api/gravity/$pollId/aggregated'
-    | '/api/objekt-list/for-user/$identifier'
     | '/api/objekts/by-slug/$slug'
     | '/api/og/profile/$identifier'
+    | '/api/v1/collection/$slug'
+    | '/api/v1/user/by-addresses'
+    | '/api/v1/user/compare'
+    | '/api/v1/user/objekts'
+    | '/api/v1/user/profile'
+    | '/api/v1/user/progress'
     | '/api/v1/user/search'
-    | '/api/user/by-address/$address/como'
-    | '/api/user/by-address/$address/stats'
     | '/api/objekts/metadata/$slug/'
-    | '/api/user/by-address/$address/'
+    | '/api/v1/user/by-address/$address/como'
+    | '/api/v1/user/by-address/$address/stats'
+    | '/api/v1/user/by-address/$address/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -787,24 +774,23 @@ export interface RootRouteChildren {
   GravityIndexRoute: typeof GravityIndexRoute
   ObjektsIndexRoute: typeof ObjektsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
-  ApiRoyCollectionRoute: typeof ApiRoyCollectionRoute
-  ApiRoyCollectionCopiesRoute: typeof ApiRoyCollectionCopiesRoute
-  ApiRoyCompareRoute: typeof ApiRoyCompareRoute
-  ApiRoyDuplicatesRoute: typeof ApiRoyDuplicatesRoute
-  ApiRoyProfileRoute: typeof ApiRoyProfileRoute
-  ApiRoyProgressRoute: typeof ApiRoyProgressRoute
-  ApiRoyTransfersRoute: typeof ApiRoyTransfersRoute
-  ApiUserByAddressesRoute: typeof ApiUserByAddressesRoute
+  ApiV1CollectionCopiesRoute: typeof ApiV1CollectionCopiesRoute
+  ApiV1TransfersRoute: typeof ApiV1TransfersRoute
   GravityArtistIdRoute: typeof GravityArtistIdRoute
   ApiGravityPollIdAggregatedRoute: typeof ApiGravityPollIdAggregatedRoute
-  ApiObjektListForUserIdentifierRoute: typeof ApiObjektListForUserIdentifierRoute
   ApiObjektsBySlugSlugRoute: typeof ApiObjektsBySlugSlugRoute
   ApiOgProfileIdentifierRoute: typeof ApiOgProfileIdentifierRoute
+  ApiV1CollectionSlugRoute: typeof ApiV1CollectionSlugRoute
+  ApiV1UserByAddressesRoute: typeof ApiV1UserByAddressesRoute
+  ApiV1UserCompareRoute: typeof ApiV1UserCompareRoute
+  ApiV1UserObjektsRoute: typeof ApiV1UserObjektsRoute
+  ApiV1UserProfileRoute: typeof ApiV1UserProfileRoute
+  ApiV1UserProgressRoute: typeof ApiV1UserProgressRoute
   ApiV1UserSearchRoute: typeof ApiV1UserSearchRoute
-  ApiUserByAddressAddressComoRoute: typeof ApiUserByAddressAddressComoRoute
-  ApiUserByAddressAddressStatsRoute: typeof ApiUserByAddressAddressStatsRoute
   ApiObjektsMetadataSlugIndexRoute: typeof ApiObjektsMetadataSlugIndexRoute
-  ApiUserByAddressAddressIndexRoute: typeof ApiUserByAddressAddressIndexRoute
+  ApiV1UserByAddressAddressComoRoute: typeof ApiV1UserByAddressAddressComoRoute
+  ApiV1UserByAddressAddressStatsRoute: typeof ApiV1UserByAddressAddressStatsRoute
+  ApiV1UserByAddressAddressIndexRoute: typeof ApiV1UserByAddressAddressIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1103,60 +1089,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/roy/collection': {
-      id: '/api/roy/collection'
-      path: '/api/roy/collection'
-      fullPath: '/api/roy/collection'
-      preLoaderRoute: typeof ApiRoyCollectionRouteImport
+    '/api/v1/collection-copies': {
+      id: '/api/v1/collection-copies'
+      path: '/api/v1/collection-copies'
+      fullPath: '/api/v1/collection-copies'
+      preLoaderRoute: typeof ApiV1CollectionCopiesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/roy/collection-copies': {
-      id: '/api/roy/collection-copies'
-      path: '/api/roy/collection-copies'
-      fullPath: '/api/roy/collection-copies'
-      preLoaderRoute: typeof ApiRoyCollectionCopiesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/roy/compare': {
-      id: '/api/roy/compare'
-      path: '/api/roy/compare'
-      fullPath: '/api/roy/compare'
-      preLoaderRoute: typeof ApiRoyCompareRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/roy/duplicates': {
-      id: '/api/roy/duplicates'
-      path: '/api/roy/duplicates'
-      fullPath: '/api/roy/duplicates'
-      preLoaderRoute: typeof ApiRoyDuplicatesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/roy/profile': {
-      id: '/api/roy/profile'
-      path: '/api/roy/profile'
-      fullPath: '/api/roy/profile'
-      preLoaderRoute: typeof ApiRoyProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/roy/progress': {
-      id: '/api/roy/progress'
-      path: '/api/roy/progress'
-      fullPath: '/api/roy/progress'
-      preLoaderRoute: typeof ApiRoyProgressRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/roy/transfers': {
-      id: '/api/roy/transfers'
-      path: '/api/roy/transfers'
-      fullPath: '/api/roy/transfers'
-      preLoaderRoute: typeof ApiRoyTransfersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/user/by-addresses': {
-      id: '/api/user/by-addresses'
-      path: '/api/user/by-addresses'
-      fullPath: '/api/user/by-addresses'
-      preLoaderRoute: typeof ApiUserByAddressesRouteImport
+    '/api/v1/transfers': {
+      id: '/api/v1/transfers'
+      path: '/api/v1/transfers'
+      fullPath: '/api/v1/transfers'
+      preLoaderRoute: typeof ApiV1TransfersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gravity/$artist/$id': {
@@ -1180,13 +1124,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGravityPollIdAggregatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/objekt-list/for-user/$identifier': {
-      id: '/api/objekt-list/for-user/$identifier'
-      path: '/api/objekt-list/for-user/$identifier'
-      fullPath: '/api/objekt-list/for-user/$identifier'
-      preLoaderRoute: typeof ApiObjektListForUserIdentifierRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/objekts/by-slug/$slug': {
       id: '/api/objekts/by-slug/$slug'
       path: '/api/objekts/by-slug/$slug'
@@ -1199,6 +1136,48 @@ declare module '@tanstack/react-router' {
       path: '/api/og/profile/$identifier'
       fullPath: '/api/og/profile/$identifier'
       preLoaderRoute: typeof ApiOgProfileIdentifierRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/collection/$slug': {
+      id: '/api/v1/collection/$slug'
+      path: '/api/v1/collection/$slug'
+      fullPath: '/api/v1/collection/$slug'
+      preLoaderRoute: typeof ApiV1CollectionSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/user/by-addresses': {
+      id: '/api/v1/user/by-addresses'
+      path: '/api/v1/user/by-addresses'
+      fullPath: '/api/v1/user/by-addresses'
+      preLoaderRoute: typeof ApiV1UserByAddressesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/user/compare': {
+      id: '/api/v1/user/compare'
+      path: '/api/v1/user/compare'
+      fullPath: '/api/v1/user/compare'
+      preLoaderRoute: typeof ApiV1UserCompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/user/objekts': {
+      id: '/api/v1/user/objekts'
+      path: '/api/v1/user/objekts'
+      fullPath: '/api/v1/user/objekts'
+      preLoaderRoute: typeof ApiV1UserObjektsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/user/profile': {
+      id: '/api/v1/user/profile'
+      path: '/api/v1/user/profile'
+      fullPath: '/api/v1/user/profile'
+      preLoaderRoute: typeof ApiV1UserProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/user/progress': {
+      id: '/api/v1/user/progress'
+      path: '/api/v1/user/progress'
+      fullPath: '/api/v1/user/progress'
+      preLoaderRoute: typeof ApiV1UserProgressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/user/search': {
@@ -1215,25 +1194,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiObjektsMetadataSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/user/by-address/$address/': {
-      id: '/api/user/by-address/$address/'
-      path: '/api/user/by-address/$address'
-      fullPath: '/api/user/by-address/$address/'
-      preLoaderRoute: typeof ApiUserByAddressAddressIndexRouteImport
+    '/api/v1/user/by-address/$address/': {
+      id: '/api/v1/user/by-address/$address/'
+      path: '/api/v1/user/by-address/$address'
+      fullPath: '/api/v1/user/by-address/$address/'
+      preLoaderRoute: typeof ApiV1UserByAddressAddressIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/user/by-address/$address/como': {
-      id: '/api/user/by-address/$address/como'
-      path: '/api/user/by-address/$address/como'
-      fullPath: '/api/user/by-address/$address/como'
-      preLoaderRoute: typeof ApiUserByAddressAddressComoRouteImport
+    '/api/v1/user/by-address/$address/como': {
+      id: '/api/v1/user/by-address/$address/como'
+      path: '/api/v1/user/by-address/$address/como'
+      fullPath: '/api/v1/user/by-address/$address/como'
+      preLoaderRoute: typeof ApiV1UserByAddressAddressComoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/user/by-address/$address/stats': {
-      id: '/api/user/by-address/$address/stats'
-      path: '/api/user/by-address/$address/stats'
-      fullPath: '/api/user/by-address/$address/stats'
-      preLoaderRoute: typeof ApiUserByAddressAddressStatsRouteImport
+    '/api/v1/user/by-address/$address/stats': {
+      id: '/api/v1/user/by-address/$address/stats'
+      path: '/api/v1/user/by-address/$address/stats'
+      fullPath: '/api/v1/user/by-address/$address/stats'
+      preLoaderRoute: typeof ApiV1UserByAddressAddressStatsRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -1345,24 +1324,23 @@ const rootRouteChildren: RootRouteChildren = {
   GravityIndexRoute: GravityIndexRoute,
   ObjektsIndexRoute: ObjektsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
-  ApiRoyCollectionRoute: ApiRoyCollectionRoute,
-  ApiRoyCollectionCopiesRoute: ApiRoyCollectionCopiesRoute,
-  ApiRoyCompareRoute: ApiRoyCompareRoute,
-  ApiRoyDuplicatesRoute: ApiRoyDuplicatesRoute,
-  ApiRoyProfileRoute: ApiRoyProfileRoute,
-  ApiRoyProgressRoute: ApiRoyProgressRoute,
-  ApiRoyTransfersRoute: ApiRoyTransfersRoute,
-  ApiUserByAddressesRoute: ApiUserByAddressesRoute,
+  ApiV1CollectionCopiesRoute: ApiV1CollectionCopiesRoute,
+  ApiV1TransfersRoute: ApiV1TransfersRoute,
   GravityArtistIdRoute: GravityArtistIdRoute,
   ApiGravityPollIdAggregatedRoute: ApiGravityPollIdAggregatedRoute,
-  ApiObjektListForUserIdentifierRoute: ApiObjektListForUserIdentifierRoute,
   ApiObjektsBySlugSlugRoute: ApiObjektsBySlugSlugRoute,
   ApiOgProfileIdentifierRoute: ApiOgProfileIdentifierRoute,
+  ApiV1CollectionSlugRoute: ApiV1CollectionSlugRoute,
+  ApiV1UserByAddressesRoute: ApiV1UserByAddressesRoute,
+  ApiV1UserCompareRoute: ApiV1UserCompareRoute,
+  ApiV1UserObjektsRoute: ApiV1UserObjektsRoute,
+  ApiV1UserProfileRoute: ApiV1UserProfileRoute,
+  ApiV1UserProgressRoute: ApiV1UserProgressRoute,
   ApiV1UserSearchRoute: ApiV1UserSearchRoute,
-  ApiUserByAddressAddressComoRoute: ApiUserByAddressAddressComoRoute,
-  ApiUserByAddressAddressStatsRoute: ApiUserByAddressAddressStatsRoute,
   ApiObjektsMetadataSlugIndexRoute: ApiObjektsMetadataSlugIndexRoute,
-  ApiUserByAddressAddressIndexRoute: ApiUserByAddressAddressIndexRoute,
+  ApiV1UserByAddressAddressComoRoute: ApiV1UserByAddressAddressComoRoute,
+  ApiV1UserByAddressAddressStatsRoute: ApiV1UserByAddressAddressStatsRoute,
+  ApiV1UserByAddressAddressIndexRoute: ApiV1UserByAddressAddressIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

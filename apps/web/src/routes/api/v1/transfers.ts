@@ -1,19 +1,26 @@
-import { artistSchema, getCollectionCopies } from "@/lib/server/3p/roy.server";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+import {
+  artistSchema,
+  fetchTransferFeed,
+  transferCursorSchema,
+} from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
 const schema = z.object({
   artist: artistSchema,
-  season: z.string().min(1),
-  collectionNo: z.string().min(1).toUpperCase(),
+  since: z.iso
+    .datetime({ offset: true })
+    .transform((since) => new Date(since))
+    .optional(),
+  cursor: transferCursorSchema.optional(),
 });
 
-export const Route = createFileRoute("/api/roy/collection-copies")({
+export const Route = createFileRoute("/api/v1/transfers")({
   server: {
     handlers: {
       /**
-       * Count copies of a collection number per member.
+       * Page through an artist's transfers, oldest first, from a time or from after a cursor.
        */
       GET: async ({ request }) => {
         if (!(await verifyRequestApiKey(request))) {
@@ -33,15 +40,7 @@ export const Route = createFileRoute("/api/roy/collection-copies")({
           );
         }
 
-        const copies = await getCollectionCopies(parsed.data);
-        if (!copies) {
-          return Response.json(
-            { error: "collection not found" },
-            { status: 404 },
-          );
-        }
-
-        return Response.json(copies);
+        return Response.json(await fetchTransferFeed(parsed.data));
       },
     },
   },

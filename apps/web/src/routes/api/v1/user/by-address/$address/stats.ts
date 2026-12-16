@@ -2,7 +2,7 @@ import { $fetchArtistStatsByAddress } from "@/lib/functions/progress";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/api/user/by-address/$address/stats")({
+export const Route = createFileRoute("/api/v1/user/by-address/$address/stats")({
   server: {
     handlers: {
       /**
