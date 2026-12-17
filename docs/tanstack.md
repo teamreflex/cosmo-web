@@ -39,13 +39,14 @@ How `apps/web` uses TanStack Start, Router and Query. Library APIs are in their 
 | `src/server.ts`         | The server entry: Paraglide's locale middleware wrapped in Sentry's fetch wrapper                                                                                                                                            |
 | `src/router.tsx`        | `getRouter()`: the `QueryClient` (default `staleTime` 5 min), router defaults, CSV `stringifySearch`, the CSP nonce, a lazy import of client Sentry, the SSR-query integration                                               |
 | `src/routes/__root.tsx` | `staleTime: Infinity`, so its loader reruns only on `router.invalidate()`; prefetches the account, artists, filter data, notice, system status and a signed-in viewer's unread count                                         |
-| `main.ts`               | The production server (`bun run start`, `turbo preview`): static files, `/health`, the per-request CSP                                                                                                                       |
+| `main.ts`               | The production server (`bun run start`, `turbo preview`): static files, `/health`, the per-request CSP, the request body limit                                                                                               |
 | `vite.config.mts`       | Plugin order, route code splitting, the client's chunk groups and import-protection deny list; imports both env schemas so a bad env fails the build                                                                         |
 
 - `defaultPreloadStaleTime: 0` because Query is the caching authority; the router never serves its own cached loader result.
 - `handleRedirects: true` lets a `redirect()` thrown inside a query or mutation navigate.
 - Vite plugin order: `devtools()` before `tanstackStart()`, because the devtools source-line injection must match between SSR and client or dev hydration fails. `sentryVitePlugin` stays last so it sees the final bundle.
 - A new external image, media, script or `connect` origin goes in `buildContentSecurityPolicy()` in `apps/web/main.ts`. Vite dev serves no CSP, so a missing origin only breaks a production build.
+- `maxRequestBodySize` in `apps/web/main.ts` is 1 MB, because uploads go to the bucket by presigned URL and never through the app. A larger body gets a 413 from Bun before any route runs, and only in a production build, as Vite dev sets no limit.
 
 ## Routes
 

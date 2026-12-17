@@ -44,6 +44,9 @@ function fakeRedis() {
   return { layer, publish };
 }
 
+// chat signals the trade in lower case, whichever spelling the publisher sent
+const TRADE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
 const settle = Effect.promise(
   () => new Promise((resolve) => setTimeout(resolve, 5)),
 );
@@ -60,10 +63,10 @@ test("trade updates signal the trade, and user events end the user's chat", asyn
       const channels = yield* TradeChannels;
       const disconnects = yield* Disconnects;
       const signals = yield* Queue.unbounded<string>();
-      yield* channels.subscribe("trade-1").pipe(
+      yield* channels.subscribe(TRADE).pipe(
         Effect.flatMap((subscription) =>
           Stream.fromSubscription(subscription).pipe(
-            Stream.runForEach(() => Queue.offer(signals, "trade-1")),
+            Stream.runForEach(() => Queue.offer(signals, TRADE)),
           ),
         ),
         Effect.forkScoped,
@@ -82,7 +85,10 @@ test("trade updates signal the trade, and user events end the user's chat", asyn
       // a message chat can't read is skipped, not the end of its subscription
       redis.publish(TRADE_EVENTS_CHANNEL, "not json");
       redis.publish(USER_EVENTS_CHANNEL, "{}");
-      redis.publish(TRADE_EVENTS_CHANNEL, tradeUpdateMessage("trade-1"));
+      redis.publish(
+        TRADE_EVENTS_CHANNEL,
+        tradeUpdateMessage(TRADE.toUpperCase()),
+      );
       redis.publish(
         USER_EVENTS_CHANNEL,
         JSON.stringify({ type: "disconnect", userId: "alice" }),
@@ -101,7 +107,7 @@ test("trade updates signal the trade, and user events end the user's chat", asyn
       );
       yield* settle;
 
-      expect(yield* Queue.take(signals)).toBe("trade-1");
+      expect(yield* Queue.take(signals)).toBe(TRADE);
       expect(ended.toSorted()).toEqual(["alice", "bob", "carol"]);
     }).pipe(Effect.scoped, Effect.provide(world)),
   );

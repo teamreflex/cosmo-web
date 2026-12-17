@@ -41,17 +41,23 @@ import { consumeRateLimit } from "./rate-limit.server";
 import { publishUserEvent } from "./user-events.server";
 
 /**
- * Guards user fields that clients may not set directly on sign-up and
- * update-user requests:
- * - `currency` needs an FX rate check that a synchronous field validator can't
- *   run. $updateSettings checks it and calls `auth.api.updateUser` directly,
- *   which has no `request`.
- * - `displayUsername` skips the username plugin's validation and uniqueness
- *   check, so it always mirrors the validated `username` instead.
- * - `discord` and `twitter` come only from the OAuth profile, so a handle on a
- *   profile belongs to an account the user signed in with. They stay
- *   `input: true` because Better Auth drops `input: false` fields from
+ * Better Auth requires a `name` on email sign-up and checks only that it is a string.
+ * The sign-up form sends the username, which is always shorter than this.
+ */
+const signUpNameSchema = z.object({ name: z.string().max(50) });
+
+/**
+ * Guards user fields that clients may not set directly on sign-up and update-user requests:
+ * - `currency` needs an FX rate check that a synchronous field validator can't run.
+ *   $updateSettings checks it and calls `auth.api.updateUser` directly, which has no `request`.
+ * - `displayUsername` skips the username plugin's validation and uniqueness check, so it always
+ *   mirrors the validated `username` instead.
+ * - `discord` and `twitter` come only from the OAuth profile, so a handle on a profile belongs to
+ *   an account the user signed in with.
+ *   They stay `input: true` because Better Auth drops `input: false` fields from
  *   `mapProfileToUser` too.
+ * - `name` is a core field, which Better Auth stores without running any validator.
+ *   It comes from the OAuth profile or from email sign-up, where `signUpNameSchema` bounds it.
  */
 function serverOnlyUserFields() {
   return {
@@ -67,6 +73,14 @@ function serverOnlyUserFields() {
             delete ctx.body?.displayUsername;
             delete ctx.body?.discord;
             delete ctx.body?.twitter;
+            if (ctx.path === "/update-user") {
+              delete ctx.body?.name;
+            } else if (!signUpNameSchema.safeParse(ctx.body).success) {
+              throw APIError.from("BAD_REQUEST", {
+                code: "INVALID_NAME",
+                message: "Invalid name",
+              });
+            }
             // an invalid username is refused by the username plugin's own hook
             const parsed = updateUsernameSchema.safeParse(ctx.body);
             if (parsed.success && parsed.data.username !== undefined) {
@@ -233,11 +247,15 @@ export const auth = betterAuth({
      * address. Refusing that write turns the sign-up away, and through
      * `overrideUserInfoOnSignIn` refuses the sign-in of an older account that
      * still holds a username until its Twitter email is confirmed.
+     *
+     * Nothing reads `image`, which Better Auth takes at any length from a client and from a
+     * provider's profile, so every write stores null.
      */
     user: {
       create: {
         async before(user) {
           refuseUndeliverableEmail(user.email);
+          return { data: { image: null } };
         },
       },
       update: {
@@ -245,6 +263,7 @@ export const auth = betterAuth({
           if (user.email !== undefined) {
             refuseUndeliverableEmail(user.email);
           }
+          return { data: { image: null } };
         },
       },
     },

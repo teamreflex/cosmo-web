@@ -12,7 +12,13 @@ import { sanitizeMessage } from "./sanitize";
 
 export const MAX_MESSAGE_LENGTH = 1000;
 
-export const TradeId = Schema.String.check(Schema.isUUID());
+/**
+ * Decoded to lower case, the spelling Postgres stores. A trade's signal is keyed by its id and
+ * its ciphertext is bound to it, and Postgres matches a UUID in any letter case.
+ */
+export const TradeId = Schema.String.check(Schema.isUUID()).pipe(
+  Schema.decode(SchemaTransformation.toLowerCase()),
+);
 export const ReportId = Schema.String.check(Schema.isUUID());
 export const MessageId = Schema.Int.check(Schema.isGreaterThan(0));
 export const TradeSide = Schema.Literals(tradeSides);

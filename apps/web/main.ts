@@ -248,6 +248,9 @@ async function initializeServer() {
     // keep connections alive for 2 minutes
     idleTimeout: 120,
 
+    // limit excessive request sizes
+    maxRequestBodySize: 1024 * 1024,
+
     routes: {
       // Health check
       "/health": () => {

@@ -48,10 +48,12 @@ export function hasEmailDomain(email: string, domains: ReadonlySet<string>) {
  * under the reserved `.invalid` TLD (`<id>@twitter.placeholder.invalid`).
  * Sign-ins that would write one are refused, but older accounts still hold
  * the Twitter username it used to fall back to. Neither can receive mail.
+ * Nor can an address over 254 characters, the longest SMTP carries, and Better Auth itself
+ * accepts an email of any length.
  */
 export function hasDeliverableEmail(email: string) {
   return (
-    z.email().safeParse(email).success &&
+    z.email().max(254).safeParse(email).success &&
     !email.toLowerCase().endsWith(".invalid")
   );
 }

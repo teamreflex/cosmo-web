@@ -218,17 +218,17 @@ export const HandlersLive = ChatRpcs.toLayer(
 
           const messageId = yield* unavailable(
             store.insertMessage({
-              tradeId,
+              tradeId: trade.id,
               senderId: viewer.userId,
               as,
               // everyone in the trade but the sender: the other party, or both for staff
               recipientIds: [trade.fromUserId, trade.toUserId].flatMap((id) =>
                 id === null || id === viewer.userId ? [] : [id],
               ),
-              body: yield* cipher.encrypt(tradeId, body),
+              body: yield* cipher.encrypt(trade.id, body),
             }),
           );
-          yield* channels.changed(tradeId);
+          yield* channels.changed(trade.id);
           return { messageId };
         }),
 

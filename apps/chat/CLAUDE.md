@@ -27,6 +27,7 @@ Effect service serving the `ChatRpcs` group from `@apollo/chat/protocol` as a we
 - Message text never leaves `MessageBody` (`Redacted`) except into `MessageCipher`: never log it, and log only ids around it.
 - `ChatStore` failures log only the error's `name` and become an empty `StoreError`, because Drizzle error messages include statement parameters (ciphertext).
 - Ciphertext is bound to its trade id as AES-GCM additional data, and a report copy is the same bytes. Never move or re-parent a body between trades.
+- A trade's signal is keyed by its id and its ciphertext is bound to it, while Postgres matches a UUID in any letter case. `TradeId` therefore decodes to lower case, for RPC payloads and for `trade-events` from Redis, and `Send` encrypts under the id on the row it read.
 - `MESSAGE_KEY` can't be rotated: a changed or lost key makes every stored message and report copy unreadable.
 
 ## Send: one transaction
@@ -89,8 +90,8 @@ Keyed per user in Redis, inline in `src/handlers.ts`.
 | `staff.test.ts`        | `read-chat`, `read-chat-global` and `write-chat-global` access, demotion and relinked staff, audit under the right report, `Remove`, staff messages                     |
 | `tokens.test.ts`       | forged, expired, banned and impersonated tokens; the role comes from the database                                                                                       |
 | `remote-keys.test.ts`  | the live key-set layer over http on a random port, which needs the `effect` patch; a redirect refused                                                                   |
-| `redis-events.test.ts` | trade updates signal, user events end calls                                                                                                                             |
-| `socket.test.ts`       | the real routes on a random port and the real clock: the Origin check, and dates and error tags crossing JSON                                                           |
+| `redis-events.test.ts` | trade updates signal whichever letter case the id came in, user events end calls                                                                                        |
+| `socket.test.ts`       | the real routes on a random port and the real clock: the Origin check, a trade id in upper case, and dates and error tags crossing JSON                                 |
 
 `RpcTest` skips the socket and JSON, which is why `socket.test.ts` exists.
 

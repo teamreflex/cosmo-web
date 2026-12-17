@@ -1,4 +1,5 @@
 import { USER_EVENTS_CHANNEL } from "@apollo/auth/events";
+import { TradeId } from "@apollo/chat/items";
 import { TRADE_EVENTS_CHANNEL } from "@apollo/trades/events";
 import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { Redis } from "effect/persistence";
@@ -7,7 +8,7 @@ import { Disconnects } from "./disconnects";
 
 const decodeTradeUpdate = Schema.decodeUnknownOption(
   Schema.fromJsonString(
-    Schema.Struct({ type: Schema.Literal("updated"), tradeId: Schema.String }),
+    Schema.Struct({ type: Schema.Literal("updated"), tradeId: TradeId }),
   ),
 );
 

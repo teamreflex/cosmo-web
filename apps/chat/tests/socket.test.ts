@@ -7,6 +7,7 @@ import { RpcClient, RpcSerialization } from "effect/rpc";
 import { Socket } from "effect/socket";
 import { ChatRoutes } from "../src/http";
 import {
+  addTrade,
   bearer,
   makeSigner,
   mint,
@@ -30,9 +31,13 @@ beforeAll(async () => {
   signer = await makeSigner();
 });
 
+// an id with letters, which a client can also spell in upper case
+const LETTERED_TRADE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
 function served() {
   const state = makeState();
   seed(state);
+  addTrade(state, { id: LETTERED_TRADE, from: "alice", to: "bob" });
   // seeded sessions expire a week after TEST_NOW, which real time passes
   for (const [id, session] of state.sessions) {
     state.sessions.set(id, {
@@ -116,6 +121,32 @@ test("a message crosses the socket as text, a date, then CaughtUp", async () => 
         Date,
       );
       expect(caughtUp).toEqual({ _tag: "CaughtUp" });
+    }),
+  );
+});
+
+test("a trade id in upper case names the trade stored in lower case", async () => {
+  const [alice, bob] = await Promise.all([
+    mint(signer, { sub: "alice", iat: now() }),
+    mint(signer, { sub: "bob", iat: now() }),
+  ]);
+  await run(
+    Effect.gen(function* () {
+      const a = yield* connect(alice);
+      const b = yield* connect(bob);
+      yield* a.Send({
+        tradeId: LETTERED_TRADE.toUpperCase(),
+        body: Redacted.make("any spelling"),
+      });
+
+      const [message] = yield* b
+        .Join({ tradeId: LETTERED_TRADE })
+        .pipe(Stream.take(1), Stream.runCollect);
+      expect(
+        message?._tag === "Message" &&
+          message.body !== null &&
+          Redacted.value(message.body),
+      ).toBe("any spelling");
     }),
   );
 });

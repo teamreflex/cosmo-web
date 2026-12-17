@@ -15,14 +15,14 @@ Better Auth runs inside apps/web at `/api/auth/*`, configured in `apps/web/src/l
 - OAuth access and refresh tokens are encrypted on write with AES-256-GCM, keyed by `BETTER_AUTH_SECRET` read as hex. Nothing in the repo decrypts them. The secret's format is in [`tooling.md`](tooling.md).
 - The browser client (`lib/client/auth.ts`) has no admin or api-key plugin. Staff work goes through server functions.
 
-| Plugin                            | Used for                                                                                                                                      |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `username`                        | Apollo usernames, 3 to 20 letters and digits                                                                                                  |
-| `admin(adminPluginOptions)`       | role and ban columns, the sign-in refusal for banned users, `unbanUser`                                                                       |
-| `@better-auth/api-key`            | keys for the public API routes ([API keys](#api-keys))                                                                                        |
-| `jwt`                             | chat tokens ([Chat tokens](#chat-tokens))                                                                                                     |
-| `server-only-user-fields` (local) | keeps `currency`, `displayUsername`, `discord` and `twitter` out of client writes ([Client-written user fields](#client-written-user-fields)) |
-| `tanstackStartCookies`            | sets cookies from server functions                                                                                                            |
+| Plugin                            | Used for                                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `username`                        | Apollo usernames, 3 to 20 letters and digits                                                                                                          |
+| `admin(adminPluginOptions)`       | role and ban columns, the sign-in refusal for banned users, `unbanUser`                                                                               |
+| `@better-auth/api-key`            | keys for the public API routes ([API keys](#api-keys))                                                                                                |
+| `jwt`                             | chat tokens ([Chat tokens](#chat-tokens))                                                                                                             |
+| `server-only-user-fields` (local) | keeps `currency`, `displayUsername`, `discord`, `twitter` and `name` out of client writes ([Client-written user fields](#client-written-user-fields)) |
+| `tanstackStartCookies`            | sets cookies from server functions                                                                                                                    |
 
 `hooks.before` 404s two plugin route families and limits signed-in calls to two routes that send mail. Verification mail has its own per-recipient cap ([Email addresses](#email-addresses)).
 
@@ -80,6 +80,11 @@ Better Auth's `/update-user` and `/sign-up/email` accept every user field marked
 - `discord` and `twitter` come only from `mapProfileToUser`, so a handle shown on a profile or listing belongs to an account the user signed in with. The `server-only-user-fields` plugin drops them from client requests. They can't be `input: false`, because Better Auth also drops `input: false` fields from `mapProfileToUser`.
 - The `username` plugin validates `displayUsername` only when a `displayUsernameValidator` is set. The `server-only-user-fields` plugin drops any `displayUsername` a client sends and copies the validated `username` into it instead.
 - `currency` follows its own rule ([Display currency](#display-currency)).
+- `name` and `image` are core fields, which Better Auth stores at any length because no field validator runs on them.
+- `name` is filled from the OAuth profile, so the `server-only-user-fields` plugin drops it from `/update-user`.
+- Email sign-up must send a `name`, and the form sends the username. `signUpNameSchema` refuses one over 50 characters with `INVALID_NAME`.
+- `image` is never stored. Nothing reads it, so the `user` create and update `databaseHooks` write null over whatever a client or a provider's profile sends.
+- Better Auth puts no length limit on `email` either. `hasDeliverableEmail()` refuses an address over 254 characters, which the `user` `databaseHooks` apply to [every write](#social-sign-in-can-change-the-email).
 - `emailNotifications`, the email opt-out mask, stays client-writable, so its validator (`emailNotificationsSchema` in `@apollo/trades/notifications`) admits only masks of defined bits.
 - `avatar` is `input: false`, which refuses it from clients, from `mapProfileToUser` and from `auth.api.updateUser`, so a [profile picture](accounts.md#profile-pictures) is only ever written through Drizzle.
 
