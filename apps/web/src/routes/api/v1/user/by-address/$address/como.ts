@@ -4,7 +4,7 @@ import { buildCalendar } from "@/lib/universal/como";
 import { calendarDateSchema } from "@/lib/universal/schema/como";
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/api/user/by-address/$address/como")({
+export const Route = createFileRoute("/api/v1/user/by-address/$address/como")({
   server: {
     handlers: {
       /**

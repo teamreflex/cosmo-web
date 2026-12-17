@@ -121,7 +121,11 @@ A prefetch only helps when the component subscribes with exactly the key the loa
 - `routes/api/**` are HTTP routes declared with `server: { handlers: { GET } }`.
 - They parse params with Zod, return `Response.json`, and set caching through `cacheHeaders()`.
 - The `s-maxage` from `cacheHeaders()` does nothing on a new route until the CDN has a cache rule for that path.
-- Partner endpoints authenticate with `verifyRequestApiKey()` ([auth.md](auth.md)).
+- `routes/api/v1/**` is the public API: every route authenticates with `verifyRequestApiKey()` ([auth.md](auth.md)).
+- [api.md](api.md) documents the public API for the people who call it. A change to a v1 route's path, parameters or response updates its input and output types there in the same change.
+- The `Api*` response types in `lib/server/public-api.server.ts` are a contract with code outside the repo, so they only ever gain fields.
+- `routes/api/v1/transfers.ts` pages transfers oldest first and holds back the newest `FEED_DELAY_SECONDS`, because the indexer can still roll those blocks back ([Hot-block rollbacks](../apps/indexer/CLAUDE.md#hot-block-rollbacks)) and a consumer keeps whatever a page gave it.
+- It reads the indexer's `idx_transfer_timestamp_id`; without that index every page sorts the whole `transfer` table.
 
 ## Mutations and invalidation
 

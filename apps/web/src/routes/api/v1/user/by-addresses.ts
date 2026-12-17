@@ -10,7 +10,7 @@ const schema = z.object({
     .max(250, "Maximum 250 addresses allowed"),
 });
 
-export const Route = createFileRoute("/api/user/by-addresses")({
+export const Route = createFileRoute("/api/v1/user/by-addresses")({
   server: {
     handlers: {
       /**

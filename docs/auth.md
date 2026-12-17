@@ -244,7 +244,7 @@ apps/chat verifies short-lived JWTs from the `jwt` plugin. The chat side (verifi
 
 ## API keys
 
-Admins issue keys for the public API routes (`routes/api/user/*`, `routes/api/v1/user/search.ts`). The admin functions are in `lib/functions/api-keys.ts`, gated by `site: manage`.
+Admins issue keys for the public API routes (`routes/api/v1/**`). The admin functions are in `lib/functions/api-keys.ts`, gated by `site: manage`.
 
 - The plugin's HTTP routes are blocked in `hooks.before` ([Better Auth setup](#better-auth-setup)); leaving the client plugin out of `lib/client/auth.ts` protects nothing on its own.
 - Create a key with `auth.api.createApiKey({ body: { userId, ... } })` and no headers. Headers switch the plugin to client mode, which ignores `userId`, and `hooks.before` would 404 the call anyway.

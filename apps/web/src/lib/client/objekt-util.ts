@@ -6,9 +6,9 @@ import type {
 } from "@/lib/universal/objekt-conversion";
 import type { ValidSort } from "@apollo/cosmo/types/common";
 import {
+  objektBackImageUrl,
   objektFrontImageUrl,
   type ObjektImageName,
-  objektImageUrl,
 } from "@apollo/image";
 
 export type Hoverable =
@@ -38,17 +38,7 @@ export function getObjektFrontImageUrl(
  * then. Back images are only mirrored at full size.
  */
 export function getObjektBackImageUrl(collection: BackImageSource) {
-  return collection.backImageVersion === null
-    ? collection.backImage
-    : objektImageUrl(
-        env.VITE_CDN_URL,
-        {
-          side: "back",
-          slug: collection.slug,
-          version: collection.backImageVersion,
-        },
-        "original",
-      );
+  return objektBackImageUrl(env.VITE_CDN_URL, collection);
 }
 
 /**

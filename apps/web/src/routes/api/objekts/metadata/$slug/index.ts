@@ -1,11 +1,10 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
-import type {
-  ObjektCollectionData,
-  ObjektMetadata,
-  PriceStats,
-} from "@/lib/universal/objekts";
+import {
+  fetchCollectionEvent,
+  fetchPriceStats,
+} from "@/lib/server/objekts/metadata.server";
+import type { ObjektMetadata } from "@/lib/universal/objekts";
 import { collections, objekts } from "@apollo/database/indexer/schema";
 import { addr, Addresses } from "@apollo/util";
 import { createFileRoute } from "@tanstack/react-router";
@@ -22,7 +21,7 @@ export const Route = createFileRoute("/api/objekts/metadata/$slug/")({
         // one query per pool at a time: the indexer count beside the event read
         const [collection, data] = await Promise.all([
           fetchCollection(params.slug),
-          fetchEventForCollection(params.slug),
+          fetchCollectionEvent(params.slug),
         ]);
         return Response.json(
           {
@@ -87,69 +86,4 @@ async function fetchCollection(slug: string) {
     ...collection,
     createdAt: new Date(collection.createdAt),
   };
-}
-
-/**
- * Fetch the precomputed market price stats for a collection.
- */
-async function fetchPriceStats(slug: string): Promise<PriceStats | null> {
-  const row = await db.query.collectionPriceStats.findFirst({
-    where: { collectionId: slug },
-    columns: {
-      medianPriceUsd: true,
-      listingCount: true,
-      minPriceUsd: true,
-      maxPriceUsd: true,
-      updatedAt: true,
-    },
-  });
-
-  if (!row) return null;
-
-  return {
-    medianPriceUsd: row.medianPriceUsd,
-    listingCount: row.listingCount,
-    minPriceUsd: row.minPriceUsd,
-    maxPriceUsd: row.maxPriceUsd,
-    updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
-/**
- * Fetch the event that includes this collection.
- */
-async function fetchEventForCollection(
-  collectionId: string,
-): Promise<ObjektCollectionData | undefined> {
-  return await db.query.collectionData.findFirst({
-    where: { collectionId },
-    columns: {
-      id: true,
-      collectionId: true,
-      description: true,
-    },
-    with: {
-      event: {
-        columns: {
-          id: true,
-          slug: true,
-          name: true,
-          eventType: true,
-          twitterUrl: true,
-          description: true,
-        },
-        with: {
-          era: {
-            columns: {
-              id: true,
-              slug: true,
-              name: true,
-              spotifyAlbumArt: true,
-              imageUrl: true,
-            },
-          },
-        },
-      },
-    },
-  });
 }
