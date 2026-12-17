@@ -1,11 +1,9 @@
-import { toPublicUser } from "@/lib/server/auth.server";
 import {
   getCosmoLinks,
   requireHeldAddress,
   requireLinkedAddress,
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
-import { readUserReps } from "@/lib/server/feedback.server";
 import {
   authenticatedMiddleware,
   authMiddleware,
@@ -18,16 +16,9 @@ import {
   preflightClaim,
 } from "@/lib/server/trades/claim.server";
 import {
-  listingStateExtras,
   readListingViewer,
-  toListingState,
+  readPublicListing,
 } from "@/lib/server/trades/detail.server";
-import {
-  hydrateListings,
-  poolFlags,
-  poolItemExtras,
-  storedWants,
-} from "@/lib/server/trades/feed.server";
 import {
   countRangeMatches,
   liveItem,
@@ -52,24 +43,15 @@ import {
   refuseUnitsChange,
   unitColumns,
 } from "@/lib/server/trades/listings.server";
-import {
-  partyLinksColumns,
-  posterRefusal,
-} from "@/lib/server/trades/poster.server";
 import { refusePoster } from "@/lib/server/trades/trade.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
-import { toFeedbackRep } from "@/lib/universal/feedback";
 import {
   postListingInputSchema,
   tradeListingInputSchema,
 } from "@/lib/universal/schema/trades";
 import {
-  type ListingItem,
-  listingSize,
-  listingStop,
   type ListingViewer,
   type ListingWriteResult,
-  poolAvailability,
   poolItems,
   type TradeListing,
 } from "@/lib/universal/trade-listings";
@@ -79,7 +61,7 @@ import {
   tradeOfferItems,
   tradeOffers,
 } from "@apollo/database/web/schema";
-import { bumpUpdatedAt, listingTakenUnits } from "@apollo/database/web/sql";
+import { bumpUpdatedAt } from "@apollo/database/web/sql";
 import { MAX_LISTING_OPTIONS, MAX_WANT_ROWS } from "@apollo/trades/caps";
 import { tokenRefusals } from "@apollo/trades/holdings";
 import { listingTransition } from "@apollo/trades/lifecycle";
@@ -458,12 +440,10 @@ export const $fetchOfferedTokenRefusals = createServerFn({ method: "GET" })
   });
 
 /**
- * A listing's public detail and the session's side of it, or null when the
- * id isn't a listing. One statement reads the listing, its pool's flags and
- * a filled one's state, one indexer statement its objekts, then the
- * viewer's own reads, whose candidate takes its free count from the public
- * items and reads the holdings of the account `address` names. The public half never names who holds a claim: no claimer id,
- * address or tokens, only that an objekt is in a trade.
+ * A listing's public detail (readPublicListing()) and the session's side of it, or null when the
+ * id isn't a listing.
+ * The viewer's own reads come after the public one: a candidate takes their free count from its
+ * items and is read at the account `address` names.
  */
 export const $fetchTradeListing = createServerFn({ method: "GET" })
   .validator(tradeListingInputSchema)
@@ -473,106 +453,24 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
       data,
       context,
     }): Promise<{ listing: TradeListing; viewer: ListingViewer } | null> => {
-      const row = await db.query.tradeOffers.findFirst({
-        where: { id: data.listingId, kind: "listing" },
-        columns: {
-          id: true,
-          status: true,
-          createdAt: true,
-          updatedAt: true,
-          bumpedAt: true,
-          endedAt: true,
-          note: true,
-          fromUserId: true,
-          fromAddress: true,
-          unitSize: true,
-          maxUnits: true,
-          paymentSide: true,
-          paymentMethods: true,
-          offers: true,
-        },
-        extras: {
-          ...listingStateExtras,
-          taken: (t) => listingTakenUnits(t),
-        },
-        with: {
-          items: { orderBy: { id: "asc" }, extras: poolItemExtras },
-          wants: storedWants,
-          fromUser: { with: { cosmoAccounts: partyLinksColumns } },
-          fromCosmo: { columns: { username: true } },
-        },
-      });
-      if (!row) return null;
-      const units = listingSize(row);
-
-      const [
-        {
-          listings: [listing],
-          states,
-        },
-        reps,
-      ] = await Promise.all([
-        hydrateListings([row]),
-        readUserReps([row.fromUserId].flatMap((id) => id ?? [])),
-      ]);
-      if (!listing) return null;
-      const state = toListingState(row);
-      const flags = poolFlags(row.items);
-      // an objekt that left and was offered again shows once, as its latest row
-      const latest = new Map(
-        listing.items.map((item, index) => [item.tokenId, index]),
-      );
-      const items = listing.items.flatMap((item, index): ListingItem[] =>
-        latest.get(item.tokenId) === index
-          ? [
-              {
-                ...item,
-                availability: poolAvailability(
-                  {
-                    tokenId: item.tokenId,
-                    leftAt: row.items[index]?.leftAt ?? null,
-                  },
-                  states.get(item.tokenId),
-                  listing.fromAddress,
-                  flags,
-                ),
-              },
-            ]
-          : [],
-      );
-      const refusal = posterRefusal(listing.fromUser, listing.fromAddress);
+      const read = await readPublicListing(data.listingId);
+      if (read === null) return null;
+      const { listing, poster } = read;
       return {
-        listing: {
-          id: listing.id,
-          createdAt: listing.createdAt,
-          updatedAt: listing.updatedAt,
-          bumpedAt: listing.bumpedAt,
-          note: listing.note,
-          poster: listing.fromUser && toPublicUser(listing.fromUser),
-          cosmoUsername: listing.fromCosmo?.username ?? null,
-          rep: listing.fromUser && toFeedbackRep(reps.get(listing.fromUser.id)),
-          units,
-          items,
-          options: listing.options,
-          state,
-          // only an open listing can be claimed, so only an open one is judged
-          stop:
-            state.status === "open"
-              ? listingStop(items, units, refusal !== null)
-              : null,
-        },
+        listing,
         viewer: await readListingViewer(
           {
-            id: row.id,
-            status: row.status,
-            fromUserId: row.fromUserId,
-            fromAddress: row.fromAddress,
-            units,
+            id: listing.id,
+            status: listing.state.status,
+            fromUserId: poster.userId,
+            fromAddress: poster.address,
+            units: listing.units,
             options: listing.options,
-            pool: poolItems({ items }).map((item) => item.tokenId),
-            free: items.filter((item) => item.availability.kind === "free")
-              .length,
-            posterRefusal: refusal,
+            pool: poolItems(listing).map((item) => item.tokenId),
+            free: listing.items.filter(
+              (item) => item.availability.kind === "free",
+            ).length,
+            posterRefusal: poster.refusal,
           },
           context.session?.user.id,
           data.address,

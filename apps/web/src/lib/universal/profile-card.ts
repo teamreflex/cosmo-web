@@ -1,20 +1,14 @@
+import {
+  OBJEKT_ASPECT,
+  OG_CARD_HEIGHT,
+  OG_CARD_WIDTH,
+} from "@/lib/universal/og-card";
+
 /**
  * Bump whenever the card's look changes. It's part of the image URL, so
  * Discord and Cloudflare fetch the new design instead of a cached copy.
  */
 export const PROFILE_CARD_VERSION = 3;
-
-export const PROFILE_CARD_WIDTH = 1200;
-export const PROFILE_CARD_HEIGHT = 630;
-
-/**
- * Family names the card's fonts are registered under in the renderer.
- */
-export const PROFILE_CARD_FONTS = {
-  display: "Halvar Breit",
-  body: "DM Sans",
-  mono: "JetBrains Mono",
-};
 
 /**
  * Most objekts a card shows. Past this the splash is mostly texture at
@@ -52,8 +46,6 @@ export type CardPlacement = {
   rotate: number;
   zIndex: number;
 };
-
-const ASPECT = 8.5 / 5.5;
 
 /**
  * Up to six cards don't read as a splash, so they get hand-placed layouts
@@ -140,7 +132,7 @@ function placement(
   rotate: number,
   zIndex: number,
 ): CardPlacement {
-  const height = width * ASPECT;
+  const height = width * OBJEKT_ASPECT;
   return {
     left: Math.round(x - width / 2),
     top: Math.round(y - height / 2),
@@ -189,8 +181,8 @@ function scatter(count: number, seed: number): CardPlacement[] {
   const region = {
     x: -bleed,
     y: -bleed,
-    width: PROFILE_CARD_WIDTH + 2 * bleed,
-    height: PROFILE_CARD_HEIGHT + 2 * bleed,
+    width: OG_CARD_WIDTH + 2 * bleed,
+    height: OG_CARD_HEIGHT + 2 * bleed,
   };
   const cols = Math.round(Math.sqrt((count * region.width) / region.height));
   const rows = Math.ceil(count / cols);
@@ -199,7 +191,7 @@ function scatter(count: number, seed: number): CardPlacement[] {
   const baseWidth = Math.min(
     250,
     cellWidth * 0.95,
-    (cellHeight * 1.15) / ASPECT,
+    (cellHeight * 1.15) / OBJEKT_ASPECT,
   );
 
   return Array.from({ length: cols * rows }, (_, i) => ({
@@ -211,18 +203,18 @@ function scatter(count: number, seed: number): CardPlacement[] {
     .slice(0, count)
     .map((cell) => {
       const width = baseWidth * (0.9 + rand() * 0.22);
-      const height = width * ASPECT;
+      const height = width * OBJEKT_ASPECT;
       const overhangX = (1 - MIN_VISIBLE) * width + bleed;
       const overhangY = (1 - MIN_VISIBLE) * height + bleed;
       let x = clamp(
         region.x + (cell.col + 0.5 + (rand() - 0.5) * 0.45) * cellWidth,
         width / 2 - overhangX,
-        PROFILE_CARD_WIDTH - width / 2 + overhangX,
+        OG_CARD_WIDTH - width / 2 + overhangX,
       );
       let y = clamp(
         region.y + (cell.row + 0.5 + (rand() - 0.5) * 0.45) * cellHeight,
         height / 2 - overhangY,
-        PROFILE_CARD_HEIGHT - height / 2 + overhangY,
+        OG_CARD_HEIGHT - height / 2 + overhangY,
       );
 
       // push the card right or down, whichever moves it less

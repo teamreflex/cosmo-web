@@ -1,6 +1,6 @@
 import { AttrCell } from "@/components/ui/stat-cell";
 import { m } from "@/i18n/messages";
-import { getEdition } from "@/lib/client/objekt-util";
+import { collectionEdition } from "@/lib/client/objekt-util";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 
 type Props = {
@@ -8,9 +8,7 @@ type Props = {
 };
 
 export default function AttributePanel({ objekt }: Props) {
-  const edition = getEdition(objekt.collectionNo);
-  const hasEdition =
-    ["First", "Motion"].includes(objekt.class) && edition !== null;
+  const edition = collectionEdition(objekt);
 
   return (
     <div className="grid grid-cols-3">
@@ -26,7 +24,7 @@ export default function AttributePanel({ objekt }: Props) {
             : m.filter_online_physical()
         }
       />
-      {hasEdition ? (
+      {edition !== null ? (
         <AttrCell label={m.objekt_attribute_edition()} value={edition} />
       ) : (
         <AttrCell

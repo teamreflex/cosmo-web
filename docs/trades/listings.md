@@ -137,7 +137,7 @@ My trades' Listings tab (`$fetchMyListings`, `components/trades/my-listings.tsx`
 
 ## The listing page
 
-`$fetchTradeListing` answers the page from one read of the listing row: the public `listing` and the session's `viewer`, whose candidate takes its free count from the public pool. If any part fails, the page shows its error.
+`$fetchTradeListing` answers the page from one read of the listing row: the public `listing` (`readPublicListing()` in `detail.server.ts`) and the session's `viewer`, whose candidate takes its free count from the public pool. If any part fails, the page shows its error.
 
 - Every listing-page query sits under `tradeListingKey`, which `removeViewerQueries()` removes on an account change. The route sets `preload: false`, since a candidate's answer reads their holdings.
 - `listing` is public and never names a claimer. It carries its units (`ListingSize`) and every objekt the listing has offered, the ones that left the pool included, each once (one offered again after it left shows as its latest row).

@@ -102,6 +102,10 @@ export default defineConfig({
       outputStructure: "message-modules",
       cookieName: "PARAGLIDE_LOCALE",
       strategy: ["cookie", "preferredLanguage", "baseLocale"],
+      // a card is cached for everyone, so the site's words it borrows stay in English
+      routeStrategies: [
+        { match: "/api/og/:path(.*)?", strategy: ["baseLocale"] },
+      ],
     }),
     // must remain last
     sentryVitePlugin({

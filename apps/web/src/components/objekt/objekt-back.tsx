@@ -1,4 +1,5 @@
 import type { Objekt } from "@/lib/universal/objekt-conversion";
+import { hasTrebleClef } from "@/lib/universal/seasons";
 import { cn } from "@/lib/utils";
 import { toUiArtist } from "@apollo/cosmo/types/common";
 import type { PropsWithChildren } from "react";
@@ -30,7 +31,7 @@ export default function ObjektBack({ collection }: Props) {
       />
 
       {artist === "tripleS" &&
-        (hasTrebleClef(season) ? (
+        (hasTrebleClef(collection.season) ? (
           <div className="absolute top-[13.573cqi] left-[4.894cqi] h-[15.605cqi] w-[9.695cqi] bg-current mask-[url(/objekt-back/triples-clef.png)] mask-contain mask-no-repeat" />
         ) : (
           <div className="absolute top-[13.573cqi] left-[4.894cqi] h-[11.542cqi] w-[10.157cqi] bg-current mask-[url(/objekt-back/triples-cube.png)] mask-contain mask-no-repeat" />
@@ -105,25 +106,6 @@ export default function ObjektBack({ collection }: Props) {
       )}
     </div>
   );
-}
-
-/**
- * Season names cycle in this order, and the number after them goes up once
- * the cycle wraps.
- */
-const seasonCycle = ["Atom", "Binary", "Cream", "Divine", "Ever"];
-
-/**
- * tripleS backs print a treble clef in place of the cube from Cream02 on. A
- * season outside the cycle is assumed to be newer.
- */
-function hasTrebleClef(season: RegExpExecArray | null) {
-  const index = seasonCycle.indexOf(season?.[1] ?? "");
-  if (season === null || index === -1) {
-    return true;
-  }
-  const cycle = Number(season[2]);
-  return cycle > 2 || (cycle === 2 && index >= seasonCycle.indexOf("Cream"));
 }
 
 type PartProps = PropsWithChildren<{

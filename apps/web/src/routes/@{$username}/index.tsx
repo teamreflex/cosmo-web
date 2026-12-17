@@ -15,12 +15,9 @@ import {
   userCollectionBlockchainQuery,
 } from "@/lib/queries/objekt-queries";
 import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
+import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { userCollectionFrontendSchema } from "@/lib/universal/parsers";
-import {
-  PROFILE_CARD_HEIGHT,
-  PROFILE_CARD_WIDTH,
-  profileCardPath,
-} from "@/lib/universal/profile-card";
+import { profileCardPath } from "@/lib/universal/profile-card";
 import { Addresses, isEqual } from "@apollo/util";
 import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -114,10 +111,7 @@ export const Route = createFileRoute("/@{$username}/")({
               thumbnail: profileCardPath(
                 profileIdentifier(loaderData.target.cosmo),
               ),
-              thumbnailDimensions: {
-                width: PROFILE_CARD_WIDTH,
-                height: PROFILE_CARD_HEIGHT,
-              },
+              thumbnailDimensions: OG_CARD_SIZE,
             },
     }),
 });

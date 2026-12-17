@@ -1,6 +1,6 @@
 import SkeletonGradient from "@/components/skeleton/skeleton-overlay";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TOP_MEMBERS } from "./common";
+import { TOP_MEMBERS } from "@/lib/universal/progress";
 
 export default function ProgressOverviewSkeleton() {
   return (

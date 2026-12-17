@@ -1,6 +1,7 @@
 import { toUiArtist, type ValidArtist } from "@apollo/cosmo/types/common";
 import type { Binder } from "@apollo/database/web/types";
 import { slugifyObjekt } from "@apollo/util";
+import { luminance } from "./colour";
 import type { Objekt } from "./objekt-conversion";
 
 export type BinderLayout = Binder["layout"];
@@ -639,17 +640,6 @@ export function withMovedPage(
  * How many presets of each kind the colour picker offers.
  */
 const COLOUR_PRESETS_PER_KIND = 4;
-
-/**
- * WCAG relative luminance of a `#rrggbb` colour, from 0 (black) to 1 (white).
- */
-function luminance(hex: string) {
-  const channel = (offset: number) => {
-    const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
 
 /**
  * Colours too close to white for a cover to stand out from a light page.

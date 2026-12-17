@@ -4,6 +4,7 @@ import {
   tradeOfferItems,
   tradeOffers,
 } from "@apollo/database/web/schema";
+import { listingTakenUnits } from "@apollo/database/web/sql";
 import {
   openTradeStatuses,
   type TradeOfferItem,
@@ -28,29 +29,43 @@ import {
 } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import { holdsAddress } from "../../universal/cosmo-accounts";
+import { toFeedbackRep } from "../../universal/feedback";
 import {
   type CandidateOption,
   type CandidateRow,
   type EndedOfferStatus,
+  type ListingItem,
   type ListingOfferSummary,
   type ListingOption,
   type ListingSize,
+  listingSize,
   listingStateSchema,
+  listingStop,
   type ListingTrade,
   type ListingViewer,
   offerRefusal,
+  poolAvailability,
   type PosterRefusal,
   storedObjektItemSchema,
+  type TradeListing,
   tradeOption,
   tradePayment,
   type TradeRatio,
 } from "../../universal/trade-listings";
+import { toPublicUser } from "../auth.server";
 import { getCosmoLinks } from "../cosmo-accounts.server";
 import { db } from "../db";
 import { readUserReps, type UserFeedbackTotals } from "../feedback.server";
-import { feedItem, readIndexed } from "./feed.server";
+import {
+  feedItem,
+  hydrateListings,
+  poolFlags,
+  poolItemExtras,
+  readIndexed,
+  storedWants,
+} from "./feed.server";
 import { readCandidates, readSharedTokenFlags } from "./holdings.server";
-import { heldAddress, partyLinksColumns } from "./poster.server";
+import { heldAddress, partyLinksColumns, posterRefusal } from "./poster.server";
 import {
   deadlinePassed,
   toTradeParty,
@@ -88,7 +103,7 @@ function completedFromListing(listingId: AnyColumn) {
  * claimer address. Only a filled listing runs them; any other reads 0 and
  * null.
  */
-export const listingStateExtras = {
+const listingStateExtras = {
   completedTrades: (t: { id: AnyColumn; status: AnyColumn }) =>
     sql<number>`coalesce(case when ${t.status} = 'filled' then (${qb
       .select({ trades: count() })
@@ -110,7 +125,7 @@ export const listingStateExtras = {
 /**
  * The listing's state, from its row read with listingStateExtras.
  */
-export function toListingState(listing: {
+function toListingState(listing: {
   status: TradeOfferStatus;
   endedAt: Date | null;
   completedTrades: number;
@@ -122,6 +137,119 @@ export function toListingState(listing: {
     counterparty: listing.completedBy,
     trades: listing.completedTrades,
   });
+}
+
+/**
+ * A listing's public detail, or null when the id isn't a listing, with the poster's side of the
+ * row that the viewer's read judges claims by.
+ * One statement reads the listing, its pool's flags and a filled one's state, one indexer
+ * statement its objekts.
+ * It never names who holds a claim: no claimer id, address or tokens, only that an objekt is in a
+ * trade.
+ */
+export async function readPublicListing(listingId: string): Promise<{
+  listing: TradeListing;
+  poster: {
+    userId: string | null;
+    address: string;
+    /** how the poster's account refuses their accepts, when it stops any claim */
+    refusal: PosterRefusal | null;
+  };
+} | null> {
+  const row = await db.query.tradeOffers.findFirst({
+    where: { id: listingId, kind: "listing" },
+    columns: {
+      id: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      bumpedAt: true,
+      endedAt: true,
+      note: true,
+      fromUserId: true,
+      fromAddress: true,
+      unitSize: true,
+      maxUnits: true,
+      paymentSide: true,
+      paymentMethods: true,
+      offers: true,
+    },
+    extras: {
+      ...listingStateExtras,
+      taken: (t) => listingTakenUnits(t),
+    },
+    with: {
+      items: { orderBy: { id: "asc" }, extras: poolItemExtras },
+      wants: storedWants,
+      fromUser: { with: { cosmoAccounts: partyLinksColumns } },
+      fromCosmo: { columns: { username: true } },
+    },
+  });
+  if (!row) return null;
+  const units = listingSize(row);
+
+  const [
+    {
+      listings: [listing],
+      states,
+    },
+    reps,
+  ] = await Promise.all([
+    hydrateListings([row]),
+    readUserReps([row.fromUserId].flatMap((id) => id ?? [])),
+  ]);
+  if (!listing) return null;
+  const state = toListingState(row);
+  const flags = poolFlags(row.items);
+  // an objekt that left and was offered again shows once, as its latest row
+  const latest = new Map(
+    listing.items.map((item, index) => [item.tokenId, index]),
+  );
+  const items = listing.items.flatMap((item, index): ListingItem[] =>
+    latest.get(item.tokenId) === index
+      ? [
+          {
+            ...item,
+            availability: poolAvailability(
+              {
+                tokenId: item.tokenId,
+                leftAt: row.items[index]?.leftAt ?? null,
+              },
+              states.get(item.tokenId),
+              listing.fromAddress,
+              flags,
+            ),
+          },
+        ]
+      : [],
+  );
+  const refusal = posterRefusal(listing.fromUser, listing.fromAddress);
+  return {
+    listing: {
+      id: listing.id,
+      createdAt: listing.createdAt,
+      updatedAt: listing.updatedAt,
+      bumpedAt: listing.bumpedAt,
+      note: listing.note,
+      poster: listing.fromUser && toPublicUser(listing.fromUser),
+      cosmoUsername: listing.fromCosmo?.username ?? null,
+      rep: listing.fromUser && toFeedbackRep(reps.get(listing.fromUser.id)),
+      units,
+      items,
+      options: listing.options,
+      state,
+      // only an open listing can be claimed, so only an open one is judged
+      stop:
+        state.status === "open"
+          ? listingStop(items, units, refusal !== null)
+          : null,
+    },
+    poster: {
+      userId: row.fromUserId,
+      address: row.fromAddress,
+      refusal,
+    },
+  };
 }
 
 /**

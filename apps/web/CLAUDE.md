@@ -35,4 +35,15 @@ The TanStack Start web app. The overview is in [README.md](README.md); conventio
 - **New query that depends on the viewer:** put it under a prefix `removeViewerQueries()` clears ([tanstack.md](../../docs/tanstack.md#mutations-and-invalidation)).
 - **New external image, script or API origin:** add it to `buildContentSecurityPolicy()` in `main.ts` ([tanstack.md](../../docs/tanstack.md#process-wiring)).
 - **New env var:** add it to `lib/env/server.ts`, or `lib/env/client.ts` with a `VITE_` prefix for the browser ([tooling.md](../../docs/tooling.md)).
+- **New OpenGraph card:** the parts and rules under [OpenGraph cards](#opengraph-cards).
 - **New shadcn component:** the shadcn CLI from `apps/web` ([libraries.md](../../docs/libraries.md)), keeping it on Base UI.
+
+## OpenGraph cards
+
+A card is the image a page's link unfurls as, rendered by `renderOgCard()` in `lib/server/og-card.server.ts`.
+
+- A card is an image route in `routes/api/og/`, its data and render in `lib/server/<name>-card.server.tsx`, its JSX in `components/og/`, and its layout rules and versioned image path in `lib/universal/<name>-card.ts`.
+- The page's `head` passes the image path to `embed.thumbnail` and `OG_CARD_SIZE` to `embed.thumbnailDimensions`.
+- The page imports `<name>-card.ts` for that path, so that module's top level and `og-card.ts`'s hold only constants and functions: anything built there, such as a `new Map()`, ships in the browser bundle unused.
+- The JSX can't measure its own text, so a size or placement that depends on text length is estimated from the fonts' glyph widths (`displayWidth()` and `bodyWidth()` in `og-card.ts`) and checked by rendering.
+- `/api/og/*` renders in English whatever the request's language (`routeStrategies` in `vite.config.mts`), because a card is cached for everyone.
