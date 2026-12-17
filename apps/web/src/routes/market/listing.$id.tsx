@@ -13,6 +13,8 @@ import {
   rangeMatchCountQueries,
   tradeListingQuery,
 } from "@/lib/queries/trade-listings";
+import { listingCardPath } from "@/lib/universal/listing-card";
+import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { sanitizeUuid } from "@/lib/universal/parsers";
 import {
   listingSearchDefaults,
@@ -90,6 +92,10 @@ export const Route = createFileRoute("/market/listing/$id")({
     defineHead({
       title: m.listing_detail_title(),
       canonical: loaderData ? `/market/listing/${loaderData.id}` : undefined,
+      embed: loaderData && {
+        thumbnail: listingCardPath(loaderData.id),
+        thumbnailDimensions: OG_CARD_SIZE,
+      },
     }),
 });
 

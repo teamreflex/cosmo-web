@@ -58,6 +58,7 @@ import { Route as MarketListingIdRouteImport } from './routes/market/listing.$id
 import { Route as ApiGravityPollIdAggregatedRouteImport } from './routes/api/gravity/$pollId.aggregated'
 import { Route as ApiObjektsBySlugSlugRouteImport } from './routes/api/objekts/by-slug.$slug'
 import { Route as ApiOgEventSlugRouteImport } from './routes/api/og/event.$slug'
+import { Route as ApiOgListingIdRouteImport } from './routes/api/og/listing.$id'
 import { Route as ApiOgProfileIdentifierRouteImport } from './routes/api/og/profile.$identifier'
 import { Route as ApiOgProgressIdentifierRouteImport } from './routes/api/og/progress.$identifier'
 import { Route as ApiV1CollectionSlugRouteImport } from './routes/api/v1/collection.$slug'
@@ -327,6 +328,11 @@ const ApiOgEventSlugRoute = ApiOgEventSlugRouteImport.update({
   path: '/api/og/event/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOgListingIdRoute = ApiOgListingIdRouteImport.update({
+  id: '/api/og/listing/$id',
+  path: '/api/og/listing/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOgProfileIdentifierRoute = ApiOgProfileIdentifierRouteImport.update({
   id: '/api/og/profile/$identifier',
   path: '/api/og/profile/$identifier',
@@ -447,6 +453,7 @@ export interface FileRoutesByFullPath {
   '/api/gravity/$pollId/aggregated': typeof ApiGravityPollIdAggregatedRoute
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/event/$slug': typeof ApiOgEventSlugRoute
+  '/api/og/listing/$id': typeof ApiOgListingIdRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
@@ -508,6 +515,7 @@ export interface FileRoutesByTo {
   '/api/gravity/$pollId/aggregated': typeof ApiGravityPollIdAggregatedRoute
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/event/$slug': typeof ApiOgEventSlugRoute
+  '/api/og/listing/$id': typeof ApiOgListingIdRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
@@ -573,6 +581,7 @@ export interface FileRoutesById {
   '/api/gravity/$pollId/aggregated': typeof ApiGravityPollIdAggregatedRoute
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/event/$slug': typeof ApiOgEventSlugRoute
+  '/api/og/listing/$id': typeof ApiOgListingIdRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
@@ -639,6 +648,7 @@ export interface FileRouteTypes {
     | '/api/gravity/$pollId/aggregated'
     | '/api/objekts/by-slug/$slug'
     | '/api/og/event/$slug'
+    | '/api/og/listing/$id'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
@@ -700,6 +710,7 @@ export interface FileRouteTypes {
     | '/api/gravity/$pollId/aggregated'
     | '/api/objekts/by-slug/$slug'
     | '/api/og/event/$slug'
+    | '/api/og/listing/$id'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
@@ -764,6 +775,7 @@ export interface FileRouteTypes {
     | '/api/gravity/$pollId/aggregated'
     | '/api/objekts/by-slug/$slug'
     | '/api/og/event/$slug'
+    | '/api/og/listing/$id'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
@@ -804,6 +816,7 @@ export interface RootRouteChildren {
   ApiGravityPollIdAggregatedRoute: typeof ApiGravityPollIdAggregatedRoute
   ApiObjektsBySlugSlugRoute: typeof ApiObjektsBySlugSlugRoute
   ApiOgEventSlugRoute: typeof ApiOgEventSlugRoute
+  ApiOgListingIdRoute: typeof ApiOgListingIdRoute
   ApiOgProfileIdentifierRoute: typeof ApiOgProfileIdentifierRoute
   ApiOgProgressIdentifierRoute: typeof ApiOgProgressIdentifierRoute
   ApiV1CollectionSlugRoute: typeof ApiV1CollectionSlugRoute
@@ -1164,6 +1177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgEventSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og/listing/$id': {
+      id: '/api/og/listing/$id'
+      path: '/api/og/listing/$id'
+      fullPath: '/api/og/listing/$id'
+      preLoaderRoute: typeof ApiOgListingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/og/profile/$identifier': {
       id: '/api/og/profile/$identifier'
       path: '/api/og/profile/$identifier'
@@ -1370,6 +1390,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGravityPollIdAggregatedRoute: ApiGravityPollIdAggregatedRoute,
   ApiObjektsBySlugSlugRoute: ApiObjektsBySlugSlugRoute,
   ApiOgEventSlugRoute: ApiOgEventSlugRoute,
+  ApiOgListingIdRoute: ApiOgListingIdRoute,
   ApiOgProfileIdentifierRoute: ApiOgProfileIdentifierRoute,
   ApiOgProgressIdentifierRoute: ApiOgProgressIdentifierRoute,
   ApiV1CollectionSlugRoute: ApiV1CollectionSlugRoute,
