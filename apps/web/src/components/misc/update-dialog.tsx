@@ -96,6 +96,14 @@ export default function UpdateDialog() {
 
 const updates = [
   {
+    date: "2026-12-18",
+    changes: [
+      "Grid progress page has been redesigned, with a new button for creating a market listing out of your spare FCOs, filling in what you need to complete a grid",
+      "Profiles now have a search box similar to the collection search, supporting unit names (OEC), S/id numbers (S1, id1) and shortened collections like 'aa101'",
+      "The 'any of' trade type selection cap has been increased from 10 to 30",
+    ],
+  },
+  {
     date: "2026-12-09",
     changes: [
       "Platform has been migrated over to the new network",
