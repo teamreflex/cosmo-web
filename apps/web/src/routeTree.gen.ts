@@ -59,6 +59,7 @@ import { Route as ApiGravityPollIdAggregatedRouteImport } from './routes/api/gra
 import { Route as ApiObjektsBySlugSlugRouteImport } from './routes/api/objekts/by-slug.$slug'
 import { Route as ApiOgEventSlugRouteImport } from './routes/api/og/event.$slug'
 import { Route as ApiOgProfileIdentifierRouteImport } from './routes/api/og/profile.$identifier'
+import { Route as ApiOgProgressIdentifierRouteImport } from './routes/api/og/progress.$identifier'
 import { Route as ApiV1CollectionSlugRouteImport } from './routes/api/v1/collection.$slug'
 import { Route as ApiV1UserByAddressesRouteImport } from './routes/api/v1/user/by-addresses'
 import { Route as ApiV1UserCompareRouteImport } from './routes/api/v1/user/compare'
@@ -331,6 +332,11 @@ const ApiOgProfileIdentifierRoute = ApiOgProfileIdentifierRouteImport.update({
   path: '/api/og/profile/$identifier',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOgProgressIdentifierRoute = ApiOgProgressIdentifierRouteImport.update({
+  id: '/api/og/progress/$identifier',
+  path: '/api/og/progress/$identifier',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1CollectionSlugRoute = ApiV1CollectionSlugRouteImport.update({
   id: '/api/v1/collection/$slug',
   path: '/api/v1/collection/$slug',
@@ -442,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/event/$slug': typeof ApiOgEventSlugRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
+  '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
   '/api/v1/user/by-addresses': typeof ApiV1UserByAddressesRoute
   '/api/v1/user/compare': typeof ApiV1UserCompareRoute
@@ -502,6 +509,7 @@ export interface FileRoutesByTo {
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/event/$slug': typeof ApiOgEventSlugRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
+  '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
   '/api/v1/user/by-addresses': typeof ApiV1UserByAddressesRoute
   '/api/v1/user/compare': typeof ApiV1UserCompareRoute
@@ -566,6 +574,7 @@ export interface FileRoutesById {
   '/api/objekts/by-slug/$slug': typeof ApiObjektsBySlugSlugRoute
   '/api/og/event/$slug': typeof ApiOgEventSlugRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
+  '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
   '/api/v1/user/by-addresses': typeof ApiV1UserByAddressesRoute
   '/api/v1/user/compare': typeof ApiV1UserCompareRoute
@@ -631,6 +640,7 @@ export interface FileRouteTypes {
     | '/api/objekts/by-slug/$slug'
     | '/api/og/event/$slug'
     | '/api/og/profile/$identifier'
+    | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
     | '/api/v1/user/by-addresses'
     | '/api/v1/user/compare'
@@ -691,6 +701,7 @@ export interface FileRouteTypes {
     | '/api/objekts/by-slug/$slug'
     | '/api/og/event/$slug'
     | '/api/og/profile/$identifier'
+    | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
     | '/api/v1/user/by-addresses'
     | '/api/v1/user/compare'
@@ -754,6 +765,7 @@ export interface FileRouteTypes {
     | '/api/objekts/by-slug/$slug'
     | '/api/og/event/$slug'
     | '/api/og/profile/$identifier'
+    | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
     | '/api/v1/user/by-addresses'
     | '/api/v1/user/compare'
@@ -793,6 +805,7 @@ export interface RootRouteChildren {
   ApiObjektsBySlugSlugRoute: typeof ApiObjektsBySlugSlugRoute
   ApiOgEventSlugRoute: typeof ApiOgEventSlugRoute
   ApiOgProfileIdentifierRoute: typeof ApiOgProfileIdentifierRoute
+  ApiOgProgressIdentifierRoute: typeof ApiOgProgressIdentifierRoute
   ApiV1CollectionSlugRoute: typeof ApiV1CollectionSlugRoute
   ApiV1UserByAddressesRoute: typeof ApiV1UserByAddressesRoute
   ApiV1UserCompareRoute: typeof ApiV1UserCompareRoute
@@ -1158,6 +1171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgProfileIdentifierRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og/progress/$identifier': {
+      id: '/api/og/progress/$identifier'
+      path: '/api/og/progress/$identifier'
+      fullPath: '/api/og/progress/$identifier'
+      preLoaderRoute: typeof ApiOgProgressIdentifierRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/collection/$slug': {
       id: '/api/v1/collection/$slug'
       path: '/api/v1/collection/$slug'
@@ -1351,6 +1371,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiObjektsBySlugSlugRoute: ApiObjektsBySlugSlugRoute,
   ApiOgEventSlugRoute: ApiOgEventSlugRoute,
   ApiOgProfileIdentifierRoute: ApiOgProfileIdentifierRoute,
+  ApiOgProgressIdentifierRoute: ApiOgProgressIdentifierRoute,
   ApiV1CollectionSlugRoute: ApiV1CollectionSlugRoute,
   ApiV1UserByAddressesRoute: ApiV1UserByAddressesRoute,
   ApiV1UserCompareRoute: ApiV1UserCompareRoute,
