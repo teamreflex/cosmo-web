@@ -1,4 +1,4 @@
-import { isBanActive } from "@apollo/auth/guard";
+import { hasMailableEmail, isBanActive } from "@apollo/auth/guard";
 import type { collections } from "@apollo/database/indexer/schema";
 import type { user } from "@apollo/database/web/schema";
 import type {
@@ -27,14 +27,15 @@ type ClaimedNotification = Pick<
   "id" | "userId" | "type" | "createdAt" | "readAt" | "actorId" | "offerId"
 >;
 
-// a claimed row of a mailed type, unread and fresh enough to mail
+// a claimed row of a mailed type, fresh enough to mail, and unread unless a moderator sent it
 type MailableNotification = ClaimedNotification & {
   type: EmailNotificationType;
 };
 
 /**
- * Whether a claimed row could be mailed before its recipient and trade are
- * read, so the run reads them only for these rows.
+ * Whether a claimed row could be mailed before its recipient and trade are read, so the run reads
+ * them only for these rows.
+ * A moderator's reminder is mailed read or unread, because the email is what they asked for.
  */
 export function isEmailable(
   row: ClaimedNotification,
@@ -42,7 +43,7 @@ export function isEmailable(
 ): row is MailableNotification {
   return (
     isEmailNotificationType(row.type) &&
-    row.readAt === null &&
+    (row.readAt === null || row.type === "trade_reminder") &&
     now.getTime() - row.createdAt.getTime() <= MAX_AGE
   );
 }
@@ -120,25 +121,27 @@ type PlannedEmail = {
 };
 
 /**
- * Lower is more urgent. The subject comes from the most urgent row, and the
- * body lists rows in this order: a started send deadline first.
+ * Lower is more urgent.
+ * The subject comes from the most urgent row, and the body lists rows in this order: a moderator's
+ * reminder, then a started send deadline.
  */
 const URGENCY = {
-  offer_accepted: 0,
-  listing_claimed: 1,
-  trade_disputed: 2,
-  trade_cancel_requested: 3,
-  trade_cancelled: 4,
-  trade_cancel_agreed: 5,
-  trade_dispute_resolved: 6,
-  trade_deadline_extended: 7,
-  offer_received: 8,
-  offer_countered: 9,
+  trade_reminder: 0,
+  offer_accepted: 1,
+  listing_claimed: 2,
+  trade_disputed: 3,
+  trade_cancel_requested: 4,
+  trade_cancelled: 5,
+  trade_cancel_agreed: 6,
+  trade_dispute_resolved: 7,
+  trade_deadline_extended: 8,
+  offer_received: 9,
+  offer_countered: 10,
 } as const satisfies Record<EmailNotificationType, number>;
 
 type EmailedRow = MailableNotification & {
   offer: NotifiedOffer;
-  to: string;
+  recipient: Recipient;
 };
 
 /**
@@ -185,11 +188,16 @@ function recipientSide(row: MailableNotification, offer: NotifiedOffer) {
 // the row as its email item: who, what each side sends, and its type's facts
 function toItem(row: EmailedRow, input: PlanInput): NotificationItem {
   const { offer } = row;
+  const url = input.appUrl(`/trade/${offer.id}`);
+  // an address that was never verified may not be its user's, so it learns nothing of the trade
+  if (row.type === "trade_reminder" && !row.recipient.emailVerified) {
+    return { type: "trade_reminder_bare", id: row.id, url };
+  }
   const mine = recipientSide(row, offer);
   const base = {
     id: row.id,
     party: mine === "from" ? offer.toName : offer.fromName,
-    url: input.appUrl(`/trade/${offer.id}`),
+    url,
     ...tradeSides(row, mine, input),
   };
   switch (row.type) {
@@ -202,6 +210,7 @@ function toItem(row: EmailedRow, input: PlanInput): NotificationItem {
       return { ...base, type: row.type, deadlineAt: row.offer.deadlineAt };
     // a disputed trade's deadline has stopped, so the email names none
     case "trade_cancel_requested":
+    case "trade_reminder":
       return {
         ...base,
         type: row.type,
@@ -223,22 +232,31 @@ function toItem(row: EmailedRow, input: PlanInput): NotificationItem {
 }
 
 /**
- * Whether a row still needs mailing once its trade is read: a request to
- * cancel only while the trade is live and the other side's request stands,
- * since the asker may have withdrawn it, or the trade ended, before the row
- * was claimed.
+ * Whether a row still needs mailing once its trade is read.
+ * A request to cancel does only while the trade is live and the other side's request stands, since
+ * the asker may have withdrawn it, or the trade ended, before the row was claimed.
+ * A moderator's reminder does only while the trade is live, since nothing is left to do on one
+ * that ended.
  */
 function isCurrent(row: MailableNotification, offer: NotifiedOffer) {
-  if (row.type !== "trade_cancel_requested") return true;
-  return (
-    (offer.status === "accepted" || offer.status === "disputed") &&
-    offer.cancelRequestedBy === otherSide(recipientSide(row, offer))
-  );
+  const live = offer.status === "accepted" || offer.status === "disputed";
+  switch (row.type) {
+    case "trade_cancel_requested":
+      return (
+        live && offer.cancelRequestedBy === otherSide(recipientSide(row, offer))
+      );
+    case "trade_reminder":
+      return live;
+    default:
+      return true;
+  }
 }
 
 /**
- * Groups mailable rows into one email per user, dropping those whose trade is
- * gone or no longer needs them, or whose recipient can't be mailed.
+ * Groups mailable rows into one email per user, dropping those whose trade is gone or no longer
+ * needs them, or whose recipient can't be mailed.
+ * A moderator's reminder skips the recipient's opt-outs and goes to an unverified address too, as
+ * long as it is an address SES can take.
  */
 export function planEmails(input: PlanInput) {
   const { recipients, offers, now } = input;
@@ -248,9 +266,14 @@ export function planEmails(input: PlanInput) {
     const recipient = recipients.get(row.userId);
     if (offer === undefined || recipient === undefined) return [];
     if (!isCurrent(row, offer)) return [];
-    if (!recipient.emailVerified || isBanActive(recipient, now)) return [];
-    if (isOptedOut(recipient.emailNotifications, row.type)) return [];
-    return [{ ...row, offer, to: recipient.email }];
+    if (isBanActive(recipient, now)) return [];
+    if (row.type === "trade_reminder") {
+      if (!hasMailableEmail(recipient)) return [];
+    } else {
+      if (!recipient.emailVerified) return [];
+      if (isOptedOut(recipient.emailNotifications, row.type)) return [];
+    }
+    return [{ ...row, offer, recipient }];
   });
 
   return [...Map.groupBy(emailed, (row) => row.userId)].flatMap(
@@ -267,7 +290,7 @@ export function planEmails(input: PlanInput) {
         {
           userId,
           rowIds: sorted.map((row) => row.id),
-          to: first.to,
+          to: first.recipient.email,
           items: [
             toItem(first, input),
             ...rest.map((row) => toItem(row, input)),

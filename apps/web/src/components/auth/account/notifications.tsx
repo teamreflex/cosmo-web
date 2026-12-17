@@ -11,8 +11,8 @@ import { m } from "@/i18n/messages";
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
 import { currentAccountQuery } from "@/lib/queries/core";
-import { hasDeliverableEmail } from "@/lib/universal/auth";
 import type { CurrentUser } from "@/lib/universal/auth";
+import { hasDeliverableEmail } from "@apollo/auth/guard";
 import {
   isCategoryEnabled,
   setCategoryEnabled,

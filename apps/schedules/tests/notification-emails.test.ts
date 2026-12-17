@@ -90,6 +90,12 @@ describe("isEmailable", () => {
   it("takes a row exactly 24 hours old", () => {
     expect(isEmailable(row({ createdAt: ago(DAY) }), NOW)).toBe(true);
   });
+
+  it("takes a read row that staff sent", () => {
+    expect(isEmailable(row({ type: "trade_reminder", readAt: NOW }), NOW)).toBe(
+      true,
+    );
+  });
 });
 
 describe("planEmails", () => {
@@ -151,5 +157,42 @@ describe("planEmails", () => {
     ],
   ] as const)("drops a request to cancel that %s", (_, offer) => {
     expect(plan([cancelRequested], {}, offer)).toEqual([]);
+  });
+
+  // a moderator reminded @Kairu that the trade is waiting on them
+  const reminder = row({
+    id: "reminder",
+    type: "trade_reminder",
+    actorId: null,
+  });
+
+  it("names the trade's other party in a reminder to a verified address", () => {
+    const [email] = plan([reminder]);
+    expect(email?.items[0]).toMatchObject({
+      type: "trade_reminder",
+      party: "TraderB",
+    });
+  });
+
+  it("mails a reminder to an unverified address without the trade", () => {
+    const [email] = plan([reminder], { emailVerified: false });
+    expect(email?.items).toEqual([
+      {
+        type: "trade_reminder_bare",
+        id: "reminder",
+        url: "https://apollo.test/trade/offer-1",
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      "to an unverified address that can't take mail",
+      { emailVerified: false, email: "kairu" },
+      {},
+    ],
+    ["about a trade that has ended", {}, { status: "cancelled" }],
+  ] as const)("drops a reminder %s", (_, recipient, offer) => {
+    expect(plan([reminder], recipient, offer)).toEqual([]);
   });
 });

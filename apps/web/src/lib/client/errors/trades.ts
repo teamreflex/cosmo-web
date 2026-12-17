@@ -16,6 +16,7 @@ import {
   refusedOfferToken,
   type TokenRefusalReason,
 } from "@/lib/universal/trade-listings";
+import { REMINDER_GAP_HOURS } from "@apollo/trades/timers";
 import { padSerial } from "@apollo/util";
 
 /**
@@ -76,6 +77,10 @@ export function formatTradeError(code: string): string | null {
       return m.trade_error_trade_own();
     case "trade_party_banned":
       return m.trade_error_trade_party_banned();
+    case "trade_reminder_recent":
+      return m.trade_error_trade_reminder_recent({ hours: REMINDER_GAP_HOURS });
+    case "trade_reminder_unreachable":
+      return m.trade_error_trade_reminder_unreachable();
     case "payment_method_unaccepted":
       return m.trade_error_payment_method_unaccepted();
     case "substitute_unavailable":

@@ -17,7 +17,8 @@
     "format": "bun fmt"
   },
   "dependencies": {
-    "better-auth": "catalog:"
+    "better-auth": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@apollo/lint": "workspace:*",

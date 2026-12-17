@@ -12,10 +12,10 @@ import type {
   DeletionAvailability,
   RequestDeletionResult,
 } from "@/lib/universal/account-deletion";
-import { hasDeliverableEmail } from "@/lib/universal/auth";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { deletionProofSchema } from "@/lib/universal/schema/account";
 import { baseUrl } from "@/lib/utils";
+import { hasDeliverableEmail } from "@apollo/auth/guard";
 import { createServerFn } from "@tanstack/react-start";
 
 /**

@@ -1,5 +1,9 @@
 import { staffMiddleware } from "@/lib/server/middlewares";
-import { actOnTrade, completeAsStaff } from "@/lib/server/staff-trades.server";
+import {
+  actOnTrade,
+  completeAsStaff,
+  remindTradeParty,
+} from "@/lib/server/staff-trades.server";
 import {
   fetchMarketActivity,
   fetchMarketSummary,
@@ -14,6 +18,7 @@ import {
 import {
   marketActivityInputSchema,
   staffExtendTradeInputSchema,
+  staffRemindTradeInputSchema,
   staffTradeInputSchema,
 } from "@/lib/universal/schema/trades";
 import { isBanActive } from "@apollo/auth/guard";
@@ -179,3 +184,14 @@ export const $staffExtendTradeDeadline = createServerFn({ method: "POST" })
       },
     );
   });
+
+/**
+ * Remind one party of a live trade that it is waiting on them, by a notification and an email.
+ * The trade and its dispute stay as they are.
+ */
+export const $staffRemindTradeParty = createServerFn({ method: "POST" })
+  .middleware([staffMiddleware({ trade: ["remind"] })])
+  .validator(staffRemindTradeInputSchema)
+  .handler(({ data, context }) =>
+    remindTradeParty(context.session.user.id, data),
+  );

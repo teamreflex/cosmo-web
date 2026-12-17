@@ -14,12 +14,17 @@ import {
   refuseTrade,
 } from "@/lib/server/trades/trade.server";
 import { holdsAddress } from "@/lib/universal/cosmo-accounts";
-import type { StaffAuditDetail } from "@apollo/database/web/types";
+import { hasMailableEmail, isBanActive } from "@apollo/auth/guard";
+import { tradeMessages, user } from "@apollo/database/web/schema";
+import type { StaffAuditDetail, TradeSide } from "@apollo/database/web/types";
 import {
+  isLiveTrade,
   type TradeEvent,
   type TradeState,
   transition,
 } from "@apollo/trades/lifecycle";
+import { REMINDER_GAP_HOURS } from "@apollo/trades/timers";
+import { and, eq, gt, sql } from "drizzle-orm";
 
 /**
  * The audit action a staff trade action records; `actOnTrade` adds the
@@ -57,6 +62,22 @@ export async function refuseOwnTrade(
   }
 }
 
+// the parties of a trade staff are about to act on, refused when the staff member is one of them
+async function readStaffTradeParties(staffId: string, tradeId: string) {
+  const parties = await db.query.tradeOffers.findFirst({
+    where: { id: tradeId, kind: "trade" },
+    columns: {
+      fromUserId: true,
+      toUserId: true,
+      fromAddress: true,
+      toAddress: true,
+    },
+  });
+  if (!parties) refuseTrade("trade_not_found");
+  await refuseOwnTrade(staffId, parties);
+  return parties;
+}
+
 /**
  * Runs a staff action on a trade, which staff can't take on their own trades,
  * by user id or by any address they link: locks its parties, then the trade,
@@ -81,17 +102,7 @@ export async function actOnTrade(
     next: TradeState,
   ) => Promise<StaffTradeAction>,
 ) {
-  const parties = await db.query.tradeOffers.findFirst({
-    where: { id: tradeId, kind: "trade" },
-    columns: {
-      fromUserId: true,
-      toUserId: true,
-      fromAddress: true,
-      toAddress: true,
-    },
-  });
-  if (!parties) refuseTrade("trade_not_found");
-  await refuseOwnTrade(staffId, parties);
+  const parties = await readStaffTradeParties(staffId, tradeId);
 
   const { action } = await db.transaction(async (tx) => {
     const users = await lockParties(tx, [parties.fromUserId, parties.toUserId]);
@@ -140,4 +151,76 @@ export async function completeAsStaff(
     actorId: null,
     tokenId: null,
   });
+}
+
+/**
+ * Reminds one party of a live trade that it is waiting on them: a timeline event both parties
+ * read, and a `trade_reminder` notification, which send-notification-emails mails whatever the
+ * party's email settings.
+ * The trade and its dispute stay as they are.
+ * It is refused on a staff member's own trade, once the trade has left the report it was taken
+ * from, for a party whose account is gone or banned, and for one reminded in the last
+ * REMINDER_GAP_HOURS.
+ * Returns whether the party has an address the email can go to.
+ */
+export async function remindTradeParty(
+  staffId: string,
+  {
+    tradeId,
+    reportId,
+    side,
+  }: { tradeId: string; reportId: string | null; side: TradeSide },
+) {
+  const parties = await readStaffTradeParties(staffId, tradeId);
+
+  const mailable = await db.transaction(async (tx) => {
+    const users = await lockParties(tx, [parties.fromUserId, parties.toUserId]);
+    const trade = await lockTrade(tx, tradeId);
+    if (trade.disputeReportId !== reportId || !isLiveTrade(trade.state)) {
+      refuseTrade("trade_status_changed");
+    }
+    const recipient = users.find(
+      (row) => row.id === (side === "from" ? trade.fromUserId : trade.toUserId),
+    );
+    if (recipient === undefined || isBanActive(recipient)) {
+      refuseTrade("trade_reminder_unreachable");
+    }
+
+    const recent = await tx.$count(
+      tradeMessages,
+      and(
+        eq(tradeMessages.tradeId, tradeId),
+        eq(tradeMessages.kind, "event"),
+        sql`${tradeMessages.event}->>'type' = 'party_reminded'`,
+        sql`${tradeMessages.event}->>'side' = ${side}`,
+        gt(
+          tradeMessages.createdAt,
+          sql`now() - make_interval(hours => ${REMINDER_GAP_HOURS})`,
+        ),
+      ),
+    );
+    if (recent > 0) refuseTrade("trade_reminder_recent");
+
+    await insertTradeEvent(tx, tradeId, { type: "party_reminded", side });
+    await notifyUsers(tx, [recipient], {
+      type: "trade_reminder",
+      offerId: tradeId,
+      actorId: null,
+      tokenId: null,
+    });
+    await recordStaffAudit(tx, {
+      staffId,
+      action: "trade:remind",
+      tradeId,
+      reportId: trade.disputeReportId,
+    });
+
+    const [account] = await tx
+      .select({ email: user.email, emailVerified: user.emailVerified })
+      .from(user)
+      .where(eq(user.id, recipient.id));
+    return account !== undefined && hasMailableEmail(account);
+  });
+  await publishTradeUpdates([tradeId]);
+  return { mailable };
 }

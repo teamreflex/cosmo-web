@@ -122,6 +122,8 @@ export function describeEvent(
           }}
         />
       );
+    case "party_reminded":
+      return describeReminder(trade, side, event);
     case "timed_out":
       return m.trade_page_event_timed_out();
     case "token_moved":
@@ -572,6 +574,24 @@ function transferLink(hash: string, at: Date) {
     >
       <IconExternalLink className="size-3.5" />
     </a>
+  );
+}
+
+// a moderator's reminder that the trade is waiting on a party, naming whoever it went to
+function describeReminder(
+  trade: TradeView,
+  side: TradeSide | null,
+  event: Extract<TradeEvent, { type: "party_reminded" }>,
+) {
+  const appName = env.VITE_APP_NAME;
+  return event.side === side ? (
+    m.trade_page_event_reminded_you({ appName })
+  ) : (
+    <ParaglideMessage
+      message={m.trade_page_event_reminded_them}
+      inputs={{ appName, name: partyName(trade.parties[event.side]) }}
+      markup={bold}
+    />
   );
 }
 

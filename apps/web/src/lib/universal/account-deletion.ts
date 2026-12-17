@@ -1,4 +1,4 @@
-import { hasDeliverableEmail } from "./auth";
+import { hasDeliverableEmail } from "@apollo/auth/guard";
 import type { AccountErrorCode } from "./errors/accounts";
 import type { DeletionProof } from "./schema/account";
 

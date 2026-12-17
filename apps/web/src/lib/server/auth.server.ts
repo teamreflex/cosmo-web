@@ -2,6 +2,7 @@ import * as clientEnv from "@/lib/env/client";
 import * as serverEnv from "@/lib/env/server";
 import { baseUrl } from "@/lib/utils";
 import { adminPluginOptions } from "@apollo/auth";
+import { hasDeliverableEmail } from "@apollo/auth/guard";
 import * as authSchema from "@apollo/database/auth";
 import { emailNotificationsSchema } from "@apollo/trades/notifications";
 import { collectionDataSources, GRID_COLUMNS } from "@apollo/util";
@@ -24,7 +25,6 @@ import * as z from "zod";
 import {
   type CurrentUser,
   EMAIL_REQUIRED_ERROR,
-  hasDeliverableEmail,
   type PublicUser,
 } from "../universal/auth";
 import { isExpectedError } from "../universal/errors/expected";

@@ -3,14 +3,17 @@ import { itemLine, partyName } from "./emails/_components/notification-items";
 
 // an item's subject: its line, except where a subject reads better shorter
 function itemSubject(item: NotificationItem, appName: string): string {
-  const party = partyName(item);
   switch (item.type) {
     case "trade_disputed":
       return item.byStaff
-        ? `Your trade with ${party} is paused for review`
+        ? `Your trade with ${partyName(item)} is paused for review`
         : itemLine(item, appName);
     case "trade_dispute_resolved":
-      return `The dispute on your trade with ${party} was resolved`;
+      return `The dispute on your trade with ${partyName(item)} was resolved`;
+    case "trade_reminder":
+      return `Reminder: your trade with ${partyName(item)} is waiting on you`;
+    case "trade_reminder_bare":
+      return "Reminder: one of your trades is waiting on you";
     default:
       return itemLine(item, appName);
   }

@@ -227,6 +227,14 @@ function describeTrade(notification: TradeItem, username: string) {
           markup={bold}
         />
       );
+    case "trade_reminder":
+      return (
+        <ParaglideMessage
+          message={m.notification_trade_reminder}
+          inputs={{ username }}
+          markup={bold}
+        />
+      );
     case "trade_message":
       return describeMessage(notification.actor, username);
     case "feedback_received":

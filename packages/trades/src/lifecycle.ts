@@ -201,7 +201,7 @@ export type PartyEvent = Extract<
 export type PartyFacts = { deadlinePassed: boolean; arrived: boolean };
 
 // whether a trade is accepted or disputed, the statuses that carry a request to cancel
-function isLiveTrade(
+export function isLiveTrade(
   trade: TradeState,
 ): trade is Extract<TradeState, { status: LiveTradeStatus }> {
   return trade.status === "accepted" || trade.status === "disputed";

@@ -1,7 +1,7 @@
 import type { TradePart } from "@apollo/trades/lifecycle";
 import { accountName } from "@apollo/util";
 import { Section, Text } from "react-email";
-import type { NotificationItem } from "../../content";
+import type { NotificationItem, TradeItem } from "../../content";
 import { ActionButton } from "./layout";
 import type { RenderConfig } from "./layout";
 import { TradeSummary } from "./objekts";
@@ -23,7 +23,7 @@ function formatTime(date: Date) {
 }
 
 // named as the bell names them
-export function partyName(item: NotificationItem) {
+export function partyName(item: TradeItem) {
   return item.party === null ? "Deleted user" : accountName(item.party);
 }
 
@@ -32,8 +32,13 @@ export function partyName(item: NotificationItem) {
  * preview line when it leads its email, and the subject for most types.
  */
 export function itemLine(item: NotificationItem, appName: string): string {
+  if (item.type === "trade_reminder_bare") {
+    return "A moderator sent you a reminder: one of your trades is waiting on you";
+  }
   const party = partyName(item);
   switch (item.type) {
+    case "trade_reminder":
+      return `A moderator sent you a reminder: your trade with ${party} is waiting on you`;
     case "offer_received":
       return `${party} sent you an offer`;
     case "offer_countered":
@@ -81,6 +86,12 @@ function itemDetail(item: NotificationItem): string | null {
         : `It carries on until you answer, and its deadline is ${formatTime(item.deadlineAt)}. Open the trade to agree or keep it.`;
     case "trade_disputed":
       return "The trade is frozen until a moderator settles it.";
+    case "trade_reminder":
+      return item.deadlineAt === null
+        ? "Open the trade to see what's left on your side."
+        : `Open the trade to see what's left on your side. Its deadline is ${formatTime(item.deadlineAt)}.`;
+    case "trade_reminder_bare":
+      return "Sign in and open the trade to see what's left on your side.";
     case "trade_cancel_agreed":
     case "trade_cancelled":
     case "trade_dispute_resolved":
@@ -96,8 +107,8 @@ const sendYourSide = {
 } as const satisfies Record<TradePart, string>;
 
 /**
- * One notification: its line, what to do by when, both sides of its trade,
- * and a button to its offer or trade.
+ * One notification: its line, what to do by when, both sides of its trade unless it is a bare
+ * reminder, and a button to its offer or trade.
  */
 export function NotificationItemView({
   item,
@@ -117,7 +128,9 @@ export function NotificationItemView({
           {detail}
         </Text>
       )}
-      <TradeSummary youGet={item.youGet} youSend={item.youSend} />
+      {item.type === "trade_reminder_bare" ? null : (
+        <TradeSummary youGet={item.youGet} youSend={item.youSend} />
+      )}
       <Section className="pt-5">
         <ActionButton
           label={

@@ -1,4 +1,8 @@
-import { disputeReasons, paymentMethods } from "@apollo/database/web/types";
+import {
+  disputeReasons,
+  paymentMethods,
+  tradeSides,
+} from "@apollo/database/web/types";
 import {
   accountAddressSchema,
   listingIdInputSchema,
@@ -84,6 +88,12 @@ export const staffTradeInputSchema = tradeIdInputSchema.extend({
 
 export const staffExtendTradeInputSchema = staffTradeInputSchema.extend({
   hours: z.literal(EXTEND_HOURS),
+});
+
+// the party of a trade a moderator reminds, and the dispute report it was done from
+export const staffRemindTradeInputSchema = tradeIdInputSchema.extend({
+  reportId: z.uuid().nullable(),
+  side: z.enum(tradeSides),
 });
 
 /**

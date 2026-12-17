@@ -25,6 +25,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import BanUserDialog from "./ban-user-dialog";
 import DisputeActions from "./dispute-actions";
+import RemindParties from "./remind-parties";
 
 /**
  * The status actions in their on-screen order; the phone grid spans Escalate
@@ -75,7 +76,10 @@ export default function ReportActions({ report }: Props) {
           {target.type === "trade" &&
             target.trade?.current === true &&
             target.trade.view.state.status === "disputed" && (
-              <DisputeActions report={report} trade={target.trade} />
+              <>
+                <RemindParties report={report} trade={target.trade} />
+                <DisputeActions report={report} trade={target.trade} />
+              </>
             )}
           <OpenActions report={report} />
         </>

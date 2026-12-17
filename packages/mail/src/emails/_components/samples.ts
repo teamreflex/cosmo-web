@@ -155,6 +155,20 @@ export const sampleItems = {
     youGet: { part: "send", objekts: [kaede], payments: [] },
     youSend: { part: "send", objekts: [jiyeon], payments: [] },
   },
+  trade_reminder: {
+    type: "trade_reminder",
+    id: "11",
+    party: "Kairu",
+    url: "https://apollo.cafe/trade/11",
+    youGet: { part: "send", objekts: [chaeyeon], payments: [] },
+    youSend: { part: "send", objekts: [kaede], payments: [] },
+    deadlineAt: deadline,
+  },
+  trade_reminder_bare: {
+    type: "trade_reminder_bare",
+    id: "12",
+    url: "https://apollo.cafe/trade/12",
+  },
 } satisfies {
   [T in NotificationItem["type"]]: Extract<NotificationItem, { type: T }>;
 };

@@ -25,23 +25,20 @@ export type MailTradeSide = {
   payments: MailPayment[];
 };
 
-type NotificationItemBase = {
+type NotificationItemRef = {
   // the notification's row id
   id: string;
-  // the recipient's counterparty's COSMO username, null once their account or link is gone
-  party: string | null;
   // the trade or offer page
   url: string;
-  youGet: MailTradeSide;
-  youSend: MailTradeSide;
 };
 
-/**
- * One notification in a notification email, carrying data rather than copy:
- * each type's wording lives in its component and `notificationSubject()`.
- */
-export type NotificationItem = NotificationItemBase &
-  (
+// a notification that names its trade's other party and shows what the trade swaps
+export type TradeItem = NotificationItemRef & {
+  // the recipient's counterparty's COSMO username, null once their account or link is gone
+  party: string | null;
+  youGet: MailTradeSide;
+  youSend: MailTradeSide;
+} & (
     | ({ type: "offer_received" } & Expiring)
     | ({ type: "offer_countered" } & Expiring)
     | ({ type: "offer_accepted" } & Deadlined)
@@ -52,7 +49,23 @@ export type NotificationItem = NotificationItemBase &
     | { type: "trade_cancelled"; byStaff: boolean }
     | { type: "trade_disputed"; byStaff: boolean }
     | { type: "trade_dispute_resolved"; outcome: "completed" | "cancelled" }
+    // a moderator's reminder that the trade is waiting on the recipient
+    | ({ type: "trade_reminder" } & Deadlined)
   );
+
+/**
+ * A moderator's reminder as an address that was never verified gets it.
+ * It names no party and shows nothing of the trade, because the address may not be its user's.
+ */
+type BareReminderItem = NotificationItemRef & {
+  type: "trade_reminder_bare";
+};
+
+/**
+ * One notification in a notification email, carrying data rather than copy:
+ * each type's wording lives in its component and `notificationSubject()`.
+ */
+export type NotificationItem = TradeItem | BareReminderItem;
 
 // when a pending offer expires unanswered
 type Expiring = { expiresAt: Date | null };

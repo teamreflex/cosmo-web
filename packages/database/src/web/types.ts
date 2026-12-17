@@ -109,6 +109,7 @@ const tradeTypesAfterRetired = [
   "offer_stale",
   "trade_cancel_requested",
   "trade_cancel_agreed",
+  "trade_reminder",
 ] as const;
 
 /**
@@ -299,6 +300,7 @@ export const staffAuditActions = [
   "trade:complete",
   "trade:cancel",
   "trade:extend",
+  "trade:remind",
   "trade:remove-message",
   "trade:message",
   "feedback:remove",
@@ -572,6 +574,8 @@ export type TradeEvent =
   // the deadline passed with something sent or a payment marked paid, and something still owed
   | { type: "disputed"; by: "deadline"; reportId: string }
   | { type: "deadline_extended"; deadlineAt: string; note: string | null }
+  // a moderator sent `side` a reminder that the trade is waiting on them
+  | { type: "party_reminded"; side: TradeSide }
   | { type: "timed_out" }
   | { type: "token_moved"; tokenId: number }
   | { type: "token_untransferable"; tokenId: number }

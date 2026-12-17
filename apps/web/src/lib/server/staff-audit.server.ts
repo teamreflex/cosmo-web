@@ -72,7 +72,7 @@ type MetadataAuditEntry = {
 
 type TradeAuditEntry = {
   staffId: string;
-  action: "trade:dispute" | "trade:complete" | "trade:cancel";
+  action: "trade:dispute" | "trade:complete" | "trade:cancel" | "trade:remind";
   tradeId: string;
   reportId: string | null;
 };
@@ -167,6 +167,7 @@ function toAuditRow(entry: StaffAuditEntry): typeof staffAudit.$inferInsert {
     case "trade:dispute":
     case "trade:complete":
     case "trade:cancel":
+    case "trade:remind":
       return {
         staffId: entry.staffId,
         action: entry.action,

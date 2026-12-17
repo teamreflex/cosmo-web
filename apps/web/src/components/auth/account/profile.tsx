@@ -1,7 +1,7 @@
 import { listAccountsQuery, sessionQuery } from "@/hooks/use-account";
 import { m } from "@/i18n/messages";
 import { env } from "@/lib/env/client";
-import { hasDeliverableEmail } from "@/lib/universal/auth";
+import { hasDeliverableEmail } from "@apollo/auth/guard";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { AccountRow, AccountSection } from "./account-section";
 import UpdateEmail from "./update-email";

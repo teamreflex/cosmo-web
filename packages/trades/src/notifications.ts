@@ -2,10 +2,10 @@ import type { NotificationType } from "@apollo/database/web/types";
 import * as z from "zod";
 
 /**
- * The notification types send-notification-emails mails, each with its bit in
- * `user.email_notifications`, an opt-out mask: a set bit means the user turned
- * that type's email off. Every other type is bell-only. Stored masks depend on
- * these positions, so never reorder them or reuse a retired one.
+ * The notification types a user can turn the email off for, each with its bit in
+ * `user.email_notifications`, an opt-out mask: a set bit means the user turned that type's email
+ * off.
+ * Stored masks depend on these positions, so never reorder them or reuse a retired one.
  */
 const EMAIL_NOTIFICATION_BITS = {
   offer_received: 0,
@@ -19,7 +19,13 @@ const EMAIL_NOTIFICATION_BITS = {
   trade_cancel_requested: 8,
   trade_cancel_agreed: 9,
 } as const satisfies Partial<Record<NotificationType, number>>;
-export type EmailNotificationType = keyof typeof EMAIL_NOTIFICATION_BITS;
+type OptionalEmailType = keyof typeof EMAIL_NOTIFICATION_BITS;
+
+/**
+ * Every type send-notification-emails mails; any other is bell-only.
+ * `trade_reminder` has no bit, because a moderator sends it to one person by hand.
+ */
+export type EmailNotificationType = OptionalEmailType | "trade_reminder";
 
 // the switches on /account#notifications, each covering a group of types
 const emailNotificationCategories = {
@@ -35,7 +41,7 @@ const emailNotificationCategories = {
     "trade_dispute_resolved",
     "trade_deadline_extended",
   ],
-} as const satisfies Record<string, readonly EmailNotificationType[]>;
+} as const satisfies Record<string, readonly OptionalEmailType[]>;
 export type EmailNotificationCategory =
   keyof typeof emailNotificationCategories;
 
@@ -60,10 +66,12 @@ export const emailNotificationsSchema = z
 export function isEmailNotificationType(
   type: NotificationType,
 ): type is EmailNotificationType {
-  return Object.hasOwn(EMAIL_NOTIFICATION_BITS, type);
+  return (
+    Object.hasOwn(EMAIL_NOTIFICATION_BITS, type) || type === "trade_reminder"
+  );
 }
 
-export function isOptedOut(mask: number, type: EmailNotificationType) {
+export function isOptedOut(mask: number, type: OptionalEmailType) {
   return (mask & (1 << EMAIL_NOTIFICATION_BITS[type])) !== 0;
 }
 

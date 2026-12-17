@@ -26,6 +26,8 @@ export const tradeErrorCodes = [
   "trade_deadline_passed",
   "trade_own",
   "trade_party_banned",
+  "trade_reminder_recent",
+  "trade_reminder_unreachable",
   "payment_method_unaccepted",
   "substitute_unavailable",
   "offer_own",

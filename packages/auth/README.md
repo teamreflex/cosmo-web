@@ -1,12 +1,12 @@
 # @apollo/auth
 
-Staff roles, the account guards and the user-events contract, shared by apps/web, apps/chat, apps/schedules and packages/chat. It is pure code with no I/O; its only dependency is Better Auth's access-control helpers.
+Staff roles, the account guards and the user-events contract, shared by apps/web, apps/chat, apps/schedules and packages/chat. It is pure code with no I/O; its only dependencies are Better Auth's access-control helpers and zod.
 
-| Import                | Holds                                                                                                                                               |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@apollo/auth`        | the access-control `statement`, the four `roles`, `can()`, `parseRole()`, `adminPluginOptions` for the web app's admin plugin                       |
-| `@apollo/auth/guard`  | `isBanActive()`, `userChangeRefusal()` (ban, unban, set role), `cosmoLinkRefusal()`, protected-domain parsing and `protectionFor()`, `isDemotion()` |
-| `@apollo/auth/events` | the `user-events` Redis channel name and the `UserEvent` union                                                                                      |
+| Import                | Holds                                                                                                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@apollo/auth`        | the access-control `statement`, the four `roles`, `can()`, `parseRole()`, `adminPluginOptions` for the web app's admin plugin                                                                      |
+| `@apollo/auth/guard`  | `isBanActive()`, `userChangeRefusal()` (ban, unban, set role), `cosmoLinkRefusal()`, protected-domain parsing and `protectionFor()`, `isDemotion()`, `hasDeliverableEmail()`, `hasMailableEmail()` |
+| `@apollo/auth/events` | the `user-events` Redis channel name and the `UserEvent` union                                                                                                                                     |
 
 - What each role holds, where checks run and how to add a role or permission are in [`docs/auth.md`](../../docs/auth.md).
 - How the guards are applied to bans, role changes and COSMO links is in [`docs/auth.md`](../../docs/auth.md#staff-changes-to-accounts) and [`docs/accounts.md`](../../docs/accounts.md#cosmo-links).

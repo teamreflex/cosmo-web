@@ -103,6 +103,7 @@ const KnownTradeEvent = Schema.Union([
     deadlineAt: Schema.String,
     note: StaffNote,
   }),
+  Schema.Struct({ type: Schema.Literal("party_reminded"), side: TradeSide }),
   Schema.Struct({ type: Schema.Literal("timed_out") }),
   Schema.Struct({ type: Schema.Literal("token_moved"), tokenId: Schema.Int }),
   Schema.Struct({

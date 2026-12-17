@@ -43,6 +43,7 @@ const actionTones = {
   "trade:complete": "text-foreground",
   "trade:cancel": "text-foreground",
   "trade:extend": "text-foreground",
+  "trade:remind": "text-foreground",
   "trade:remove-message": "text-destructive",
   "trade:message": "text-foreground",
   "feedback:remove": "text-destructive",

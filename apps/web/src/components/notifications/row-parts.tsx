@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   type Icon as TablerIcon,
   IconArrowsExchange,
+  IconBellRinging,
   IconCheck,
   IconClockPlus,
   IconExchangeOff,
@@ -145,6 +146,11 @@ const typeBadges = {
   trade_deadline_extended: {
     icon: IconClockPlus,
     className: "bg-muted-foreground text-background",
+  },
+  // the recipient's move: a moderator says the trade is waiting on them
+  trade_reminder: {
+    icon: IconBellRinging,
+    className: "bg-cosmo text-white",
   },
   trade_message: {
     icon: IconMessage,

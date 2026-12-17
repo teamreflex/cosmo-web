@@ -1,3 +1,4 @@
+import * as z from "zod";
 import { can } from "./index";
 import type { Role } from "./index";
 
@@ -40,6 +41,30 @@ export function parseEmailDomains(
  */
 export function hasEmailDomain(email: string, domains: ReadonlySet<string>) {
   return domains.has(email.slice(email.lastIndexOf("@") + 1).toLowerCase());
+}
+
+/**
+ * Better Auth gives a Twitter account with no confirmed email a placeholder
+ * under the reserved `.invalid` TLD (`<id>@twitter.placeholder.invalid`).
+ * Sign-ins that would write one are refused, but older accounts still hold
+ * the Twitter username it used to fall back to. Neither can receive mail.
+ */
+export function hasDeliverableEmail(email: string) {
+  return (
+    z.email().safeParse(email).success &&
+    !email.toLowerCase().endsWith(".invalid")
+  );
+}
+
+/**
+ * Whether the account has an address mail can go to: a verified one, or an unverified one that
+ * `hasDeliverableEmail()` accepts.
+ */
+export function hasMailableEmail(account: {
+  email: string;
+  emailVerified: boolean;
+}) {
+  return account.emailVerified || hasDeliverableEmail(account.email);
 }
 
 /**

@@ -101,14 +101,14 @@ When a plugin adds tables or columns:
 
 Roles and the access-control `statement` are defined once in `packages/auth/src/index.ts` ([`packages/auth/README.md`](../packages/auth/README.md)). Each role holds every permission of the roles ranked below it.
 
-| Permission                                                                 | user | tester | moderator | admin |
-| -------------------------------------------------------------------------- | ---- | ------ | --------- | ----- |
-| `trade: view, read-chat, cancel, resolve-dispute, remove-message, message` |      |        | x         | x     |
-| `trade: read-chat-global, write-chat-global`                               |      |        |           | x     |
-| `feedback: remove`                                                         |      |        | x         | x     |
-| `report: read, resolve, escalate`                                          |      |        | x         | x     |
-| `user: ban, set-role`                                                      |      |        |           | x     |
-| `site: manage`, `audit: read`, `cosmo: history`                            |      |        |           | x     |
+| Permission                                                                         | user | tester | moderator | admin |
+| ---------------------------------------------------------------------------------- | ---- | ------ | --------- | ----- |
+| `trade: view, read-chat, cancel, resolve-dispute, remind, remove-message, message` |      |        | x         | x     |
+| `trade: read-chat-global, write-chat-global`                                       |      |        |           | x     |
+| `feedback: remove`                                                                 |      |        | x         | x     |
+| `report: read, resolve, escalate`                                                  |      |        | x         | x     |
+| `user: ban, set-role`                                                              |      |        |           | x     |
+| `site: manage`, `audit: read`, `cosmo: history`                                    |      |        |           | x     |
 
 - A tester holds exactly what a user holds.
 - What `trade: read-chat`, `read-chat-global`, `message` and `write-chat-global` each open is in [`apps/chat/README.md`](../apps/chat/README.md#who-may-do-what).

@@ -30,6 +30,9 @@ export const FEEDBACK_WINDOW_DAYS = CHAT_RETENTION_DAYS;
 // the new deadlines staff can give a disputed trade, in hours
 export const EXTEND_HOURS = [24, 48, 72] as const;
 
+// how long after staff remind a party of a trade before they can remind them again
+export const REMINDER_GAP_HOURS = 24;
+
 /**
  * The deadline a disputed trade gets when staff extend it: the time it had
  * left when it was frozen, never less than none, plus the extension.

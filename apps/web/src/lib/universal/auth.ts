@@ -1,5 +1,4 @@
 import type { CollectionDataSource } from "@apollo/util";
-import * as z from "zod";
 
 export type PublicUser = {
   id: string;
@@ -24,19 +23,6 @@ export type CurrentUser = PublicUser & {
   // opt-out bitmask over EMAIL_NOTIFICATION_BITS in @apollo/trades/notifications
   emailNotifications: number;
 };
-
-/**
- * Better Auth gives a Twitter account with no confirmed email a placeholder
- * under the reserved `.invalid` TLD (`<id>@twitter.placeholder.invalid`).
- * Sign-ins that would write one are refused, but older accounts still hold
- * the Twitter username it used to fall back to. Neither can receive mail.
- */
-export function hasDeliverableEmail(email: string) {
-  return (
-    z.email().safeParse(email).success &&
-    !email.toLowerCase().endsWith(".invalid")
-  );
-}
 
 /**
  * The `error` Better Auth puts on the error callback URL when an OAuth sign-in

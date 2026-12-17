@@ -115,16 +115,18 @@ Where a party can't cancel alone, Cancel asks the other party to agree (`askToCa
 
 ## Disputes and staff actions
 
-Staff act through `lib/functions/staff-trades.ts` and `actOnTrade()` in `lib/server/staff-trades.server.ts`.
+Staff act through `lib/functions/staff-trades.ts`: a cancel, complete or extend runs in `actOnTrade()` and a reminder in `remindTradeParty()`, both in `lib/server/staff-trades.server.ts`.
 
 - Staff can't act on their own trades (`trade_own`).
 - Each action names the dispute report it was taken from (none for an undisputed trade), and is refused `trade_status_changed` if `dispute_report_id` has changed since.
-- Each action resolves the trade's open reports and writes a staff audit row in the same transaction. How trade reports relate to other reports is in [docs/moderation.md](../moderation.md).
+- Each action writes a staff audit row in its transaction, and a cancel, complete or extend also resolves the trade's open reports there. How trade reports relate to other reports is in [docs/moderation.md](../moderation.md).
 - `$staffCancelTrade` cancels any accepted or disputed trade. The trade page's dialog requires a note, but the server also accepts a cancel without one.
 - `$staffCompleteTrade` completes a disputed trade whatever its items have done.
 - `$staffExtendTradeDeadline` gives a disputed trade a new deadline from `extendedDeadline()`: the time it had left when it was last frozen, plus 24, 48 or 72 hours. It returns to `accepted` with `dispute_report_id` and any request to cancel cleared.
 - An extend completes the trade instead when everything has arrived. Otherwise it is refused `trade_party_banned` while a party is banned, because they couldn't sign in to finish it.
-- `/admin/reports` offers complete and extend to `resolve-dispute` holders, and cancel to `cancel` holders.
+- `$staffRemindTradeParty` (`remindTradeParty()`) tells one party of an accepted or disputed trade that it is waiting on them: a `party_reminded` event both parties read, and a `trade_reminder` notification to that party, which is [mailed whatever their settings](notification-emails.md#staff-reminders). The trade and its reports stay as they are.
+- A reminder is refused `trade_reminder_unreachable` for a party whose account is gone or banned, and `trade_reminder_recent` within `REMINDER_GAP_HOURS` of the last one to that party, read from the trade's `party_reminded` events.
+- `/admin/reports` offers complete and extend to `resolve-dispute` holders, cancel to `cancel` holders, and a reminder per party to `remind` holders.
 - Banning the poster is the only way staff remove a listing.
 
 ## Bans, unlinking and account deletion

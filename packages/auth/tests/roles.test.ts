@@ -55,6 +55,10 @@ const rows = [
     expected: { user: false, tester: false, moderator: true, admin: true },
   },
   {
+    permissions: { trade: ["remind"] },
+    expected: { user: false, tester: false, moderator: true, admin: true },
+  },
+  {
     permissions: { trade: ["remove-message"] },
     expected: { user: false, tester: false, moderator: true, admin: true },
   },

@@ -73,7 +73,7 @@ A trade report is the trade's dispute. `dispute_report_id` on the trade points a
 - A party's dispute names the party as reporter. A ban names the admin and files a `party_banned` dispute on each of the user's accepted trades. A `deadline_passed` dispute names the side that did everything it owed, a payment its sender marked paid counting, or nobody when both did part.
 - A party's dispute and a `deadline_passed` dispute are posted to the staff Discord channel at `DISCORD_DISPUTE_WEBHOOK_URL` after they commit: `alertDispute()` in apps/web and the `Discord` service in apps/schedules, both building the message with `disputeWebhookRequest()` (`@apollo/trades/disputes`) from the parties and items they read after the commit. The links are buttons, which a webhook not owned by an application may only send with `with_components=true`. Ban disputes aren't posted, since an admin filed them.
 - A failed post never fails the dispute, because the dispute has already committed. apps/web reports it to Sentry, and apps/schedules logs a warning.
-- The report page offers the dispute actions only while the report is still the trade's dispute (`current`) and the trade is `disputed`. Any other open trade report on the same trade offers none, and closes with the trade.
+- The report page offers the dispute actions, and a reminder to either party, only while the report is still the trade's dispute (`current`) and the trade is `disputed`. Any other open trade report on the same trade offers none, and closes with the trade.
 
 ### Message reports
 
@@ -153,10 +153,10 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
 
 ### Writers
 
-| Writer                                                              | Actions                                                                                                                                    |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| apps/web, `recordStaffAudit()` (`lib/server/staff-audit.server.ts`) | `report:*`, `user:*`, `api-key:*`, `metadata:update`, `trade:dispute`, `trade:complete`, `trade:cancel`, `trade:extend`, `feedback:remove` |
-| apps/chat, `ChatStore` (`apps/chat/src/store.ts`)                   | `trade:message`, `trade:remove-message`                                                                                                    |
+| Writer                                                              | Actions                                                                                                                                                    |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| apps/web, `recordStaffAudit()` (`lib/server/staff-audit.server.ts`) | `report:*`, `user:*`, `api-key:*`, `metadata:update`, `trade:dispute`, `trade:complete`, `trade:cancel`, `trade:extend`, `trade:remind`, `feedback:remove` |
+| apps/chat, `ChatStore` (`apps/chat/src/store.ts`)                   | `trade:message`, `trade:remove-message`                                                                                                                    |
 
 - Write the row with the `tx` of the change it records, so both commit or neither does.
 - Two writes can't share a transaction, because a Better Auth plugin call commits first: `user:unban` and `api-key:create` are written with `db` after the call. A failure in between leaves the change unaudited.
