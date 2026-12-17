@@ -1,0 +1,260 @@
+import { indexer } from "@/lib/server/db/indexer";
+import { Objekt } from "@/lib/universal/objekt-conversion";
+import { GROUPS_PER_PAGE } from "@/lib/universal/objekts";
+import type { userCollectionBackendSchema } from "@/lib/universal/parsers";
+import {
+  isMemberSort,
+  isMintSort,
+  type ValidSort,
+} from "@apollo/cosmo/types/common";
+import {
+  collectionOwners,
+  collections,
+  collectionStats,
+  members,
+  objekts,
+} from "@apollo/database/indexer/schema";
+import { Addresses, isEqual } from "@apollo/util";
+import { and, asc, eq, inArray, max, sql, type SQLWrapper } from "drizzle-orm";
+import type * as z from "zod";
+import { searchConditions } from "./filter-data.server";
+import {
+  isCollectionOrderSort,
+  mintOrder,
+  withArtist,
+  withClass,
+  withCollectionsMatching,
+  withMember,
+  withOnlineType,
+  withSeason,
+  withSelectedArtists,
+  withTransferable,
+} from "./filters.server";
+
+type OwnedGroupsInput = z.infer<typeof userCollectionBackendSchema>;
+
+/**
+ * Fetches one page of collection ids in sort order, with the number of collections in all.
+ * The owner's collections are gathered first, one row each, so the joins a sort needs run per
+ * collection and never per objekt.
+ */
+async function fetchCollectionPage(
+  data: OwnedGroupsInput,
+  address: string,
+  sort: ValidSort,
+  offset: number,
+) {
+  const within = [
+    ...withArtist(data.artist),
+    ...withClass(data.class ?? []),
+    ...withSeason(data.season ?? []),
+    ...withOnlineType(data.on_offline ?? []),
+    ...withMember(data.member),
+    ...withSelectedArtists(data.artists),
+    ...(await searchConditions(data.search)),
+  ];
+
+  // what a sort by an objekt column orders a collection by
+  const objektKey =
+    sort === "newest" || sort === "oldest"
+      ? max(objekts.receivedAt)
+      : sort === "serialAsc" || sort === "serialDesc"
+        ? max(objekts.serial)
+        : undefined;
+
+  /**
+   * collection_owner holds each collection's copies, but not which are transferable, when
+   * they arrived or their serials, so those read the objekts.
+   */
+  const owned = (
+    data.transferable || objektKey
+      ? indexer
+          .select({
+            collectionId: sql<string>`${objekts.collectionId}`.as(
+              "collection_id",
+            ),
+            copies: sql<number>`count(*)::int`.as("copies"),
+            objektKey: sql<unknown>`${objektKey ?? sql`null`}`.as("objekt_key"),
+          })
+          .from(objekts)
+          .where(
+            and(
+              eq(objekts.owner, address),
+              ...withCollectionsMatching(within),
+              ...withTransferable(data.transferable),
+            ),
+          )
+          .groupBy(objekts.collectionId)
+      : indexer
+          .select({
+            collectionId: sql<string>`${collectionOwners.collectionId}`.as(
+              "collection_id",
+            ),
+            copies: sql<number>`${collectionOwners.copies}`.as("copies"),
+            objektKey: sql<unknown>`null`.as("objekt_key"),
+          })
+          .from(collectionOwners)
+          .where(
+            and(
+              eq(collectionOwners.owner, address),
+              ...withCollectionsMatching(within, collectionOwners.collectionId),
+            ),
+          )
+  ).as("owned");
+
+  let query = indexer
+    .select({
+      collectionId: owned.collectionId,
+      totalCount: sql<number>`count(*) over ()::int`
+        .mapWith(Number)
+        .as("total_count"),
+    })
+    .from(owned)
+    .$dynamic();
+  if (isCollectionOrderSort(sort)) {
+    query = query.innerJoin(
+      collections,
+      eq(collections.id, owned.collectionId),
+    );
+  }
+  if (isMemberSort(sort)) {
+    query = query.leftJoin(members, eq(members.name, collections.member));
+  }
+  if (isMintSort(sort)) {
+    query = query.innerJoin(
+      collectionStats,
+      eq(collectionStats.collectionId, owned.collectionId),
+    );
+  }
+
+  return await query
+    .orderBy(groupOrder(sort, owned), asc(owned.collectionId))
+    .limit(GROUPS_PER_PAGE)
+    .offset(offset)
+    .comment({ fn: "fetchBlockchainGroups" });
+}
+
+/**
+ * The order a sort puts an owner's collections in.
+ * A sort by an objekt column orders each collection by its newest arrival or highest serial.
+ */
+function groupOrder(
+  sort: ValidSort,
+  owned: { objektKey: SQLWrapper; copies: SQLWrapper },
+) {
+  switch (sort) {
+    case "newest":
+    case "serialDesc":
+      return sql`${owned.objektKey} desc`;
+    case "oldest":
+    case "serialAsc":
+      return sql`${owned.objektKey} asc`;
+    case "noAscending":
+      return sql`${collections.collectionNo} asc`;
+    case "noDescending":
+      return sql`${collections.collectionNo} desc`;
+    case "memberAsc":
+      return sql`${members.sortOrder} asc nulls last`;
+    case "memberDesc":
+      return sql`${members.sortOrder} desc nulls last`;
+    case "duplicatesDesc":
+      return sql`${owned.copies} desc`;
+    case "mintsAsc":
+    case "mintsDesc":
+      return mintOrder(sort);
+  }
+}
+
+/**
+ * One page of the owner's collections with the objekts they hold of each, and the number of
+ * collections in all.
+ */
+export async function fetchOwnedGroupsPage(data: OwnedGroupsInput) {
+  // query is too slow for the spin account
+  if (isEqual(data.address, Addresses.SPIN)) {
+    return { collectionCount: 0, collections: [] };
+  }
+
+  const offset = data.page * GROUPS_PER_PAGE;
+  const sort = data.sort ?? "newest";
+  const address = data.address.toLowerCase();
+
+  const idsResult = await fetchCollectionPage(data, address, sort, offset);
+  const totalCount = idsResult[0]?.totalCount ?? 0;
+
+  if (idsResult.length === 0) {
+    return { collectionCount: 0, collections: [] };
+  }
+
+  const collectionIds = idsResult.map((r) => r.collectionId);
+
+  const collectionsResult = await indexer
+    .select({
+      id: collections.id,
+      artist: collections.artist,
+      member: collections.member,
+      members: collections.members,
+      season: collections.season,
+      class: collections.class,
+      collectionNo: collections.collectionNo,
+      collectionId: collections.collectionId,
+      frontImage: collections.frontImage,
+      backImage: collections.backImage,
+      frontImageVersion: collections.frontImageVersion,
+      backImageVersion: collections.backImageVersion,
+      backgroundColor: collections.backgroundColor,
+      textColor: collections.textColor,
+      bandImageUrl: collections.bandImageUrl,
+      frontMedia: collections.frontMedia,
+      hasAudio: collections.hasAudio,
+    })
+    .from(collections)
+    .where(inArray(collections.id, collectionIds))
+    .comment({ fn: "fetchBlockchainGroupCollections" });
+
+  const objektsResult = await indexer
+    .select({
+      collectionId: objekts.collectionId,
+      id: objekts.id,
+      serial: objekts.serial,
+      transferable: objekts.transferable,
+      receivedAt: objekts.receivedAt,
+    })
+    .from(objekts)
+    .where(
+      and(
+        eq(objekts.owner, address),
+        inArray(objekts.collectionId, collectionIds),
+        ...withTransferable(data.transferable),
+      ),
+    )
+    .comment({ fn: "fetchBlockchainGroupObjekts" });
+
+  const collectionsMap = new Map(collectionsResult.map((c) => [c.id, c]));
+
+  const objektsByCollection = new Map<string, typeof objektsResult>();
+  for (const obj of objektsResult) {
+    const list = objektsByCollection.get(obj.collectionId) ?? [];
+    list.push(obj);
+    objektsByCollection.set(obj.collectionId, list);
+  }
+
+  // build the result in the page's sort order
+  const resultCollections: Objekt.Group[] = [];
+  for (const colId of collectionIds) {
+    const col = collectionsMap.get(colId);
+    if (!col) continue;
+
+    resultCollections.push({
+      collection: Objekt.fromIndexer(col),
+      objekts: (objektsByCollection.get(colId) ?? []).map((obj) =>
+        Objekt.tokenFromRow(obj, col.class),
+      ),
+    });
+  }
+
+  return {
+    collectionCount: totalCount,
+    collections: resultCollections,
+  };
+}

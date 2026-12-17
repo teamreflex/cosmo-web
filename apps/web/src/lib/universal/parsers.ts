@@ -107,6 +107,9 @@ export const marketBackendSchema = cosmoSchema
     artists: z.string().array().default([]),
   });
 
+// room for a few search terms
+const MAX_SEARCH_LENGTH = 64;
+
 // profile layout - user facing, validated by the router, shared by every profile tab
 export const profileFrontendSchema = z.object({
   binder: z.string().optional(),
@@ -117,11 +120,24 @@ export const userCollectionFrontendSchema = cosmoSchema
   .extend({
     locked: z.boolean().nullish(),
     serial: z.coerce.number().nullish(),
+    /**
+     * Trimmed, so a trailing space isn't a different search and a blank one is no search.
+     * An overlong search is dropped, since the backend would refuse the page.
+     */
+    search: z
+      .string()
+      .trim()
+      .max(MAX_SEARCH_LENGTH)
+      .transform((value) => value || undefined)
+      .optional()
+      .catch(undefined),
   })
   .partial();
 
 // user collection backend
 export const userCollectionBackendSchema = cosmoSchema.extend({
+  address: z.string().min(1),
+  search: z.string().max(MAX_SEARCH_LENGTH).nullish(),
   page: z.coerce.number().int().nonnegative().default(0),
   artists: z.string().array().default([]),
 });

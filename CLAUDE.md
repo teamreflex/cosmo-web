@@ -12,7 +12,7 @@ Read the file for an area **before** working in it. Each app and package also ha
 | Looking up library documentation (TanStack, Drizzle, Effect, …)                                                                                               | [`docs/libraries.md`](docs/libraries.md)                                   |
 | Writing or running tests (`bun test`), what earns a test                                                                                                      | [`docs/testing.md`](docs/testing.md)                                       |
 | Checking a change in the browser with agent-browser: builds, emulation, drag and drop, measuring performance                                                  | [`docs/browser-testing.md`](docs/browser-testing.md)                       |
-| Queries, schema, the two databases, cross-database ids, derived types (`apps/web`, `packages/database`)                                                       | [`docs/database.md`](docs/database.md)                                     |
+| Queries, schema, the two databases, cross-database ids, derived types, listing an owner's objekts (`apps/web`, `packages/database`)                           | [`docs/database.md`](docs/database.md)                                     |
 | Migrations for either database, backfills, hand-applied autovacuum settings                                                                                   | [`docs/migrations.md`](docs/migrations.md)                                 |
 | Lock order, row locks, deadlocks between writers                                                                                                              | [`docs/locking.md`](docs/locking.md)                                       |
 | Better Auth, sign-in, staff roles and permissions, bans, user events, chat tokens, API keys, display currency                                                 | [`docs/auth.md`](docs/auth.md)                                             |
@@ -27,7 +27,7 @@ Read the file for an area **before** working in it. Each app and package also ha
 | Cron tasks, job queues, the outbox drain's mechanics, trade timers                                                                                            | [`apps/schedules/CLAUDE.md`](apps/schedules/CLAUDE.md)                     |
 | The indexer processor: batches, metadata, serial numbering, hot-block rollbacks, indexer schema changes                                                       | [`apps/indexer/CLAUDE.md`](apps/indexer/CLAUDE.md)                         |
 | The chat server: access, message ordering, encryption, rate limits                                                                                            | [`apps/chat/CLAUDE.md`](apps/chat/CLAUDE.md)                               |
-| Objekt search: Typesense fields, synonyms, the `sync-typesense` task                                                                                          | [`docs/search.md`](docs/search.md)                                         |
+| Objekt search: Typesense fields, synonyms, the `sync-typesense` task, the profile's query parser                                                              | [`docs/search.md`](docs/search.md)                                         |
 
 ## Commands
 

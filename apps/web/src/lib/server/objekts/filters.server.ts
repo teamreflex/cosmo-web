@@ -1,5 +1,7 @@
+import type { SearchMatch } from "@/lib/universal/objekt-search";
 import type { IndexSort } from "@/lib/universal/sorts";
 import {
+  isMemberSort,
   isMintSort,
   type MintSort,
   type ValidArtist,
@@ -22,9 +24,11 @@ import {
   gte,
   inArray,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import type { PgColumn, PgSelect } from "drizzle-orm/pg-core";
+import { indexer } from "../db/indexer";
 
 /**
  * Orders by mint count, which includes objekts that have since been spun.
@@ -37,54 +41,48 @@ export function mintOrder(sort: MintSort) {
 }
 
 /**
- * Sorts the ungrouped user collection pages by ranking collections first,
- * since their order comes from a per-collection count rather than an objekt
- * column.
+ * Sorts that order collections by a count, the owner's copies or the collection's mints, so every
+ * copy of one collection sits together.
  */
-export type RankedSort = "duplicatesDesc" | MintSort;
+export type CountSort = "duplicatesDesc" | MintSort;
 
-export function isRankedSort(sort: ValidSort): sort is RankedSort {
+export function isCountSort(sort: ValidSort): sort is CountSort {
   return sort === "duplicatesDesc" || isMintSort(sort);
 }
 
 /**
- * Sorting for user collections. Every sort ends on objekts.id, because copies
- * of one collection tie on its columns and OFFSET paging would otherwise
- * repeat or skip them.
+ * Sorts that order objekts by a column of their collection, so every copy of one collection
+ * sits together.
  */
-export function withCollectionSort<T extends PgSelect>(
-  qb: T,
-  sort: Exclude<ValidSort, RankedSort>,
-) {
-  return qb.orderBy(...collectionSortKeys(sort), asc(objekts.id));
+export type CollectionOrderSort =
+  "noAscending" | "noDescending" | "memberAsc" | "memberDesc";
+
+export function isCollectionOrderSort(
+  sort: ValidSort,
+): sort is CollectionOrderSort {
+  return (
+    sort === "noAscending" || sort === "noDescending" || isMemberSort(sort)
+  );
 }
 
-function collectionSortKeys(sort: Exclude<ValidSort, RankedSort>) {
+/**
+ * Sorting for the sorts by an objekt's own column, which an owner index already orders.
+ * Each ends on objekts.id, because objekts tie on arrival and on serial, and OFFSET paging would
+ * otherwise repeat or skip them.
+ */
+export function withObjektSort<T extends PgSelect>(
+  qb: T,
+  sort: Exclude<ValidSort, CountSort | CollectionOrderSort>,
+) {
   switch (sort) {
     case "newest":
-      return [desc(objekts.receivedAt)];
+      return qb.orderBy(desc(objekts.receivedAt), asc(objekts.id));
     case "oldest":
-      return [asc(objekts.receivedAt)];
-    case "noAscending":
-      return [asc(collections.collectionNo), asc(collections.id)];
-    case "noDescending":
-      return [desc(collections.collectionNo), asc(collections.id)];
+      return qb.orderBy(asc(objekts.receivedAt), asc(objekts.id));
     case "serialAsc":
-      return [asc(objekts.serial)];
+      return qb.orderBy(asc(objekts.serial), asc(objekts.id));
     case "serialDesc":
-      return [desc(objekts.serial)];
-    case "memberAsc":
-      return [
-        sql`${members.sortOrder} asc nulls last`,
-        desc(collections.createdAt),
-        asc(collections.id),
-      ];
-    case "memberDesc":
-      return [
-        sql`${members.sortOrder} desc nulls last`,
-        desc(collections.createdAt),
-        asc(collections.id),
-      ];
+      return qb.orderBy(desc(objekts.serial), asc(objekts.id));
   }
 }
 
@@ -220,6 +218,43 @@ export function withWantMatch(
     ...ranges.map(withRange),
     slugs.length > 0 ? inArray(collections.slug, [...slugs]) : undefined,
   );
+}
+
+/**
+ * Filter to the collections a search matches, as parseObjektSearch() read it.
+ */
+export function withSearch(match: SearchMatch) {
+  switch (match.kind) {
+    case "all":
+      return [];
+    case "ranges":
+      return [withWantMatch(match.ranges, [])];
+    case "none":
+      return [sql`false`];
+  }
+}
+
+/**
+ * Filter rows to the collections `conditions` cover, by the `collectionId` column they hold,
+ * without joining the collections.
+ * `is true` keeps the subquery a hashed filter, probed once per row in whatever order the scan
+ * runs.
+ * Left as a plain IN it becomes a join, which the planner orders around a guess at how many
+ * collections match and gets badly wrong for a large account.
+ */
+export function withCollectionsMatching(
+  conditions: (SQL | undefined)[],
+  collectionId: PgColumn = objekts.collectionId,
+) {
+  const matching = and(...conditions);
+  return matching
+    ? [
+        sql`(${collectionId} in (${indexer
+          .select({ id: collections.id })
+          .from(collections)
+          .where(matching)})) is true`,
+      ]
+    : [];
 }
 
 /**

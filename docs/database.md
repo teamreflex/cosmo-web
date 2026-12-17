@@ -101,6 +101,28 @@ The repo runs Drizzle 1.0 with the relational query builder v2. For the full ope
 - Turn an expected constraint violation into an outcome with `isPostgresError(error, "23505", "<index name>")` (`util.server.ts`), as a claim racing for a token does in `trade.server.ts`.
 - Hot indexer queries carry `.comment({ fn: "<function name>" })`, so they're named in the database's query statistics. Other queries don't need one.
 
+## Listing an owner's objekts
+
+A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-groups.server.ts` in `apps/web/src/lib/server/objekts/`) never join or sort every objekt an owner holds, so an account with 100k objekts answers like any other.
+
+| Page    | Sort                                     | Path                                                                        | Reads                                          |
+| ------- | ---------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| objekts | newest, oldest, serial                   | walk the owner's index in sort order and stop after the page                | `objekt`                                       |
+| objekts | collection number, member, copies, mints | rank the owner's collections, then fetch the copies of those the page spans | `collection_owner`, then `objekt` for the page |
+| grouped | collection number, member, copies, mints | one row per collection the owner holds                                      | `collection_owner`                             |
+| grouped | newest, oldest, serial                   | one pass over the owner's objekts, grouped by collection                    | `objekt`                                       |
+| count   | any                                      | the sum of the owner's copies                                               | `collection_owner`                             |
+
+- Collection filters and the search never join `collection` to an owner's rows. `withCollectionsMatching()` wraps them as `(collection_id in (select ...)) is true`, a hashed filter, because a join lets the planner reorder around its guess at how many of the owner's rows match, which is off by orders of magnitude for a large account.
+- Those `collection_owner` reads are index-only: `idx_collection_owner_copies` carries `copies`, because one owner's rows are scattered across the table and visiting them costs a large account a page read per collection.
+- With `copies` in an index, the triggers' `copies` updates are never heap-only: each writes an entry to both of the table's indexes, about twice the WAL of a heap-only update, a cost taken for those reads.
+- `collection_owner` can't tell which copies are transferable, so under that filter the count, the ranking and the grouped page count the owner's objekts instead.
+- The spin account lists only the last month of objekts it received, and has no count, grouped page or [search](search.md#profile-search).
+- `collection_owner` has no rows for spin, so its ranking counts that month's objekts.
+- Spin fetches a page's copies in a second pass over its month, never one collection at a time, because it holds thousands of old copies of a collection and a probe by collection reads them all.
+- A sort by a collection column keeps each collection's copies together, which is what lets a page be cut from a running sum of copies. A sort that interleaves collections belongs on the index walk, with an owner index that leads with its key.
+- Time a change to these queries on a large account under both plan modes ([Benchmarking queries](#benchmarking-queries)).
+
 ## Schema conventions (web DB)
 
 - Timestamp columns use `mode: "date"`. `drizzle-orm/bun-sql` throws on reading a `timestamptz` column in string mode, and string mode's Postgres text breaks older Safari. `mode` only affects JS, so changing it needs no migration, but it changes every consumer's type.
@@ -130,7 +152,11 @@ To time a query cold without restarting the shared Postgres container, empty Pos
 3. Run the query with `EXPLAIN (ANALYZE, BUFFERS)`.
 
 - Compare buffer hits and reads as well as execution time, because fast local disks can hide slow I/O.
-- Bun SQL caches prepared statements by query text, so Postgres may switch to a generic plan after five runs. apps/web and apps/schedules hit those generic plans too, so time their queries as they are. The processor's TypeORM plans every call with its parameters, so to time a processor query, run `set plan_cache_mode = force_custom_plan` on a direct connection first.
+- Bun SQL caches prepared statements by query text, so apps/web and apps/schedules run a statement under a custom plan or a generic one, depending on what its connection ran before.
+- For a query keyed by owner the two plans can differ by orders of magnitude on a large account, so time it under both: connect straight to Postgres as a role with `plan_cache_mode = force_custom_plan`, then as one with `force_generic_plan` (`ALTER ROLE ... SET`).
+- `psql` with literal values only ever shows the custom plan.
+- The processor's TypeORM plans every call with its parameters, so a processor query only needs the custom plan.
+- The database has half a CPU, so queries timed back to back spend each other's quota and stall. Pause about 100 ms before each timed run.
 - Try scratch tables and column changes in a throwaway schema and clean up with `DROP SCHEMA … CASCADE`, because `DROP COLUMN` on a real table leaves the dropped column in the table's definition.
 
 ## Where to start

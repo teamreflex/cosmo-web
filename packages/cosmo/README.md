@@ -10,6 +10,7 @@ Typed client for COSMO's private APIs at `api.cosmo.fans` and the webshop at `sh
 | `@apollo/cosmo/runtime`  | `runCosmo(effect, signal?)` for callers without an Effect runtime          |
 | `@apollo/cosmo/errors`   | `CosmoApiError` and `CosmoDecodeError`                                     |
 | `@apollo/cosmo/bands`    | Hardcoded band image URLs per artist and class                             |
+| `@apollo/cosmo/search`   | Member, unit and class aliases for objekt search, and `seasonShortCode()`  |
 
 `apps/web` and `apps/indexer` run the Effects through `runCosmo`. `apps/schedules` yields them inside its own runtime. `packages/trades` and `packages/database` import only from `types/*`.
 

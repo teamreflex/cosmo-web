@@ -11,6 +11,9 @@ export type IndexedObjekt = Collection;
  */
 export type IndexedCollection = IndexedObjekt | CollectionDocument;
 
+// collections per page of a profile's grouped view
+export const GROUPS_PER_PAGE = 30;
+
 export type ObjektResponse<T extends IndexedCollection> = {
   hasNext: boolean;
   total: number;

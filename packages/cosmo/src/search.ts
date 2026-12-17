@@ -230,3 +230,15 @@ export const classes = {
 export const misc = {
   oma: ["objekt music album"],
 };
+
+/**
+ * The letters a short code spells a season with: the season's first letter, once per season
+ * number.
+ * Atom01 is "A", Atom02 "AA" and Binary01 "B".
+ */
+export function seasonShortCode(season: string) {
+  const match = season.match(/([A-Za-z]+)(\d+)/);
+  if (!match) return season.slice(0, 1);
+  const [, letters = "", number = ""] = match;
+  return letters.slice(0, 1).repeat(parseInt(number, 10));
+}

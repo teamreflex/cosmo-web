@@ -4,10 +4,7 @@ import {
   $fetchObjektsBlockchain,
   $fetchRangeFilterObjekts,
 } from "@/lib/functions/objekts/objekt-blockchain";
-import {
-  $fetchObjektsBlockchainGroups,
-  PER_PAGE as BLOCKCHAIN_GROUPS_PER_PAGE,
-} from "@/lib/functions/objekts/objekt-blockchain-groups";
+import { $fetchObjektsBlockchainGroups } from "@/lib/functions/objekts/objekt-blockchain-groups";
 import { $fetchObjektsIndex } from "@/lib/functions/objekts/objekt-index";
 import { $fetchObjektListEntries } from "@/lib/functions/objekts/objekt-list";
 import { $fetchObjektSerial } from "@/lib/functions/objekts/objekt-serial";
@@ -24,11 +21,12 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { type FetchError, ofetch } from "ofetch";
 import type { z } from "zod";
 import type { Objekt } from "../universal/objekt-conversion";
-import type {
-  IndexedCollection,
-  ObjektMetadata,
-  ObjektResponse,
-  PriceHistoryRange,
+import {
+  GROUPS_PER_PAGE,
+  type IndexedCollection,
+  type ObjektMetadata,
+  type ObjektResponse,
+  type PriceHistoryRange,
 } from "../universal/objekts";
 import type { WantMatch } from "../universal/trade-listings";
 import { baseUrl } from "../utils";
@@ -127,6 +125,7 @@ export function userCollectionBlockchainGroupsQuery(
       address,
       {
         ...normalizeFilters(searchParams),
+        search: searchParams.search || null,
         artists: selectedArtists,
       },
     ],
@@ -143,7 +142,7 @@ export function userCollectionBlockchainGroupsQuery(
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, _, lastPageParam) =>
-      lastPage?.collections.length === BLOCKCHAIN_GROUPS_PER_PAGE
+      lastPage?.collections.length === GROUPS_PER_PAGE
         ? lastPageParam + 1
         : undefined,
     staleTime: 1000 * 60 * 5,
@@ -215,6 +214,7 @@ function collectionPagesQuery(
       address,
       {
         ...normalizeFilters(searchParams),
+        search: searchParams.search || null,
         artists: selectedArtists,
         ...match,
       },
