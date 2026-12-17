@@ -110,7 +110,8 @@ export default defineConfig({
       project: process.env.SENTRY_PROJECT,
       authToken: process.env.SENTRY_AUTH_TOKEN,
       sourcemaps: {
-        filesToDeleteAfterUpload: ["./dist/**/*.map"],
+        // the build turns hidden source maps on itself, so the plugin only removes them when told to
+        delete: true,
       },
       telemetry: false,
     }),

@@ -158,7 +158,7 @@ export const paymentMethodsSchema = z
   .array(z.enum(paymentMethods))
   .min(1, "Pick at least one payment method")
   .refine(isDistinct, {
-    message: "Each payment method can only be picked once",
+    error: "Each payment method can only be picked once",
   });
 
 // minor units as the `numeric(14,2)` columns take them

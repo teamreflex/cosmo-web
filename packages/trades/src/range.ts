@@ -23,7 +23,7 @@ export const MAX_RANGE_CLAUSES = 4;
  */
 export const pgText = () =>
   z.string().refine((value) => !value.includes("\0"), {
-    message: "Text can't contain a NUL byte",
+    error: "Text can't contain a NUL byte",
   });
 
 // directional formatting characters, which no collection value contains
@@ -43,7 +43,7 @@ export const columnValue = (length: number) =>
     .min(1)
     .max(length)
     .refine((value) => !hasBidiControl(value), {
-      message: "Text can't contain bidi control characters",
+      error: "Text can't contain bidi control characters",
     });
 
 const column = <TSchema extends z.ZodType<string>>(schema: TSchema) =>
@@ -79,7 +79,7 @@ export const rangeFilterSchema = z
     on_offline: column(z.enum(validOnlineTypes)),
   })
   .refine((filter) => Object.values(filter).some((values) => values.length), {
-    message: "A range needs at least one value",
+    error: "A range needs at least one value",
   });
 
 export type RangeFilter = z.infer<typeof rangeFilterSchema>;
@@ -119,7 +119,7 @@ export const rangesSchema = z
     `A range row can hold at most ${MAX_RANGE_CLAUSES} ranges`,
   )
   .refine((ranges) => isDistinct(ranges.map(rangeKey)), {
-    message: "Each range can only be in a row once",
+    error: "Each range can only be in a row once",
   });
 
 /**

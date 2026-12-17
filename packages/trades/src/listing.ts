@@ -112,7 +112,7 @@ const wantSchema = z.discriminatedUnion("kind", [
         `An "any of" row can name at most ${MAX_CHOICE_OPTIONS} collections`,
       )
       .refine(isDistinct, {
-        message: 'Each collection can only be in an "any of" row once',
+        error: 'Each collection can only be in an "any of" row once',
       }),
     count: countSchema,
   }),
@@ -137,28 +137,28 @@ const optionSchema = z
       isDistinct(
         wants.flatMap((want) => (want.kind === "exact" ? [want.slug] : [])),
       ),
-    { message: "Ask for each objekt in one row and raise its count instead" },
+    { error: "Ask for each objekt in one row and raise its count instead" },
   )
   .refine(
     (wants) =>
       rangesDistinct(
         wants.flatMap((want) => (want.kind === "range" ? [want.ranges] : [])),
       ),
-    { message: "Each range can only be asked for once" },
+    { error: "Each range can only be asked for once" },
   )
   .refine(
     (wants) =>
       choicesDistinct(
         wants.flatMap((want) => (want.kind === "choice" ? [want.slugs] : [])),
       ),
-    { message: "Each set of collections can only be asked for once" },
+    { error: "Each set of collections can only be asked for once" },
   )
   .refine((wants) => totalWanted(wants) <= MAX_TOTAL_WANTED, {
-    message: `An option can ask for at most ${MAX_TOTAL_WANTED} objekts in total`,
+    error: `An option can ask for at most ${MAX_TOTAL_WANTED} objekts in total`,
   })
   .refine(
     (wants) => wants.filter((want) => want.kind === "payment").length <= 1,
-    { message: "An option can ask for one payment" },
+    { error: "An option can ask for one payment" },
   );
 
 // one want row of an option, as the schema parses it
@@ -554,11 +554,11 @@ export const claimListingInputSchema = z
       .max(MAX_WANT_ROWS),
   })
   .refine(({ picked }) => isDistinct(picked), {
-    message: "Each objekt can only be picked once",
+    error: "Each objekt can only be picked once",
     path: ["picked"],
   })
   .refine(({ rows }) => rows.flat().length <= MAX_TOTAL_WANTED, {
-    message: `A claim can give at most ${MAX_TOTAL_WANTED} objekts`,
+    error: `A claim can give at most ${MAX_TOTAL_WANTED} objekts`,
     path: ["rows"],
   });
 export type ClaimListingInput = z.output<typeof claimListingInputSchema>;

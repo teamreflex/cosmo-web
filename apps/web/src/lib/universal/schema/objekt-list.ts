@@ -172,7 +172,7 @@ export const saleListFormSchema = z.object({
       })
       .refine(
         (row) => !row.selected || salePriceSchema.safeParse(row.price).success,
-        { message: SALE_PRICE_ERROR, path: ["price"] },
+        { error: SALE_PRICE_ERROR, path: ["price"] },
       ),
   ),
 });

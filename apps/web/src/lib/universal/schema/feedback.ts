@@ -19,7 +19,7 @@ const feedbackCommentSchema = z
   .transform(normalizeFeedbackText)
   .refine((text) => text.isWellFormed())
   .refine((text) => textLength(text) <= FEEDBACK_TEXT_MAX, {
-    message: `Keep it to ${FEEDBACK_TEXT_MAX} characters`,
+    error: `Keep it to ${FEEDBACK_TEXT_MAX} characters`,
   })
   .nullish()
   .transform((text) => text || null);

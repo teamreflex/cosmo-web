@@ -17,17 +17,17 @@
   "dependencies": {
     "@apollo/trades": "workspace:*",
     "@apollo/util": "workspace:*",
-    "@aws-sdk/client-ses": "^3.1164.0",
+    "@aws-sdk/client-ses": "^3.1189.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-email": "6.11.8"
+    "react-email": "6.11.20"
   },
   "devDependencies": {
     "@apollo/lint": "workspace:*",
     "@apollo/typescript": "workspace:*",
-    "@react-email/ui": "6.11.8",
+    "@react-email/ui": "6.11.20",
     "@types/bun": "catalog:",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "turbo": "catalog:",
     "typescript": "catalog:"

@@ -76,7 +76,7 @@ export const $fetchRangeFilterObjekts = createServerFn({ method: "POST" })
         slugs: z.array(slugSchema).max(MAX_CHOICE_OPTIONS),
       })
       .refine((data) => data.ranges.length > 0 || data.slugs.length > 0, {
-        message: "A want row needs a range or a collection",
+        error: "A want row needs a range or a collection",
       }),
   )
   .handler(({ data }) =>
