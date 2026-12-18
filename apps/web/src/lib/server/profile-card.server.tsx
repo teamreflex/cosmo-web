@@ -4,32 +4,24 @@ import { $fetchPins } from "@/lib/functions/pins";
 import { remember, uncached } from "@/lib/server/cache.server";
 import { fetchFullAccount } from "@/lib/server/cosmo-accounts.server";
 import { indexer } from "@/lib/server/db/indexer";
+import { fetchCardImages, renderOgCard } from "@/lib/server/og-card.server";
 import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
 import {
   cardSeed,
   placeCards,
-  PROFILE_CARD_FONTS,
-  PROFILE_CARD_HEIGHT,
   PROFILE_CARD_MAX_OBJEKTS,
-  PROFILE_CARD_WIDTH,
 } from "@/lib/universal/profile-card";
 import type {
   ProfileCard,
   ProfileCardObjekt,
 } from "@/lib/universal/profile-card";
-import halvar from "@/styles/fonts/HalvarBreit-Bd.woff2?inline";
 import {
   collections,
   objekts,
   transfers,
 } from "@apollo/database/indexer/schema";
 import { addr, Addresses, isAddress, isEqual } from "@apollo/util";
-import dmSans from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?inline";
-import jetbrainsMono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?inline";
 import { desc, eq, min } from "drizzle-orm";
-import { render } from "takumi-js";
-import { googleFonts } from "takumi-js/helpers";
-import { Renderer } from "takumi-js/node";
 
 /**
  * Gather everything a profile card shows: pinned objekts, or the most
@@ -119,95 +111,24 @@ async function fetchCardObjekts(
   }));
 }
 
-let renderer:
-  | Promise<{
-      instance: Renderer;
-      cjkFonts: Awaited<ReturnType<typeof googleFonts>>;
-    }>
-  | undefined;
-
 /**
- * One renderer for the process, so fonts are parsed once and decoded images are cached between renders.
- * A failed setup is dropped so the next render retries it.
- * Usernames can be Korean, Japanese or Chinese, which the bundled fonts can't draw. Noto Sans covers them as a fallback,
- * split by Google Fonts into unicode-range subsets that only download once a card's text needs them.
- */
-function getRenderer() {
-  renderer ??= (async () => {
-    const instance = new Renderer();
-    const fonts = [
-      { name: PROFILE_CARD_FONTS.display, uri: halvar },
-      { name: PROFILE_CARD_FONTS.body, uri: dmSans },
-      { name: PROFILE_CARD_FONTS.mono, uri: jetbrainsMono },
-    ];
-    for (const font of fonts) {
-      const data = await (await fetch(font.uri)).arrayBuffer();
-      await instance.registerFont({ name: font.name, data });
-    }
-    const cjkFonts = await googleFonts(
-      ["Noto Sans KR", "Noto Sans JP", "Noto Sans SC"].map((name) => ({
-        name,
-        weight: [400, 700],
-      })),
-    );
-    return { instance, cjkFonts };
-  })();
-
-  renderer.catch(() => {
-    renderer = undefined;
-  });
-
-  return renderer;
-}
-
-/**
- * Download each distinct objekt image once, dropping any that fail so one
- * broken image doesn't take the whole card down.
- */
-async function fetchImages(cardObjekts: ProfileCardObjekt[]) {
-  const results = await Promise.allSettled(
-    [...new Set(cardObjekts.map((objekt) => objekt.image))].map(async (src) => {
-      const response = await fetch(src, {
-        headers: { "User-Agent": "apollo.cafe (internal)" },
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!response.ok) throw new Error(`${response.status} ${src}`);
-      return { src, data: await response.arrayBuffer() };
-    }),
-  );
-
-  return results.flatMap((result) =>
-    result.status === "fulfilled" ? [result.value] : [],
-  );
-}
-
-/**
- * Render a profile card to JPEG; it has no transparency, and PNG is about 5x the size.
+ * Render a profile card, placing only the objekts whose images downloaded.
  */
 export async function renderProfileCard(card: ProfileCard) {
-  const images = await fetchImages(card.objekts);
-  const loaded = new Set(images.map((image) => image.src));
-  const shown = card.objekts.filter((objekt) => loaded.has(objekt.image));
-  const { instance, cjkFonts } = await getRenderer();
+  const { images, shown } = await fetchCardImages(
+    card.objekts.map((objekt) => objekt.image),
+  );
+  const placed = card.objekts.filter((objekt) => shown(objekt.image) !== null);
 
-  return await render(
+  return await renderOgCard(
     <ProfileCardImage
       card={card}
-      images={shown.map((objekt) => objekt.image)}
+      images={placed.map((objekt) => objekt.image)}
       placements={placeCards(
-        shown.length,
+        placed.length,
         cardSeed(card.objekts.map((objekt) => objekt.tokenId)),
       )}
     />,
-    {
-      renderer: instance,
-      fonts: cjkFonts,
-      width: PROFILE_CARD_WIDTH,
-      height: PROFILE_CARD_HEIGHT,
-      format: "jpeg",
-      quality: 85,
-      images,
-      jsx: { tailwindClassesProperty: "className" },
-    },
+    images,
   );
 }

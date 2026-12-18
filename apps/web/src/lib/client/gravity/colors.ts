@@ -1,3 +1,4 @@
+import { fromHsl } from "@/lib/universal/colour";
 import type {
   CosmoArtistWithMembersBFF,
   CosmoMemberBFF,
@@ -248,19 +249,5 @@ export function hashedColor(name: string) {
     hash = Math.imul(hash, 0x01000193);
   }
 
-  return hslToHex((hash >>> 0) % 360, 0.65, 0.55);
-}
-
-function hslToHex(hue: number, saturation: number, lightness: number): string {
-  const amplitude = saturation * Math.min(lightness, 1 - lightness);
-  const channel = (offset: number) => {
-    const k = (offset + hue / 30) % 12;
-    const value =
-      lightness - amplitude * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(value * 255)
-      .toString(16)
-      .padStart(2, "0");
-  };
-
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
+  return fromHsl((hash >>> 0) % 360, 0.65, 0.55);
 }

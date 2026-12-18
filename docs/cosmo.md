@@ -35,6 +35,17 @@ COSMO metadata carries one `Member` trait per member, so a collection can name s
 - COSMO writes the label's `x` in either case: `S1 X S13` in Cream02, `S15 x S21` in Divine02.
 - `CHK_collection_members` keeps `members` non-empty with no NULLs or repeats.
 
+### Images and colours
+
+A collection's metadata carries a front image, usually a back image, and the card's background and text colours.
+
+- A collection without a back image stores `back_image = ''`: about one in five, mostly tripleS Cream02 and Divine02, ARTMS Atom02, and idntt Summer26 and Autumn26. `ObjektBack` (`components/objekt/objekt-back.tsx`) recreates one from the collection's values.
+- Back images are exported with the card flush left and a white margin above, below and to the right: the card spans 0 to 90.9% of the image's width across and 9.0% to 145.5% of its width down. Mirrored and COSMO-served backs share this grid, and `ObjektBack` draws on it.
+- A framed physical back, such as `atom02-shion-301a`, spills its rim about 2% into the margin, and the Zero class `atom01-tokyohaus-000z` fills its whole image.
+- `background_color` and `text_color` are not always `#rrggbb`: a few carry spaces, no `#`, or `rgb(r, g, b)`, which `parseColour()` in `lib/universal/colour.ts` reads.
+- The objekt share card prints in the stored text colour with no contrast correction (`objektInk()` in `lib/universal/objekt-card.ts`), so a wrong colour is corrected at its source.
+- A new collection's text colour is the processor's placeholder until staff correct it ([`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#metadata)). `colorFixes` in `objekt-conversion.ts` is for colours MODHAUS set wrong.
+
 ### Unobtainable collections
 
 `collection.unobtainable` marks collections nobody can obtain any more. They are left out of progress totals and the progress leaderboard.
@@ -200,4 +211,7 @@ Gravity events are polls where users place COMO on candidates, such as the next 
 - On Abstract and Base, the on-chain poll id is COSMO's poll id, so an artist's Base polls continue Abstract's numbering.
 - On Polygon, the on-chain id differs: gravity 2 uses COSMO's id minus 1, gravities up to 11 use COSMO's id, and later gravities use `pollIdOnChain` (`polygonPollId()` in `apps/web/src/lib/server/gravity.server.ts`).
 - Gravities are always posted within a day or two of their start; far-future poll dates never occur.
+- A poll's results are final once voting has ended and none of its votes is unrevealed, so a poll nobody voted in is final as voting ends. The page decides it in `useReveals()` (`apps/web/src/lib/client/gravity/hooks.ts`) and the share card in `resultsFinal()` (`apps/web/src/lib/universal/gravity-card.ts`), which shows no totals before then; change them together.
+- A gravity's share card (`/api/og/gravity/$artist/$id`, `apps/web/src/lib/server/gravity-card.server.tsx`) reads the web database's gravity, poll and candidate rows and the indexer's votes rather than COSMO's gravity, so an unfurl asks COSMO for nothing but the artists `$fetchArtists()` caches.
+- Ten banner URLs in `gravities.image`, from December 2024 to February 2025, hold spaces and Hangul garbled to Latin-1, which is how COSMO's storage names them: fetched as stored, they resolve, and repaired, they 404.
 - The web implementation (era branching, aggregation, slot model) lives in `apps/web/src/lib/server/gravity.server.ts` and `apps/web/src/lib/client/gravity/`.

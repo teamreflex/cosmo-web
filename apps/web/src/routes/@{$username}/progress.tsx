@@ -15,7 +15,9 @@ import {
   progressRankQuery,
 } from "@/lib/queries/progress";
 import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
+import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { progressFrontendSchema } from "@/lib/universal/parsers";
+import { progressCardPath } from "@/lib/universal/progress-card";
 import { Addresses, isEqual } from "@apollo/util";
 import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -95,7 +97,7 @@ export const Route = createFileRoute("/@{$username}/progress")({
 
     return { target };
   },
-  head: ({ loaderData }) =>
+  head: ({ loaderData, match }) =>
     defineHead({
       title: loaderData?.target.cosmo.username
         ? m.progress_title_with_username({
@@ -105,6 +107,18 @@ export const Route = createFileRoute("/@{$username}/progress")({
       canonical:
         loaderData &&
         `/@${profileIdentifier(loaderData.target.cosmo)}/progress`,
+      // spin has no card, as its progress isn't supported
+      embed:
+        loaderData === undefined ||
+        isEqual(loaderData.target.cosmo.address, Addresses.SPIN)
+          ? undefined
+          : {
+              thumbnail: progressCardPath(
+                profileIdentifier(loaderData.target.cosmo),
+                match.search.member || undefined,
+              ),
+              thumbnailDimensions: OG_CARD_SIZE,
+            },
     }),
 });
 

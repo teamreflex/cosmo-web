@@ -137,7 +137,7 @@ My trades' Listings tab (`$fetchMyListings`, `components/trades/my-listings.tsx`
 
 ## The listing page
 
-`$fetchTradeListing` answers the page from one read of the listing row: the public `listing` and the session's `viewer`, whose candidate takes its free count from the public pool. If any part fails, the page shows its error.
+`$fetchTradeListing` answers the page from one read of the listing row: the public `listing` (`readPublicListing()` in `detail.server.ts`) and the session's `viewer`, whose candidate takes its free count from the public pool. If any part fails, the page shows its error.
 
 - Every listing-page query sits under `tradeListingKey`, which `removeViewerQueries()` removes on an account change. The route sets `preload: false`, since a candidate's answer reads their holdings.
 - `listing` is public and never names a claimer. It carries its units (`ListingSize`) and every objekt the listing has offered, the ones that left the pool included, each once (one offered again after it left shows as its latest row).
@@ -145,6 +145,7 @@ My trades' Listings tab (`$fetchMyListings`, `components/trades/my-listings.tsx`
 - Its `stop` says what stops every claim on an open listing right now (`listingStop()`), and the page disables Accept on either. `blocked` is a fault on the poster's side: `posterBlocked()` holds (the poster is gone or banned, or doesn't hold `from_address`), or the pool's free and in-trade objekts together come to less than a unit (the rest locked, moved or untransferable). `busy` means a unit is there but trades hold so much of it that less than a unit is free, or hold every unit a buy listing pays for, which the page shows everyone as a note to wait.
 - A buy listing's offering half is its payment, "You get" for the units a candidate takes, "You pay" for its poster and "Paying" for anyone else, with how many units it has left.
 - A filled listing names the COSMO account behind its latest completed trade and counts its completed trades.
+- Its share card (`/api/og/listing/$id`, `lib/server/listing-card.server.tsx`) reads `readPublicListing()` alone and shows neither the note nor how the listing stands, because chat apps keep the image long after the listing changes. It draws an open listing's pool, or everything a closed one offered.
 
 | `viewer` role        | Who                                                   | Carries                                                                                                                               |
 | -------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |

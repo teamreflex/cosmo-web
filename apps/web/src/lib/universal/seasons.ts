@@ -41,6 +41,17 @@ const seasonConfig = {
 } as const;
 type Season = keyof typeof seasonConfig;
 
+/**
+ * The seasons tripleS and ARTMS cycle through, after which the number goes up.
+ */
+const cosmoCycle = new Set<Season>([
+  "atom",
+  "binary",
+  "cream",
+  "divine",
+  "ever",
+]);
+
 function isSeason(name: string): name is Season {
   return Object.hasOwn(seasonConfig, name);
 }
@@ -96,4 +107,14 @@ export function seasonSort(a: string, b: string) {
   if (!aMatch || !bMatch) return 0;
 
   return seasonSortValue(...bMatch) - seasonSortValue(...aMatch);
+}
+
+/**
+ * tripleS backs print a treble clef in place of the cube from Cream02 on.
+ * A season outside the cycle is assumed to be newer.
+ */
+export function hasTrebleClef(season: string) {
+  const match = extractSeason(season);
+  if (match === null || !cosmoCycle.has(match[0])) return true;
+  return seasonSortValue(...match) >= seasonSortValue("cream", 2);
 }

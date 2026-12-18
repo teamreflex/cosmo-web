@@ -1,33 +1,13 @@
+import { eventTypeIcons } from "@/components/events/event-type-icons";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { eventTypes } from "@apollo/database/web/types";
 import type { EventTypeKey } from "@apollo/database/web/types";
-import {
-  IconCalendar,
-  IconDisc,
-  IconHeartHandshake,
-  IconMapPin,
-  IconPackage,
-  IconPlane,
-  IconShoppingBag,
-  IconSparkles,
-} from "@tabler/icons-react";
 
 type EventTypeBadgeProps = {
   eventType: EventTypeKey;
   className?: string;
 };
-
-const eventTypeIcons = {
-  seasonal: IconCalendar,
-  album: IconDisc,
-  merch: IconPackage,
-  offline: IconMapPin,
-  shop: IconShoppingBag,
-  collaboration: IconHeartHandshake,
-  promotional: IconSparkles,
-  tour: IconPlane,
-} satisfies Record<EventTypeKey, React.ElementType>;
 
 export default function EventTypeBadge({
   eventType,

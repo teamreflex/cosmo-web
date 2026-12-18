@@ -5,6 +5,7 @@ import {
   artistStatsQuery,
   memberCompletionQuery,
 } from "@/lib/queries/progress";
+import { topMembers } from "@/lib/universal/progress";
 import type {
   ArtistStats,
   MemberCompletion,
@@ -17,7 +18,6 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useErrorBoundary } from "react-error-boundary";
 import { Button } from "../ui/button";
-import { TOP_MEMBERS } from "./common";
 import MemberAvatar from "./member-avatar";
 
 const route = getRouteApi("/@{$username}");
@@ -50,31 +50,20 @@ export default function ProgressOverview(props: Props) {
     return mergeStats(scoped);
   }, [filters.artist, data]);
 
-  const completionMap = new Map(completion.map((c) => [c.member, c]));
   const total = stats.members.reduce((acc, stat) => acc + stat.count, 0);
-
-  function completionRatio(member: string) {
-    const c = completionMap.get(member);
-    return c ? c.count / c.total : 0;
-  }
-
-  // filter to only members, excluding one-offs like "Assemble24" etc
-  const topMembers = stats.members
-    .filter((stat) => getMember(stat.name) !== undefined)
-    .toSorted(
-      (a, b) =>
-        completionRatio(b.name) - completionRatio(a.name) || b.count - a.count,
-    )
-    .slice(0, TOP_MEMBERS);
 
   return (
     <div className="flex flex-col gap-8 pb-8">
       <div className="grid grid-cols-1 overflow-hidden rounded-xl border bg-card max-sm:divide-y sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent md:grid-cols-3 lg:grid-cols-5">
-        {topMembers.map((stat) => (
+        {topMembers(
+          stats.members,
+          completion,
+          (name) => getMember(name) !== undefined,
+        ).map((stat) => (
           <MemberTile
             key={stat.name}
             stat={stat}
-            completion={completionMap.get(stat.name)}
+            completion={stat.completion}
           />
         ))}
       </div>

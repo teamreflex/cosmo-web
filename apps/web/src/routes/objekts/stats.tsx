@@ -9,6 +9,8 @@ import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { artistsQuery, selectedArtistsQuery } from "@/lib/queries/core";
 import { objektStatsQuery } from "@/lib/queries/stats";
+import { OG_CARD_SIZE } from "@/lib/universal/og-card";
+import { statsPageCardPath } from "@/lib/universal/stats-page-card";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/objekts/stats")({
@@ -31,7 +33,14 @@ export const Route = createFileRoute("/objekts/stats")({
   pendingComponent: PendingComponent,
   errorComponent: ErrorComponent,
   head: () =>
-    defineHead({ title: m.stats_header(), canonical: "/objekts/stats" }),
+    defineHead({
+      title: m.stats_header(),
+      canonical: "/objekts/stats",
+      embed: {
+        thumbnail: statsPageCardPath(),
+        thumbnailDimensions: OG_CARD_SIZE,
+      },
+    }),
 });
 
 function RouteComponent() {

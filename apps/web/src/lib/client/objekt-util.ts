@@ -42,18 +42,22 @@ export function getObjektBackImageUrl(collection: BackImageSource) {
 }
 
 /**
- * Returns the edition of the collection based on the collection number.
+ * The edition of a First or Motion collection, from its collection number.
+ * Null for other classes and for numbers outside an edition.
  */
-export function getEdition(collectionNo: string): string | null {
-  const collection = parseInt(collectionNo);
+export function collectionEdition(
+  collection: Pick<Objekt.Collection, "class" | "collectionNo">,
+): string | null {
+  if (!["First", "Motion"].includes(collection.class)) return null;
+  const number = parseInt(collection.collectionNo);
 
-  if ((collection >= 101 && collection <= 108) || collection === 501) {
+  if ((number >= 101 && number <= 108) || number === 501) {
     return m.objekt_edition_1st();
   }
-  if ((collection >= 109 && collection <= 116) || collection === 502) {
+  if ((number >= 109 && number <= 116) || number === 502) {
     return m.objekt_edition_2nd();
   }
-  if ((collection >= 117 && collection <= 120) || collection === 503) {
+  if ((number >= 117 && number <= 120) || number === 503) {
     return m.objekt_edition_3rd();
   }
   return null;

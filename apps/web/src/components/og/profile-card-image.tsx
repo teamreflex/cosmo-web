@@ -1,6 +1,6 @@
 import { LogoSVG } from "@/components/logo";
 import { env } from "@/lib/env/client";
-import { PROFILE_CARD_FONTS } from "@/lib/universal/profile-card";
+import { OBJEKT_RADIUS, OG_CARD_FONTS } from "@/lib/universal/og-card";
 import type { CardPlacement, ProfileCard } from "@/lib/universal/profile-card";
 import { format } from "date-fns";
 
@@ -42,7 +42,7 @@ export default function ProfileCardImage({ card, images, placements }: Props) {
         backgroundImage:
           "radial-gradient(760px 420px at 50% 0%, rgba(124, 58, 237, 0.26), rgba(124, 58, 237, 0) 70%)",
         color: "#f6f6f8",
-        fontFamily: PROFILE_CARD_FONTS.body,
+        fontFamily: OG_CARD_FONTS.body,
       }}
     >
       {images.length === 0 &&
@@ -79,7 +79,7 @@ export default function ProfileCardImage({ card, images, placements }: Props) {
                   transform: `rotate(${place.rotate}deg)`,
                   zIndex: place.zIndex,
                   objectFit: "cover",
-                  borderRadius: place.width * 0.0545,
+                  borderRadius: place.width * OBJEKT_RADIUS,
                   boxShadow:
                     "0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4)",
                 }}
@@ -99,7 +99,7 @@ export default function ProfileCardImage({ card, images, placements }: Props) {
             "drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55))",
         }}
       >
-        <LogoSVG themed={false} />
+        <LogoSVG colors="brand" />
       </div>
 
       <div
@@ -122,12 +122,12 @@ export default function ProfileCardImage({ card, images, placements }: Props) {
           style={
             card.isAddress
               ? {
-                  fontFamily: PROFILE_CARD_FONTS.display,
+                  fontFamily: OG_CARD_FONTS.display,
                   fontSize: 26,
                   lineHeight: 1.1,
                 }
               : {
-                  fontFamily: PROFILE_CARD_FONTS.display,
+                  fontFamily: OG_CARD_FONTS.display,
                   // matches Halvar Breit Bold for glyphs drawn by the CJK fallback
                   fontWeight: 700,
                   fontSize: nameSize(card.name),
@@ -140,7 +140,7 @@ export default function ProfileCardImage({ card, images, placements }: Props) {
         </div>
         <div
           style={{
-            fontFamily: PROFILE_CARD_FONTS.mono,
+            fontFamily: OG_CARD_FONTS.mono,
             fontSize: 22,
             color: MUTED,
           }}

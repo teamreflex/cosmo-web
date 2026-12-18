@@ -12,6 +12,8 @@ import {
   gravityDetailsQuery,
   gravityPollDetailsQuery,
 } from "@/lib/queries/gravity";
+import { gravityCardPath } from "@/lib/universal/gravity-card";
+import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { IconAlertTriangle, IconHeartBroken } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -79,12 +81,21 @@ export const Route = createFileRoute("/gravity/$artist/$id")({
 
     return { artist, gravity, polls, pollId };
   },
-  head: ({ loaderData }) =>
+  head: ({ loaderData, match }) =>
     defineHead({
       title: loaderData?.gravity.title ?? m.gravity_header(),
       canonical:
         loaderData &&
         `/gravity/${loaderData.artist.id}/${loaderData.gravity.id}`,
+      // a named round is the one the page shows, which falls back to the default for a stray id
+      embed: loaderData && {
+        thumbnail: gravityCardPath(
+          loaderData.artist.id,
+          loaderData.gravity.id,
+          match.search.poll === undefined ? undefined : loaderData.pollId,
+        ),
+        thumbnailDimensions: OG_CARD_SIZE,
+      },
     }),
 });
 

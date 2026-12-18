@@ -13,6 +13,8 @@ import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery } from "@/lib/queries/core";
 import { eventBySlugQuery, eventObjektsQuery } from "@/lib/queries/events";
+import { eventCardPath } from "@/lib/universal/event-card";
+import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { MetadataDialogProvider } from "@/providers/metadata-dialog-provider";
 import { IconAlertCircle } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
@@ -44,7 +46,12 @@ export const Route = createFileRoute("/events/$slug")({
   head: ({ loaderData }) =>
     defineHead({
       title: loaderData?.event.name ?? m.events_header(),
+      description: loaderData?.event.description,
       canonical: loaderData && `/events/${loaderData.event.slug}`,
+      embed: loaderData && {
+        thumbnail: eventCardPath(loaderData.event.slug),
+        thumbnailDimensions: OG_CARD_SIZE,
+      },
     }),
 });
 

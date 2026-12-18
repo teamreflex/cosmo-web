@@ -225,6 +225,19 @@ export async function fetchAggregatedGravityData(
 }
 
 /**
+ * A poll's rows in `vote`, leaving out the few Polygon votes that were never revealed on-chain.
+ * Polygon polls are finished, so counting them would read as a poll still being revealed.
+ */
+export function pollVotes(poll: IndexedPoll) {
+  return and(
+    eq(votes.chain, poll.chain),
+    eq(votes.tokenId, poll.tokenId),
+    eq(votes.pollId, poll.pollId),
+    poll.chain === "polygon" ? isNotNull(votes.candidateId) : undefined,
+  );
+}
+
+/**
  * Summarize a poll from the indexer.
  */
 async function summarizeIndexedPoll(
@@ -235,16 +248,7 @@ async function summarizeIndexedPoll(
       Number,
     );
   const como = sql<number>`sum(${votes.amount})::bigint`.mapWith(Number);
-  /**
-   * A few Polygon votes were never revealed on-chain. Polygon polls are
-   * finished, so counting them would read as a poll still being revealed.
-   */
-  const inPoll = and(
-    eq(votes.chain, poll.chain),
-    eq(votes.tokenId, poll.tokenId),
-    eq(votes.pollId, poll.pollId),
-    poll.chain === "polygon" ? isNotNull(votes.candidateId) : undefined,
-  );
+  const inPoll = pollVotes(poll);
 
   // one snapshot, so a response built as the last reveal lands can't pair
   // finalized totals with unrevealed top votes
