@@ -12,6 +12,7 @@ import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery, selectedArtistsQuery } from "@/lib/queries/core";
 import { objektIndexBlockchainQuery } from "@/lib/queries/objekt-queries";
+import { homePageCardPath } from "@/lib/universal/home-page-card";
 import { objektCardPath } from "@/lib/universal/objekt-card";
 import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { objektIndexFrontendSchema } from "@/lib/universal/parsers";
@@ -53,13 +54,10 @@ export const Route = createFileRoute("/")({
     return defineHead({
       title: "Objekts",
       canonical: id === undefined ? "/" : `/?id=${encodeURIComponent(id)}`,
-      embed:
-        id === undefined
-          ? undefined
-          : {
-              thumbnail: objektCardPath(id),
-              thumbnailDimensions: OG_CARD_SIZE,
-            },
+      embed: {
+        thumbnail: id === undefined ? homePageCardPath() : objektCardPath(id),
+        thumbnailDimensions: OG_CARD_SIZE,
+      },
     });
   },
 });
