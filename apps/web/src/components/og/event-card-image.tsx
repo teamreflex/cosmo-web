@@ -260,7 +260,7 @@ function objektStyle(width: number, tilt: number) {
  * The platform's season badge: text in the season's colour over a 20% fill
  * and a 50% border, or a neutral outline for a season without a colour.
  */
-function SeasonPill({ season }: { season: string }) {
+export function SeasonPill({ season }: { season: string }) {
   const color = getSeasonColor(season);
   return (
     <div

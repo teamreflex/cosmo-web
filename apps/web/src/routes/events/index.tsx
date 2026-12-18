@@ -19,6 +19,8 @@ import {
   erasForFilterQuery,
   paginatedEventsQuery,
 } from "@/lib/queries/events";
+import { eventsPageCardPath } from "@/lib/universal/events-page-card";
+import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { castToArray } from "@/lib/universal/parsers";
 import { validArtists } from "@apollo/cosmo/types/common";
 import { eventTypeKeys, type EventWithEra } from "@apollo/database/web/types";
@@ -66,7 +68,15 @@ export const Route = createFileRoute("/events/")({
   component: RouteComponent,
   pendingComponent: PendingComponent,
   errorComponent: ErrorComponent,
-  head: () => defineHead({ title: m.events_header(), canonical: "/events" }),
+  head: () =>
+    defineHead({
+      title: m.events_header(),
+      canonical: "/events",
+      embed: {
+        thumbnail: eventsPageCardPath(),
+        thumbnailDimensions: OG_CARD_SIZE,
+      },
+    }),
 });
 
 function RouteComponent() {
