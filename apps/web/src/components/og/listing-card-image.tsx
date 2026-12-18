@@ -4,6 +4,7 @@ import {
   halfTints,
   LABEL_GAP,
   LABEL_SIZE,
+  LISTING_TYPE_COLORS,
   MONEY_PILL,
   PILL,
   POSTER,
@@ -23,7 +24,6 @@ import type {
   RangeTile,
 } from "@/lib/universal/listing-card";
 import { OBJEKT_RADIUS, OG_CARD_FONTS } from "@/lib/universal/og-card";
-import type { ListingType } from "@apollo/trades/listing";
 import { IconCards } from "@tabler/icons-react";
 import type { CSSProperties } from "react";
 
@@ -31,15 +31,6 @@ const BACKGROUND = "#141519";
 const TEXT = "#f6f6f8";
 const SOFT = "#c4c6cf";
 const CARD_SHADOW = "0 18px 40px rgba(0, 0, 0, 0.5)";
-
-/**
- * The site's badge colour for each listing type.
- */
-const TYPE_COLORS = {
-  trade: "#14b8a6",
-  sell: "#f59e0b",
-  buy: "#0ea5e9",
-} satisfies Record<ListingType, string>;
 
 type Props = {
   card: ListingCard;
@@ -175,8 +166,8 @@ export default function ListingCardImage({ card, scene, shown }: Props) {
               alignItems: "center",
               fontSize: 28,
               fontWeight: 600,
-              color: TYPE_COLORS[type],
-              backgroundColor: withAlpha(TYPE_COLORS[type], 0.18),
+              color: LISTING_TYPE_COLORS[type],
+              backgroundColor: withAlpha(LISTING_TYPE_COLORS[type], 0.18),
             }}
           >
             {label}

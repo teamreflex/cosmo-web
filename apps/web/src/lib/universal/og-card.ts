@@ -74,10 +74,7 @@ export const OBJEKT_ASPECT = 8.5 / 5.5;
 export const OBJEKT_RADIUS = 0.0545;
 
 /**
- * An objekt as collectors name it, its member then its collection.
- * tripleS and ARTMS seasons shorten to their first letter once per season number, joined to the
- * number: "SeoYeon BB349Z".
- * idntt seasons are written in full: "DoHun Winter26 201A".
+ * An objekt as collectors name it, its member then its collection (objektCode()): "SeoYeon BB349Z".
  */
 export function objektCardName(objekt: {
   artist: string;
@@ -85,9 +82,23 @@ export function objektCardName(objekt: {
   season: string;
   collectionNo: string;
 }) {
+  return `${objekt.member} ${objektCode(objekt)}`;
+}
+
+/**
+ * A collection as collectors name it after the member.
+ * tripleS and ARTMS seasons shorten to their first letter once per season number, joined to the
+ * number: "BB349Z".
+ * idntt seasons are written in full: "Winter26 201A".
+ */
+export function objektCode(objekt: {
+  artist: string;
+  season: string;
+  collectionNo: string;
+}) {
   return objekt.artist === "idntt"
-    ? `${objekt.member} ${objekt.season} ${objekt.collectionNo}`
-    : `${objekt.member} ${seasonShortCode(objekt.season)}${objekt.collectionNo}`;
+    ? `${objekt.season} ${objekt.collectionNo}`
+    : `${seasonShortCode(objekt.season)}${objekt.collectionNo}`;
 }
 
 /**

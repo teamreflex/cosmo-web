@@ -21,6 +21,15 @@ export function listingCardPath(id: string) {
  */
 export const FAN_CARDS = 3;
 
+/**
+ * The site's badge colour for each listing type.
+ */
+export const LISTING_TYPE_COLORS = {
+  trade: "#14b8a6",
+  sell: "#f59e0b",
+  buy: "#0ea5e9",
+} satisfies Record<ListingType, string>;
+
 export type CardObjekt = {
   name: string;
   image: string | null;

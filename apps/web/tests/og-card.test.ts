@@ -1,22 +1,15 @@
 import { describe, expect, it } from "bun:test";
-import {
-  kstDays,
-  kstRange,
-  objektCardName,
-} from "../src/lib/universal/og-card";
+import { kstDays, kstRange, objektCode } from "../src/lib/universal/og-card";
 
-describe("objektCardName", () => {
+describe("objektCode", () => {
   it.each([
-    [
-      { artist: "triples", season: "Binary02", collectionNo: "349Z" },
-      "SeoYeon BB349Z",
-    ],
+    [{ artist: "triples", season: "Binary02", collectionNo: "349Z" }, "BB349Z"],
     [
       { artist: "idntt", season: "Winter26", collectionNo: "201A" },
-      "SeoYeon Winter26 201A",
+      "Winter26 201A",
     ],
   ])("%o reads %s", (collection, expected) => {
-    expect(objektCardName({ member: "SeoYeon", ...collection })).toBe(expected);
+    expect(objektCode(collection)).toBe(expected);
   });
 });
 
