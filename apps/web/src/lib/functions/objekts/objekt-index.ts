@@ -1,5 +1,5 @@
-import { remember } from "@/lib/server/cache.server";
 import { indexer } from "@/lib/server/db/indexer";
+import { fetchCollectionTotal } from "@/lib/server/objekts/filter-data.server";
 import {
   withArtist,
   withClass,
@@ -71,9 +71,7 @@ export const $fetchObjektsIndex = createServerFn({ method: "GET" })
       data.page > 0
         ? 0
         : where === undefined
-          ? await remember("objekt-index-total", 60 * 15, () =>
-              indexer.$count(collections),
-            )
+          ? await fetchCollectionTotal()
           : await indexer.$count(collections, where);
 
     const hasNext = collectionList.length === LIMIT;

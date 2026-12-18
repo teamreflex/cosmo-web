@@ -67,6 +67,16 @@ export function fetchSearchVocabulary() {
 }
 
 /**
+ * How many collections the indexer knows, the objekt index's unfiltered total. It only changes when
+ * collections drop, so it's cached for 15 minutes.
+ */
+export function fetchCollectionTotal() {
+  return remember("objekt-index-total", 60 * 15, () =>
+    indexer.$count(collections),
+  );
+}
+
+/**
  * A request's search as collection conditions.
  * A request without one reads no vocabulary.
  */

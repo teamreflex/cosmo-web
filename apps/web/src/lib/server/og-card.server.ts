@@ -1,3 +1,4 @@
+import { $fetchArtists } from "@/lib/functions/artists";
 import {
   OG_CARD_FONTS,
   OG_CARD_HEIGHT,
@@ -129,6 +130,21 @@ export async function fetchCardImages(
     shown: (src: string | null) =>
       src !== null && loaded.has(src) ? src : null,
   };
+}
+
+/**
+ * Every artist with their name and logo from the cached artist list, in the order the site lists
+ * them (artistsQuery's artistList).
+ */
+export async function fetchCardArtists() {
+  const { artists } = await $fetchArtists();
+  return Object.values(artists)
+    .toSorted((a, b) => a.comoTokenId - b.comoTokenId)
+    .map((artist) => ({
+      id: artist.id,
+      name: artist.title,
+      logo: artist.logoImageUrl,
+    }));
 }
 
 /**

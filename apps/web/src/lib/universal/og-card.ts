@@ -49,6 +49,21 @@ export function kstRange(start: Date, end: Date): [string, string] {
 }
 
 /**
+ * The days a run spans in Seoul, as a page's list names them: "Apr 22 – Apr 26, 2026", with both
+ * years once it crosses into a new one, and one date for a run within a day.
+ */
+export function kstDays(start: Date, end: Date) {
+  const format = (date: Date, parts: Intl.DateTimeFormatOptions) =>
+    date.toLocaleDateString("en-US", { ...parts, timeZone: "Asia/Seoul" });
+  const first = format(start, { dateStyle: "medium" });
+  const last = format(end, { dateStyle: "medium" });
+  if (first === last) return last;
+  return format(start, { year: "numeric" }) === format(end, { year: "numeric" })
+    ? `${format(start, { month: "short", day: "numeric" })} – ${last}`
+    : `${first} – ${last}`;
+}
+
+/**
  * Height over width of an objekt's front image.
  */
 export const OBJEKT_ASPECT = 8.5 / 5.5;
