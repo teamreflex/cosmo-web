@@ -96,11 +96,12 @@ export default function UpdateDialog() {
 
 const updates = [
   {
-    date: "2026-12-18",
+    date: "2026-12-19",
     changes: [
       "Grid progress page has been redesigned, with a new button for creating a market listing out of your spare FCOs, filling in what you need to complete a grid",
       "Profiles now have a search box similar to the collection search, supporting unit names (OEC), S/id numbers (S1, id1) and shortened collections like 'aa101'",
       "The 'any of' trade type selection cap has been increased from 10 to 30",
+      "New embed images for: each event, each gravity, profile progress, market listings, objekt links, and for the home, events, gravity, market and stats pages",
     ],
   },
   {
