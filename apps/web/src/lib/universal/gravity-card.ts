@@ -297,31 +297,6 @@ export function resultKey(
 export const BAR_GAP = 4;
 
 /**
- * Heights of the bar's segments down the card's full height, one per value in order, in
- * proportion to it and with a gap between each two drawn. A value too small for a 2px segment
- * draws none, so a 0% candidate leaves no empty gap, and the heights are rounded so they and the
- * gaps fill the height exactly.
- */
-export function barSegments(values: number[], height: number) {
-  const total = values.reduce((sum, value) => sum + value, 0);
-  const drawn = values.map(
-    (value) => total > 0 && (value / total) * height >= 2,
-  );
-  const drawnTotal = values.reduce(
-    (sum, value, index) => (drawn[index] ? sum + value : sum),
-    0,
-  );
-  const room = height - BAR_GAP * (drawn.filter(Boolean).length - 1);
-  let before = 0;
-  return values.map((value, index) => {
-    if (!drawn[index]) return 0;
-    const start = Math.round((room * before) / drawnTotal);
-    before += value;
-    return Math.round((room * before) / drawnTotal) - start;
-  });
-}
-
-/**
  * Display-face size of the total COMO, as large as the design allows while it and its "COMO"
  * label fit the column on one line.
  */

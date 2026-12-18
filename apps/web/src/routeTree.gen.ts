@@ -64,6 +64,7 @@ import { Route as ApiOgPageEventsRouteImport } from './routes/api/og/page.events
 import { Route as ApiOgPageGravityRouteImport } from './routes/api/og/page.gravity'
 import { Route as ApiOgPageHomeRouteImport } from './routes/api/og/page.home'
 import { Route as ApiOgPageMarketRouteImport } from './routes/api/og/page.market'
+import { Route as ApiOgPageStatsRouteImport } from './routes/api/og/page.stats'
 import { Route as ApiOgProfileIdentifierRouteImport } from './routes/api/og/profile.$identifier'
 import { Route as ApiOgProgressIdentifierRouteImport } from './routes/api/og/progress.$identifier'
 import { Route as ApiV1CollectionSlugRouteImport } from './routes/api/v1/collection.$slug'
@@ -364,6 +365,11 @@ const ApiOgPageMarketRoute = ApiOgPageMarketRouteImport.update({
   path: '/api/og/page/market',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOgPageStatsRoute = ApiOgPageStatsRouteImport.update({
+  id: '/api/og/page/stats',
+  path: '/api/og/page/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOgProfileIdentifierRoute = ApiOgProfileIdentifierRouteImport.update({
   id: '/api/og/profile/$identifier',
   path: '/api/og/profile/$identifier',
@@ -495,6 +501,7 @@ export interface FileRoutesByFullPath {
   '/api/og/page/gravity': typeof ApiOgPageGravityRoute
   '/api/og/page/home': typeof ApiOgPageHomeRoute
   '/api/og/page/market': typeof ApiOgPageMarketRoute
+  '/api/og/page/stats': typeof ApiOgPageStatsRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
@@ -563,6 +570,7 @@ export interface FileRoutesByTo {
   '/api/og/page/gravity': typeof ApiOgPageGravityRoute
   '/api/og/page/home': typeof ApiOgPageHomeRoute
   '/api/og/page/market': typeof ApiOgPageMarketRoute
+  '/api/og/page/stats': typeof ApiOgPageStatsRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
@@ -635,6 +643,7 @@ export interface FileRoutesById {
   '/api/og/page/gravity': typeof ApiOgPageGravityRoute
   '/api/og/page/home': typeof ApiOgPageHomeRoute
   '/api/og/page/market': typeof ApiOgPageMarketRoute
+  '/api/og/page/stats': typeof ApiOgPageStatsRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
   '/api/v1/collection/$slug': typeof ApiV1CollectionSlugRoute
@@ -708,6 +717,7 @@ export interface FileRouteTypes {
     | '/api/og/page/gravity'
     | '/api/og/page/home'
     | '/api/og/page/market'
+    | '/api/og/page/stats'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
@@ -776,6 +786,7 @@ export interface FileRouteTypes {
     | '/api/og/page/gravity'
     | '/api/og/page/home'
     | '/api/og/page/market'
+    | '/api/og/page/stats'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
@@ -847,6 +858,7 @@ export interface FileRouteTypes {
     | '/api/og/page/gravity'
     | '/api/og/page/home'
     | '/api/og/page/market'
+    | '/api/og/page/stats'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
     | '/api/v1/collection/$slug'
@@ -894,6 +906,7 @@ export interface RootRouteChildren {
   ApiOgPageGravityRoute: typeof ApiOgPageGravityRoute
   ApiOgPageHomeRoute: typeof ApiOgPageHomeRoute
   ApiOgPageMarketRoute: typeof ApiOgPageMarketRoute
+  ApiOgPageStatsRoute: typeof ApiOgPageStatsRoute
   ApiOgProfileIdentifierRoute: typeof ApiOgProfileIdentifierRoute
   ApiOgProgressIdentifierRoute: typeof ApiOgProgressIdentifierRoute
   ApiV1CollectionSlugRoute: typeof ApiV1CollectionSlugRoute
@@ -1297,6 +1310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgPageMarketRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og/page/stats': {
+      id: '/api/og/page/stats'
+      path: '/api/og/page/stats'
+      fullPath: '/api/og/page/stats'
+      preLoaderRoute: typeof ApiOgPageStatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/og/profile/$identifier': {
       id: '/api/og/profile/$identifier'
       path: '/api/og/profile/$identifier'
@@ -1516,6 +1536,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOgPageGravityRoute: ApiOgPageGravityRoute,
   ApiOgPageHomeRoute: ApiOgPageHomeRoute,
   ApiOgPageMarketRoute: ApiOgPageMarketRoute,
+  ApiOgPageStatsRoute: ApiOgPageStatsRoute,
   ApiOgProfileIdentifierRoute: ApiOgProfileIdentifierRoute,
   ApiOgProgressIdentifierRoute: ApiOgProgressIdentifierRoute,
   ApiV1CollectionSlugRoute: ApiV1CollectionSlugRoute,

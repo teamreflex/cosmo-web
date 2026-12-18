@@ -5,7 +5,6 @@ import {
   BAND_WIDTH,
   BANNER,
   BAR_GAP,
-  barSegments,
   candidateList,
   COLUMN,
   GRAVITY_TYPE_COLORS,
@@ -18,6 +17,7 @@ import {
 } from "@/lib/universal/gravity-card";
 import type { GravityCard } from "@/lib/universal/gravity-card";
 import {
+  barSegments,
   OG_CARD_FONTS,
   OG_CARD_HEIGHT,
   OG_CARD_WIDTH,
@@ -243,6 +243,7 @@ function Band(props: { resultKey: ResultKey | null }) {
   const heights = barSegments(
     segments.map((segment) => segment.como),
     OG_CARD_HEIGHT,
+    BAR_GAP,
   );
 
   return (

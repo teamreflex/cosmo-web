@@ -64,6 +64,30 @@ export function kstDays(start: Date, end: Date) {
 }
 
 /**
+ * Lengths of a bar's segments along `length`, one per value in order, in proportion to it and
+ * with `gap` between each two drawn. A value too small for a 2px segment draws none, so a 0% share
+ * leaves no empty gap, and the lengths are rounded so they and the gaps fill `length` exactly.
+ */
+export function barSegments(values: number[], length: number, gap: number) {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const drawn = values.map(
+    (value) => total > 0 && (value / total) * length >= 2,
+  );
+  const drawnTotal = values.reduce(
+    (sum, value, index) => (drawn[index] ? sum + value : sum),
+    0,
+  );
+  const room = length - gap * (drawn.filter(Boolean).length - 1);
+  let before = 0;
+  return values.map((value, index) => {
+    if (!drawn[index]) return 0;
+    const start = Math.round((room * before) / drawnTotal);
+    before += value;
+    return Math.round((room * before) / drawnTotal) - start;
+  });
+}
+
+/**
  * Height over width of an objekt's front image.
  */
 export const OBJEKT_ASPECT = 8.5 / 5.5;
