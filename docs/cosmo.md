@@ -35,6 +35,17 @@ COSMO metadata carries one `Member` trait per member, so a collection can name s
 - COSMO writes the label's `x` in either case: `S1 X S13` in Cream02, `S15 x S21` in Divine02.
 - `CHK_collection_members` keeps `members` non-empty with no NULLs or repeats.
 
+### Images and colours
+
+A collection's metadata carries a front image, usually a back image, and the card's background and text colours.
+
+- A collection without a back image stores `back_image = ''`: about one in five, mostly tripleS Cream02 and Divine02, ARTMS Atom02, and idntt Summer26 and Autumn26. `ObjektBack` (`components/objekt/objekt-back.tsx`) recreates one from the collection's values.
+- Back images are exported with the card flush left and a white margin above, below and to the right: the card spans 0 to 90.9% of the image's width across and 9.0% to 145.5% of its width down. Mirrored and COSMO-served backs share this grid, and `ObjektBack` draws on it.
+- A framed physical back, such as `atom02-shion-301a`, spills its rim about 2% into the margin, and the Zero class `atom01-tokyohaus-000z` fills its whole image.
+- `background_color` and `text_color` are not always `#rrggbb`: a few carry spaces, no `#`, or `rgb(r, g, b)`, which `parseColour()` in `lib/universal/colour.ts` reads.
+- The objekt share card prints in the stored text colour with no contrast correction (`objektInk()` in `lib/universal/objekt-card.ts`), so a wrong colour is corrected at its source.
+- A new collection's text colour is the processor's placeholder until staff correct it ([`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#metadata)). `colorFixes` in `objekt-conversion.ts` is for colours MODHAUS set wrong.
+
 ### Unobtainable collections
 
 `collection.unobtainable` marks collections nobody can obtain any more. They are left out of progress totals and the progress leaderboard.
