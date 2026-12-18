@@ -211,4 +211,7 @@ Gravity events are polls where users place COMO on candidates, such as the next 
 - On Abstract and Base, the on-chain poll id is COSMO's poll id, so an artist's Base polls continue Abstract's numbering.
 - On Polygon, the on-chain id differs: gravity 2 uses COSMO's id minus 1, gravities up to 11 use COSMO's id, and later gravities use `pollIdOnChain` (`polygonPollId()` in `apps/web/src/lib/server/gravity.server.ts`).
 - Gravities are always posted within a day or two of their start; far-future poll dates never occur.
+- A poll's results are final once voting has ended and none of its votes is unrevealed, so a poll nobody voted in is final as voting ends. The page decides it in `useReveals()` (`apps/web/src/lib/client/gravity/hooks.ts`) and the share card in `resultsFinal()` (`apps/web/src/lib/universal/gravity-card.ts`), which shows no totals before then; change them together.
+- A gravity's share card (`/api/og/gravity/$artist/$id`, `apps/web/src/lib/server/gravity-card.server.tsx`) reads the web database's gravity, poll and candidate rows and the indexer's votes rather than COSMO's gravity, so an unfurl asks COSMO for nothing but the artists `$fetchArtists()` caches.
+- Ten banner URLs in `gravities.image`, from December 2024 to February 2025, hold spaces and Hangul garbled to Latin-1, which is how COSMO's storage names them: fetched as stored, they resolve, and repaired, they 404.
 - The web implementation (era branching, aggregation, slot model) lives in `apps/web/src/lib/server/gravity.server.ts` and `apps/web/src/lib/client/gravity/`.

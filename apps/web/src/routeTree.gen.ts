@@ -70,6 +70,7 @@ import { Route as ApiV1UserProfileRouteImport } from './routes/api/v1/user/profi
 import { Route as ApiV1UserProgressRouteImport } from './routes/api/v1/user/progress'
 import { Route as ApiV1UserSearchRouteImport } from './routes/api/v1/user/search'
 import { Route as ApiObjektsMetadataSlugIndexRouteImport } from './routes/api/objekts/metadata/$slug/index'
+import { Route as ApiOgGravityArtistIdRouteImport } from './routes/api/og/gravity.$artist.$id'
 import { Route as ApiV1UserByAddressAddressIndexRouteImport } from './routes/api/v1/user/by-address/$address/index'
 import { Route as ApiV1UserByAddressAddressComoRouteImport } from './routes/api/v1/user/by-address/$address/como'
 import { Route as ApiV1UserByAddressAddressStatsRouteImport } from './routes/api/v1/user/by-address/$address/stats'
@@ -390,6 +391,11 @@ const ApiObjektsMetadataSlugIndexRoute =
     path: '/api/objekts/metadata/$slug/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiOgGravityArtistIdRoute = ApiOgGravityArtistIdRouteImport.update({
+  id: '/api/og/gravity/$artist/$id',
+  path: '/api/og/gravity/$artist/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1UserByAddressAddressIndexRoute =
   ApiV1UserByAddressAddressIndexRouteImport.update({
     id: '/api/v1/user/by-address/$address/',
@@ -470,6 +476,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/user/profile': typeof ApiV1UserProfileRoute
   '/api/v1/user/progress': typeof ApiV1UserProgressRoute
   '/api/v1/user/search': typeof ApiV1UserSearchRoute
+  '/api/og/gravity/$artist/$id': typeof ApiOgGravityArtistIdRoute
   '/api/objekts/metadata/$slug/': typeof ApiObjektsMetadataSlugIndexRoute
   '/api/v1/user/by-address/$address/como': typeof ApiV1UserByAddressAddressComoRoute
   '/api/v1/user/by-address/$address/stats': typeof ApiV1UserByAddressAddressStatsRoute
@@ -533,6 +540,7 @@ export interface FileRoutesByTo {
   '/api/v1/user/profile': typeof ApiV1UserProfileRoute
   '/api/v1/user/progress': typeof ApiV1UserProgressRoute
   '/api/v1/user/search': typeof ApiV1UserSearchRoute
+  '/api/og/gravity/$artist/$id': typeof ApiOgGravityArtistIdRoute
   '/api/objekts/metadata/$slug': typeof ApiObjektsMetadataSlugIndexRoute
   '/api/v1/user/by-address/$address/como': typeof ApiV1UserByAddressAddressComoRoute
   '/api/v1/user/by-address/$address/stats': typeof ApiV1UserByAddressAddressStatsRoute
@@ -600,6 +608,7 @@ export interface FileRoutesById {
   '/api/v1/user/profile': typeof ApiV1UserProfileRoute
   '/api/v1/user/progress': typeof ApiV1UserProgressRoute
   '/api/v1/user/search': typeof ApiV1UserSearchRoute
+  '/api/og/gravity/$artist/$id': typeof ApiOgGravityArtistIdRoute
   '/api/objekts/metadata/$slug/': typeof ApiObjektsMetadataSlugIndexRoute
   '/api/v1/user/by-address/$address/como': typeof ApiV1UserByAddressAddressComoRoute
   '/api/v1/user/by-address/$address/stats': typeof ApiV1UserByAddressAddressStatsRoute
@@ -668,6 +677,7 @@ export interface FileRouteTypes {
     | '/api/v1/user/profile'
     | '/api/v1/user/progress'
     | '/api/v1/user/search'
+    | '/api/og/gravity/$artist/$id'
     | '/api/objekts/metadata/$slug/'
     | '/api/v1/user/by-address/$address/como'
     | '/api/v1/user/by-address/$address/stats'
@@ -731,6 +741,7 @@ export interface FileRouteTypes {
     | '/api/v1/user/profile'
     | '/api/v1/user/progress'
     | '/api/v1/user/search'
+    | '/api/og/gravity/$artist/$id'
     | '/api/objekts/metadata/$slug'
     | '/api/v1/user/by-address/$address/como'
     | '/api/v1/user/by-address/$address/stats'
@@ -797,6 +808,7 @@ export interface FileRouteTypes {
     | '/api/v1/user/profile'
     | '/api/v1/user/progress'
     | '/api/v1/user/search'
+    | '/api/og/gravity/$artist/$id'
     | '/api/objekts/metadata/$slug/'
     | '/api/v1/user/by-address/$address/como'
     | '/api/v1/user/by-address/$address/stats'
@@ -839,6 +851,7 @@ export interface RootRouteChildren {
   ApiV1UserProfileRoute: typeof ApiV1UserProfileRoute
   ApiV1UserProgressRoute: typeof ApiV1UserProgressRoute
   ApiV1UserSearchRoute: typeof ApiV1UserSearchRoute
+  ApiOgGravityArtistIdRoute: typeof ApiOgGravityArtistIdRoute
   ApiObjektsMetadataSlugIndexRoute: typeof ApiObjektsMetadataSlugIndexRoute
   ApiV1UserByAddressAddressComoRoute: typeof ApiV1UserByAddressAddressComoRoute
   ApiV1UserByAddressAddressStatsRoute: typeof ApiV1UserByAddressAddressStatsRoute
@@ -1274,6 +1287,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiObjektsMetadataSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og/gravity/$artist/$id': {
+      id: '/api/og/gravity/$artist/$id'
+      path: '/api/og/gravity/$artist/$id'
+      fullPath: '/api/og/gravity/$artist/$id'
+      preLoaderRoute: typeof ApiOgGravityArtistIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/user/by-address/$address/': {
       id: '/api/v1/user/by-address/$address/'
       path: '/api/v1/user/by-address/$address'
@@ -1421,6 +1441,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1UserProfileRoute: ApiV1UserProfileRoute,
   ApiV1UserProgressRoute: ApiV1UserProgressRoute,
   ApiV1UserSearchRoute: ApiV1UserSearchRoute,
+  ApiOgGravityArtistIdRoute: ApiOgGravityArtistIdRoute,
   ApiObjektsMetadataSlugIndexRoute: ApiObjektsMetadataSlugIndexRoute,
   ApiV1UserByAddressAddressComoRoute: ApiV1UserByAddressAddressComoRoute,
   ApiV1UserByAddressAddressStatsRoute: ApiV1UserByAddressAddressStatsRoute,
