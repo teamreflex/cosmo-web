@@ -61,6 +61,7 @@ import { Route as ApiOgEventSlugRouteImport } from './routes/api/og/event.$slug'
 import { Route as ApiOgListingIdRouteImport } from './routes/api/og/listing.$id'
 import { Route as ApiOgObjektSlugRouteImport } from './routes/api/og/objekt.$slug'
 import { Route as ApiOgPageEventsRouteImport } from './routes/api/og/page.events'
+import { Route as ApiOgPageGravityRouteImport } from './routes/api/og/page.gravity'
 import { Route as ApiOgPageHomeRouteImport } from './routes/api/og/page.home'
 import { Route as ApiOgProfileIdentifierRouteImport } from './routes/api/og/profile.$identifier'
 import { Route as ApiOgProgressIdentifierRouteImport } from './routes/api/og/progress.$identifier'
@@ -347,6 +348,11 @@ const ApiOgPageEventsRoute = ApiOgPageEventsRouteImport.update({
   path: '/api/og/page/events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOgPageGravityRoute = ApiOgPageGravityRouteImport.update({
+  id: '/api/og/page/gravity',
+  path: '/api/og/page/gravity',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOgPageHomeRoute = ApiOgPageHomeRouteImport.update({
   id: '/api/og/page/home',
   path: '/api/og/page/home',
@@ -480,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/api/og/listing/$id': typeof ApiOgListingIdRoute
   '/api/og/objekt/$slug': typeof ApiOgObjektSlugRoute
   '/api/og/page/events': typeof ApiOgPageEventsRoute
+  '/api/og/page/gravity': typeof ApiOgPageGravityRoute
   '/api/og/page/home': typeof ApiOgPageHomeRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
@@ -546,6 +553,7 @@ export interface FileRoutesByTo {
   '/api/og/listing/$id': typeof ApiOgListingIdRoute
   '/api/og/objekt/$slug': typeof ApiOgObjektSlugRoute
   '/api/og/page/events': typeof ApiOgPageEventsRoute
+  '/api/og/page/gravity': typeof ApiOgPageGravityRoute
   '/api/og/page/home': typeof ApiOgPageHomeRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
@@ -616,6 +624,7 @@ export interface FileRoutesById {
   '/api/og/listing/$id': typeof ApiOgListingIdRoute
   '/api/og/objekt/$slug': typeof ApiOgObjektSlugRoute
   '/api/og/page/events': typeof ApiOgPageEventsRoute
+  '/api/og/page/gravity': typeof ApiOgPageGravityRoute
   '/api/og/page/home': typeof ApiOgPageHomeRoute
   '/api/og/profile/$identifier': typeof ApiOgProfileIdentifierRoute
   '/api/og/progress/$identifier': typeof ApiOgProgressIdentifierRoute
@@ -687,6 +696,7 @@ export interface FileRouteTypes {
     | '/api/og/listing/$id'
     | '/api/og/objekt/$slug'
     | '/api/og/page/events'
+    | '/api/og/page/gravity'
     | '/api/og/page/home'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
@@ -753,6 +763,7 @@ export interface FileRouteTypes {
     | '/api/og/listing/$id'
     | '/api/og/objekt/$slug'
     | '/api/og/page/events'
+    | '/api/og/page/gravity'
     | '/api/og/page/home'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
@@ -822,6 +833,7 @@ export interface FileRouteTypes {
     | '/api/og/listing/$id'
     | '/api/og/objekt/$slug'
     | '/api/og/page/events'
+    | '/api/og/page/gravity'
     | '/api/og/page/home'
     | '/api/og/profile/$identifier'
     | '/api/og/progress/$identifier'
@@ -867,6 +879,7 @@ export interface RootRouteChildren {
   ApiOgListingIdRoute: typeof ApiOgListingIdRoute
   ApiOgObjektSlugRoute: typeof ApiOgObjektSlugRoute
   ApiOgPageEventsRoute: typeof ApiOgPageEventsRoute
+  ApiOgPageGravityRoute: typeof ApiOgPageGravityRoute
   ApiOgPageHomeRoute: typeof ApiOgPageHomeRoute
   ApiOgProfileIdentifierRoute: typeof ApiOgProfileIdentifierRoute
   ApiOgProgressIdentifierRoute: typeof ApiOgProgressIdentifierRoute
@@ -1250,6 +1263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgPageEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og/page/gravity': {
+      id: '/api/og/page/gravity'
+      path: '/api/og/page/gravity'
+      fullPath: '/api/og/page/gravity'
+      preLoaderRoute: typeof ApiOgPageGravityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/og/page/home': {
       id: '/api/og/page/home'
       path: '/api/og/page/home'
@@ -1473,6 +1493,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOgListingIdRoute: ApiOgListingIdRoute,
   ApiOgObjektSlugRoute: ApiOgObjektSlugRoute,
   ApiOgPageEventsRoute: ApiOgPageEventsRoute,
+  ApiOgPageGravityRoute: ApiOgPageGravityRoute,
   ApiOgPageHomeRoute: ApiOgPageHomeRoute,
   ApiOgProfileIdentifierRoute: ApiOgProfileIdentifierRoute,
   ApiOgProgressIdentifierRoute: ApiOgProgressIdentifierRoute,

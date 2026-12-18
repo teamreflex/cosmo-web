@@ -13,6 +13,8 @@ import {
   activeGravitiesQuery,
   paginatedGravitiesQuery,
 } from "@/lib/queries/gravity";
+import { gravityPageCardPath } from "@/lib/universal/gravity-page-card";
+import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { noop, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -43,7 +45,15 @@ export const Route = createFileRoute("/gravity/")({
   component: RouteComponent,
   pendingComponent: PendingComponent,
   errorComponent: ErrorComponent,
-  head: () => defineHead({ title: m.gravity_header(), canonical: "/gravity" }),
+  head: () =>
+    defineHead({
+      title: m.gravity_header(),
+      canonical: "/gravity",
+      embed: {
+        thumbnail: gravityPageCardPath(),
+        thumbnailDimensions: OG_CARD_SIZE,
+      },
+    }),
 });
 
 function RouteComponent() {
