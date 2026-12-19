@@ -114,7 +114,7 @@ export default function MemberFilter({
             activeArtist={activeArtist ?? null}
             activeMembers={activeMembers}
             isOpen={openArtistId === artist.id}
-            onOpen={() => handleOpen(artist.id)}
+            onOpen={handleOpen}
           />
         ))}
       </div>
@@ -142,7 +142,7 @@ type ArtistTriggerButtonProps = {
   activeArtist: string | null;
   activeMembers: string[];
   isOpen: boolean;
-  onOpen: () => void;
+  onOpen: (artistId: string) => void;
 };
 
 function ArtistTriggerButton(props: ArtistTriggerButtonProps) {
@@ -156,7 +156,7 @@ function ArtistTriggerButton(props: ArtistTriggerButtonProps) {
   function handlePointerDown(e: React.PointerEvent) {
     // prevent this from being detected as clicking outside
     e.preventDefault();
-    props.onOpen();
+    props.onOpen(props.artist.id);
   }
 
   return (

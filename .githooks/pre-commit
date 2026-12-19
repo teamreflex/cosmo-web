@@ -1,2 +1,2 @@
 #!/bin/sh
-exec bun fmt --staged
+bun lint --no-script --staged --type-aware --fix && exec bun fmt --staged

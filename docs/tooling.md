@@ -81,9 +81,11 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 
 ## Lint
 
-- `lint` runs `oxlint --type-aware --type-check --report-unused-disable-directives-severity=error`, so type errors and stale suppressions also fail lint.
-- The type-aware rules and `--type-check` run on `tsrs-lint`, which oxlint finds through the root `tsrs` dev dependency. `tsrs` is a pinned pre-release built on a newer TypeScript than Bun's, so a type error only lint reports is a `tsrs` divergence and `bun check` is the reference. Swapping `tsrs` for `oxlint-tsgolint` is the fallback backend.
-- Unused-suppression reporting is a CLI flag in each workspace's `lint` and `lint:fix` scripts, because oxlint reads `options.reportUnusedDisableDirectives` only from the config it loads directly, and the editing hook loads every workspace config as nested.
+- `lint` runs `bun lint --type-aware --type-check --report-unused-disable-directives-severity=error`, so type errors and stale suppressions also fail lint. `lint:fix` is `bun run lint --fix`.
+- `bun lint` reads each workspace's `oxlint.config.ts` and applies oxlint's rules, messages and `oxlint-disable` comments. Its type-aware rules and `--type-check` use the checker behind `bun check`, so lint and typecheck report the same type errors.
+- `bun lint` in a directory whose `package.json` has a `lint` script runs that script. Lint one file from anywhere with `bun lint --no-script --type-aware <file>`, which finds the file's workspace config.
+- The `oxlint` and `tsrs` dev dependencies serve the editor only, because `bun lint` has no language server: Zed and VS Code show lint through oxlint's, with `tsrs` as its type-aware backend. `oxlint` also types `defineConfig()` in the configs. When the editor and `bun lint` disagree on a rule, `bun lint` is the reference.
+- Unused-suppression reporting is a CLI flag in each workspace's `lint` script, because `options.reportUnusedDisableDirectives` is only read from the config the linter loads directly, and the editing hook loads every workspace config as nested.
 - Every workspace's `oxlint.config.ts` `extends` the base in `packages/lint/oxlint.config.ts`, which makes the `correctness` category errors: a warning never fails lint.
 - `extends` **replaces** the `plugins` array, so a workspace that sets `plugins` repeats the full set. `apps/web` lists the base's plugins plus `react`; trimming it to `["react"]` silently drops the rest.
 - `jsPlugins` and `rules` merge with the base, so the `anti-slop` rules still apply in workspaces that add their own JS plugins.
@@ -100,10 +102,15 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
   - Tailwind classes sorted in `apps/web/**`, including inside `cn()` calls
   - `ignorePatterns` skips `routeTree.gen.ts`, `apps/web/drizzle/` and the serial-estimation fixtures
 - Markdown tables get realigned, so keep ASCII diagrams inside code fences.
-- `.githooks/pre-commit` runs `bun fmt --staged`, which formats and restages staged files. `bun install` points `core.hooksPath` at `.githooks` through the root `prepare` script.
-- The hook blocks a commit when a staged file has a syntax error, or needs formatting but also has unstaged changes. Stage the rest, or `git stash --keep-index`.
-- The `PostToolUse` hook in `.claude/settings.json` formats and lint-fixes every `.ts` or `.tsx` file an agent edits.
 - Zed formats on save through `bun fmt --stdin-filepath`. VS Code has no format-on-save, only the `source.fixAll.oxc` action.
+
+## Hooks
+
+- `.githooks/pre-commit` runs `bun lint --no-script --staged --type-aware --fix`, then `bun fmt --staged`; each restages the files it changes. `bun install` points `core.hooksPath` at `.githooks` through the root `prepare` script.
+- The hook blocks a commit when a staged file has a lint error `--fix` can't repair or a syntax error, or needs a fix or formatting but also has unstaged changes. Stage the rest, or `git stash --keep-index`.
+- The `PostToolUse` hook in `.claude/settings.json` formats and lint-fixes every `.ts` or `.tsx` file an agent edits, and returns the lint errors that remain.
+- That hook passes `--no-error-on-unmatched-pattern`, because `bun lint` otherwise exits 1 on a file the lint config ignores, such as a rule under `packages/lint/anti-slop/`.
+- Neither hook passes `--type-check` or the unused-suppression flag, so type errors and stale suppressions fail `turbo lint`, not a commit or an edit.
 
 ## TypeScript
 

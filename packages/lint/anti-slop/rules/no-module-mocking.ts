@@ -1,8 +1,24 @@
 import { defineRule } from "@oxlint/plugins";
-
 import type { ESTree, Scope, SourceCode, Variable } from "@oxlint/plugins";
 
-const moduleMockMethods = new Set(["doMock", "mock", "unstable_mockModule"]);
+const frameworkMockMethods = new Set(["doMock", "mock", "unstable_mockModule"]);
+
+/**
+ * The methods that replace a module, keyed by the module a test object is imported from and then by
+ * its export name. bun:test exports `vi` and `jest` itself, and its own `mock` has `module()`.
+ */
+const moduleMockMethodsByImport = new Map([
+  ["vitest", new Map([["vi", frameworkMockMethods]])],
+  ["@jest/globals", new Map([["jest", frameworkMockMethods]])],
+  [
+    "bun:test",
+    new Map([
+      ["vi", frameworkMockMethods],
+      ["jest", frameworkMockMethods],
+      ["mock", new Set(["module"])],
+    ]),
+  ],
+]);
 
 function resolveVariable(
   sourceCode: SourceCode,
@@ -19,50 +35,61 @@ function resolveVariable(
 
 function importedName(node: ESTree.Node): string | null {
   if (node.type !== "ImportSpecifier") return null;
-  return node.imported.type === "Identifier" ? node.imported.name : node.imported.value;
+  return node.imported.type === "Identifier"
+    ? node.imported.name
+    : node.imported.value;
 }
 
-function isTestFrameworkObject(
+/** The module-mock methods of the test object an expression names, or null when it names none. */
+function moduleMockMethods(
   sourceCode: SourceCode,
   expression: ESTree.Expression,
-): expression is ESTree.IdentifierReference {
-  if (expression.type !== "Identifier") return false;
-  if (
-    (expression.name === "vi" || expression.name === "jest") &&
-    sourceCode.isGlobalReference(expression)
-  ) {
-    return true;
+): ReadonlySet<string> | null {
+  if (expression.type !== "Identifier") return null;
+  const isGlobalName = expression.name === "vi" || expression.name === "jest";
+  if (isGlobalName && sourceCode.isGlobalReference(expression)) {
+    return frameworkMockMethods;
   }
 
   const variable = resolveVariable(sourceCode, expression);
   if (variable === null || variable.defs.length === 0) {
-    return expression.name === "vi" || expression.name === "jest";
+    return isGlobalName ? frameworkMockMethods : null;
   }
-  return variable.defs.some((definition) => {
-    if (definition.type !== "ImportBinding" || definition.parent?.type !== "ImportDeclaration") {
-      return false;
+  for (const definition of variable.defs) {
+    if (
+      definition.type !== "ImportBinding" ||
+      definition.parent?.type !== "ImportDeclaration"
+    ) {
+      continue;
     }
-    const source = definition.parent.source.value;
     const name = importedName(definition.node);
-    return (source === "vitest" && name === "vi") || (source === "@jest/globals" && name === "jest");
-  });
+    if (name === null) continue;
+    const methods = moduleMockMethodsByImport
+      .get(definition.parent.source.value)
+      ?.get(name);
+    if (methods !== undefined) return methods;
+  }
+  return null;
 }
 
-function moduleMockCall(sourceCode: SourceCode, callee: ESTree.Expression): boolean {
-  if (!("property" in callee) || !("object" in callee) || !("computed" in callee)) return false;
-  if (!isTestFrameworkObject(sourceCode, callee.object)) return false;
+function moduleMockCall(
+  sourceCode: SourceCode,
+  callee: ESTree.Expression,
+): boolean {
+  if (
+    !("property" in callee) ||
+    !("object" in callee) ||
+    !("computed" in callee)
+  ) {
+    return false;
+  }
+  const methods = moduleMockMethods(sourceCode, callee.object);
+  if (methods === null) return false;
   const property = callee.property;
-  const method = callee.computed
+  return callee.computed
     ? property.type === "Literal" &&
-      (property.value === "doMock" ||
-        property.value === "mock" ||
-        property.value === "unstable_mockModule")
-      ? property.value
-      : null
-    : property.type === "Identifier"
-      ? property.name
-      : null;
-  return method !== null && moduleMockMethods.has(method);
+        [...methods].some((method) => property.value === method)
+    : property.type === "Identifier" && methods.has(property.name);
 }
 
 /** Ban test framework module mocking in favor of real dependency seams. */
@@ -71,7 +98,7 @@ export const noModuleMockingRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Disallow Vitest and Jest module mocking; tests must replace dependencies through real interfaces.",
+        "Disallow bun:test, Vitest and Jest module mocking; tests must replace dependencies through real interfaces.",
     },
     messages: {
       moduleMock:
@@ -81,7 +108,12 @@ export const noModuleMockingRule = defineRule({
   createOnce(context) {
     return {
       CallExpression(node) {
-        if (node.callee.type === "Super" || node.callee.type === "V8IntrinsicExpression") return;
+        if (
+          node.callee.type === "Super" ||
+          node.callee.type === "V8IntrinsicExpression"
+        ) {
+          return;
+        }
         if (moduleMockCall(context.sourceCode, node.callee)) {
           context.report({ node, messageId: "moduleMock" });
         }

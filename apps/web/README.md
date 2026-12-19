@@ -33,7 +33,7 @@ From the repo root, after the setup in the root [README](../../README.md):
 | `turbo preview --filter web`        | Builds and serves the production server (`main.ts`), CSP included            |
 | `turbo i18n`                        | Compiles `messages/*.json` into `src/i18n/`; needed before typecheck         |
 | `turbo test --filter web`           | The `tests/` suites                                                          |
-| `turbo lint typecheck --filter web` | oxlint and `bun check`                                                       |
+| `turbo lint typecheck --filter web` | `bun lint` and `bun check`                                                   |
 
 ## Docs
 

@@ -14,8 +14,8 @@
     "./bands": "./src/bands.ts"
   },
   "scripts": {
-    "lint": "bun --bun oxlint --type-aware --type-check --report-unused-disable-directives-severity=error",
-    "lint:fix": "bun --bun oxlint --type-aware --type-check --report-unused-disable-directives-severity=error --fix",
+    "lint": "bun lint --type-aware --type-check --report-unused-disable-directives-severity=error",
+    "lint:fix": "bun run lint --fix",
     "test": "bun test",
     "typecheck": "bun check",
     "format": "bun fmt"

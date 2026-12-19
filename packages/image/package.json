@@ -12,8 +12,8 @@
     "./errors": "./src/errors.ts"
   },
   "scripts": {
-    "lint": "bun --bun oxlint --type-aware --type-check --report-unused-disable-directives-severity=error",
-    "lint:fix": "bun --bun oxlint --type-aware --type-check --report-unused-disable-directives-severity=error --fix",
+    "lint": "bun lint --type-aware --type-check --report-unused-disable-directives-severity=error",
+    "lint:fix": "bun run lint --fix",
     "test": "bun test",
     "image:mirror": "bun --env-file=../../.env --env-file=../../.env.local scripts/mirror.ts",
     "typecheck": "bun check",

@@ -8,7 +8,7 @@ Read the file for an area **before** working in it. Each app and package also ha
 
 | When you're working on…                                                                                                                                       | Read                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Turbo tasks, local services and `DEV_*` flags, env vars, lint, format, TypeScript 7, Effect conventions, Redis keys, rate limits, Sentry                      | [`docs/tooling.md`](docs/tooling.md)                                       |
+| Turbo tasks, local services and `DEV_*` flags, env vars, lint, format, hooks, TypeScript 7, Effect conventions, Redis keys, rate limits, Sentry               | [`docs/tooling.md`](docs/tooling.md)                                       |
 | Looking up library documentation (TanStack, Drizzle, Effect, …)                                                                                               | [`docs/libraries.md`](docs/libraries.md)                                   |
 | Writing or running tests (`bun test`), what earns a test                                                                                                      | [`docs/testing.md`](docs/testing.md)                                       |
 | Checking a change in the browser with agent-browser: builds, emulation, drag and drop, measuring performance                                                  | [`docs/browser-testing.md`](docs/browser-testing.md)                       |
@@ -45,8 +45,8 @@ Read the file for an area **before** working in it. Each app and package also ha
 - Lint and typecheck are enough to verify a change; don't run `build` or `dev` for that.
 - Check a workspace's `package.json` before adding a package.
 - Add a package with `bun add <pkg> --filter <workspace>`, or `bun add <pkg> --catalog` for the root catalog. A root `bun add` without either lands in the root `package.json`.
-- Editing a `.ts` or `.tsx` file runs `bun fmt` and `oxlint --type-aware --fix` on it and returns any lint errors, so re-read a file before editing it again.
-- Use oxlint and `bun fmt`, never eslint or Prettier.
+- Editing a `.ts` or `.tsx` file runs `bun fmt` and `bun lint --type-aware --fix` on it and returns any lint errors, so re-read a file before editing it again.
+- Use `bun lint` and `bun fmt`, never the oxlint CLI, eslint or Prettier.
 - Fix an `anti-slop/*` lint error by parsing input at its boundary, not by suppressing it; see [`packages/lint`](packages/lint/README.md).
 - TypeScript 7 has no compiler API: don't add tooling that imports `typescript`.
 - Code comments describe what the code does, never the code it replaced or the refactor that produced it.

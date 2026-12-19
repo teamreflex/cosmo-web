@@ -35,4 +35,4 @@ A test stays only while some plausible wrong edit to the source fails it and no 
 ## Rules
 
 - Never mock modules. `anti-slop/no-module-mocking` is a lint error, so drive pure modules and real interfaces instead.
-- Never `await expect(promise).rejects...`. In bun:test the matcher returns `void` and blocks until the promise settles, so a failing matcher fails the test without `await`. The `await` trips the type-aware `await-thenable` lint error.
+- Always `await expect(promise).rejects...` and `.resolves...`. In bun:test the matcher returns a promise, so without `await` the rest of the test runs before it settles. A missing `await` trips the type-aware `no-floating-promises` lint error.

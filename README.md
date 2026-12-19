@@ -31,7 +31,7 @@ A platform for exploring objekts & gravities from [MODHAUS](https://www.mod-haus
 - `packages/cosmo`: COSMO related types and API functions
 - `packages/database`: `drizzle-orm` schemas for both databases
 - `packages/image`: Mirrors objekt images into R2
-- `packages/lint`: Shared oxlint config
+- `packages/lint`: Shared lint config
 - `packages/mail`: The SES sender and react-email templates shared by the web and schedules apps
 - `packages/queue`: Redis-backed job queues between the web and schedules apps
 - `packages/serial-estimation`: Estimates serials for objekts minted after COSMO stopped publishing them
