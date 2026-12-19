@@ -257,7 +257,7 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 - Add check constraints on big tables as `NOT VALID`, which holds for new rows without scanning old ones (`1791627703101-Data.js`).
 - Relation properties are typed `Relation<T>`, because the models import each other circularly and the ESM build's decorator metadata otherwise throws a TDZ `ReferenceError` at startup.
 - The runner applies every pending migration in one transaction, so `CONCURRENTLY` and long backfills run by hand first and the migration ships as an idempotent record ([`docs/migrations.md`](../../docs/migrations.md#one-transaction-per-release)); `1792234623962` shows the pattern.
-- Some per-table autovacuum settings are applied by hand, not by migrations; [`docs/migrations.md`](../../docs/migrations.md) records them.
+- Per-table autovacuum settings are set by a migration; [`docs/migrations.md`](../../docs/migrations.md#autovacuum-settings) has the reason for each.
 
 ## Runtime quirks
 

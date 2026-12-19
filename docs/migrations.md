@@ -60,59 +60,15 @@ The procedure (models, migration, Drizzle mirror) is under "Schema changes" in [
 
 A change to `list_event_outbox` ships the processor first, whose start runs the indexer migration, and apps/schedules last, after the web migrations too, because the drain reads the columns the others add.
 
-## Hand-applied settings
+## Autovacuum settings
 
 The indexer database has per-table autovacuum settings, because constant owner rewrites otherwise leave the visibility map stale.
 
-| Table                  | Settings come from                     |
-| ---------------------- | -------------------------------------- |
-| `objekt`               | applied by hand (below)                |
-| `transfer`             | applied by hand (below)                |
-| `collection`           | applied by hand (below)                |
-| `list_event_outbox`    | applied by hand (below)                |
-| `collection_owner`     | applied by hand (below)                |
-| `collection_stats`     | its migration, `1791327933173-Data.js` |
-| `progress_leaderboard` | its migration, `1792234623962-Data.js` |
-
-Re-apply the hand-applied settings after any from-scratch rebuild of the live indexer database, and update this block when they change:
-
-```sql
-ALTER TABLE objekt SET (
-  autovacuum_vacuum_scale_factor = 0,
-  autovacuum_vacuum_threshold = 100000,
-  autovacuum_vacuum_insert_scale_factor = 0,
-  autovacuum_vacuum_insert_threshold = 100000,
-  autovacuum_analyze_scale_factor = 0,
-  autovacuum_analyze_threshold = 50000,
-  autovacuum_vacuum_cost_delay = 0
-);
-
-ALTER TABLE transfer SET (
-  autovacuum_vacuum_scale_factor = 0,
-  autovacuum_vacuum_threshold = 100000,
-  autovacuum_vacuum_insert_scale_factor = 0,
-  autovacuum_vacuum_insert_threshold = 100000,
-  autovacuum_analyze_scale_factor = 0,
-  autovacuum_analyze_threshold = 50000,
-  autovacuum_vacuum_cost_delay = 0
-);
-
-ALTER TABLE collection SET (
-  autovacuum_vacuum_scale_factor = 0.01,
-  autovacuum_analyze_scale_factor = 0.01
-);
-
-ALTER TABLE list_event_outbox SET (
-  autovacuum_vacuum_scale_factor = 0,
-  autovacuum_vacuum_threshold = 500,
-  autovacuum_analyze_scale_factor = 0,
-  autovacuum_analyze_threshold = 500
-);
-
-ALTER TABLE collection_owner SET (
-  autovacuum_vacuum_scale_factor = 0,
-  autovacuum_vacuum_threshold = 10000,
-  autovacuum_vacuum_insert_scale_factor = 0,
-  autovacuum_vacuum_insert_threshold = 10000
-);
-```
+- `apps/indexer/db/migrations/1797695913022-Data.js` sets them for every table but `collection_stats`, which the migration that creates it, `1791327933173-Data.js`, gives its own.
+- `collection_owner` vacuums every 10,000 changed rows, because a profile's reads through `idx_collection_owner_copies` are index-only only while its visibility map is current ([Listing an owner's objekts](database.md#listing-an-owners-objekts)).
+- A vacuum of `objekt`, `collection_owner` or `progress_leaderboard` reads every index of the table in full, because its dead rows sit on more than 2% of the table's pages, the share below which Postgres skips index cleanup.
+- Their cost delay and limit cap such a pass at about 5,000 page reads a second, because unthrottled it takes the disk's whole throughput from queries.
+- `progress_leaderboard` waits for 100,000 changed rows, because no query reads more than a top 25 from it index-only, so its vacuums only bound index bloat.
+- `transfer` runs unthrottled, because its rows are written once, so its vacuums have no dead rows to clear from its indexes.
+- `list_event_outbox` is analyzed every 50,000 changes, because `ANALYZE` samples 30,000 pages, more than the table has, so each run reads all of it.
+- A migration that changes one of these settings stalls no query, because setting a storage parameter takes only a `SHARE UPDATE EXCLUSIVE` lock; an autovacuum running on the table is cancelled and starts over.
