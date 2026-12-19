@@ -48,4 +48,3 @@ A card is the image a page's link unfurls as, rendered by `renderOgCard()` in `l
 - A card for a whole page rather than one thing, such as a list or the stats page, is served under `/api/og/page/` and drawn as a window onto that page, the site's navbar over the page's content (`PageWindow` in `components/og/page-window.tsx`).
 - The page imports `<name>-card.ts` for that path, so the top level of that module and of the ones it imports (`og-card.ts`, `page-window.ts`) holds only constants and functions: anything built there, such as a `new Map()`, ships in the browser bundle unused.
 - The JSX can't measure its own text, so a size or placement that depends on text length is estimated from the fonts' glyph widths (`displayWidth()` and `bodyWidth()` in `og-card.ts`) and checked by rendering.
-- `/api/og/*` renders in English whatever the request's language (`routeStrategies` in `vite.config.mts`), because a card is cached for everyone.
