@@ -9,6 +9,7 @@ import {
   applyUpdates,
   type ConversationUpdate,
   noConversation,
+  reconnectPlan,
   rejoinPlan,
 } from "../src/lib/client/chat-conversation";
 
@@ -45,6 +46,19 @@ describe("rejoinPlan", () => {
     expect(rejoinPlan(new RateLimited({ retryAfterMs: 4200 }), 3).wait).toBe(
       4200,
     );
+  });
+});
+
+describe("reconnectPlan", () => {
+  test("failures in a row wait half as long again each time, up to 5 seconds", () => {
+    expect(reconnectPlan(0, 0)).toEqual({ failures: 1, wait: 500 });
+    expect(reconnectPlan(1, 600)).toEqual({ failures: 2, wait: 750 });
+    expect(reconnectPlan(6, 5000)).toEqual({ failures: 7, wait: 5000 });
+  });
+
+  test("a socket that held since its last failure starts over", () => {
+    expect(reconnectPlan(6, 30_000).wait).toBe(5000);
+    expect(reconnectPlan(6, 30_001)).toEqual({ failures: 1, wait: 500 });
   });
 });
 

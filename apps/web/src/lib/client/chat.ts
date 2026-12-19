@@ -4,6 +4,7 @@ import {
   type Conversation,
   type ConversationUpdate,
   noConversation,
+  reconnectPlan,
   rejoinPlan,
 } from "@/lib/client/chat-conversation";
 import { env } from "@/lib/env/client";
@@ -14,7 +15,16 @@ import {
   Unauthorized,
 } from "@apollo/chat/errors";
 import { ChatAuth, ChatRpcs } from "@apollo/chat/protocol";
-import { Clock, Effect, Layer, Schema, Stream } from "effect";
+import {
+  Clock,
+  Duration,
+  Effect,
+  Latch,
+  Layer,
+  Schedule,
+  Schema,
+  Stream,
+} from "effect";
 import { Headers } from "effect/http";
 import { Jwt } from "effect/jose";
 import { Atom, AtomRpc } from "effect/reactivity";
@@ -23,11 +33,15 @@ import { Socket } from "effect/socket";
 
 const TokenLifetime = Schema.Struct({ iat: Schema.Int, exp: Schema.Int });
 
+// a token request slower than this is given up on, so its Join backs off and the panel shows it
+const TOKEN_TIMEOUT = "10 seconds";
+
 /**
- * The viewer's chat token, shared by every call and reused until 80% of
- * its lifetime has passed, so a call never starts with one about to expire.
- * A Join refused with TokenExpired or SessionEnded drops it, so the rejoin
- * fetches a fresh one or learns the viewer is signed out.
+ * The viewer's chat token, shared by every call and reused until 80% of its lifetime has passed,
+ * so a call never starts with one about to expire.
+ * A Join refused with TokenExpired or SessionEnded drops it, so the rejoin fetches a fresh one or
+ * learns the viewer is signed out.
+ * A request that fails or times out is ChatUnavailable, which a Join rejoins after like any drop.
  */
 let cachedToken: { token: string; refreshAt: number } | null = null;
 
@@ -36,7 +50,15 @@ const currentToken = Effect.gen(function* () {
   if (cachedToken !== null && now < cachedToken.refreshAt) {
     return cachedToken.token;
   }
-  const { data, error } = yield* Effect.promise(() => authClient.token());
+  const { data, error } = yield* Effect.tryPromise({
+    try: (signal) => authClient.token({ fetchOptions: { signal } }),
+    catch: () => new ChatUnavailable(),
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: TOKEN_TIMEOUT,
+      orElse: () => Effect.fail(new ChatUnavailable()),
+    }),
+  );
   if (data === null) {
     return yield* error.status === 401
       ? new Unauthorized()
@@ -68,14 +90,44 @@ const ChatAuthClient = RpcMiddleware.layerClient(
     ),
 );
 
+// open while the chat socket is, so a Join that ended with the socket knows when it's back
+const socketOpen = Latch.makeUnsafe(false);
+
 /**
- * The chat RPC client over one websocket, opened while any chat atom is
- * mounted. It only loads with the chat panel, which renders only when
- * VITE_CHAT_URL is set.
+ * The socket's reconnect delays, as reconnectPlan gives them.
+ * The RPC client's default policy never starts over: once a tab's socket has failed a few times,
+ * every later drop waits its longest delay.
+ */
+const reconnectPolicy = Schedule.fromStepWithMetadata(
+  Effect.sync(() => {
+    let failures = 0;
+    return ({ elapsedSincePrevious }: Schedule.InputMetadata<unknown>) => {
+      const plan = reconnectPlan(failures, elapsedSincePrevious);
+      failures = plan.failures;
+      return Effect.succeed<[number, Duration.Duration]>([
+        plan.wait,
+        Duration.millis(plan.wait),
+      ]);
+    };
+  }),
+);
+
+/**
+ * The chat RPC client over one websocket, opened while any chat atom is mounted and reopened
+ * whenever it drops.
+ * It only loads with the chat panel, which renders only when VITE_CHAT_URL is set.
  */
 export class ChatClient extends AtomRpc.Service<ChatClient>()("ChatClient", {
   group: ChatRpcs,
-  protocol: RpcClient.layerProtocolSocket().pipe(
+  protocol: RpcClient.layerProtocolSocket({
+    retryPolicy: reconnectPolicy,
+  }).pipe(
+    Layer.provide(
+      Layer.succeed(RpcClient.ConnectionHooks, {
+        onConnect: Effect.asVoid(socketOpen.open),
+        onDisconnect: Effect.asVoid(socketOpen.close),
+      }),
+    ),
     Layer.provide(
       Socket.layerWebSocket(
         Effect.suspend(() =>
@@ -94,11 +146,42 @@ export class ChatClient extends AtomRpc.Service<ChatClient>()("ChatClient", {
 // why the viewer can't read the chat, which ends it for good
 export type ChatEnded = Unauthorized | ChatNotFound | StaffAccessRequired;
 
+// the tab shown again, having been hidden or frozen
+const shown = Effect.callback<void>((resume) => {
+  const controller = new AbortController();
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.visibilityState === "visible") resume(Effect.void);
+    },
+    { signal: controller.signal },
+  );
+  return Effect.sync(() => controller.abort());
+});
+
 /**
- * A trade's chat, ending for good only when the viewer can't read it; any
- * other end rejoins after the last item it saw, as rejoinPlan says. A
- * refresh (Try again) keeps what has loaded and rejoins after it at once,
- * unless the chat had ended.
+ * Waits before a rejoin, for `wait` ms at most.
+ * A socket that was down when the Join ended cuts the wait short by coming back.
+ * So does the tab being shown again, which the result is true for: a browser throttles a hidden
+ * tab's timers and closes a frozen tab's socket, so whoever comes back to it is owed a new try.
+ */
+const rejoinPause = (wait: number) =>
+  Effect.raceFirst(
+    Effect.as(
+      Latch.isOpen(socketOpen)
+        ? Effect.sleep(wait)
+        : Effect.raceFirst(Effect.sleep(wait), socketOpen.await),
+      false,
+    ),
+    Effect.as(shown, true),
+  );
+
+/**
+ * A trade's chat, ending for good only when the viewer can't read it; any other end rejoins after
+ * the last item it saw, as rejoinPlan and rejoinPause say.
+ * A refresh (Try again) keeps what has loaded and rejoins after it at once, unless the chat had
+ * ended.
+ * The tab being shown again does the same for a chat that is waiting to rejoin.
  */
 export const conversationAtom = Atom.family((tradeId: string) => {
   // what has loaded, which a refresh (Try again) rejoins after
@@ -140,9 +223,15 @@ export const conversationAtom = Atom.family((tradeId: string) => {
               const { fresh, quiet, wait } = rejoinPlan(error, failures);
               if (fresh) cachedToken = null;
               failures += 1;
-              const rejoin = Stream.drain(
-                Stream.fromEffect(Effect.sleep(wait)),
-              ).pipe(Stream.concat(Stream.suspend(join)));
+              const rejoin = Stream.unwrap(
+                Effect.map(rejoinPause(wait), (back) => {
+                  if (!back) return join();
+                  failures = 0;
+                  return Stream.make({ _tag: "Down", failures } as const).pipe(
+                    Stream.concat(join()),
+                  );
+                }),
+              );
               return quiet
                 ? rejoin
                 : Stream.make({ _tag: "Down", failures } as const).pipe(

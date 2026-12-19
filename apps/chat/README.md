@@ -58,7 +58,8 @@ The panel keeps a `Join` alive across token expiry, disconnects and dropped sock
   chat panel                                                 apps/chat
   ----------                                                 ---------
   currentToken: the cached JWT until 80% of its lifetime,
-  else authClient.token() (a 401 there is Unauthorized)
+  else authClient.token(): a 401 is Unauthorized, a request
+  that fails or takes over 10 s is ChatUnavailable
         |
         v
   Join {tradeId, afterId: last id seen} -------------------> ChatAuth, then the stream
@@ -75,10 +76,16 @@ The panel keeps a `Join` alive across token expiry, disconnects and dropped sock
         +-- anything else ---------------> "reconnecting" banner, then wait
                                            RateLimited: retryAfterMs
                                            else 1 s, 2 s, 4 s .. 15 s
+                                           cut short when the socket reopens
+                                           or the tab is shown again
 
   a rejoin is a Join after the last id seen: no gap, no duplicate
   any item resets the count; 3 failures in a row show "unreachable" and Try again
 ```
+
+- A `Join` that ended with the socket rejoins as soon as the socket reopens (`rejoinPause()`), because a call made while it is down fails at once.
+- The tab being shown again forgets the failures in a row and rejoins at once, as Try again does, because a browser throttles a hidden tab's timers and closes a frozen tab's socket.
+- The socket reconnects after 0.5 s, then half as long again each time up to 5 s, and starts over once it has held for 30 s (`reconnectPlan()`). The RPC client's default policy never starts over.
 
 ## A message
 

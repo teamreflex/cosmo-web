@@ -104,3 +104,25 @@ export function rejoinPlan(cause: RejoinCause, failures: number) {
       : Math.min(1000 * 2 ** failures, MAX_RETRY_MS);
   return { fresh, quiet, wait };
 }
+
+// the socket reconnects after half a second, then half as long again each time up to this
+const MAX_RECONNECT_MS = 5000;
+
+/**
+ * A socket that fails this long after its last failure held in between: longer than the
+ * slowest failed attempt, which is MAX_RECONNECT_MS and the 10 s the socket gives a handshake.
+ */
+const SOCKET_HELD_MS = 30_000;
+
+/**
+ * How the socket reconnects after it fails: the wait, and its failures in a row counting this
+ * one. A socket that held since its last failure starts over, so one drop in a long-lived tab
+ * reconnects as fast as the first.
+ */
+export function reconnectPlan(failures: number, sinceLast: number) {
+  const before = sinceLast > SOCKET_HELD_MS ? 0 : failures;
+  return {
+    failures: before + 1,
+    wait: Math.min(500 * 1.5 ** before, MAX_RECONNECT_MS),
+  };
+}

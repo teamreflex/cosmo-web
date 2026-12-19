@@ -22,6 +22,8 @@ How to check a change in a real browser with agent-browser; [testing.md](testing
 - Don't use `Emulation.setEmitTouchEventsForMouse`, because it makes `click` hang. Under touch emulation, mouse drags also fail with `pointercancel`.
 - Pass explicit `timestamp`s on synthetic swipe events so gesture code doesn't read them as a slow drag. Omit `timestamp`s when testing native scroll containers, because timestamped events barely move them.
 - Many components prefetch on `onPointerEnter`. Send pointer events to trigger it; a synthetic `mouseover` does nothing.
+- Headless Chrome never freezes a hidden tab. Desktop Chrome can freeze background tabs, which closes their WebSockets, so freeze a page with `Page.setWebLifecycleState` (`frozen`, then `active`) from a CDP script.
+- A page thawed that way stays `hidden` until its tab is selected again, so open another tab first and switch back to fire `visibilitychange`.
 
 ## Drag and drop
 
