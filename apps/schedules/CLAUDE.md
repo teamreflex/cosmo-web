@@ -110,7 +110,7 @@ A task that needs a new service adds it to the closed requirement union of `Sche
                                                            |
   trade-timers, every minute, three passes in order:       |
    1. expire pending offers        expires_at <= now()     |   DB clock
-   2. decline pending offers on listings that aren't open  |   no time involved
+   2. end pending offers on listings that aren't open      |   no time involved
    3. end accepted trades          deadline_at <= watermark <-- cursor FOR SHARE
         transition(time_out):
           something done or marked paid, some owed -> disputed  (disputeAtDeadline)

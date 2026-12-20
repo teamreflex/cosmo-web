@@ -34,7 +34,7 @@ Scheduled tasks and the workers for the web app's job queues, in one Effect proc
 | Task                          | Schedule                        | Purpose                                                                                     |
 | ----------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------- |
 | `drain-outbox`                | Every minute                    | Applies indexed transfers to lists, pins, binders and trades                                |
-| `trade-timers`                | Every minute                    | Expires pending offers, declines offers on closed listings, ends trades past their deadline |
+| `trade-timers`                | Every minute                    | Expires pending offers, ends the offers on closed listings, ends trades past their deadline |
 | `send-notification-emails`    | Every minute                    | Emails users about trade and offer notifications they haven't read                          |
 | `sync-market-stats`           | Every minute                    | Copies each listed collection's floor and listing count for `/market`                       |
 | `sync-processor-head`         | Every minute                    | Stores the timestamp of the newest indexed block for the web app's system status            |

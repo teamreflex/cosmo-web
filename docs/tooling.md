@@ -172,7 +172,7 @@ Web limits are fixed windows consumed through `consumeRateLimit()` in `apps/web/
 | ----------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `listing-post:<user>`               | 10 / 10 min | `$postListing`                                                                                                                    |
 | `listing-edit:<user>`               | 20 / 10 min | `$editListing`                                                                                                                    |
-| `listing-claim:<user>`              | 10 / 10 min | `$claimListing`                                                                                                                   |
+| `listing-claim:<user>`              | 10 / 10 min | `$claimListing` and `$counterListingOffer` together, a counter spending it whichever party sends it                               |
 | `trade-cancel:<user>`               | 10 / 10 min | `$cancelTrade`                                                                                                                    |
 | `trade-cancel-request:<user>`       | 10 / 10 min | `$requestCancel`, `$withdrawCancel`, `$declineCancel` and `$agreeCancel` together, so asking and taking back can't flood the bell |
 | `trade-dispute:<user>`              | 5 / 10 min  | `$openDispute`                                                                                                                    |
