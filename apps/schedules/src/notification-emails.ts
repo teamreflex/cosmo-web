@@ -60,7 +60,8 @@ type Recipient = Pick<
 
 /**
  * The trade or offer a row is about, with each party's COSMO username (null
- * once their account or link is gone).
+ * once their account or link is gone), and whether the offer a counter
+ * answers (`parentId`) is itself a counter (false without a parent).
  */
 type NotifiedOffer = Pick<
   TradeOffer,
@@ -71,7 +72,8 @@ type NotifiedOffer = Pick<
   | "deadlineAt"
   | "expiresAt"
   | "cancelRequestedBy"
-> & { fromName: string | null; toName: string | null };
+  | "parentId"
+> & { fromName: string | null; toName: string | null; parentCounter: boolean };
 
 // what a trade or offer's party sends: an objekt by token, or a payment
 type NotifiedItem = Pick<
@@ -202,9 +204,22 @@ function toItem(row: EmailedRow, input: PlanInput): NotificationItem {
   };
   switch (row.type) {
     case "offer_received":
-    case "offer_countered":
       return { ...base, type: row.type, expiresAt: row.offer.expiresAt };
+    // the row names the counter, so it counters a counter when its parent was one
+    case "offer_countered":
+      return {
+        ...base,
+        type: row.type,
+        expiresAt: row.offer.expiresAt,
+        again: offer.parentCounter,
+      };
     case "offer_accepted":
+      return {
+        ...base,
+        type: row.type,
+        deadlineAt: row.offer.deadlineAt,
+        counter: offer.parentId !== null,
+      };
     case "listing_claimed":
     case "trade_deadline_extended":
       return { ...base, type: row.type, deadlineAt: row.offer.deadlineAt };

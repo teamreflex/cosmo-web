@@ -121,6 +121,8 @@ export const sendNotificationEmailsTask = {
       const offerIds = [...new Set(emailable.flatMap((r) => r.offerId ?? []))];
       const fromAccount = alias(cosmoAccounts, "from_account");
       const toAccount = alias(cosmoAccounts, "to_account");
+      // the offer a counter answers, which says whether it was a counter too
+      const parentOffer = alias(tradeOffers, "parent_offer");
       const offers =
         offerIds.length === 0
           ? []
@@ -133,8 +135,10 @@ export const sendNotificationEmailsTask = {
                 deadlineAt: tradeOffers.deadlineAt,
                 expiresAt: tradeOffers.expiresAt,
                 cancelRequestedBy: tradeOffers.cancelRequestedBy,
+                parentId: tradeOffers.parentId,
                 fromName: fromAccount.username,
                 toName: toAccount.username,
+                parentCounter: sql<boolean>`${parentOffer.parentId} is not null`,
               })
               .from(tradeOffers)
               // the parties are named by the accounts the trade pinned, while their user exists
@@ -152,6 +156,7 @@ export const sendNotificationEmailsTask = {
                   isNotNull(tradeOffers.toUserId),
                 ),
               )
+              .leftJoin(parentOffer, eq(parentOffer.id, tradeOffers.parentId))
               .where(inArray(tradeOffers.id, offerIds));
 
       // what each party sends, for the cards

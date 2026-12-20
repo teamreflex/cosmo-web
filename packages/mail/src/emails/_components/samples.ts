@@ -75,6 +75,7 @@ export const sampleItems = {
     },
     youSend: { part: "send", objekts: [kaede], payments: [] },
     expiresAt: new Date("2026-11-08T09:30:00Z"),
+    again: false,
   },
   offer_accepted: {
     type: "offer_accepted",
@@ -84,6 +85,7 @@ export const sampleItems = {
     youGet: { part: "send", objekts: [chaeyeon], payments: [] },
     youSend: { part: "send", objekts: [kaede, jiyeon, soomin], payments: [] },
     deadlineAt: deadline,
+    counter: false,
   },
   listing_claimed: {
     type: "listing_claimed",

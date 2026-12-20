@@ -16,6 +16,9 @@ type Recipient = NonNullable<
 type Offer = NonNullable<
   ReturnType<Parameters<typeof planEmails>[0]["offers"]["get"]>
 >;
+type Item = NonNullable<
+  ReturnType<Parameters<typeof planEmails>[0]["items"]["get"]>
+>[number];
 
 // an unread offer @Kairu received a minute ago
 function row(overrides: Partial<Row> = {}): Row {
@@ -36,6 +39,7 @@ function plan(
   rows: Row[],
   recipient: Partial<Recipient> = {},
   offer: Partial<Offer> = {},
+  items: Item[] = [],
 ) {
   return planEmails({
     rows: rows.filter((claimed) => isEmailable(claimed, NOW)),
@@ -64,13 +68,15 @@ function plan(
           deadlineAt: null,
           expiresAt: null,
           cancelRequestedBy: null,
+          parentId: null,
           fromName: "TraderB",
           toName: "Kairu",
+          parentCounter: false,
           ...offer,
         },
       ],
     ]),
-    items: new Map(),
+    items: new Map([["offer-1", items]]),
     objekts: new Map(),
     now: NOW,
     appUrl: (path) => `https://apollo.test${path}`,
@@ -121,6 +127,100 @@ describe("planEmails", () => {
     expect(email?.to).toBe("kairu@apollo.test");
     expect(email?.rowIds).toEqual(["accepted-new", "accepted-old", "received"]);
     expect(email?.items.map((item) => item.id)).toEqual(email?.rowIds);
+  });
+
+  // a counter on a sale listing: the poster's one objekt for the claimer's $9.00
+  const saleCounter: Item[] = [
+    {
+      offerId: "offer-1",
+      sender: "from",
+      kind: "objekt",
+      tokenId: 1,
+      amount: null,
+      currency: null,
+    },
+    {
+      offerId: "offer-1",
+      sender: "to",
+      kind: "payment",
+      tokenId: null,
+      amount: "9.00",
+      currency: "USD",
+    },
+  ];
+
+  /**
+   * The poster is always the trade's `from` side and the claimer its `to`, whoever proposed the
+   * counter, so the payment lands on the claimer's side either way.
+   */
+  it.each([
+    [
+      "the claimer the poster's",
+      {
+        fromUserId: "trader-b",
+        toUserId: "kairu",
+        fromName: "TraderB",
+        toName: "Kairu",
+      },
+      "youSend",
+      "youGet",
+    ],
+    [
+      "the poster the claimer's",
+      {
+        fromUserId: "kairu",
+        toUserId: "trader-b",
+        fromName: "Kairu",
+        toName: "TraderB",
+      },
+      "youGet",
+      "youSend",
+    ],
+  ] as const)(
+    "mails %s counter on a listing with the payment on the claimer's side",
+    (_, offer, paid, unpaid) => {
+      const [email] = plan(
+        [row({ id: "countered", type: "offer_countered" })],
+        {},
+        { status: "pending", ...offer },
+        saleCounter,
+      );
+      expect(email?.items[0]).toMatchObject({
+        type: "offer_countered",
+        party: "TraderB",
+        [paid]: { payments: [{ amount: "9.00", currency: "USD" }] },
+        [unpaid]: { payments: [] },
+      });
+    },
+  );
+
+  it.each([
+    ["a first offer", { parentId: null, parentCounter: false }, false, false],
+    [
+      "a counter to an offer",
+      { parentId: "parent", parentCounter: false },
+      true,
+      false,
+    ],
+    [
+      "a counter to a counter",
+      { parentId: "parent", parentCounter: true },
+      true,
+      true,
+    ],
+  ] as const)("says whether an answer is to %s", (_, offer, counter, again) => {
+    const [email] = plan(
+      [
+        row({ id: "accepted", type: "offer_accepted" }),
+        row({ id: "countered", type: "offer_countered" }),
+      ],
+      {},
+      offer,
+    );
+    expect(email?.items).toMatchObject([
+      { type: "offer_accepted", counter },
+      { type: "offer_countered", again },
+    ]);
   });
 
   // trader B, the trade's `from` side, asked @Kairu to cancel
