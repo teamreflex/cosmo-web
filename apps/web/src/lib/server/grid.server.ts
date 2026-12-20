@@ -1,5 +1,6 @@
 import { remember } from "@/lib/server/cache.server";
 import { indexer } from "@/lib/server/db/indexer";
+import { withCollectionsMatching } from "@/lib/server/objekts/filters.server";
 import type {
   GridCatalogRow,
   GridMemberRef,
@@ -10,7 +11,7 @@ import { sourceClassFor } from "@/lib/universal/grid";
 import { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
 import { collections, members, objekts } from "@apollo/database/indexer/schema";
-import { and, count, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 /**
  * The collection classes the grid ledger consumes for the given artist.
@@ -73,32 +74,42 @@ export async function fetchOwnedGridCounts(
   artist: ValidArtist,
   scope?: GridScope,
 ): Promise<GridOwnedRow[]> {
+  /**
+   * The owner's objekts are counted before they meet their collections, so the read stays inside
+   * the owner's part of the index. Joined first, the planner starts from the scope's collections
+   * and probes objekt once for each, a page read apiece.
+   */
+  const owned = indexer
+    .select({
+      collectionId: sql<string>`${objekts.collectionId}`.as("collection_id"),
+      transferable: objekts.transferable,
+      count: sql<number>`count(*)::int`.as("count"),
+    })
+    .from(objekts)
+    .where(
+      and(
+        eq(objekts.owner, address.toLowerCase()),
+        ...withCollectionsMatching([
+          eq(collections.artist, artist.toLowerCase()),
+          inArray(collections.class, gridClasses(artist)),
+          inScope(scope),
+        ]),
+      ),
+    )
+    .groupBy(objekts.collectionId, objekts.transferable)
+    .as("owned");
+
   return indexer
     .select({
       season: collections.season,
       member: collections.member,
       class: collections.class,
       collectionNo: collections.collectionNo,
-      transferable: objekts.transferable,
-      count: count(),
+      transferable: owned.transferable,
+      count: owned.count,
     })
-    .from(objekts)
-    .innerJoin(collections, eq(objekts.collectionId, collections.id))
-    .where(
-      and(
-        eq(objekts.owner, address.toLowerCase()),
-        eq(collections.artist, artist.toLowerCase()),
-        inArray(collections.class, gridClasses(artist)),
-        inScope(scope),
-      ),
-    )
-    .groupBy(
-      collections.season,
-      collections.member,
-      collections.class,
-      collections.collectionNo,
-      objekts.transferable,
-    )
+    .from(owned)
+    .innerJoin(collections, eq(collections.id, owned.collectionId))
     .comment({ fn: "fetchOwnedGridCounts" });
 }
 
