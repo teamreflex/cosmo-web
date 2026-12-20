@@ -16,7 +16,7 @@ import {
   tokenIdRanges,
   toReservation,
 } from "@apollo/serial-estimation";
-import { and, eq, gt, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, lt, lte, ne, or, sql } from "drizzle-orm";
 import { Duration, Effect } from "effect";
 import type { ScheduledTask } from "../task";
 
@@ -27,11 +27,19 @@ type CollectionRef = {
 };
 
 /**
- * Rows per serial update statement, and the pause between statements so a
- * large rewrite doesn't outrun WAL shipping and vacuum.
+ * Rows per serial update statement, and the pause after each.
+ * A changed serial rewrites the objekt's entry in every index of the table, so a statement stays
+ * small enough to hold its row locks for tens of milliseconds, and the pause keeps a large
+ * rewrite from outrunning WAL shipping and vacuum.
  */
-const WRITE_BATCH = 1000;
-const WRITE_PAUSE = Duration.millis(250);
+const WRITE_BATCH = 100;
+const WRITE_PAUSE = Duration.millis(500);
+
+/**
+ * The pause between collections, which leaves the database and this process's one indexer
+ * connection to other work while a run reads thousands of them.
+ */
+const LOAD_PAUSE = Duration.millis(100);
 
 const tokenId = sql`${objekts.id}::int4`.mapWith(Number);
 
@@ -168,7 +176,9 @@ const loadConfirmations = Effect.fn("loadConfirmations")(function* () {
 });
 
 /**
- * Write serials in one statement.
+ * Write serials in one statement, locking the objekts in the order given.
+ * The serials travel as one typed array parameter per column, zipped back into rows by `unnest`,
+ * so every batch size is the same statement.
  */
 const writeSerials = Effect.fn("writeSerials")(function* (
   updates: readonly SerialUpdate[],
@@ -176,47 +186,44 @@ const writeSerials = Effect.fn("writeSerials")(function* (
   const db = yield* DatabaseIndexer;
   yield* db
     .update(objekts)
-    .set({
-      serial: sql`case ${objekts.id} ${sql.join(
-        updates.map(
-          (update) =>
-            sql`when ${String(update.tokenId)} then ${update.serial}::int4`,
-        ),
-        sql` `,
-      )} end`,
-    })
-    .where(
-      inArray(
-        objekts.id,
-        updates.map((update) => String(update.tokenId)),
-      ),
-    );
+    .set({ serial: sql`incoming.serial` })
+    .from(
+      sql`unnest(
+        ${sql.param(updates.map((update) => String(update.tokenId)))}::text[],
+        ${sql.param(updates.map((update) => update.serial))}::int4[]
+      ) as incoming(id, serial)`,
+    )
+    .where(sql`${objekts.id} = incoming.id`);
 });
 
 /**
- * Re-estimate whole collections from what is stored and write the serials
- * that differ, in token-id order. Estimating from what is stored makes it
- * idempotent: a write lost to the indexer's upsert of a stale objekt is
- * redone on the next run. Returns how many serials changed.
+ * Re-estimate whole collections from what is stored and write the serials that differ, a
+ * collection at a time, each in token-id order.
+ * A collection is written as soon as it is estimated, so a run paced over minutes never writes an
+ * estimate the processor has renumbered since.
+ * Estimating from what is stored makes it idempotent: a write lost to the indexer's upsert of a
+ * stale objekt is redone on the next run.
+ * Returns how many serials changed.
  */
 export const recomputeCollections = Effect.fn("recomputeCollections")(
   function* (refs: readonly CollectionRef[]) {
     const confirmations = yield* loadConfirmations();
-    const updates: SerialUpdate[] = [];
-    for (const collection of refs) {
-      updates.push(
-        ...estimateSerials(yield* loadCollection(collection), confirmations),
-      );
-    }
-
-    updates.sort((a, b) => a.tokenId - b.tokenId);
-    for (let index = 0; index < updates.length; index += WRITE_BATCH) {
-      if (index > 0) {
+    let changed = 0;
+    for (const [position, collection] of refs.entries()) {
+      if (position > 0) {
+        yield* Effect.sleep(LOAD_PAUSE);
+      }
+      const updates = estimateSerials(
+        yield* loadCollection(collection),
+        confirmations,
+      ).sort((a, b) => a.tokenId - b.tokenId);
+      for (let index = 0; index < updates.length; index += WRITE_BATCH) {
+        yield* writeSerials(updates.slice(index, index + WRITE_BATCH));
         yield* Effect.sleep(WRITE_PAUSE);
       }
-      yield* writeSerials(updates.slice(index, index + WRITE_BATCH));
+      changed += updates.length;
     }
-    return updates.length;
+    return changed;
   },
 );
 
