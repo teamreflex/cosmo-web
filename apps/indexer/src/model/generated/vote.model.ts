@@ -33,7 +33,6 @@ export class Vote {
   @Column("text", { nullable: false })
   from!: string;
 
-  @Index()
   @Column("timestamp with time zone", { nullable: false })
   createdAt!: Date;
 

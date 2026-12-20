@@ -10,6 +10,7 @@ import { Objekt } from "./objekt.model";
 import { Transfer } from "./transfer.model";
 
 @Entity()
+@Index("idx_collection_progress_totals", ["member", "class", "unobtainable"])
 export class Collection {
   constructor(props?: Partial<Collection>) {
     Object.assign(this, props);
@@ -41,7 +42,6 @@ export class Collection {
   @Column("text", { nullable: false })
   season!: string;
 
-  @Index()
   @Column("text", { nullable: false })
   member!: string;
 
