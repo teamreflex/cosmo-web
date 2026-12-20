@@ -523,45 +523,67 @@ export const editListingInputSchema = withListingRules(
 export type EditListingInput = z.output<typeof editListingInputSchema>;
 
 /**
- * Accept: the claimer's account that gives and receives, the listing's
- * option the claimer gives, how many units the claim takes, the poster's
- * objekts it picked from the pool (units times the
- * unit size, none on a buy listing), one token list per objekt want row of
- * that option as the picker showed them (each row's count times the units,
- * none for a payment alone), the payment per unit they offer instead of the
- * asking price when the option takes offers on it, and the listing's
- * `updated_at` as the claimer saw it. The row and total caps bound one
- * claim. A unit takes a pool objekt or gives an objekt, so the total cap
- * bounds the units too, and with them the payment it records
- * (MAX_PAYMENT_AMOUNT).
+ * The terms a claim and a counter on a listing share, as of the listing's `updated_at` the sender
+ * saw (`seen`): `picked` the poster's objekts from the pool, and `rows` one token list per objekt
+ * want row of the option, none for a payment alone.
+ * A unit takes a pool objekt or gives an objekt, so the total cap bounds the units too, and with
+ * them the payment it records (MAX_PAYMENT_AMOUNT).
  */
-export const claimListingInputSchema = z
-  .strictObject({
+const listingTermsFields = {
+  seen: z.date(),
+  units: z.int().min(1).max(MAX_TOTAL_WANTED),
+  // the payment per unit proposed, sent by whichever side pays, on a listing that takes offers on it
+  amount: amountSchema.optional(),
+  // none on a buy listing, which has no pool
+  picked: z.array(tokenIdSchema).max(MAX_POOL),
+  rows: z
+    .array(z.array(tokenIdSchema).min(1).max(MAX_PER_ROW))
+    .max(MAX_WANT_ROWS),
+};
+
+// no pool objekt is picked twice, and the rows give at most MAX_TOTAL_WANTED objekts
+function withListingTermsRules<
+  TSchema extends z.ZodType<{
+    picked: readonly number[];
+    rows: readonly (readonly number[])[];
+  }>,
+>(schema: TSchema) {
+  return schema
+    .refine(({ picked }) => isDistinct(picked), {
+      error: "Each objekt can only be picked once",
+      path: ["picked"],
+    })
+    .refine(({ rows }) => rows.flat().length <= MAX_TOTAL_WANTED, {
+      error: `A claim can give at most ${MAX_TOTAL_WANTED} objekts`,
+      path: ["rows"],
+    });
+}
+
+// a claim: the listing, the claimer's account that gives and receives, the option it gives, and its terms
+export const claimListingInputSchema = withListingTermsRules(
+  z.strictObject({
     address: accountAddressSchema,
     listingId: listingIdSchema,
-    seen: z.date(),
     option: z
       .int()
       .min(0)
       .max(MAX_LISTING_OPTIONS - 1),
-    units: z.int().min(1).max(MAX_TOTAL_WANTED),
-    // the payment per unit the claimer proposes, sent by whichever side pays, on a listing that takes offers on it
-    amount: amountSchema.optional(),
-    // none on a buy listing, which has no pool
-    picked: z.array(tokenIdSchema).max(MAX_POOL),
-    rows: z
-      .array(z.array(tokenIdSchema).min(1).max(MAX_PER_ROW))
-      .max(MAX_WANT_ROWS),
-  })
-  .refine(({ picked }) => isDistinct(picked), {
-    error: "Each objekt can only be picked once",
-    path: ["picked"],
-  })
-  .refine(({ rows }) => rows.flat().length <= MAX_TOTAL_WANTED, {
-    error: `A claim can give at most ${MAX_TOTAL_WANTED} objekts`,
-    path: ["rows"],
-  });
+    ...listingTermsFields,
+  }),
+);
 export type ClaimListingInput = z.output<typeof claimListingInputSchema>;
+
+/**
+ * A counter to a pending offer on a listing, from either party: the offer
+ * it answers and new terms. The listing, the option and both accounts are
+ * the offer's, so the counter can't name them.
+ */
+export const counterListingOfferInputSchema = withListingTermsRules(
+  z.strictObject({ tradeId: z.uuid().toLowerCase(), ...listingTermsFields }),
+);
+export type CounterListingOfferInput = z.output<
+  typeof counterListingOfferInputSchema
+>;
 
 /**
  * One side of a direct offer or counter: what the sender gives or gets. Both

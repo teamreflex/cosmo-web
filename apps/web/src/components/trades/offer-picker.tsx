@@ -407,31 +407,32 @@ function CollectionCard({
   );
 }
 
+/**
+ * What the bar counts: how many copies each side of a direct offer gives, up to MAX_OFFERED, or
+ * each side of a counter on a listing in the listing's own words.
+ */
+type OfferBarCounts =
+  | { kind: "copies"; give: number; get: number }
+  | { kind: "listing"; summary: ReactNode };
+
 type OfferBarProps = {
   /** above the counts, naming who the offer goes to */
   eyebrow?: ReactNode;
-  give: number;
-  get: number;
+  counts: OfferBarCounts;
   help: string;
   /** the bar's buttons, the primary one last */
   children: ReactNode;
 };
 
 /**
- * The bar pinned under an offer's cards: how many copies each side gives,
- * a line on how picking works, or that a side is full, and the buttons that
- * act on it. Phones stack the three, tablets put the counts and buttons on
- * one row over the line, and desktops fit everything on one row. On phones
- * the buttons are 44px tall and the primary one stretches, which the
- * callers' buttons set.
+ * The bar pinned under an offer's cards: how many copies each side gives, or what a counter on a
+ * listing counts, a line on how picking works, or that a side is full, and the buttons that act
+ * on it. Phones stack the three, tablets put the counts and buttons on one row over the line, and
+ * desktops fit everything on one row.
+ * On phones the buttons are 44px tall and the primary one stretches, which the callers' buttons
+ * set.
  */
-export function OfferBar({
-  eyebrow,
-  give,
-  get,
-  help,
-  children,
-}: OfferBarProps) {
+export function OfferBar({ eyebrow, counts, help, children }: OfferBarProps) {
   return (
     <div className="flex w-full flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-x-4 lg:flex-nowrap">
       <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
@@ -440,27 +441,32 @@ export function OfferBar({
             {eyebrow}
           </span>
         )}
-        <span className="text-sm font-medium tabular-nums">
-          <ParaglideMessage
-            message={m.list_matches_offer_counts}
-            inputs={{ give, get }}
-            markup={{
-              give: ({ children }) => (
-                <span className={offerTones.give.text}>{children}</span>
-              ),
-              get: ({ children }) => (
-                <span className={offerTones.get.text}>{children}</span>
-              ),
-            }}
-          />
-        </span>
+        {counts.kind === "listing" ? (
+          counts.summary
+        ) : (
+          <span className="text-sm font-medium tabular-nums">
+            <ParaglideMessage
+              message={m.list_matches_offer_counts}
+              inputs={{ give: counts.give, get: counts.get }}
+              markup={{
+                give: ({ children }) => (
+                  <span className={offerTones.give.text}>{children}</span>
+                ),
+                get: ({ children }) => (
+                  <span className={offerTones.get.text}>{children}</span>
+                ),
+              }}
+            />
+          </span>
+        )}
       </div>
       {/* a full side's greyed cards say why here, read out as it fills */}
       <p
         aria-live="polite"
         className="text-xs text-muted-foreground md:order-last md:basis-full lg:order-none lg:min-w-0 lg:flex-1"
       >
-        {give >= MAX_OFFERED || get >= MAX_OFFERED
+        {counts.kind === "copies" &&
+        (counts.give >= MAX_OFFERED || counts.get >= MAX_OFFERED)
           ? m.list_matches_offer_full({ count: MAX_OFFERED })
           : help}
       </p>

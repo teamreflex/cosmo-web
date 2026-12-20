@@ -71,13 +71,33 @@ export function marketActivityTradeStatuses({
 
 /**
  * How a trade started: claiming a listing, an offer on a listing, a direct
- * offer, or a counter to the offer `parentId`.
+ * offer, or a counter to the offer `parentId`, with the listing a counter to
+ * an offer on a listing is on (null for a direct offer's).
  */
 export type MarketActivityOrigin =
   | { kind: "claim"; listingId: string }
   | { kind: "listing_offer"; listingId: string }
   | { kind: "direct_offer" }
-  | { kind: "counter"; parentId: string };
+  | { kind: "counter"; parentId: string; listingId: string | null };
+
+/**
+ * How a trade started (MarketActivityOrigin).
+ * A counter replies to its parent, whichever party sent it and whether or not it is on a listing.
+ * Anything else on a listing is a claim, which starts accepted and so has no proposer, or an offer
+ * on it; off a listing it is a direct offer.
+ */
+export function marketActivityOrigin(
+  trade: { proposedBy: TradeSide | null; parentId: string | null },
+  listingId: string | null,
+): MarketActivityOrigin {
+  if (trade.parentId !== null) {
+    return { kind: "counter", parentId: trade.parentId, listingId };
+  }
+  if (listingId === null) return { kind: "direct_offer" };
+  return trade.proposedBy === null
+    ? { kind: "claim", listingId }
+    : { kind: "listing_offer", listingId };
+}
 
 /**
  * Where a trade is: a pending offer until it expires, a live trade until its

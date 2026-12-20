@@ -42,6 +42,7 @@ import type {
   ClaimTokenRefusal,
   TradeErrorCode,
 } from "../../universal/errors/trades";
+import type { ClaimerRefusal } from "../../universal/trade-listings";
 import { db, type DbOrTx, type WebTx } from "../db";
 import { isPostgresError } from "../util.server";
 import type { TokenState } from "./holdings.server";
@@ -100,6 +101,24 @@ export function claimerLink(
   return held === undefined
     ? { kind: "refused", refusal: unheldRefusal(links) }
     : { kind: "linked", address: held };
+}
+
+/**
+ * Why the claimer of an offer on a listing can't take part in it now
+ * (claimerLink()), or null when they can. A claimer whose account is gone
+ * holds no link.
+ */
+export function claimerRefusal(
+  claimer:
+    | (Pick<LockedUser, "banned" | "banExpires"> & {
+        cosmoAccounts: readonly { address: string }[];
+      })
+    | null,
+  address: string,
+): ClaimerRefusal | null {
+  if (claimer === null) return unheldRefusal([]);
+  const link = claimerLink(claimer, claimer.cosmoAccounts, address);
+  return link.kind === "refused" ? link.refusal : null;
 }
 
 /**
@@ -217,10 +236,11 @@ export async function lockTrade(tx: WebTx, tradeId: string) {
 export type LockedTrade = Awaited<ReturnType<typeof lockTrade>>;
 
 /**
- * The trade's parties, their pinned addresses, token ids and the listing
- * its poster's items came from (null for a direct offer), read without a
- * lock, when the caller is one of them. A trade's addresses and items never
- * change. Anything else, a listing included, is not found.
+ * The trade's parties, pinned addresses, token ids, listing (null for a direct offer) and listing
+ * option, read without a lock, when the caller is one of them.
+ * Anything else, a listing included, is not found.
+ * A trade's addresses, option and items never change; its status and proposer are as of the read,
+ * so a caller can refuse early what its locked recheck would refuse anyway.
  */
 export async function partyTrade(userId: string, tradeId: string) {
   const trade = await db.query.tradeOffers.findFirst({
@@ -230,21 +250,27 @@ export async function partyTrade(userId: string, tradeId: string) {
       OR: [{ fromUserId: userId }, { toUserId: userId }],
     },
     columns: {
+      status: true,
+      proposedBy: true,
       fromUserId: true,
       toUserId: true,
       fromAddress: true,
       toAddress: true,
+      listingOption: true,
     },
     with: { items: { columns: { tokenId: true, listingId: true } } },
   });
   if (!trade) refuseTrade("trade_not_found");
   return {
+    status: trade.status,
+    proposedBy: trade.proposedBy,
     fromUserId: trade.fromUserId,
     toUserId: trade.toUserId,
     fromAddress: trade.fromAddress,
     toAddress: trade.toAddress,
     tokenIds: trade.items.flatMap((item) => item.tokenId ?? []),
     listingId: tradeListingId(trade.items),
+    listingOption: trade.listingOption,
   };
 }
 
@@ -316,8 +342,7 @@ export async function partyFacts(
 
 /**
  * What a refused party action answers. The refusals a cancel or dispute
- * can't reach read as the trade having changed, and a counter to an offer
- * on a listing as the offer being unavailable to counter.
+ * can't reach read as the trade having changed.
  */
 export const partyRefusals = {
   wrong_status: "trade_status_changed",
@@ -327,7 +352,6 @@ export const partyRefusals = {
   wrong_party: "trade_status_changed",
   already_done: "trade_status_changed",
   no_such_item: "trade_status_changed",
-  listing_offer: "offer_unavailable",
   // the page offered a request that moved on: refetch into what it is now
   cancel_not_needed: "trade_status_changed",
   cancel_requested: "trade_status_changed",

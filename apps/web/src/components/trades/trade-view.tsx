@@ -86,6 +86,7 @@ import {
 import CancelTradeDialog from "./cancel-trade-dialog";
 import { LazyChatPanel } from "./chat/lazy-chat-panel";
 import CounterOfferSheet from "./counter-offer-sheet";
+import ListingCounterSheet from "./listing-counter-sheet";
 import OfferActionDialog from "./offer-action-dialog";
 import {
   CounterLink,
@@ -402,13 +403,24 @@ function OfferView({ trade, side }: { trade: OfferTrade; side: TradeSide }) {
                 }
         }
       />
-      {actions.includes("counter") && (
-        <CounterOfferSheet
-          trade={trade}
-          open={dialog === "counter"}
-          onOpenChange={(open) => setDialog(open ? "counter" : null)}
-        />
-      )}
+      {/* an offer on a listing is countered against the listing, a direct one from Trade Matches */}
+      {actions.includes("counter") &&
+        (trade.listingId === null ? (
+          <CounterOfferSheet
+            trade={trade}
+            open={dialog === "counter"}
+            onOpenChange={(open) => setDialog(open ? "counter" : null)}
+          />
+        ) : (
+          <ListingCounterSheet
+            tradeId={trade.id}
+            name={partyName(trade.parties[otherSide(side)])}
+            counter={trade.parent !== null}
+            account={partyName(trade.parties[side])}
+            open={dialog === "counter"}
+            onOpenChange={(open) => setDialog(open ? "counter" : null)}
+          />
+        ))}
       {actions
         .filter((action) => action !== "counter")
         .map((action) => (
@@ -423,6 +435,13 @@ function OfferView({ trade, side }: { trade: OfferTrade; side: TradeSide }) {
               trade.parts[side],
               trade.parts[otherSide(side)],
             )}
+            kind={
+              trade.parent === null
+                ? "offer"
+                : trade.listingId !== null && trade.proposedBy === "from"
+                  ? "poster_counter"
+                  : "counter"
+            }
             open={dialog === action}
             onOpenChange={(open) => setDialog(open ? action : null)}
           />
@@ -840,33 +859,42 @@ const steppedStatuses: TradeStatus[] = [
  * The first step's title for the viewer. The side that didn't set the
  * terms accepts them: an offer's other side, or a listing's claimer, since
  * its poster (`from`) set a claim's terms. A pending offer waits on them,
- * and an accepted trade says who accepted whose offer or listing.
+ * and an accepted trade says who accepted whose offer, counter or listing.
  */
 function acceptStepTitle(trade: Trade, side: TradeSide | null) {
   const { answeredBy, sender, recipient } = offerRoles(trade);
   const listing = trade.proposedBy === null;
+  const counter = trade.parent !== null;
 
   if (trade.state.status === "pending") {
     return side === answeredBy
-      ? m.trade_page_step_offer_you()
+      ? (counter
+          ? m.trade_page_step_counter_you
+          : m.trade_page_step_offer_you)()
       : m.trade_page_step_offer_them({ name: recipient });
   }
   if (side === null) {
     return listing
       ? m.trade_page_step_accepted_staff({ claimer: recipient, poster: sender })
-      : m.trade_page_step_accepted_offer_staff({ sender, recipient });
+      : (counter
+          ? m.trade_page_step_accepted_counter_staff
+          : m.trade_page_step_accepted_offer_staff)({ sender, recipient });
   }
   if (side === answeredBy) {
     return (
       listing
         ? m.trade_page_step_accepted_you
-        : m.trade_page_step_accepted_offer_you
+        : counter
+          ? m.trade_page_step_accepted_counter_you
+          : m.trade_page_step_accepted_offer_you
     )({ name: sender });
   }
   return (
     listing
       ? m.trade_page_step_accepted_them
-      : m.trade_page_step_accepted_offer_them
+      : counter
+        ? m.trade_page_step_accepted_counter_them
+        : m.trade_page_step_accepted_offer_them
   )({ name: recipient });
 }
 

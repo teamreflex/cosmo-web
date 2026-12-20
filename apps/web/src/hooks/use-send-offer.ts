@@ -14,12 +14,14 @@ import { toast } from "sonner";
  * was refused, naming the copy in `picks` when the server could tell which.
  * A refusal refetches every trade query, so a trade that moved on shows
  * where it stands and the picker's copies are current, and hands the named
- * copy to `onRefusedToken` to take out of the picks.
+ * copy to `onRefusedToken` to take out of the picks. `counter` says the
+ * trade being countered is itself a counter, which its refusals name.
  */
 export function useSendOffer<TData>({
   mutationFn,
   picks,
   sent,
+  counter,
   onSent,
   onRefusedToken,
 }: {
@@ -27,6 +29,7 @@ export function useSendOffer<TData>({
   picks: OfferPicks | null;
   /** the toast once it's sent */
   sent: () => string;
+  counter: boolean;
   onSent?: () => void;
   onRefusedToken: (tokenId: number) => void;
 }) {
@@ -49,10 +52,11 @@ export function useSendOffer<TData>({
     },
     onError: (error) => {
       toast.error(
-        formatOfferError(error, [
-          ...(picks?.give.values() ?? []),
-          ...(picks?.get.values() ?? []),
-        ]),
+        formatOfferError(
+          error,
+          [...(picks?.give.values() ?? []), ...(picks?.get.values() ?? [])],
+          counter,
+        ),
       );
       const refusal = offerTokenRefusal(error);
       if (refusal !== null) onRefusedToken(refusal.tokenId);

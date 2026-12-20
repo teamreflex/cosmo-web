@@ -63,6 +63,7 @@ export default function ComposerOffered({
       <ul className="flex flex-wrap items-start gap-3">
         {tokenIds.map((tokenId) => {
           const shown = tokens.get(tokenId);
+          const refusal = refusals.get(tokenId);
           return (
             <li
               key={tokenId}
@@ -70,7 +71,7 @@ export default function ComposerOffered({
             >
               <RemovableTile
                 shown={shown}
-                refusal={refusals.get(tokenId)}
+                blocked={refusal === undefined ? null : refusalLabel(refusal)}
                 onRemove={() => onRemove(tokenId)}
               />
               {shown !== undefined && <TileCaption shown={shown} />}
@@ -143,21 +144,19 @@ export function TileCaption({ shown }: { shown: ComposerShown }) {
 }
 
 /**
- * A card with a control that takes it out: an offered objekt, a claim's
- * pick or a collection an "any of" row names. An objekt that can't be
- * traded any more says why.
+ * A card with a control that takes it out: an offered objekt, a claim's pick or a collection an
+ * "any of" row names. An objekt that can't be traded any more says so on its pill (`blocked`).
  */
 export function RemovableTile({
   shown,
-  refusal,
+  blocked,
   onRemove,
 }: {
   shown: ComposerShown | undefined;
-  refusal: TokenRefusalReason | undefined;
+  blocked: string | null;
   onRemove: () => void;
 }) {
   const collection = shown?.collection ?? null;
-  const reason = refusal === undefined ? null : refusalLabel(refusal);
 
   return (
     <div className="@container relative">
@@ -166,10 +165,10 @@ export function RemovableTile({
           <ObjektCardFace
             collection={collection}
             serial={shown?.serial ?? undefined}
-            className={cn(reason !== null && "opacity-60")}
+            className={cn(blocked !== null && "opacity-60")}
           />
         )}
-        {reason !== null && <OfferPill tone="refused">{reason}</OfferPill>}
+        {blocked !== null && <OfferPill tone="refused">{blocked}</OfferPill>}
       </div>
       <Button
         type="button"
@@ -184,7 +183,7 @@ export function RemovableTile({
               .filter((part) => part != null)
               .join(" "),
           }),
-          reason,
+          blocked,
         ]
           .filter((part) => part !== null)
           .join(", ")}

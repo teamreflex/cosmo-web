@@ -5,6 +5,7 @@ import { artistName, type Objekt } from "@/lib/universal/objekt-conversion";
 import type { ListingDraft } from "@/lib/universal/trade-listing-form";
 import {
   type ClosedListingState,
+  type CounterDiff,
   hasRatio,
   type ListingFeedWant,
   listingPaymentTerms,
@@ -17,7 +18,7 @@ import {
   type TradeRatio,
   type WantMatch,
 } from "@/lib/universal/trade-listings";
-import type { TradePartyName } from "@/lib/universal/trades";
+import type { TradeNamedItem, TradePartyName } from "@/lib/universal/trades";
 import {
   toUiArtist,
   type ValidArtist,
@@ -64,6 +65,39 @@ export function partyName(party: TradePartyName) {
  */
 export function formatAmount(amount: number, currency: string) {
   return formatPayment(amount, currency, getLocale());
+}
+
+/**
+ * What a counter on a listing changes against its offer (counterDiff()), worded for display: the
+ * objekts it adds and drops across both sides by name, how many units it takes and its amount per
+ * unit, each empty or null when kept. An objekt `name` doesn't know is left out.
+ */
+export function describeCounterDiff(
+  diff: CounterDiff | null,
+  name: (tokenId: number) => string | undefined,
+  currency: string | null,
+) {
+  const changed = (part: "added" | "removed") =>
+    [diff?.picks, diff?.given]
+      .flatMap((change) => change?.[part] ?? [])
+      .flatMap((tokenId) => name(tokenId) ?? [])
+      .join(", ");
+  const amount = diff?.amount ?? null;
+  return {
+    added: changed("added"),
+    removed: changed("removed"),
+    units: diff?.units ?? null,
+    amount:
+      amount === null ||
+      amount.before === null ||
+      amount.after === null ||
+      currency === null
+        ? null
+        : {
+            before: formatAmount(amount.before, currency),
+            after: formatAmount(amount.after, currency),
+          },
+  };
 }
 
 /**
@@ -132,6 +166,28 @@ export function paymentMethodsText(methods: readonly PaymentMethod[]) {
     .filter((method) => methods.includes(method))
     .map(paymentMethodLabel)
     .join(", ");
+}
+
+// whether an offer names its amount: the listing takes offers on its payment, the claimer's or a buy listing's
+export function takesAmount(listing: {
+  payment: Pick<ListingPayment, "mode"> | null;
+}) {
+  return listing.payment !== null && listing.payment.mode !== "price_only";
+}
+
+// an objekt the listing page or the counter sheet shows, as an offer's dialogs and refusals name it
+export function namedItem(item: {
+  tokenId: number;
+  serial: number | null;
+  collection: Objekt.Collection | null;
+  attributes: Pick<ObjektAttributes, "slug">;
+}): TradeNamedItem {
+  return {
+    tokenId: item.tokenId,
+    slug: item.attributes.slug,
+    serial: item.serial,
+    collection: item.collection,
+  };
 }
 
 /**

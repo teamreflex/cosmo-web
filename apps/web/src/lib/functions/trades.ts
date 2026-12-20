@@ -11,6 +11,7 @@ import {
   consumeCancelRequestLimit,
   dropCancelRequest,
 } from "@/lib/server/trades/cancel.server";
+import { readCounterContext } from "@/lib/server/trades/counter.server";
 import {
   foldTradeItems,
   readIndexed,
@@ -139,6 +140,18 @@ export const $fetchTrade = createServerFn({ method: "GET" })
         },
       };
     },
+  );
+
+/**
+ * What the counter sheet starts from for a pending offer on a listing
+ * (readCounterContext()), for the party it waits on. Only the offer's two
+ * parties can read it; anyone else gets `trade_not_found`.
+ */
+export const $fetchCounterContext = createServerFn({ method: "GET" })
+  .validator(tradeIdInputSchema)
+  .middleware([authenticatedMiddleware])
+  .handler(({ data, context }) =>
+    readCounterContext(context.session.user.id, data.tradeId),
   );
 
 const PAGE_SIZE = 30;

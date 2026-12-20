@@ -44,7 +44,8 @@ type Props = {
  * between the two accounts the offer pinned, so there is no account to
  * pick; a viewer with several accounts sees which of theirs it is. Until
  * the picks differ from the offer there is nothing to send; sending ends
- * the offer as countered and opens the counter's page.
+ * the offer as countered and opens the counter's page. Answering a counter
+ * names it a counter.
  */
 export default function CounterOfferSheet({
   trade,
@@ -96,6 +97,7 @@ export default function CounterOfferSheet({
     mutationFn: $counterOffer,
     picks,
     sent: m.trade_page_counter_sent,
+    counter: trade.parent !== null,
     onSent: () => onOpenChange(false),
     onRefusedToken: (tokenId) => setPicks((prev) => dropToken(prev, tokenId)),
   });
@@ -115,9 +117,14 @@ export default function CounterOfferSheet({
       }
       footer={
         <OfferBar
-          give={picks.give.size}
-          get={picks.get.size}
-          help={m.trade_page_counter_help({ name })}
+          counts={{
+            kind: "copies",
+            give: picks.give.size,
+            get: picks.get.size,
+          }}
+          help={(trade.parent === null
+            ? m.trade_page_counter_help
+            : m.trade_page_counter_help_counter)({ name })}
         >
           <Button
             variant="ghost"
@@ -125,7 +132,9 @@ export default function CounterOfferSheet({
             disabled={send.isPending}
             onClick={() => onOpenChange(false)}
           >
-            {m.trade_page_counter_back()}
+            {(trade.parent === null
+              ? m.trade_page_counter_back
+              : m.trade_page_counter_back_counter)()}
           </Button>
           <Button
             variant="cosmo"

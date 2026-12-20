@@ -85,7 +85,7 @@ export default function ComposerChoiceRow({
             <li key={slug} className="flex w-16 flex-col gap-1.5 md:w-20">
               <RemovableTile
                 shown={shown ?? { name: slug, serial: null, collection: null }}
-                refusal={undefined}
+                blocked={null}
                 onRemove={() =>
                   onChange(slugs.filter((picked) => picked !== slug))
                 }

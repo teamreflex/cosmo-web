@@ -62,14 +62,14 @@ const sale = (sent = false, confirmed = false, markedPaid = false) => [
   payment("to", confirmed, markedPaid),
 ];
 
-// a pending trade here is a direct offer, which `from` proposes; listingOffer() builds the other kind
+// a pending trade here is proposed by `from`, as a direct offer or a poster's counter is; proposedByTo() builds the other kind
 function trade(
   status: Exclude<TradeStatus, "cancelled">,
   items: readonly TradeItemState[],
 ): TradeState {
   switch (status) {
     case "pending":
-      return directOffer(items);
+      return proposedByFrom(items);
     case "accepted":
     case "disputed":
       return { status, cancelRequest: null, items };
@@ -78,12 +78,12 @@ function trade(
   }
 }
 
-function directOffer(items: readonly TradeItemState[]): TradeState {
+function proposedByFrom(items: readonly TradeItemState[]): TradeState {
   return { status: "pending", proposedBy: "from", items };
 }
 
-// an offer on a listing, which its claimer (`to`) proposes to the poster
-function listingOffer(items: readonly TradeItemState[]): TradeState {
+// an offer on a listing or a claimer's counter, which the claimer (`to`) proposes to the poster
+function proposedByTo(items: readonly TradeItemState[]): TradeState {
   return { status: "pending", proposedBy: "to", items };
 }
 
@@ -109,6 +109,7 @@ const sixObjekts = (transferred = false) => [
  */
 const allowed: [TradeEvent, TradeStatus[], TradeStatus][] = [
   [{ type: "accept", by: "to" }, ["pending"], "accepted"],
+  [{ type: "counter", by: "to" }, ["pending"], "countered"],
   [{ type: "staff_complete" }, ["disputed"], "completed"],
   [{ type: "staff_cancel" }, ["accepted", "disputed"], "cancelled"],
   [{ type: "staff_extend" }, ["disputed"], "accepted"],
@@ -131,14 +132,14 @@ describe("transition: status checks", () => {
 });
 
 /**
- * Who may answer a pending offer: a direct offer, which `from` proposes, and
- * an offer on a listing, which its claimer (`to`) proposes to the poster and
- * which can't be countered.
+ * Who may answer a pending offer: one `from` proposes (a direct offer, a
+ * counter to one, or a poster's counter on their listing), and one `to`
+ * proposes (an offer on a listing, or a claimer's counter on it).
  */
 describe("transition: answering an offer", () => {
   const items = [objekt("from"), objekt("to")];
-  const direct = directOffer(items);
-  const onListing = listingOffer(items);
+  const byFrom = proposedByFrom(items);
+  const byTo = proposedByTo(items);
 
   test.each([
     ["accept", "from", "wrong_party"],
@@ -147,22 +148,23 @@ describe("transition: answering an offer", () => {
     ["withdraw", "from", "withdrawn"],
     ["withdraw", "to", "wrong_party"],
   ] satisfies [OfferEvent, TradeSide, TradeStatus | TransitionRefusal][])(
-    "a direct offer: %s by %s gives %s",
+    "proposed by from: %s by %s gives %s",
     (type, by, expected) => {
-      expect(statusAfter(direct, { type, by })).toBe(expected);
+      expect(statusAfter(byFrom, { type, by })).toBe(expected);
     },
   );
 
   test.each([
     ["accept", "from", "accepted"],
     ["accept", "to", "wrong_party"],
-    ["counter", "from", "listing_offer"],
+    ["counter", "from", "countered"],
+    ["counter", "to", "wrong_party"],
     ["withdraw", "to", "withdrawn"],
     ["withdraw", "from", "wrong_party"],
   ] satisfies [OfferEvent, TradeSide, TradeStatus | TransitionRefusal][])(
-    "an offer on a listing: %s by %s gives %s",
+    "proposed by to: %s by %s gives %s",
     (type, by, expected) => {
-      expect(statusAfter(onListing, { type, by })).toBe(expected);
+      expect(statusAfter(byTo, { type, by })).toBe(expected);
     },
   );
 });
@@ -821,7 +823,7 @@ describe("transition: marking paid", () => {
     ],
     ["already confirmed", trade("accepted", sale(false, true)), "already_done"],
     ["ended", trade("timed_out", sale()), "wrong_status"],
-    ["still an offer", listingOffer(sale()), "wrong_status"],
+    ["still an offer", proposedByTo(sale()), "wrong_status"],
   ] satisfies [string, TradeState, TransitionRefusal][])(
     "is refused once %s",
     (_, state, refusal) => {
@@ -970,10 +972,10 @@ describe("nextStep (UNIT-05)", () => {
   });
 
   test("a pending offer asks only the side that didn't propose it to answer (UNIT-06)", () => {
-    const direct = directOffer(sixObjekts());
+    const direct = proposedByFrom(sixObjekts());
     expect(nextStep(direct, "to", running)).toEqual({ kind: "answer" });
     expect(nextStep(direct, "from", running)).toBeNull();
-    const onListing = listingOffer(sixObjekts());
+    const onListing = proposedByTo(sixObjekts());
     expect(nextStep(onListing, "from", running)).toEqual({ kind: "answer" });
     expect(nextStep(onListing, "to", running)).toBeNull();
   });
@@ -1649,7 +1651,7 @@ describe("tradeState", () => {
           { kind: "objekt", sender: "to", ...unsent },
         ],
       ),
-    ).toEqual(directOffer([objekt("from"), objekt("to")]));
+    ).toEqual(proposedByFrom([objekt("from"), objekt("to")]));
   });
 
   test("a pending offer with any item from a listing offers on that listing", () => {
@@ -1666,7 +1668,41 @@ describe("tradeState", () => {
           { kind: "objekt", sender: "to", ...unsent },
         ],
       ),
-    ).toEqual(listingOffer([objekt("from"), objekt("to")]));
+    ).toEqual(proposedByTo([objekt("from"), objekt("to")]));
+  });
+
+  test("a poster's counter on their listing carries the poster as proposer", () => {
+    expect(
+      tradeState(
+        {
+          status: "pending",
+          cancelledBy: null,
+          proposedBy: "from",
+          cancelRequestedBy: null,
+        },
+        [
+          { kind: "objekt", sender: "from", ...unsent, listingId },
+          { kind: "objekt", sender: "to", ...unsent },
+        ],
+      ),
+    ).toEqual(proposedByFrom([objekt("from"), objekt("to")]));
+  });
+
+  test("throws on a pending offer the recipient proposed off a listing", () => {
+    expect(() =>
+      tradeState(
+        {
+          status: "pending",
+          cancelledBy: null,
+          proposedBy: "to",
+          cancelRequestedBy: null,
+        },
+        [
+          { kind: "objekt", sender: "from", ...unsent },
+          { kind: "objekt", sender: "to", ...unsent },
+        ],
+      ),
+    ).toThrow("pending trade proposed by to off a listing");
   });
 });
 

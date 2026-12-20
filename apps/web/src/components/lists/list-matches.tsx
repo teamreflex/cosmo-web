@@ -56,6 +56,7 @@ export default function ListMatches({ list }: Props) {
     mutationFn: $sendOffer,
     picks: offer,
     sent: m.list_matches_offer_sent,
+    counter: false,
     onRefusedToken: (tokenId) =>
       setOffer((prev) =>
         prev === null ? null : withPartnerAccount(dropToken(prev, tokenId)),
@@ -96,8 +97,11 @@ export default function ListMatches({ list }: Props) {
                   }}
                 />
               }
-              give={offer.give.size}
-              get={offer.get.size}
+              counts={{
+                kind: "copies",
+                give: offer.give.size,
+                get: offer.get.size,
+              }}
               help={m.list_matches_offer_help()}
             >
               <Button

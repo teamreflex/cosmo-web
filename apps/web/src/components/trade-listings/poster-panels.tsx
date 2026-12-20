@@ -1,21 +1,17 @@
 import { m } from "@/i18n/messages";
 import { formatOfferRefusal } from "@/lib/client/errors/trades";
-import {
-  formatAmount,
-  partyName,
-  ratioText,
-} from "@/lib/client/trade-listings";
+import { partyName, ratioText } from "@/lib/client/trade-listings";
 import { acceptPayment } from "@/lib/client/trades";
 import {
   isLiveTrade,
-  type ListingFeedItem,
   type ListingOfferSummary,
   type ListingTrade,
   liveHolder,
+  posterOffers,
   type PosterTab,
   posterTabs,
 } from "@/lib/universal/trade-listings";
-import type { TradePayment } from "@apollo/trades/payment";
+import { cn } from "@/lib/utils";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import {
   IconAlertTriangle,
@@ -28,13 +24,11 @@ import { type ReactNode, useId, useState } from "react";
 import FeedbackBadge from "../feedback/feedback-badge";
 import Countdown from "../misc/countdown";
 import { DisputeBadge, NextStepBadge, PausedTime } from "../trades/my-trades";
-import OfferActionDialog, {
-  type OfferAction,
-} from "../trades/offer-action-dialog";
+import OfferActionDialog from "../trades/offer-action-dialog";
 import { EndedBadge, PartyAvatar, PartyLink } from "../trades/trade-header";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
+import { Button, buttonVariants } from "../ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -44,9 +38,7 @@ import {
 } from "../ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { Timestamp } from "../ui/timestamp";
-import { StateCard, TimeLeft } from "./listing-status";
-import ObjektStrip from "./objekt-strip";
-import { Eyebrow } from "./side-heading";
+import { OfferAnswer, OfferSides, StateCard, TimeLeft } from "./listing-status";
 
 const route = getRouteApi("/market/listing/$id");
 
@@ -108,9 +100,9 @@ export function PosterTabBar({
 }
 
 /**
- * The pending offers on the poster's listing, newest first. The listing's
- * trades name who holds a pick that stops one, and on a listing with
- * several options each offer names the one it gives.
+ * The pending offers on the poster's listing, newest first, in two groups: those waiting on the
+ * poster, then the poster's own counters waiting on their claimers.
+ * The listing's trades name who holds a pick that stops one.
  */
 export function PosterOffers({
   listingId,
@@ -124,7 +116,8 @@ export function PosterOffers({
   offers: ListingOfferSummary[];
   trades: ListingTrade[];
 }) {
-  if (offers.length === 0) {
+  const { received, sent } = posterOffers(offers);
+  if (received.length === 0 && sent.length === 0) {
     return (
       <PanelEmpty
         icon={<IconInbox />}
@@ -134,80 +127,114 @@ export function PosterOffers({
     );
   }
   return (
-    <ul className="flex flex-col gap-3.5">
-      {offers.map((offer) => (
-        <li key={offer.tradeId}>
-          <OfferCard
-            listingId={listingId}
-            offer={offer}
-            trades={trades}
-            optionShown={options > 1}
-          />
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-6">
+      {received.length > 0 && (
+        <OfferGroup
+          title={m.listing_poster_offers_waiting({ count: received.length })}
+        >
+          {received.map((offer) => (
+            <li key={offer.tradeId}>
+              <OfferCard
+                listingId={listingId}
+                offer={offer}
+                trades={trades}
+                optionShown={options > 1}
+              />
+            </li>
+          ))}
+        </OfferGroup>
+      )}
+      {sent.length > 0 && (
+        <OfferGroup
+          title={m.listing_poster_offers_sent({ count: sent.length })}
+        >
+          {sent.map((offer) => (
+            <li key={offer.tradeId}>
+              <CounterCard
+                listingId={listingId}
+                offer={offer}
+                optionShown={options > 1}
+              />
+            </li>
+          ))}
+        </OfferGroup>
+      )}
+    </div>
+  );
+}
+
+function OfferGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-2.5">
+      <h3 className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
+        {title}
+      </h3>
+      <ul className="flex flex-col gap-3.5">{children}</ul>
+    </section>
   );
 }
 
 /**
- * A pending offer: who sent it with their rating, the option it gives on
- * a listing with several, its ratio and how long
- * it has left, then what they send for which of the poster's objekts.
- * One that can't be accepted now says why, dims the objekt it names and
- * can only be declined. Accept and Decline each ask first.
+ * Who an offer is with and its terms at a glance, beside the card's title:
+ * their rating, the option it gives on a listing with several, its ratio.
  */
-function OfferCard({
+function OfferMeta({
+  offer,
+  optionShown,
+}: {
+  offer: ListingOfferSummary;
+  optionShown: boolean;
+}) {
+  return (
+    <>
+      {offer.claimer.user !== null && (
+        <FeedbackBadge variant="full" rep={offer.claimer.rep} narrow />
+      )}
+      {optionShown && (
+        <Badge variant="outline">
+          {m.listing_option_label({ number: offer.option + 1 })}
+        </Badge>
+      )}
+      <Badge variant="secondary" className="font-mono tabular-nums">
+        {ratioText({
+          give: offer.picks.length,
+          get: offer.given.length,
+          payment: offer.payment,
+        })}
+      </Badge>
+    </>
+  );
+}
+
+/**
+ * The poster's own counter to a claimer's offer, waiting on the claimer:
+ * both sides, how long it has left, the way to its trade and Withdraw,
+ * which asks first.
+ */
+function CounterCard({
   listingId,
   offer,
-  trades,
   optionShown,
 }: {
   listingId: string;
-  offer: ListingOfferSummary;
-  trades: ListingTrade[];
-  /** whether to name the listing's option the offer gives */
+  offer: Extract<ListingOfferSummary, { proposedBy: "from" }>;
   optionShown: boolean;
 }) {
-  const reasonId = useId();
-  const [dialog, setDialog] = useState<OfferAction | null>(null);
-  const { claimer, refusal } = offer;
-  const refusedToken =
-    refusal !== null && "tokenId" in refusal ? refusal.tokenId : null;
-  // the live trade from the listing that holds the pick a refusal names
-  const holding =
-    refusedToken === null ? undefined : liveHolder(refusedToken, trades);
-  const holder = holding === undefined ? null : partyName(holding.claimer);
-  const items = [...offer.picks, ...offer.given].map((item) => ({
-    tokenId: item.tokenId,
-    slug: item.attributes.slug,
-    serial: item.serial,
-    collection: item.collection,
-  }));
+  const [withdrawing, setWithdrawing] = useState(false);
+  const { claimer } = offer;
 
   return (
     <StateCard
-      tone={refusal === null ? "offer" : "paused"}
+      tone="offer"
       icon={<PartyAvatar party={claimer} className="size-6 text-xs" />}
       title={<PartyLink party={claimer} />}
-      meta={
-        <>
-          {claimer.user !== null && (
-            <FeedbackBadge variant="full" rep={claimer.rep} narrow />
-          )}
-          {optionShown && (
-            <Badge variant="outline">
-              {m.listing_option_label({ number: offer.option + 1 })}
-            </Badge>
-          )}
-          <Badge variant="secondary" className="font-mono tabular-nums">
-            {ratioText({
-              give: offer.picks.length,
-              get: offer.given.length,
-              payment: offer.payment,
-            })}
-          </Badge>
-        </>
-      }
+      meta={<OfferMeta offer={offer} optionShown={optionShown} />}
       time={
         <ParaglideMessage
           message={m.trade_page_offer_time_left}
@@ -217,56 +244,95 @@ function OfferCard({
       }
       actions={
         <>
+          <Link
+            to="/trade/$id"
+            params={{ id: offer.tradeId }}
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "max-md:h-11",
+            )}
+          >
+            {m.trade_page_offer_view_counter()}
+          </Link>
           <Button
             variant="outline"
             className="max-md:h-11"
-            onClick={() => setDialog("decline")}
+            onClick={() => setWithdrawing(true)}
           >
-            {m.trade_page_offer_decline()}
+            {m.trade_page_offer_withdraw()}
           </Button>
-          <Button
-            variant="cosmo"
-            className="max-md:h-11 data-disabled:pointer-events-none data-disabled:opacity-50"
-            disabled={refusal !== null}
-            focusableWhenDisabled
-            aria-describedby={refusal === null ? undefined : reasonId}
-            onClick={() => setDialog("accept")}
-          >
-            {m.trade_page_offer_accept()}
-          </Button>
-          {(["accept", "decline"] satisfies OfferAction[]).map((action) => (
-            <OfferActionDialog
-              key={action}
-              tradeId={offer.tradeId}
-              items={items}
-              action={action}
-              name={partyName(claimer)}
-              listingId={listingId}
-              linkTrade
-              payment={acceptPayment(offer.parts.from, offer.parts.to)}
-              open={dialog === action}
-              onOpenChange={(open) => setDialog(open ? action : null)}
-            />
-          ))}
+          <OfferActionDialog
+            tradeId={offer.tradeId}
+            items={[]}
+            action="withdraw"
+            name={partyName(claimer)}
+            listingId={listingId}
+            kind="poster_counter"
+            open={withdrawing}
+            onOpenChange={setWithdrawing}
+          />
         </>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <OfferSide
-          tone="want"
-          title={m.listing_poster_offer_they_send()}
-          items={offer.given}
-          payment={offer.payment?.sender === "to" ? offer.payment : null}
-          dimmed={refusedToken}
+      <OfferSides offer={offer} viewer="from" dimmed={null} />
+      <p className="text-muted-foreground">
+        {m.listing_poster_counter_waiting({ name: partyName(claimer) })}
+      </p>
+    </StateCard>
+  );
+}
+
+/**
+ * A pending offer waiting on the poster, the claimer's first or a counter to the poster's.
+ * One that can't be accepted now says why and dims the objekt it names.
+ */
+function OfferCard({
+  listingId,
+  offer,
+  trades,
+  optionShown,
+}: {
+  listingId: string;
+  offer: Extract<ListingOfferSummary, { proposedBy: "to" }>;
+  trades: ListingTrade[];
+  /** whether to name the listing's option the offer gives */
+  optionShown: boolean;
+}) {
+  const reasonId = useId();
+  const { claimer, refusal } = offer;
+  const refusedToken =
+    refusal !== null && "tokenId" in refusal ? refusal.tokenId : null;
+  // the live trade from the listing that holds the pick a refusal names
+  const holding =
+    refusedToken === null ? undefined : liveHolder(refusedToken, trades);
+  const holder = holding === undefined ? null : partyName(holding.claimer);
+
+  return (
+    <StateCard
+      tone={refusal === null ? "offer" : "paused"}
+      icon={<PartyAvatar party={claimer} className="size-6 text-xs" />}
+      title={<PartyLink party={claimer} />}
+      meta={<OfferMeta offer={offer} optionShown={optionShown} />}
+      time={
+        <ParaglideMessage
+          message={m.trade_page_offer_time_left}
+          inputs={{ left: "" }}
+          markup={{ time: () => <Countdown deadline={offer.expiresAt} /> }}
         />
-        <OfferSide
-          tone="have"
-          title={m.listing_poster_offer_you_send()}
-          items={offer.picks}
-          payment={offer.payment?.sender === "from" ? offer.payment : null}
-          dimmed={refusedToken}
+      }
+      actions={
+        <OfferAnswer
+          listingId={listingId}
+          offer={offer}
+          name={partyName(claimer)}
+          kind={offer.parentId === null ? "offer" : "counter"}
+          payment={acceptPayment(offer.parts.from, offer.parts.to)}
+          answerable
+          reasonId={refusal === null ? undefined : reasonId}
         />
-      </div>
+      }
+    >
+      <OfferSides offer={offer} viewer="from" dimmed={refusedToken} />
       {refusal !== null && (
         <Alert role="status" variant="warning">
           <IconAlertTriangle />
@@ -276,43 +342,6 @@ function OfferCard({
         </Alert>
       )}
     </StateCard>
-  );
-}
-
-/**
- * One side of an offer under its label: "They send" in the want colour,
- * "You send" in the have colour, each objekt with its serial, and the
- * payment that side sends for every unit, in its own currency.
- */
-function OfferSide({
-  tone,
-  title,
-  items,
-  payment,
-  dimmed,
-}: {
-  tone: "have" | "want";
-  title: string;
-  items: ListingFeedItem[];
-  payment: TradePayment | null;
-  /** the objekt the offer's refusal names */
-  dimmed: number | null;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <Eyebrow tone={tone}>{title}</Eyebrow>
-      {items.length > 0 && (
-        <ObjektStrip items={items} captions dimmed={dimmed} />
-      )}
-      {payment !== null && (
-        <p className="flex items-center gap-2 text-sm">
-          <Badge variant="outline">{m.listing_detail_kind_payment()}</Badge>
-          <span className="font-semibold tabular-nums">
-            {formatAmount(payment.amount, payment.currency)}
-          </span>
-        </p>
-      )}
-    </div>
   );
 }
 

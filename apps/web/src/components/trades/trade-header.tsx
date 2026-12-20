@@ -33,14 +33,12 @@ type Props = {
 };
 
 /**
- * The page title, a pill when the trade started as a direct offer, who it's
- * between, its `from` side (the poster or the offer's sender) first, which
- * of their accounts a party with several trades as, and
- * where it stands: the time left to answer an offer, which the side that
- * didn't propose it reads as waiting for them, or to finish,
- * the time left when a dispute paused it, or how it ended. From tablet
- * width it sticks under the navbar. On phones the parties and the status
- * share a line under the title.
+ * The page title, a pill when the trade started as a direct offer or counter, who it's between,
+ * its `from` side (the poster or the offer's sender) first, which of their accounts a party with
+ * several trades as, and where it stands: the time left to answer an offer, which the side that
+ * didn't propose it reads as waiting for them, or to finish, the time left when a dispute paused
+ * it, or how it ended. From tablet width it sticks under the navbar. On phones the parties and the
+ * status share a line under the title.
  */
 export default function TradeHeader({ trade, side }: Props) {
   return (
@@ -50,7 +48,11 @@ export default function TradeHeader({ trade, side }: Props) {
           {m.trade_page_title()}
         </h1>
         {trade.listingId === null && (
-          <Badge className={tones.muted}>{m.trade_page_direct_offer()}</Badge>
+          <Badge className={tones.muted}>
+            {trade.parent === null
+              ? m.trade_page_direct_offer()
+              : m.trade_page_direct_counter()}
+          </Badge>
         )}
         {/* phones put the parties and the status on a line of their own, or two when they need it */}
         <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-2 md:contents">

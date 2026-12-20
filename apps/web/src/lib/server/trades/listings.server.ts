@@ -16,8 +16,10 @@ import type {
   NewTradeListingWant,
   NewTradeListingWantRange,
   NewTradeOfferItem,
+  TradeEvent,
   TradeOffer,
   TradeOfferStatus,
+  TradeSide,
 } from "@apollo/database/web/types";
 import type { InventoryObjekt } from "@apollo/trades/allocate";
 import { firstRefusal } from "@apollo/trades/holdings";
@@ -25,6 +27,7 @@ import {
   editUnitsRefusal,
   type ListingUnits,
   listingUnits,
+  type OfferEvent,
   offerTransition,
 } from "@apollo/trades/lifecycle";
 import type { ListingInput } from "@apollo/trades/listing";
@@ -104,9 +107,21 @@ export async function lockLinkedPoster(
 }
 
 /**
- * A pending offer on a listing and its claimer, who proposed it.
+ * A pending offer on a listing, its claimer, and who proposed it: the
+ * claimer (`to`) an offer or a counter to the poster's, the poster (`from`)
+ * a counter to the claimer's.
  */
-type ListingOffer = { id: string; toUserId: string | null };
+type ListingOffer = {
+  id: string;
+  toUserId: string | null;
+  proposedBy: TradeSide | null;
+};
+
+const listingOfferColumns = {
+  id: tradeOffers.id,
+  toUserId: tradeOffers.toUserId,
+  proposedBy: tradeOffers.proposedBy,
+};
 
 /**
  * The pending offers on the poster's listing in id order: their poster's
@@ -121,7 +136,7 @@ export function listingOffers(
   listingId: string,
 ): Promise<ListingOffer[]> {
   return executor
-    .selectDistinct({ id: tradeOffers.id, toUserId: tradeOffers.toUserId })
+    .selectDistinct(listingOfferColumns)
     .from(tradeOfferItems)
     .innerJoin(tradeOffers, eq(tradeOffers.id, tradeOfferItems.offerId))
     .where(
@@ -146,7 +161,7 @@ export async function lockListingOffers(
 ): Promise<ListingOffer[]> {
   if (offers.length === 0) return [];
   return tx
-    .select({ id: tradeOffers.id, toUserId: tradeOffers.toUserId })
+    .select(listingOfferColumns)
     .from(tradeOffers)
     .where(
       and(
@@ -162,11 +177,51 @@ export async function lockListingOffers(
 }
 
 /**
- * Ends the locked pending offers on a listing its poster edited or
- * withdrew: an edit turns them stale, since their terms no longer hold, and
- * a withdrawal declines them with the listing named as what closed them.
- * Each claimer hears of it. `users` are the rows lockPoster locked. Returns
- * the ended offers' ids, to publish after commit.
+ * How an edit or a withdrawal ends each kind of pending offer on the listing: the event it moves
+ * by, the timeline's entry, and the notification its claimer gets, none for the poster's own
+ * counter, whose poster ended it.
+ */
+const listingOfferEndings = {
+  edit: {
+    claimer: {
+      event: "go_stale",
+      entry: { type: "stale", reason: "edited" },
+      notify: "offer_stale",
+    },
+    poster: {
+      event: "go_stale",
+      entry: { type: "stale", reason: "edited" },
+      notify: null,
+    },
+  },
+  withdraw: {
+    claimer: {
+      event: "decline",
+      entry: { type: "declined", by: "listing" },
+      notify: "offer_declined",
+    },
+    poster: {
+      event: "withdraw",
+      entry: { type: "withdrawn", by: "from" },
+      notify: null,
+    },
+  },
+} as const satisfies Record<
+  "edit" | "withdraw",
+  Record<
+    "claimer" | "poster",
+    {
+      event: OfferEvent;
+      entry: TradeEvent;
+      notify: "offer_stale" | "offer_declined" | null;
+    }
+  >
+>;
+
+/**
+ * Ends the locked pending offers on a listing its poster edited or withdrew, each in a guarded
+ * update by who proposed it (listingOfferEndings). `users` are the rows lockPoster locked.
+ * Returns the ended offers' ids, to publish after commit.
  */
 export async function endListingOffers(
   tx: WebTx,
@@ -175,56 +230,59 @@ export async function endListingOffers(
   users: readonly LockedUser[],
   ending: "edit" | "withdraw",
 ) {
-  if (offers.length === 0) return [];
-  const { from, to } = offerTransition(
-    ending === "edit" ? "go_stale" : "decline",
-  );
-  const ended = await tx
-    .update(tradeOffers)
-    .set({ status: to, endedAt: sql`now()`, updatedAt: bumpUpdatedAt })
-    .where(
-      and(
-        inArray(
-          tradeOffers.id,
-          offers.map(({ id }) => id),
+  const ended: string[] = [];
+  for (const [proposer, offered] of Map.groupBy(offers, (offer) =>
+    offer.proposedBy === "from" ? "poster" : "claimer",
+  )) {
+    const { event, entry, notify } = listingOfferEndings[ending][proposer];
+    const { from, to } = offerTransition(event);
+    const rows = await tx
+      .update(tradeOffers)
+      .set({ status: to, endedAt: sql`now()`, updatedAt: bumpUpdatedAt })
+      .where(
+        and(
+          inArray(
+            tradeOffers.id,
+            offered.map(({ id }) => id),
+          ),
+          eq(tradeOffers.status, from),
         ),
-        eq(tradeOffers.status, from),
-      ),
-    )
-    .returning({ id: tradeOffers.id, toUserId: tradeOffers.toUserId });
-  if (ended.length === 0) return [];
+      )
+      .returning({ id: tradeOffers.id, toUserId: tradeOffers.toUserId });
+    if (rows.length === 0) continue;
 
-  await tx.insert(tradeMessages).values(
-    ended.map(({ id }): typeof tradeMessages.$inferInsert => ({
-      tradeId: id,
-      kind: "event",
-      event:
-        ending === "edit"
-          ? { type: "stale", reason: "edited" }
-          : { type: "declined", by: "listing" },
-    })),
-  );
-  await notifyEach(
-    tx,
-    ended.flatMap((offer) =>
-      users.flatMap((recipient) =>
-        recipient.id === offer.toUserId
-          ? [
-              {
-                recipient,
-                notification: {
-                  type: ending === "edit" ? "offer_stale" : "offer_declined",
-                  offerId: offer.id,
-                  actorId: posterId,
-                  tokenId: null,
-                },
-              },
-            ]
-          : [],
-      ),
-    ),
-  );
-  return ended.map(({ id }) => id);
+    await tx.insert(tradeMessages).values(
+      rows.map(({ id }): typeof tradeMessages.$inferInsert => ({
+        tradeId: id,
+        kind: "event",
+        event: entry,
+      })),
+    );
+    if (notify !== null) {
+      await notifyEach(
+        tx,
+        rows.flatMap((offer) =>
+          users.flatMap((recipient) =>
+            recipient.id === offer.toUserId
+              ? [
+                  {
+                    recipient,
+                    notification: {
+                      type: notify,
+                      offerId: offer.id,
+                      actorId: posterId,
+                      tokenId: null,
+                    },
+                  },
+                ]
+              : [],
+          ),
+        ),
+      );
+    }
+    ended.push(...rows.map(({ id }) => id));
+  }
+  return ended;
 }
 
 /**

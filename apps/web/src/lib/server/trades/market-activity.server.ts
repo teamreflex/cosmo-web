@@ -9,7 +9,7 @@ import {
   tradeDispute,
 } from "@/lib/server/trades/trade-view.server";
 import {
-  type MarketActivityOrigin,
+  marketActivityOrigin,
   type MarketActivityPage,
   type MarketActivityState,
   marketActivityTradeStatuses,
@@ -179,7 +179,7 @@ export async function fetchMarketActivity(
         id: trade.id,
         updatedAt: trade.updatedAt,
         state: activityState(trade, items, row.halt),
-        origin: activityOrigin(trade, items),
+        origin: marketActivityOrigin(trade, tradeListingId(items)),
         from: toPartyName(trade.fromUserId, row.fromUser, row.fromCosmo),
         to: toPartyName(trade.toUserId, row.toUser, row.toCosmo),
         fromSide: tradeSideSummary("from", objekts, parts, payment, indexed),
@@ -239,26 +239,6 @@ function activityState(
     default:
       return { status: state.status };
   }
-}
-
-/**
- * A claim starts accepted, so it has no proposer. An offer proposed by `to`
- * is always on a listing, and one proposed by `from` never is (tradeState()
- * refuses the other shapes while pending). A counter replies to its parent.
- */
-function activityOrigin(
-  trade: PageTrade,
-  items: TradeOfferItem[],
-): MarketActivityOrigin {
-  const listingId = tradeListingId(items);
-  if (listingId !== null) {
-    return trade.proposedBy === null
-      ? { kind: "claim", listingId }
-      : { kind: "listing_offer", listingId };
-  }
-  return trade.parentId === null
-    ? { kind: "direct_offer" }
-    : { kind: "counter", parentId: trade.parentId };
 }
 
 /**

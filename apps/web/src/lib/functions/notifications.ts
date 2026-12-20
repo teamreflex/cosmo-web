@@ -16,7 +16,7 @@ import {
   markNotificationsReadSchema,
 } from "@/lib/universal/schema/notifications";
 import { tradePayment } from "@/lib/universal/trade-listings";
-import { offerCloser } from "@/lib/universal/trades";
+import { type CounterParent, offerCloser } from "@/lib/universal/trades";
 import { collections, objekts } from "@apollo/database/indexer/schema";
 import {
   cosmoAccounts,
@@ -100,6 +100,8 @@ export const $listNotifications = createServerFn({ method: "GET" })
     const actorUser = alias(user, "actor_user");
     const counterparty = alias(cosmoAccounts, "counterparty");
     const counterpartyUser = alias(user, "counterparty_user");
+    // the offer a counter answers, which says whether it was a counter too
+    const parentOffer = alias(tradeOffers, "parent_offer");
     const counterpartyId = sql<
       string | null
     >`CASE WHEN ${tradeOffers.fromUserId} = ${notifications.userId} THEN ${tradeOffers.toUserId} ELSE ${tradeOffers.fromUserId} END`;
@@ -130,11 +132,10 @@ export const $listNotifications = createServerFn({ method: "GET" })
         counterpartyId,
         counterpartyUsername: counterparty.username,
         counterpartyAvatar: counterpartyUser.avatar,
-        // whether an offer or a claim was on a listing, which its poster's items name
-        fromListing: sql<boolean>`(${inArray(notifications.type, [
+        // whether an offer is on a listing, which its poster's items name
+        onListing: sql<boolean>`case when ${inArray(notifications.type, [
           ...offerNotificationTypes,
-          "listing_claimed",
-        ])} and ${exists(
+        ])} then ${exists(
           db
             .select({ id: tradeOfferItems.id })
             .from(tradeOfferItems)
@@ -144,7 +145,11 @@ export const $listNotifications = createServerFn({ method: "GET" })
                 isNotNull(tradeOfferItems.listingId),
               ),
             ),
-        )})`.mapWith(Boolean),
+        )} else false end`,
+        // what a counter answers: a first offer, or another counter
+        counters: sql<
+          CounterParent["kind"] | null
+        >`case when ${tradeOffers.parentId} is null then null when ${parentOffer.parentId} is null then 'offer' else 'counter' end`,
         // what closed a declined offer when a party didn't, from its declined event
         declined:
           sql<TradeEvent | null>`case when ${notifications.type} = 'offer_declined' then (${db
@@ -163,6 +168,7 @@ export const $listNotifications = createServerFn({ method: "GET" })
       .from(notifications)
       .leftJoin(objektLists, eq(objektLists.id, notifications.listId))
       .leftJoin(tradeOffers, eq(tradeOffers.id, notifications.offerId))
+      .leftJoin(parentOffer, eq(parentOffer.id, tradeOffers.parentId))
       .leftJoin(
         actor,
         and(eq(actor.userId, notifications.actorId), eq(actor.isPrimary, true)),
@@ -350,7 +356,8 @@ export const $listNotifications = createServerFn({ method: "GET" })
                   },
             offer: { id: row.offerId, status: row.offerStatus },
             token: row.tokenId === null ? null : toToken(row.tokenId),
-            fromListing: row.fromListing,
+            onListing: row.onListing,
+            counters: row.counters,
             closer: offerCloser(row.declined),
             // only an offer's proposer hears it went stale
             tokenYours:

@@ -189,16 +189,19 @@ function MarketRow({ row, isNew }: { row: MarketActivityRow; isNew: boolean }) {
 }
 
 /**
- * The badges the trade page and My trades use: a pending offer waits on an
- * answer, a claim goes live without one, and a dispute reads as paused when
- * staff or the deadline froze it.
+ * The badges the trade page and My trades use: a pending offer or counter waits on an answer, a
+ * claim goes live without one, and a dispute reads as paused when staff or the deadline froze it.
  */
 function StatusBadge({ row }: { row: MarketActivityRow }) {
   const { state } = row;
   switch (state.status) {
     case "pending":
       return (
-        <Badge className={tones.waiting}>{m.my_trades_type_offer()}</Badge>
+        <Badge className={tones.waiting}>
+          {row.origin.kind === "counter"
+            ? m.admin_market_origin_counter()
+            : m.my_trades_type_offer()}
+        </Badge>
       );
     case "accepted":
       return (
@@ -370,6 +373,15 @@ function Origin({ row }: { row: MarketActivityRow }) {
           >
             {m.admin_market_counter_link({ id: shortId(origin.parentId) })}
           </Link>
+          {origin.listingId !== null && (
+            <Link
+              to="/market/listing/$id"
+              params={{ id: origin.listingId }}
+              className={idLink}
+            >
+              {m.admin_market_listing_link({ id: shortId(origin.listingId) })}
+            </Link>
+          )}
         </>
       );
   }

@@ -23,12 +23,11 @@ export type TradeItemState =
   | { kind: "payment"; sender: TradeSide; stage: PaymentStage };
 
 /**
- * A trade's status and what each of its items has done, which is all a
- * transition needs. A pending offer is a direct offer or a counter, which
- * `from` proposes, or an offer on a listing, which its claimer `to`
- * proposes (tradeState() holds the two together), a live trade carries the
- * side asking the other to agree to cancel it, and a cancelled trade
- * carries who cancelled it, matching the table's checks.
+ * A trade's status and what each of its items has done, which is all a transition needs.
+ * A pending offer carries the side that proposed it, and either side may propose one (tradeState()
+ * says which shapes a row may take).
+ * A live trade carries the side asking the other to agree to cancel it, and a cancelled trade who
+ * cancelled it, matching the table's checks.
  */
 export type TradeState = (
   | { status: "pending"; proposedBy: TradeSide }
@@ -91,8 +90,6 @@ export type TransitionRefusal =
   | "already_done"
   // the item doesn't exist or is the wrong kind for the event
   | "no_such_item"
-  // an offer on a listing is accepted or declined, never countered
-  | "listing_offer"
   // the side asking to cancel could cancel alone
   | "cancel_not_needed"
   // a request to cancel is already waiting on an answer
@@ -111,16 +108,15 @@ const refuse = (reason: TransitionRefusal): TransitionResult => ({
 /**
  * Move a trade through its lifecycle, or say why the event can't happen.
  *
- * An offer starts pending: the side that didn't propose it accepts, declines
- * or counters it, unless it offers on a listing, which can't be countered,
- * and the proposer may withdraw it. A listing claim starts accepted. Once
- * accepted, either party may cancel alone only while nothing has been sent
- * or confirmed and they aren't owed a payment; otherwise, and once
- * disputed, a party asks the other to agree to cancel. A dispute freezes
- * the deadline. Transfers and confirmations are still recorded while
- * disputed, but only staff complete or extend a disputed trade. An accepted
- * trade completes once every token has arrived and every payment is
- * confirmed, which an extend checks too.
+ * An offer starts pending: the side that didn't propose it accepts, declines or counters it, and
+ * the proposer may withdraw it. A listing claim starts accepted.
+ * Once accepted, either party may cancel alone only while nothing has been sent or confirmed and
+ * they aren't owed a payment; otherwise, and once disputed, a party asks the other to agree to
+ * cancel. A dispute freezes the deadline.
+ * Transfers and confirmations are still recorded while disputed, but only staff complete or extend
+ * a disputed trade.
+ * An accepted trade completes once every token has arrived and every payment is confirmed, which an
+ * extend checks too.
  */
 export function transition(
   trade: TradeState,
@@ -244,9 +240,10 @@ type EventOf<TType extends TradeEvent["type"]> = Extract<
 >;
 
 /**
- * A party's answer to a pending offer: the side that didn't propose it
- * accepts, declines or counters it, or the proposer withdraws it. An offer on
- * a listing can't be countered.
+ * A party's answer to a pending offer: the side that didn't propose it accepts, declines or
+ * counters it, or the proposer withdraws it.
+ * Who may answer depends only on who proposed it, so a direct offer, an offer on a listing and a
+ * counter to either answer alike.
  */
 function answerOffer(
   trade: TradeState,
@@ -259,10 +256,6 @@ function answerOffer(
     (event.type === "withdraw" ? trade.proposedBy : otherSide(trade.proposedBy))
   ) {
     return refuse("wrong_party");
-  }
-  // only an offer on a listing is proposed by its claimer
-  if (event.type === "counter" && trade.proposedBy === "to") {
-    return refuse("listing_offer");
   }
   return {
     ok: true,
@@ -971,9 +964,11 @@ export function tradeItemState(
 /**
  * Read a trade and its items, in id order, into the state transitions take.
  * A pending offer offers on a listing when any of its items came from one.
- * Throws on a listing, on a row the table's checks forbid, and on a pending
- * offer that is neither a direct offer `from` proposed nor an offer on a
- * listing its claimer `to` proposed.
+ * `from` may propose a direct offer, a counter to one, or the poster's counter on their listing,
+ * while `to` proposes only on a listing, as its claimer, since a direct offer's recipient who
+ * counters becomes the counter's `from`.
+ * Throws on a listing, on a row the table's checks forbid, and on a pending offer `to` proposed off
+ * a listing.
  */
 export function tradeState(
   row: Pick<
@@ -1001,7 +996,7 @@ export function tradeState(
     case "pending": {
       const fromListing = tradeListingId(rows) !== null;
       if (
-        (row.proposedBy === "from" && !fromListing) ||
+        row.proposedBy === "from" ||
         (row.proposedBy === "to" && fromListing)
       ) {
         return { status: row.status, proposedBy: row.proposedBy, items };

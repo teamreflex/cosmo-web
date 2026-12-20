@@ -53,9 +53,6 @@ export default function AllocationPicker({
   payment,
   poster,
 }: Props) {
-  const [picking, setPicking] = useState<number | null>(null);
-  const { picked } = picks;
-
   return (
     <section className="flex min-w-0 flex-col gap-3.5">
       {picks.parts.to === "pay" && payment !== null ? (
@@ -82,41 +79,12 @@ export default function AllocationPicker({
         />
       )}
 
-      {rows.map((row, index) => {
-        const rowPicks = picked[index] ?? [];
-        const count = picks.wants[index]?.count ?? 0;
-        return (
-          <Fragment key={index}>
-            <WantRow
-              row={row}
-              count={count}
-              side={viewer.rows[index]}
-              picked={rowPicks}
-              onPick={() => setPicking(index)}
-              onRemove={(pick) => picks.toggle(index, pick)}
-            />
-            <RowPicker
-              address={address}
-              label={<RowLabel row={row} count={count} />}
-              want={row.want}
-              count={count}
-              picked={rowPicks}
-              elsewhere={
-                new Set(
-                  picked.flatMap((other, otherIndex) =>
-                    otherIndex === index
-                      ? []
-                      : other.map((pick) => pick.tokenId),
-                  ),
-                )
-              }
-              open={picking === index}
-              onOpenChange={(open) => setPicking(open ? index : null)}
-              onToggle={(pick) => picks.toggle(index, pick)}
-            />
-          </Fragment>
-        );
-      })}
+      <WantRows
+        rows={rows}
+        picks={picks}
+        address={address}
+        sides={viewer.rows}
+      />
 
       {payment !== null && (
         <PaymentBox
@@ -163,6 +131,64 @@ function PickerFooter({
   );
 }
 
+/**
+ * A panel of slots and its picker per want row, filled from the collection at `address`: the
+ * viewer's own, with what they hold for each row (`sides`), or another party's (`sides` null),
+ * whose picker greys the `unusable` objekts that the slots mark for either.
+ */
+export function WantRows({
+  rows,
+  picks,
+  address,
+  sides,
+  unusable,
+}: {
+  rows: PickerRow[];
+  picks: Picks;
+  address: string;
+  sides: readonly CandidateRow[] | null;
+  unusable?: ReadonlySet<number>;
+}) {
+  const [picking, setPicking] = useState<number | null>(null);
+  const { picked } = picks;
+
+  return rows.map((row, index) => {
+    const rowPicks = picked[index] ?? [];
+    const count = picks.wants[index]?.count ?? 0;
+    return (
+      <Fragment key={index}>
+        <WantRow
+          row={row}
+          count={count}
+          side={sides?.[index] ?? null}
+          picked={rowPicks}
+          unusable={unusable}
+          onPick={() => setPicking(index)}
+          onRemove={(pick) => picks.toggle(index, pick)}
+        />
+        <RowPicker
+          address={address}
+          unusable={sides === null ? unusable : undefined}
+          label={<RowLabel row={row} count={count} />}
+          want={row.want}
+          count={count}
+          picked={rowPicks}
+          elsewhere={
+            new Set(
+              picked.flatMap((other, otherIndex) =>
+                otherIndex === index ? [] : other.map((pick) => pick.tokenId),
+              ),
+            )
+          }
+          open={picking === index}
+          onOpenChange={(open) => setPicking(open ? index : null)}
+          onToggle={(pick) => picks.toggle(index, pick)}
+        />
+      </Fragment>
+    );
+  });
+}
+
 // a slot, as wide as the composer's offered objekts
 const slotClass = "@container flex w-[84px] flex-col gap-1.5 md:w-30";
 
@@ -203,17 +229,29 @@ type WantRowProps = {
   row: PickerRow;
   // how many the row asks for at the claim's size
   count: number;
-  side: CandidateRow | undefined;
+  // what the viewer holds for the row, or null when they pick from someone else's collection
+  side: CandidateRow | null;
   picked: ListingPick[];
+  // picks from someone else's collection that can't be traded now, shown without a reason
+  unusable?: ReadonlySet<number>;
   onPick: () => void;
   onRemove: (pick: ListingPick) => void;
 };
 
 /**
  * A want row's slots: its picks, then a slot that opens the picker for each
- * copy still to pick, then a dashed one for each the viewer is short.
+ * copy still to pick, then a dashed one for each the viewer is short. Only
+ * the viewer's own collection says how much of it they hold.
  */
-function WantRow({ row, count, side, picked, onPick, onRemove }: WantRowProps) {
+function WantRow({
+  row,
+  count,
+  side,
+  picked,
+  unusable,
+  onPick,
+  onRemove,
+}: WantRowProps) {
   const owned = side?.owned ?? 0;
   const missing = side?.missing ?? 0;
   const short = Math.min(missing, count - picked.length);
@@ -223,23 +261,26 @@ function WantRow({ row, count, side, picked, onPick, onRemove }: WantRowProps) {
       header={
         <>
           <RowLabel row={row} count={count} />
-          <span
-            className={cn(
-              "flex items-center gap-1.5 text-xs md:ml-auto",
-              missing > 0
-                ? "font-medium text-amber-700 dark:text-amber-400"
-                : "text-teal-700 dark:text-teal-500",
-            )}
-          >
-            {missing === 0 && <IconCircleCheck className="size-3.5" />}
-            {row.want.kind === "exact"
-              ? m.listing_detail_owned_exact({ count: formatCount(owned) })
-              : m.listing_detail_owned_range({
-                  count: owned,
-                  formatted: formatCount(owned),
-                })}
-            {missing > 0 && ` · ${m.listing_detail_short({ count: missing })}`}
-          </span>
+          {side !== null && (
+            <span
+              className={cn(
+                "flex items-center gap-1.5 text-xs md:ml-auto",
+                missing > 0
+                  ? "font-medium text-amber-700 dark:text-amber-400"
+                  : "text-teal-700 dark:text-teal-500",
+              )}
+            >
+              {missing === 0 && <IconCircleCheck className="size-3.5" />}
+              {row.want.kind === "exact"
+                ? m.listing_detail_owned_exact({ count: formatCount(owned) })
+                : m.listing_detail_owned_range({
+                    count: owned,
+                    formatted: formatCount(owned),
+                  })}
+              {missing > 0 &&
+                ` · ${m.listing_detail_short({ count: missing })}`}
+            </span>
+          )}
         </>
       }
       footer={
@@ -254,7 +295,11 @@ function WantRow({ row, count, side, picked, onPick, onRemove }: WantRowProps) {
           <li key={pick.tokenId} className={slotClass}>
             <RemovableTile
               shown={shown}
-              refusal={undefined}
+              blocked={
+                unusable?.has(pick.tokenId) === true
+                  ? m.list_matches_card_unavailable()
+                  : null
+              }
               onRemove={() => onRemove(pick)}
             />
             <TileCaption shown={shown} />

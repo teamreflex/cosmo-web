@@ -4,12 +4,14 @@ import {
   liveTradeStatuses,
   type PaymentMethod,
   type TradeItemKind,
+  type TradeOfferStatus,
   type TradeSide,
   type TradeWantKind,
 } from "@apollo/database/web/types";
 import {
   listingOfferRefusal,
   type OfferedToken,
+  offerUnits,
   type TradeWant,
   unitsLeft,
 } from "@apollo/trades/allocate";
@@ -50,7 +52,7 @@ import type {
 import type { FeedbackRep } from "./feedback";
 import type { Objekt } from "./objekt-conversion";
 import type { ListingFeedCursor } from "./schema/listing-feed";
-import type { TradeDispute, TradeParty } from "./trades";
+import type { CounterParent, TradeDispute, TradeParty } from "./trades";
 
 export type { TokenRefusal, TokenRefusalReason } from "@apollo/trades/holdings";
 
@@ -682,20 +684,36 @@ export type PosterRefusal = Extract<
 >;
 
 /**
- * Why the poster can't accept an offer on their listing right now, as the
- * error `$acceptOffer` would refuse it with, so the page can reuse its
- * copy. A token refusal carries the data the error does.
+ * Why the claimer's own account stops them accepting: they're banned, or no
+ * longer hold the address the offer pinned, while they hold another
+ * (`cosmo_not_held`) or none.
  */
-export type OfferRefusal =
+export type ClaimerRefusal = Extract<
+  AuthErrorCode,
+  "forbidden" | "cosmo_not_linked" | "cosmo_not_held"
+>;
+
+/**
+ * Why each side can't accept an offer on a listing right now, as the error accepting it would
+ * refuse with, so the page can reuse its copy. Only the accepter's own objekt is named with why.
+ * The poster hears about the claimer's account only as `offer_unavailable`, and the claimer about
+ * the poster's only as `listing_unavailable`, as a claim does.
+ */
+type OfferRefusals = {
+  from:
+    | SharedOfferRefusal
+    | { code: PosterRefusal }
+    | { code: "offer_unavailable"; tokenId: number | null };
+  to: SharedOfferRefusal | { code: "listing_unavailable" | ClaimerRefusal };
+};
+
+type SharedOfferRefusal =
   | {
-      code:
-        | Extract<
-            TradeErrorCode,
-            "offer_expired" | "listing_updated" | "listing_full"
-          >
-        | PosterRefusal;
+      code: Extract<
+        TradeErrorCode,
+        "offer_expired" | "listing_updated" | "listing_full"
+      >;
     }
-  | { code: "offer_unavailable"; tokenId: number | null }
   | { code: "listing_pick_unavailable"; tokenId: number }
   | {
       code: "claim_token_unavailable";
@@ -703,16 +721,91 @@ export type OfferRefusal =
       reason: TokenRefusalReason;
     };
 
+// a refusal for the side accepting, which it names, so a code never pairs with the wrong side
+export type OfferRefusal<TSide extends TradeSide = TradeSide> = {
+  [S in TSide]: OfferRefusals[S] & { accepter: S };
+}[TSide];
+
 /**
- * Why accepting the offer would be refused right now, or null when it would
- * go through, judged in `$acceptOffer`'s order and with its codes
- * (recheckListingOffer() in claim.server.ts) against the listing's option
- * the offer gives. A refusal over the claimer's side never says whether
- * their link or ban stopped it. An offer on a buy listing takes the
- * units it recorded, which must still fit beside the units its other
- * trades hold.
+ * The check accepting an offer on a listing, or sending a claim or a counter
+ * on one, fails, whoever acts, which offerRefusal() and failedCheckError()
+ * turn into the acting side's refusal.
  */
-export function offerRefusal(
+export type FailedOfferCheck =
+  | { check: "offer_expired" | "listing_updated" | "listing_full" }
+  | { check: "poster"; refusal: PosterRefusal }
+  | { check: "pick"; refusal: TokenRefusal }
+  | { check: "claimer"; refusal: ClaimerRefusal }
+  | { check: "claimer_token"; tokenId: number; reason: TokenRefusalReason };
+
+// each side's refusal for a failed check, which offerRefusal() picks by the accepter
+type OfferRefusalOf = {
+  [S in TradeSide]: (failed: FailedOfferCheck) => OfferRefusal<S>;
+};
+
+const offerRefusalOf: OfferRefusalOf = {
+  from: (failed) => {
+    const accepter = "from";
+    switch (failed.check) {
+      case "offer_expired":
+      case "listing_updated":
+      case "listing_full":
+        return { accepter, code: failed.check };
+      case "poster":
+        return { accepter, code: failed.refusal };
+      case "pick":
+        return failed.refusal.reason === "live"
+          ? {
+              accepter,
+              code: "listing_pick_unavailable",
+              tokenId: failed.refusal.tokenId,
+            }
+          : {
+              accepter,
+              code: "claim_token_unavailable",
+              tokenId: failed.refusal.tokenId,
+              reason: failed.refusal.reason,
+            };
+      case "claimer":
+        return { accepter, code: "offer_unavailable", tokenId: null };
+      case "claimer_token":
+        return { accepter, code: "offer_unavailable", tokenId: failed.tokenId };
+    }
+  },
+  to: (failed) => {
+    const accepter = "to";
+    switch (failed.check) {
+      case "offer_expired":
+      case "listing_updated":
+      case "listing_full":
+        return { accepter, code: failed.check };
+      case "poster":
+        return { accepter, code: "listing_unavailable" };
+      case "pick":
+        return {
+          accepter,
+          code: "listing_pick_unavailable",
+          tokenId: failed.refusal.tokenId,
+        };
+      case "claimer":
+        return { accepter, code: failed.refusal };
+      case "claimer_token":
+        return {
+          accepter,
+          code: "claim_token_unavailable",
+          tokenId: failed.tokenId,
+          reason: failed.reason,
+        };
+    }
+  },
+};
+
+/**
+ * The first check accepting the offer fails right now, or null when it would go through, in
+ * `$acceptOffer`'s order (recheckListingOffer() in claim.server.ts), against the listing's option
+ * the offer gives.
+ */
+function failedOfferCheck(
   offer: {
     expiresAt: Date;
     option: number;
@@ -728,20 +821,20 @@ export function offerRefusal(
     options: readonly ListingOption<TradeWant>[];
     posterRefusal: PosterRefusal | null;
   },
-  claimer: { address: string; linked: boolean },
+  claimer: { address: string; refusal: ClaimerRefusal | null },
   tokens: {
     states: ReadonlyMap<number, IndexedToken>;
     poster: TokenFlags;
     claimer: TokenFlags;
   },
   now: Date,
-): OfferRefusal | null {
+): FailedOfferCheck | null {
   if (offer.expiresAt.getTime() <= now.getTime()) {
-    return { code: "offer_expired" };
+    return { check: "offer_expired" };
   }
   // an edit that dropped the option the offer gives changed its terms
   const option = listing.options[offer.option];
-  if (option === undefined) return { code: "listing_updated" };
+  if (option === undefined) return { check: "listing_updated" };
   const misfit = listingOfferRefusal(
     {
       picks: offer.picks,
@@ -757,15 +850,21 @@ export function offerRefusal(
     { ...listing, ...option },
   );
   if (misfit?.reason === "token_missing") {
-    return { code: "offer_unavailable", tokenId: misfit.tokenId };
+    return {
+      check: "claimer_token",
+      tokenId: misfit.tokenId,
+      reason: "not_owned",
+    };
   }
-  if (misfit) return { code: "listing_updated" };
-  if (listing.posterRefusal !== null) return { code: listing.posterRefusal };
+  if (misfit) return { check: "listing_updated" };
+  if (listing.posterRefusal !== null) {
+    return { check: "poster", refusal: listing.posterRefusal };
+  }
   if (
     listing.units.kind === "buy" &&
     (offer.units ?? 0) > unitsLeft(listing.units)
   ) {
-    return { code: "listing_full" };
+    return { check: "listing_full" };
   }
 
   const pick = firstRefusal(
@@ -773,40 +872,47 @@ export function offerRefusal(
     { states: tokens.states, ...tokens.poster },
     listing.fromAddress,
   );
-  if (pick?.reason === "live") {
-    return { code: "listing_pick_unavailable", tokenId: pick.tokenId };
-  }
-  if (pick) {
-    return {
-      code: "claim_token_unavailable",
-      tokenId: pick.tokenId,
-      reason: pick.reason,
-    };
-  }
+  if (pick) return { check: "pick", refusal: pick };
 
-  if (!claimer.linked) {
-    return { code: "offer_unavailable", tokenId: null };
+  if (claimer.refusal !== null) {
+    return { check: "claimer", refusal: claimer.refusal };
   }
   const token = firstRefusal(
     offer.given,
     { states: tokens.states, ...tokens.claimer },
     claimer.address,
   );
-  return token ? { code: "offer_unavailable", tokenId: token.tokenId } : null;
+  return token
+    ? { check: "claimer_token", tokenId: token.tokenId, reason: token.reason }
+    : null;
 }
 
 /**
- * The error `$acceptOffer` throws for a refusal, carrying the token it
- * names. A refusal over the claimer's side names their token but never
- * why, as with direct offers.
+ * Why `accepter` accepting the offer would be refused right now
+ * (failedOfferCheck()), or null when it would go through: the poster gets
+ * `$acceptOffer`'s codes and the claimer `$claimListing`'s (OfferRefusal).
+ */
+export function offerRefusal<TSide extends TradeSide>(
+  accepter: TSide,
+  ...judged: Parameters<typeof failedOfferCheck>
+): OfferRefusal<TSide> | null {
+  const failed = failedOfferCheck(...judged);
+  return failed === null ? null : offerRefusalOf[accepter](failed);
+}
+
+/**
+ * The error accepting throws for a refusal, carrying the token it names: the
+ * accepter's own with why, the other party's without.
  */
 export function offerRefusalError(refusal: OfferRefusal): ExpectedError {
   switch (refusal.code) {
     case "offer_expired":
     case "listing_updated":
     case "listing_full":
+    case "listing_unavailable":
     case "cosmo_not_linked":
     case "cosmo_not_held":
+    case "forbidden":
       return new ExpectedError(refusal.code);
     case "offer_unavailable":
       return refusal.tokenId === null
@@ -827,10 +933,22 @@ export function offerRefusalError(refusal: OfferRefusal): ExpectedError {
 }
 
 /**
- * The objekt an offer's refusal names, as the offer shows it: one of the
- * poster's picks for a refusal over the poster's side, or one the claimer
- * gives for `offer_unavailable`. Null when the refusal names none or the
- * indexer doesn't know the objekt's serial, so the copy can't name it.
+ * The error a failed check throws at `side`, the party acting on a trade from
+ * a listing (OfferRefusal), so a claim's and a counter's checks speak to
+ * their sender in the words accepting would.
+ */
+export function failedCheckError(
+  side: TradeSide,
+  failed: FailedOfferCheck,
+): ExpectedError {
+  return offerRefusalError(offerRefusalOf[side](failed));
+}
+
+/**
+ * The objekt an offer's refusal names, as the offer shows it, `claim_token_unavailable` naming the
+ * accepter's own.
+ * Null when the refusal names none or the indexer doesn't know the objekt's serial, so the copy
+ * can't name it.
  */
 export function refusedOfferToken(
   refusal: OfferRefusal,
@@ -849,31 +967,147 @@ export function refusedOfferToken(
     case "offer_unavailable":
       return find(offer.given, refusal.tokenId);
     case "listing_pick_unavailable":
-    case "claim_token_unavailable":
       return find(offer.picks, refusal.tokenId);
+    case "claim_token_unavailable":
+      return find(
+        refusal.accepter === "from" ? offer.picks : offer.given,
+        refusal.tokenId,
+      );
     default:
       return null;
   }
 }
 
 /**
- * A pending offer on the poster's listing: who sent it, the listing's
- * option it gives, the poster's objekts it picked from the pool and the
- * claimer's it gives, each with its serial, its payment for every unit it
- * takes, what each side does (tradeParts()), when it expires, and why it
- * can't be accepted now, null when it can.
+ * What an offer on a listing or a counter to it gives: how many units it
+ * takes, the poster's objekts it picks from the pool, the claimer's tokens
+ * across every want row, and its payment per unit, null without one.
+ */
+export type OfferTerms = {
+  units: number;
+  picks: readonly number[];
+  given: readonly number[];
+  amount: number | null;
+};
+
+// the objekts a counter adds to one side, in its order, and those it drops, in the offer's
+type TokenChange = { added: number[]; removed: number[] };
+
+/**
+ * What a counter changes against the offer it answers, each part null when
+ * the counter keeps it: the poster's picks, the claimer's tokens, the
+ * units, and the payment per unit.
+ */
+export type CounterDiff = {
+  picks: TokenChange | null;
+  given: TokenChange | null;
+  units: { before: number; after: number } | null;
+  amount: { before: number | null; after: number | null } | null;
+};
+
+/**
+ * What the counter changes against the offer (CounterDiff), or null when it
+ * changes nothing, which a counter may not. Neither the order of a side's
+ * objekts nor which want row the claimer's fill counts as a change.
+ */
+export function counterDiff(
+  offer: OfferTerms,
+  counter: OfferTerms,
+): CounterDiff | null {
+  const tokenChange = (
+    before: readonly number[],
+    after: readonly number[],
+  ): TokenChange | null => {
+    const added = after.filter((tokenId) => !before.includes(tokenId));
+    const removed = before.filter((tokenId) => !after.includes(tokenId));
+    return added.length === 0 && removed.length === 0
+      ? null
+      : { added, removed };
+  };
+  const diff: CounterDiff = {
+    picks: tokenChange(offer.picks, counter.picks),
+    given: tokenChange(offer.given, counter.given),
+    units:
+      offer.units === counter.units
+        ? null
+        : { before: offer.units, after: counter.units },
+    amount:
+      offer.amount === counter.amount
+        ? null
+        : { before: offer.amount, after: counter.amount },
+  };
+  return Object.values(diff).every((part) => part === null) ? null : diff;
+}
+
+/**
+ * An offer on a listing or a counter to it as counterDiff() compares it, from its stored items.
+ * Null when its picks are no whole number of the listing's `units`, which only an edit since it was
+ * sent causes.
+ */
+export function storedOfferTerms(
+  offer: {
+    units: number | null;
+    items: readonly (Parameters<typeof tradePayment>[0][number] & {
+      tokenId: number | null;
+    })[];
+  },
+  units: ListingUnits,
+): OfferTerms | null {
+  const sent = (side: TradeSide) =>
+    offer.items.flatMap((item) =>
+      item.sender === side && item.kind === "objekt" && item.tokenId !== null
+        ? [item.tokenId]
+        : [],
+    );
+  const picks = sent("from");
+  const taken = offerUnits({ picks, units: offer.units }, units);
+  if (taken === null) return null;
+  const payment = tradePayment(offer.items);
+  return {
+    units: taken,
+    picks,
+    given: sent("to"),
+    amount: payment === null ? null : payment.amount / taken,
+  };
+}
+
+/**
+ * A pending offer on the poster's listing, `parentId` the offer it counters.
+ * One the claimer proposed (`proposedBy: "to"`) waits on the poster, with why accepting it would be
+ * refused now, null when it wouldn't; the poster's own counter (`from`) waits on the claimer.
  */
 export type ListingOfferSummary = {
   tradeId: string;
   claimer: TradeParty;
   option: number;
+  parentId: string | null;
   picks: ListingFeedItem[];
   given: ListingFeedItem[];
   payment: TradePayment | null;
+  units: number;
   parts: TradeParts;
   expiresAt: Date;
-  refusal: OfferRefusal | null;
-};
+} & (
+  | { proposedBy: "to"; refusal: OfferRefusal<"from"> | null }
+  | { proposedBy: "from" }
+);
+
+/**
+ * The poster's pending offers split by whom they wait on: the claimers' offers and counters
+ * the poster answers, and the poster's own counters the claimers answer, each in the order given.
+ */
+export function posterOffers(offers: readonly ListingOfferSummary[]) {
+  return {
+    received: offers.filter(
+      (offer): offer is Extract<ListingOfferSummary, { proposedBy: "to" }> =>
+        offer.proposedBy === "to",
+    ),
+    sent: offers.filter(
+      (offer): offer is Extract<ListingOfferSummary, { proposedBy: "from" }> =>
+        offer.proposedBy === "from",
+    ),
+  };
+}
 
 /**
  * A trade a claim or an accepted offer started from the poster's listing:
@@ -923,21 +1157,115 @@ export function liveHolder(tokenId: number, trades: readonly ListingTrade[]) {
 }
 
 /**
- * How the viewer's latest offer on a listing ended without a trade, when
- * the poster or the listing ended it: declined, unanswered until it
- * expired, or gone stale when the listing changed or one of its objekts
- * moved.
+ * How the viewer's latest offer on a listing (`proposedBy: "to"`, `counter` when it countered the
+ * poster's counter), or the poster's counter to it (`from`), ended without a trade, when someone
+ * other than the viewer ended it.
  */
-export type EndedOfferStatus = "declined" | "expired" | "stale";
+export type EndedOffer =
+  | {
+      proposedBy: "to";
+      status: "declined" | "expired" | "stale";
+      counter: boolean;
+    }
+  | { proposedBy: "from"; status: "withdrawn" | "expired" | "stale" };
 
 /**
- * What the listing page shows the signed-in viewer in place of Accept: the
- * poster's offers and trades, the viewer's own live trade (`claimer`, its
- * deadline null while disputed) or pending offer (`offerer`), or for anyone
- * else (`candidate`) what they can give for each of the listing's options
- * (CandidateOption) from the account `address` and what limits them; the
- * poster's side stopping claims is the listing's `stop`. The poster's
- * `address` is the one the listing is posted from, which an edit keeps.
+ * How an offer on a listing ended for its claimer (EndedOffer), or null when it didn't end, it
+ * was a claim, or the claimer ended it themselves: withdrew their own, or declined the poster's
+ * counter.
+ */
+export function endedOffer(trade: {
+  status: TradeOfferStatus;
+  proposedBy: TradeSide | null;
+  parentId: string | null;
+}): EndedOffer | null {
+  switch (trade.proposedBy) {
+    case "to":
+      switch (trade.status) {
+        case "declined":
+        case "expired":
+        case "stale":
+          return {
+            proposedBy: trade.proposedBy,
+            status: trade.status,
+            counter: trade.parentId !== null,
+          };
+        default:
+          return null;
+      }
+    case "from":
+      switch (trade.status) {
+        case "withdrawn":
+        case "expired":
+        case "stale":
+          return { proposedBy: trade.proposedBy, status: trade.status };
+        default:
+          return null;
+      }
+    case null:
+      return null;
+  }
+}
+
+/**
+ * Where a viewer's latest trade from an open listing leaves them on its page: a pending offer
+ * makes them its `offerer` whichever party proposed it, a live trade its `claimer`, and anything
+ * else, or no trade, a `candidate` told how their last offer ended (endedOffer()).
+ */
+export function claimerStanding(
+  trade:
+    | {
+        status: TradeOfferStatus;
+        proposedBy: TradeSide | null;
+        parentId: string | null;
+      }
+    | undefined,
+):
+  | { role: "offerer"; proposedBy: TradeSide }
+  | { role: "claimer" }
+  | { role: "candidate"; endedOffer: EndedOffer | null } {
+  if (trade === undefined) return { role: "candidate", endedOffer: null };
+  if (trade.status === "pending") {
+    // tradeState(): every pending trade has a proposer
+    if (trade.proposedBy === null) {
+      throw new Error("pending trade without a proposer");
+    }
+    return { role: "offerer", proposedBy: trade.proposedBy };
+  }
+  return liveTradeStatuses.some((status) => status === trade.status)
+    ? { role: "claimer" }
+    : { role: "candidate", endedOffer: endedOffer(trade) };
+}
+
+/**
+ * The pending offer between the viewer and the listing's poster, `parent` the offer it counters.
+ * The viewer's own offer or counter (`proposedBy: "to"`) waits on the poster.
+ * The poster's counter (`from`) waits on the viewer, with why their accepting it would be refused
+ * now, null when it wouldn't.
+ */
+export type ListingOfferer = {
+  tradeId: string;
+  expiresAt: Date;
+  picks: ListingFeedItem[];
+  given: ListingFeedItem[];
+  payment: TradePayment | null;
+  units: number;
+  parts: TradeParts;
+} & (
+  | { proposedBy: "to"; parent: CounterParent | null }
+  | {
+      proposedBy: "from";
+      parent: CounterParent;
+      refusal: OfferRefusal<"to"> | null;
+    }
+);
+
+/**
+ * What the listing page shows the signed-in viewer in place of Accept: the poster's offers and
+ * trades, the viewer's own live trade (`claimer`, its deadline null while disputed) or the pending
+ * offer between them and the poster (`offerer`), or for anyone else (`candidate`) what they can
+ * give for each of the listing's options from the account `address` and what limits them.
+ * The poster's `address` is the one the listing is posted from, which an edit keeps.
  */
 export type ListingViewer =
   | { role: "anonymous" }
@@ -955,21 +1283,34 @@ export type ListingViewer =
       deadlineAt: Date | null;
       size: TradeRatio;
     }
-  | {
-      role: "offerer";
-      tradeId: string;
-      expiresAt: Date;
-      picks: ListingFeedItem[];
-      given: ListingFeedItem[];
-      payment: TradePayment | null;
-    }
+  | ({ role: "offerer" } & ListingOfferer)
   | {
       role: "candidate";
       address: string;
       options: CandidateOption[];
       ownAddress: boolean;
-      endedOffer: EndedOfferStatus | null;
+      endedOffer: EndedOffer | null;
     };
+
+/**
+ * What the counter sheet starts from for a pending offer on a listing, read for the side countering
+ * it (`by`), always at the claimer's pinned account.
+ * `listing` is the listing at the offer's option, its `updatedAt` the counter's `seen`, and
+ * `claimer.unusable` the claimer's objekts that can't be traded now, without why.
+ * `offer.picked` is the claimer's tokens allocated afresh to the want rows, leaving out one the
+ * indexer no longer knows or that fits no row now.
+ */
+export type CounterContext = {
+  by: TradeSide;
+  listing: ListingAt;
+  claimer: { address: string; option: CandidateOption; unusable: number[] };
+  offer: {
+    units: number;
+    offered: number[];
+    picked: ListingPick[][];
+    amount: number | null;
+  };
+};
 
 export type Candidate = Extract<ListingViewer, { role: "candidate" }>;
 
@@ -1099,11 +1440,10 @@ export const listingSearchDefaults = {
 type Poster = Extract<ListingViewer, { role: "poster" }>;
 
 /**
- * The tabs on the poster's own listing, each with what it counts: Listing,
- * then Offers with the pending offers while the listing takes offers, then
- * Trades with the live trades, the ones still waiting on someone. A count
- * of 0 shows nothing. An edit turns pending offers stale, so a listing that
- * stopped taking offers has none.
+ * The tabs on the poster's own listing, each with what it counts.
+ * Offers, there while the listing takes offers, counts the pending ones waiting on the poster, not
+ * their own counters, and Trades the live ones.
+ * An edit turns pending offers stale, so a listing that stopped taking offers has none.
  */
 export function posterTabCounts(
   listing: { takesOffers: boolean },
@@ -1113,7 +1453,10 @@ export function posterTabCounts(
     { tab: "listing", count: 0 },
   ];
   if (listing.takesOffers) {
-    tabs.push({ tab: "offers", count: viewer.offers.length });
+    tabs.push({
+      tab: "offers",
+      count: posterOffers(viewer.offers).received.length,
+    });
   }
   tabs.push({ tab: "trades", count: viewer.trades.filter(isLiveTrade).length });
   return tabs;

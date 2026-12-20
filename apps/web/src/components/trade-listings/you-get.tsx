@@ -200,9 +200,8 @@ function BuyingSide({
 }
 
 /**
- * The pool as the viewer picks which of it they get: a grid of cards,
- * three across on phones, where a free one toggles and the rest stay
- * greyed with why. The heading counts what this many units take.
+ * The pool as the viewer picks which of it they get (PoolGrid). The heading
+ * counts what this many units take.
  */
 function PoolPicker({
   listing,
@@ -211,8 +210,6 @@ function PoolPicker({
   listing: TradeListing;
   picks: Picks;
 }) {
-  const picked = new Set(picks.offered);
-
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <SideHeading
@@ -223,33 +220,11 @@ function PoolPicker({
           count: picks.offeredCount,
         })}
       />
-      <ul className="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-[repeat(auto-fill,minmax(120px,1fr))] lg:gap-4">
-        {listing.items.map((item, index) => {
-          const unavailable = availabilityLabel(item.availability);
-          return (
-            <li
-              // a token can leave the pool and come back in an edit
-              key={`${index}:${item.tokenId}`}
-              className="flex min-w-0 flex-col gap-1.5 lg:gap-2"
-            >
-              {item.collection === null ? (
-                <ItemCard item={item} label={unavailable} />
-              ) : (
-                <SelectableCard
-                  collection={item.collection}
-                  serial={item.serial ?? undefined}
-                  picked={unavailable === null && picked.has(item.tokenId)}
-                  blocked={unavailable}
-                  full={false}
-                  priority={index < 6}
-                  onToggle={() => picks.toggleOffered(item.tokenId)}
-                />
-              )}
-              <ItemCaption item={item} label={unavailable} compact />
-            </li>
-          );
-        })}
-      </ul>
+      <PoolGrid
+        items={listing.items}
+        picked={new Set(picks.offered)}
+        onToggle={picks.toggleOffered}
+      />
       <PosterPayment listing={listing} units={picks.units} />
       {picks.acceptance !== "claim" && (
         <p className="text-xs leading-relaxed text-muted-foreground">
@@ -257,6 +232,50 @@ function PoolPicker({
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * A pool's objekts as cards to pick from, three across on phones: a free one
+ * toggles and the rest stay greyed with why.
+ */
+export function PoolGrid({
+  items,
+  picked,
+  onToggle,
+}: {
+  items: readonly ListingItem[];
+  picked: ReadonlySet<number>;
+  onToggle: (tokenId: number) => void;
+}) {
+  return (
+    <ul className="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-[repeat(auto-fill,minmax(120px,1fr))] lg:gap-4">
+      {items.map((item, index) => {
+        const unavailable = availabilityLabel(item.availability);
+        return (
+          <li
+            // a token can leave the pool and come back in an edit
+            key={`${index}:${item.tokenId}`}
+            className="flex min-w-0 flex-col gap-1.5 lg:gap-2"
+          >
+            {item.collection === null ? (
+              <ItemCard item={item} label={unavailable} />
+            ) : (
+              <SelectableCard
+                collection={item.collection}
+                serial={item.serial ?? undefined}
+                picked={unavailable === null && picked.has(item.tokenId)}
+                blocked={unavailable}
+                full={false}
+                priority={index < 6}
+                onToggle={() => onToggle(item.tokenId)}
+              />
+            )}
+            <ItemCaption item={item} label={unavailable} compact />
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
