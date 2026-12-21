@@ -65,6 +65,8 @@ An `objekt` is one NFT on the Base chain. Every objekt in a collection has its o
 - Trades only take transferable objekts, because every trade settles through transfers the parties make in COSMO (see [`docs/trades/overview.md`](trades/overview.md)).
 - A token id below the first Abstract-native mint (9,419,276) doesn't mean the objekt was minted on Polygon. Physicals keep the id reserved when they were printed, so Atom02 A objekts carry 8-9M ids yet were scanned on Abstract in late 2025.
 - To split Polygon-range ids, use `on_offline`: online ones were minted on Polygon, offline ones need checking on-chain.
+- An objekt has the same token id on Abstract and Base, because MODHAUS re-minted Abstract's objekts under their own ids.
+- Some stored objekts don't exist on Base, where `ownerOf` reverts for them: nearly all those spun before the move, and a few percent of the rest, which the bulk re-mint skipped. MODHAUS re-mints skipped ones later, so a mint on Base can be of an objekt already stored.
 
 ### Spin
 

@@ -9,6 +9,7 @@ import { DatabaseIndexer } from "./db-indexer";
 import { Discord } from "./discord";
 import { Exchangerate } from "./exchangerate";
 import { Mailer } from "./mailer";
+import { MarketSync } from "./market-sync";
 import { ProxiedToken } from "./proxied-token";
 import { Typesense } from "./typesense";
 
@@ -36,5 +37,6 @@ export const servicesLayer = Layer.mergeAll(
   Discord.layer,
   Chain.layer,
   Typesense.layer,
+  MarketSync.layer,
   redisLayer,
 ).pipe(Layer.provideMerge(webDatabaseLayer));

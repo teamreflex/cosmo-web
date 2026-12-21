@@ -1,4 +1,5 @@
 import { DatabaseIndexer } from "@/db-indexer";
+import { MarketSync } from "@/market-sync";
 import {
   collectionMarketStats,
   collections,
@@ -9,16 +10,57 @@ import {
   objektLists,
 } from "@apollo/database/web/schema";
 import { DatabaseWeb } from "@apollo/services/database-web";
-import { and, desc, eq, isNotNull, notExists, sql } from "drizzle-orm";
-import { Effect } from "effect";
+import {
+  and,
+  desc,
+  eq,
+  getTableName,
+  isNotNull,
+  notExists,
+  sql,
+} from "drizzle-orm";
+import { Clock, Duration, Effect, Option, Ref } from "effect";
 import type { ScheduledTask } from "../task";
+
+// what the stats are computed from
+const SOURCE_TABLES = [objektListEntries, objektLists, fxRates].map((table) =>
+  getTableName(table),
+);
+
+/**
+ * The longest a run can be skipped for.
+ * A full run also covers what the write counters don't show: a collection the indexer stored
+ * after it was listed, or an indexer copy that was restored.
+ */
+const FULL_RUN_INTERVAL = Duration.hours(1);
+
+/**
+ * How many rows were ever inserted, updated or deleted in the source tables, from the counters
+ * Postgres keeps per table.
+ * They only move after a write commits, up to 10 seconds later on a connection that goes idle.
+ */
+const countSourceWrites = Effect.fn("countSourceWrites")(function* () {
+  const db = yield* DatabaseWeb;
+  const [counters] = yield* db
+    .select({
+      writes:
+        sql`sum(pg_stat_get_tuples_inserted(id) + pg_stat_get_tuples_updated(id) + pg_stat_get_tuples_deleted(id))`.mapWith(
+          Number,
+        ),
+    })
+    .from(
+      sql`unnest(${sql.param(SOURCE_TABLES)}::text[]::regclass[]) as source(id)`,
+    );
+  return counters?.writes ?? 0;
+});
 
 /**
  * Sync each collection's sale listing stats (USD floor at the latest FX rate,
  * listing count, most recent listing) from the web DB into the indexer's
  * `collection_market_stats`, where the market page joins them to `collection`
  * to filter, sort and page in a single query. Every minute, so a sale list
- * edit reaches the market within a minute.
+ * edit reaches the market in about a minute, and a run with nothing written
+ * since the last one is skipped.
  */
 export const syncMarketStatsTask = {
   name: "sync-market-stats",
@@ -26,6 +68,19 @@ export const syncMarketStatsTask = {
   effect: Effect.gen(function* () {
     const webDb = yield* DatabaseWeb;
     const indexerDb = yield* DatabaseIndexer;
+    const { synced } = yield* MarketSync;
+
+    const now = yield* Clock.currentTimeMillis;
+    // read before the aggregate, so a write racing this run is caught on the next one
+    const writes = yield* countSourceWrites();
+    const previous = yield* Ref.get(synced);
+    if (
+      Option.isSome(previous) &&
+      previous.value.writes === writes &&
+      now - previous.value.at < Duration.toMillis(FULL_RUN_INTERVAL)
+    ) {
+      return;
+    }
 
     // an empty fx_rates would drop every collection from the aggregate and
     // empty the market, so skip the run instead
@@ -122,6 +177,8 @@ export const syncMarketStatsTask = {
         return { upserted, removed };
       }),
     );
+
+    yield* Ref.set(synced, Option.some({ writes, at: now }));
 
     if (upserted.length > 0 || removed.length > 0) {
       yield* Effect.logInfo(

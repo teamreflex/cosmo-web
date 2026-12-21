@@ -21,6 +21,7 @@ import { syncProcessorHeadTask } from "./functions/sync-processor-head";
 import { syncTypesenseTask } from "./functions/sync-typesense";
 import { tradeTimersTask } from "./functions/trade-timers";
 import type { Mailer } from "./mailer";
+import type { MarketSync } from "./market-sync";
 import type { ProxiedToken } from "./proxied-token";
 import type { Typesense } from "./typesense";
 
@@ -42,6 +43,7 @@ export interface ScheduledTask<TSuccess = void, TFailure = unknown> {
     | HttpClient.HttpClient
     | Chain
     | Typesense
+    | MarketSync
   >;
 }
 

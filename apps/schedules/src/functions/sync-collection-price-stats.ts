@@ -6,17 +6,47 @@ import {
   objektLists,
 } from "@apollo/database/web/schema";
 import { DatabaseWeb } from "@apollo/services/database-web";
-import { and, count, desc, eq, isNotNull, notExists, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  lte,
+  notExists,
+  sql,
+} from "drizzle-orm";
+import { integer, pgTable, real, varchar } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import type { ScheduledTask } from "../task";
 
 /**
+ * Collections written per statement.
+ * One statement for all of them runs for hundreds of milliseconds.
+ */
+const WRITE_BATCH = 500;
+
+/**
+ * The run's prices, in a temporary table its transaction drops on commit.
+ * `position` numbers them from 1 in collection order, so a batch writes neighbouring index entries.
+ */
+const priceSnapshot = pgTable("collection_price_snapshot", {
+  position: integer("position").notNull(),
+  collectionId: varchar("collection_id", { length: 36 }).notNull(),
+  medianPriceUsd: real("median_price_usd").notNull(),
+  listingCount: integer("listing_count").notNull(),
+  minPriceUsd: real("min_price_usd").notNull(),
+  maxPriceUsd: real("max_price_usd").notNull(),
+});
+
+/**
  * Recompute per-collection USD median prices from priced entries across every
- * objekt list, upserting into `collection_price_stats` and evicting rows for
- * collections that no longer have any priced listings. The surviving rows are
- * then copied into `collection_price_history` under today's UTC date, and
- * today's rows for evicted collections are dropped, so the last run of the
- * day is the day's snapshot.
+ * objekt list, upserting into `collection_price_stats` and copying them into
+ * `collection_price_history` under today's UTC date. Collections that no
+ * longer have any priced listings are then evicted from both, so the last run
+ * of the day is the day's snapshot.
  */
 export const syncCollectionPriceStatsTask = {
   name: "sync-collection-price-stats",
@@ -93,100 +123,127 @@ export const syncCollectionPriceStatsTask = {
             .groupBy(priced.collectionId),
         );
 
-        yield* tx
+        const prices = tx
           .with(priced, agg)
-          .insert(collectionPriceStats)
-          .select(
-            tx
-              .select({
-                collectionId: agg.collectionId,
-                medianPriceUsd: agg.medianPriceUsd,
-                listingCount: agg.listingCount,
-                minPriceUsd: agg.minPriceUsd,
-                maxPriceUsd: agg.maxPriceUsd,
-                updatedAt: sql<Date>`now()`.as("updated_at"),
-              })
-              .from(agg),
-          )
-          .onConflictDoUpdate({
-            target: collectionPriceStats.collectionId,
-            set: {
-              medianPriceUsd: sql`excluded.median_price_usd`,
-              listingCount: sql`excluded.listing_count`,
-              minPriceUsd: sql`excluded.min_price_usd`,
-              maxPriceUsd: sql`excluded.max_price_usd`,
-              updatedAt: sql`excluded.updated_at`,
-            },
-          });
-
-        yield* tx.delete(collectionPriceStats).where(
-          notExists(
-            tx
-              .select({ one: sql`1` })
-              .from(objektListEntries)
-              .innerJoin(
-                objektLists,
-                eq(objektLists.id, objektListEntries.objektListId),
-              )
-              .crossJoinLateral(rate)
-              .where(
-                and(
-                  eq(
-                    objektListEntries.collectionId,
-                    collectionPriceStats.collectionId,
-                  ),
-                  isNotNull(objektListEntries.price),
-                  isNotNull(objektListEntries.tokenId),
-                  isNotNull(objektLists.currency),
-                ),
+          .select({
+            position:
+              sql<number>`(row_number() over (order by ${agg.collectionId}))::int`.as(
+                "position",
               ),
-          ),
+            collectionId: agg.collectionId,
+            medianPriceUsd: agg.medianPriceUsd,
+            listingCount: agg.listingCount,
+            minPriceUsd: agg.minPriceUsd,
+            maxPriceUsd: agg.maxPriceUsd,
+          })
+          .from(agg);
+
+        yield* tx.execute(
+          sql`create temporary table ${priceSnapshot} on commit drop as ${prices}`,
         );
 
-        yield* tx
-          .insert(collectionPriceHistory)
-          .select(
-            tx
-              .select({
-                collectionId: collectionPriceStats.collectionId,
-                date: sql<string>`${today}`.as("date"),
-                floorUsd: collectionPriceStats.minPriceUsd,
-                medianUsd: collectionPriceStats.medianPriceUsd,
-                listingCount: collectionPriceStats.listingCount,
-              })
-              .from(collectionPriceStats),
-          )
-          .onConflictDoUpdate({
-            target: [
-              collectionPriceHistory.collectionId,
-              collectionPriceHistory.date,
-            ],
-            set: {
-              floorUsd: sql`excluded.floor_usd`,
-              medianUsd: sql`excluded.median_usd`,
-              listingCount: sql`excluded.listing_count`,
-            },
-            // most runs change nothing, so skip rewriting those rows
-            setWhere: sql`(${collectionPriceHistory.floorUsd}, ${collectionPriceHistory.medianUsd}, ${collectionPriceHistory.listingCount}) is distinct from (excluded.floor_usd, excluded.median_usd, excluded.listing_count)`,
-          });
+        const [snapshot] = yield* tx
+          .select({ collections: count() })
+          .from(priceSnapshot);
 
-        // a collection delisted since an earlier run today has no snapshot
-        yield* tx.delete(collectionPriceHistory).where(
-          and(
-            eq(collectionPriceHistory.date, today),
+        for (
+          let written = 0;
+          written < (snapshot?.collections ?? 0);
+          written += WRITE_BATCH
+        ) {
+          const batch = and(
+            gt(priceSnapshot.position, written),
+            lte(priceSnapshot.position, written + WRITE_BATCH),
+          );
+
+          yield* tx
+            .insert(collectionPriceStats)
+            .select(
+              tx
+                .select({
+                  collectionId: priceSnapshot.collectionId,
+                  medianPriceUsd: priceSnapshot.medianPriceUsd,
+                  listingCount: priceSnapshot.listingCount,
+                  minPriceUsd: priceSnapshot.minPriceUsd,
+                  maxPriceUsd: priceSnapshot.maxPriceUsd,
+                  updatedAt: sql<Date>`now()`.as("updated_at"),
+                })
+                .from(priceSnapshot)
+                .where(batch),
+            )
+            .onConflictDoUpdate({
+              target: collectionPriceStats.collectionId,
+              set: {
+                medianPriceUsd: sql`excluded.median_price_usd`,
+                listingCount: sql`excluded.listing_count`,
+                minPriceUsd: sql`excluded.min_price_usd`,
+                maxPriceUsd: sql`excluded.max_price_usd`,
+                updatedAt: sql`excluded.updated_at`,
+              },
+            });
+
+          yield* tx
+            .insert(collectionPriceHistory)
+            .select(
+              tx
+                .select({
+                  collectionId: priceSnapshot.collectionId,
+                  date: sql<string>`${today}`.as("date"),
+                  floorUsd: priceSnapshot.minPriceUsd,
+                  medianUsd: priceSnapshot.medianPriceUsd,
+                  listingCount: priceSnapshot.listingCount,
+                })
+                .from(priceSnapshot)
+                .where(batch),
+            )
+            .onConflictDoUpdate({
+              target: [
+                collectionPriceHistory.collectionId,
+                collectionPriceHistory.date,
+              ],
+              set: {
+                floorUsd: sql`excluded.floor_usd`,
+                medianUsd: sql`excluded.median_usd`,
+                listingCount: sql`excluded.listing_count`,
+              },
+              // most runs change nothing, so skip rewriting those rows
+              setWhere: sql`(${collectionPriceHistory.floorUsd}, ${collectionPriceHistory.medianUsd}, ${collectionPriceHistory.listingCount}) is distinct from (excluded.floor_usd, excluded.median_usd, excluded.listing_count)`,
+            });
+        }
+
+        /**
+         * Checked against the snapshot, because a delete can't read the list entries from their
+         * index alone and would visit the table for every priced one.
+         */
+        const evicted = yield* tx
+          .delete(collectionPriceStats)
+          .where(
             notExists(
               tx
                 .select({ one: sql`1` })
-                .from(collectionPriceStats)
+                .from(priceSnapshot)
                 .where(
                   eq(
+                    priceSnapshot.collectionId,
                     collectionPriceStats.collectionId,
-                    collectionPriceHistory.collectionId,
                   ),
                 ),
             ),
-          ),
-        );
+          )
+          .returning({ collectionId: collectionPriceStats.collectionId });
+
+        // a collection delisted since an earlier run today has no snapshot
+        if (evicted.length > 0) {
+          yield* tx.delete(collectionPriceHistory).where(
+            and(
+              eq(collectionPriceHistory.date, today),
+              inArray(
+                collectionPriceHistory.collectionId,
+                evicted.map((row) => row.collectionId),
+              ),
+            ),
+          );
+        }
       }),
     );
 

@@ -145,6 +145,7 @@ COSMO gave every account a new address each time it moved chains, and `cosmo_acc
 | `abstract_address` | its address on Abstract, null for an account that never had one       |
 | `polygon_address`  | its address on Polygon, null where it never had one or it isn't known |
 
+- A Base address can't be computed reliably from an Abstract one: the account factory's address for the Abstract wallet's signer is wrong for some accounts. Who owns the same token id on each chain is what settles it.
 - The app never writes the two earlier columns: inserts leave them null, and the upserts in `cacheAccounts()` and `linkAccount()` don't touch them.
 - Every lookup matches `address` alone, so an earlier address finds nothing: a profile URL holding an Abstract address (`/@0x…`) renders as an unknown address.
 - `/api/v1/user/by-addresses` and `/api/v1/user/by-address/$address` return `abstractAddress` and `polygonAddress` with the account, and nothing else reads either column.
