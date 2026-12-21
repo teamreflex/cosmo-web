@@ -4,15 +4,13 @@ import type {
   NonTransferableReason,
   Objekt,
 } from "@/lib/universal/objekt-conversion";
+import { baseUrl } from "@/lib/utils";
 import type { ValidSort } from "@apollo/cosmo/types/common";
 import {
   objektBackImageUrl,
   objektFrontImageUrl,
   type ObjektImageName,
 } from "@apollo/image";
-
-export type Hoverable =
-  "select" | "lock" | "list" | "binder" | "pin" | NonTransferableReason;
 
 type BackImageSource = Pick<
   Objekt.Collection,
@@ -68,6 +66,23 @@ export class ObjektNotFoundError extends Error {
     super(message);
     this.name = "ObjektNotFoundError";
   }
+}
+
+/**
+ * Why a token can't be sent. A welcome objekt that can be sent carries its reason but isn't
+ * held back by it, so it has none here.
+ */
+export function unsendableReason(
+  token: Pick<Objekt.Token, "transferable" | "nonTransferableReason">,
+) {
+  return token.transferable ? undefined : token.nonTransferableReason;
+}
+
+/**
+ * The link that opens a collection's detail view on the index.
+ */
+export function objektUrl(slug: string) {
+  return `${baseUrl()}?id=${slug}`;
 }
 
 /**

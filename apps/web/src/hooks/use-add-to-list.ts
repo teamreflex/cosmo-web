@@ -5,7 +5,7 @@ import type { ObjektList } from "@apollo/database/web/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-type AddResult = { inserted: number };
+export type AddResult = { inserted: number };
 
 // an add of one collection, which the toasts name
 type NamedAdd = {

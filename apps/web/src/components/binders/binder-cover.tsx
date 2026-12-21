@@ -66,8 +66,10 @@ export default function BinderCover({
           data-cover-spine
           className={cn(
             "absolute inset-y-0 left-0 flex w-(--spine) origin-top-left flex-col items-center justify-end bg-black/14 pb-[calc(var(--face)*0.09)] shadow-[inset_-0.4cqw_0_0_rgb(0_0_0/0.22),0.4cqw_0_0_rgb(255_255_255/0.1)]",
-            // the chip is a bar corner overlay, h-5 then sm:h-9
-            pinned ? "pt-6 sm:pt-11" : "pt-[calc(var(--face)*0.09)]",
+            // clears the pinned chip, a bar corner overlay
+            pinned
+              ? "pt-[calc(var(--spacing-overlay-bar)+0.25rem)]"
+              : "pt-[calc(var(--face)*0.09)]",
           )}
         >
           {label && (

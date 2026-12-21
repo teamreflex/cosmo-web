@@ -5,7 +5,7 @@ import type { ObjektList } from "@apollo/database/web/types";
 import { memo, useMemo } from "react";
 import { ObjektSidebar } from "../objekt/common";
 import ExpandableObjekt from "../objekt/objekt-expandable";
-import { TopOverlay } from "./index-overlay";
+import { ShareOverlay, TopOverlay } from "./index-overlay";
 
 type Props = {
   item: IndexedCollection;
@@ -33,8 +33,10 @@ export const IndexGridItem = memo(function IndexGridItem({
       priority={priority}
     >
       <ObjektSidebar collection={collection} />
-      {authenticated && (
+      {authenticated ? (
         <TopOverlay collection={collection} objektLists={objektLists} />
+      ) : (
+        <ShareOverlay collection={collection} />
       )}
     </ExpandableObjekt>
   );

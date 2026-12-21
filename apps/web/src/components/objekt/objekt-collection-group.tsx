@@ -210,11 +210,11 @@ function RootObjektOverlay({
       <CornerOverlay
         corner="bottom-left"
         variant="panel"
-        className="isolate flex h-5 w-5 gap-2 sm:h-9 sm:w-9"
+        className="isolate flex size-overlay-bar gap-2"
       >
         {/* hit area matches the container padding so the whole chip is clickable */}
         <OverlayIconButton
-          className="z-50 place-self-end sm:-m-2 sm:p-2"
+          className="z-50 -m-overlay-pad place-self-end p-overlay-pad"
           onClick={handleClick}
           aria-label={m.aria_collection_info()}
         >

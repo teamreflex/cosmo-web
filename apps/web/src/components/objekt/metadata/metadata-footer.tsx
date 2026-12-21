@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
-import { env } from "@/lib/env/client";
+import { objektUrl } from "@/lib/client/objekt-util";
 import { objektMetadataQuery } from "@/lib/queries/objekt-queries";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import type { CollectionDataEvent } from "@/lib/universal/objekts";
@@ -93,8 +93,7 @@ function FooterInner(props: Props) {
   const { data } = useSuspenseQuery(objektMetadataQuery(props.objekt.slug));
 
   function copyUrl() {
-    const scheme = env.VITE_APP_ENV === "development" ? "http" : "https";
-    void copy(`${scheme}://${env.VITE_BASE_URL}?id=${props.objekt.slug}`);
+    void copy(objektUrl(props.objekt.slug));
     toast.success(m.toast_objekt_url_copied());
   }
 

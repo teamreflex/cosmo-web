@@ -50,3 +50,4 @@ dnd-kit only starts a drag after the mouse moves 8 px with the button held, so a
 
 - Objekt cells aren't `<button>`s, but `find role button --name "View objekt" --exact` finds them.
 - The router's state is in `window.__TSR_ROUTER__.stores`.
+- An objekt grid takes its column count from the viewer's account in the query cache. To check a page across column counts without saving the setting each time, set `user.gridColumns` on the `["current-account"]` query through `window.__TSR_ROUTER__.options.context.queryClient`.

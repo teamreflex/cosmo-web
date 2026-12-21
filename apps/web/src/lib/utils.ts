@@ -3,11 +3,24 @@ import { createCn } from "cn/config";
 import { env } from "./env/client";
 
 /**
- * Class merging that knows the app's custom `--text-xxs` size, which it would
- * otherwise read as a text colour and drop beside one.
+ * Class merging that knows the app's custom theme tokens: the `--text-xxs` size, which it would
+ * otherwise read as a text colour and drop beside one, and the corner overlay's `--spacing-*`
+ * sizes, which it would otherwise keep beside the size they are meant to replace.
  */
 export const cn = createCn({
-  extend: { classGroups: { "font-size": [{ text: ["xxs"] }] } },
+  extend: {
+    classGroups: { "font-size": [{ text: ["xxs"] }] },
+    theme: {
+      spacing: [
+        "overlay-bar",
+        "overlay-icon",
+        "overlay-pad",
+        "overlay-cell",
+        "overlay-row",
+        "overlay-reach",
+      ],
+    },
+  },
 });
 
 export type PropsWithClassName<T> = T & { className?: string };

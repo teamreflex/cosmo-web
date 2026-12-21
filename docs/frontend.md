@@ -10,6 +10,17 @@ Conventions for the React side of `apps/web`.
 - A dialog that confirms an irreversible mutation is a `ConfirmActionDialog` (`components/confirm-action-dialog.tsx`) handed the caller's `useMutation` result. It can't be closed while the mutation is pending, and a second click before the pending state renders sends nothing.
 - A `ConfirmActionDialog` caller's `mutationFn` closes over its props, so a caller that can be reused for another record is keyed by that record's id.
 
+## Objekt card overlays
+
+The chips in a card's corners, and the sheet the top-left one unfolds into, live in `components/objekt/overlay/`.
+
+- Their sizes are the `--spacing-overlay-*` tokens in `styles/tailwind.css`, which are `cqi` lengths, so a chip scales with its card. Whatever renders one sits inside an `@container` the card's width, because without one `cqi` falls back to the viewport and the chip takes its largest size.
+- `OverlaySheet` takes its closed width from its `cells` and `facts` counts, a bar's width from its `SheetStatusTick` cell and its `SheetStatus` words as measured (`--status-width`), and its open height from the active pane's measured content (`--pane-height`), because a transition can't run to `fit-content` or `auto`. A header control added without raising `cells` is clipped.
+- A sheet's panes mount once `useOverlaySheet()` reports `armed`, the first pointer or focus on that card's chip, so a grid of closed chips renders no rows, lists or mutations.
+- What opens and closes a sheet, and where the keyboard's focus goes, is decided in `useOverlaySheet()`, whose comments give the reasons.
+- That hook finds a header's controls by attribute: `data-sheet-focus` marks one that can take the focus, and `data-sheet-lead` one whose press doesn't keep a hover-opened sheet open.
+- An overlay lays out by its card's width, not the viewport's, at the `card-wide` (170px) and `card-mid` (95px) container breakpoints in `styles/tailwind.css`: under `card-wide` a sheet's actions are icon cells with one-word labels, and under `card-mid` the labels go too. Cards run from about 78px wide (eight columns at the `md` breakpoint) to about 444px (three columns on the widest container), and a phone's are 84 to 121px.
+
 ## UI stack and Base UI
 
 The UI is shadcn/ui in the `base-vega` style on [Base UI](https://base-ui.com/), with Tabler icons.
@@ -100,6 +111,7 @@ Typography:
 - Font size and tracking come from the theme scale, never arbitrary values like `text-[11px]` or `tracking-[0.14em]`. Round an in-between design value to the nearest step.
 - Sizes are `text-xxs` (10px, defined in `styles/tailwind.css`), `text-xs`, `text-sm`, `text-base` and up. Tracking is `tracking-wide`, `tracking-wider` or `tracking-widest`.
 - A new custom size needs a `--text-*` token and an entry in the `font-size` class group of `createCn` in `lib/utils.ts`. Without the entry, `cn()` reads the class as a text colour and drops it when a colour class follows.
+- A custom `--spacing-*` token needs an entry in `createCn`'s `theme.spacing`. Without it, `cn()` keeps the token's class beside the size it should replace (`w-overlay-cell w-0`) and stylesheet order picks the winner.
 - The only arbitrary sizes allowed are computed ones with no scale step: `text-[clamp(...)]`, `text-[length:...]` and `text-[0px]`.
 - Small uppercase labels above a value: `text-xxs font-medium tracking-widest text-muted-foreground uppercase`.
 - `font-mono` is for numbers and codes (prices, serials, counts, ranks like "#2 of 3"). Labels, headings, links and buttons stay sans, even when uppercase.

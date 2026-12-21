@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 
 const cornerOverlayVariants = cva(
-  "group absolute overflow-hidden bg-(--objekt-background-color) p-1 text-(--objekt-text-color) transition-all sm:p-2",
+  "group absolute overflow-hidden bg-(--objekt-background-color) p-overlay-pad text-(--objekt-text-color) transition-all",
   {
     variants: {
       corner: {
@@ -15,7 +15,7 @@ const cornerOverlayVariants = cva(
       },
       variant: {
         // fixed-height strip: actions on the left, status rail on the right
-        bar: "grid h-5 grid-flow-col grid-cols-[1fr_min-content] items-center sm:h-9",
+        bar: "grid h-overlay-bar grid-flow-col grid-cols-[1fr_min-content] items-center",
         // free-form: the caller controls sizing and layout via className
         panel: "",
       },
@@ -31,8 +31,9 @@ type CornerOverlayProps = ComponentProps<"div"> &
   VariantProps<typeof cornerOverlayVariants>;
 
 /**
- * Chip anchored to a corner of an objekt card, colored by the objekt's
- * background/text variables. The inner corner is rounded to match the card.
+ * Chip anchored to a corner of an objekt card, colored by the objekt's background/text variables.
+ * The inner corner is rounded to match the card, and the chip's sizes scale with the card, so it
+ * sits inside an `@container` the card's width.
  */
 export function CornerOverlay({
   corner,
@@ -59,18 +60,6 @@ export function OverlayActionRow({
 }
 
 /**
- * Wraps an action-row item so its hover hit area bleeds into the row's gaps
- * (padding offset by negative margin — no visual change). Adjacent targets
- * meet in the middle, so the pointer never crosses a dead zone between them.
- */
-export function OverlayHoverTarget({
-  className,
-  ...props
-}: ComponentProps<"div">) {
-  return <div {...props} className={cn("-m-1 p-1", className)} />;
-}
-
-/**
  * Status text column for a bar overlay: collapsed by default, slides open while the overlay is hovered.
  */
 export function OverlayStatusRail({
@@ -92,24 +81,20 @@ type OverlayIconProps = ComponentProps<TablerIcon> & {
   icon: TablerIcon;
 };
 
-/** A Tabler icon sized responsively with the overlay chrome. */
+/** A Tabler icon sized with the overlay chrome. */
 export function OverlayIcon({
   icon: Icon,
   className,
   ...props
 }: OverlayIconProps) {
   return (
-    <Icon
-      {...props}
-      className={cn("h-3 w-3 shrink-0 sm:h-5 sm:w-5", className)}
-    />
+    <Icon {...props} className={cn("size-overlay-icon shrink-0", className)} />
   );
 }
 
 /**
- * Icon-sized overlay button with the shared hover-scale affordance. The hit
- * area bleeds into the surrounding gap (padding offset by negative margin) so
- * clicks land wherever the matching OverlayHoverTarget responds to hover.
+ * Icon-sized overlay button with the shared hover-scale affordance.
+ * The hit area bleeds into the surrounding gap (padding offset by negative margin).
  */
 export function OverlayIconButton({
   className,
