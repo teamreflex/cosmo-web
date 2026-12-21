@@ -595,6 +595,22 @@ export function tradeSideSummary(
 }
 
 /**
+ * The columns of a listing's items storedObjektItemSchema parses, for a
+ * relational query.
+ */
+export const storedItemColumns = {
+  tokenId: true,
+  slug: true,
+  artist: true,
+  member: true,
+  members: true,
+  collectionNo: true,
+  season: true,
+  class: true,
+  onOffline: true,
+} as const;
+
+/**
  * A listing's want rows as listingOptions() reads them, for a relational
  * query: in posted (id) order, each choice row with its collections and
  * each range row with its ranges.
@@ -615,7 +631,7 @@ type StoredParts = {
   paymentSide: TradeSide | null;
   paymentMethods: PaymentMethod[];
   offers: ListingOfferMode | null;
-  items: TradeOfferItem[];
+  items: Pick<TradeOfferItem, keyof typeof storedItemColumns>[];
   wants: (TradeListingWant & {
     options: TradeListingWantOption[];
     ranges: TradeListingWantRange[];

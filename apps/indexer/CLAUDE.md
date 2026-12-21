@@ -234,10 +234,10 @@ The drain spots a rolled-back transfer by its missing `transfer` row (see [`docs
 
 The processor never writes these; triggers on `objekt` and `collection` do.
 
-| Table                                                            | Migration       | Holds                                                                    |
-| ---------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------ |
-| `collection_stats`                                               | `1791327933173` | objekt and spun counts per collection; a row exists while it has objekts |
-| `collection_owner`, `progress_leaderboard`, `progress_histogram` | `1792234623962` | copies per owner, progress counts and the rank histogram                 |
+| Table                                                            | Migration                        | Holds                                                                                  |
+| ---------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------- |
+| `collection_stats`                                               | `1791327933173`, `1797894862422` | objekt, spun and transferable counts per collection; a row exists while it has objekts |
+| `collection_owner`, `progress_leaderboard`, `progress_histogram` | `1792234623962`                  | copies per owner, progress counts and the rank histogram                               |
 
 - The leaderboard tables exclude the `Welcome` and `Zero` classes, unobtainable collections and `Addresses.SPIN`.
 - A change to a collection's member, season, `on_offline`, class or `unobtainable` moves its owners' counts.

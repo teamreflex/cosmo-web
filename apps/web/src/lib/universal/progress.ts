@@ -1,7 +1,9 @@
-import type { Collection } from "@apollo/database/indexer/types";
+import type { Objekt } from "./objekt-conversion";
+
+export type ProgressCollection = Objekt.Collection & { unobtainable: boolean };
 
 export type ObjektProgression = {
-  collection: Collection;
+  collection: ProgressCollection;
   obtained: boolean;
 };
 

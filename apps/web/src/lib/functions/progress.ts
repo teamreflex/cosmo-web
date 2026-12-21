@@ -3,6 +3,7 @@ import { indexer } from "@/lib/server/db/indexer";
 import {
   countObtainable,
   fetchLeaderboard,
+  fetchMemberTotals,
   fetchProgress,
   fetchTotal,
 } from "@/lib/server/progress.server";
@@ -16,14 +17,14 @@ import type {
 } from "@/lib/universal/progress";
 import { validOnlineTypes } from "@apollo/cosmo/types/common";
 import {
+  collectionOwners,
   collections,
-  objekts,
   progressHistogram,
   progressLeaderboard,
 } from "@apollo/database/indexer/schema";
 import { Addresses, isEqual } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
-import { and, count, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import * as z from "zod";
 
 /**
@@ -189,28 +190,12 @@ export const $fetchMemberCompletion = createServerFn({ method: "GET" })
       return [];
     }
 
-    // the same collections progress_leaderboard counts
-    const totals = await indexer
-      .select({ member: collections.member, total: count() })
-      .from(collections)
-      .where(
-        and(
-          inArray(
-            collections.member,
-            owned.map((row) => row.member),
-          ),
-          notInArray(collections.class, ["Welcome", "Zero"]),
-          eq(collections.unobtainable, false),
-        ),
-      )
-      .groupBy(collections.member)
-      .comment({ fn: "fetchMemberCompletion" });
-
-    const totalMap = new Map(totals.map((row) => [row.member, row.total]));
+    const totals = await fetchMemberTotals();
     return owned.map((row) => ({
       member: row.member,
       count: row.count,
-      total: totalMap.get(row.member) ?? row.count,
+      // the cached total can miss a collection the live count has
+      total: Math.max(totals[row.member] ?? 0, row.count),
     }));
   });
 
@@ -230,11 +215,13 @@ export const $fetchArtistStatsByAddress = createServerFn({ method: "GET" })
         member: collections.member,
         artist: collections.artist,
         class: collections.class,
-        count: count(),
+        count: sql<number>`sum(${collectionOwners.copies})::int`.mapWith(
+          Number,
+        ),
       })
-      .from(objekts)
-      .innerJoin(collections, eq(objekts.collectionId, collections.id))
-      .where(eq(objekts.owner, data.address.toLowerCase()))
+      .from(collectionOwners)
+      .innerJoin(collections, eq(collectionOwners.collectionId, collections.id))
+      .where(eq(collectionOwners.owner, data.address.toLowerCase()))
       .groupBy(
         collections.season,
         collections.member,

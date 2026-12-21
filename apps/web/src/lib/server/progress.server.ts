@@ -1,12 +1,17 @@
+import { remember, uncached } from "@/lib/server/cache.server";
 import { indexer } from "@/lib/server/db/indexer";
+import { Objekt } from "@/lib/universal/objekt-conversion";
+import type { ProgressCollection } from "@/lib/universal/progress";
 import type { ValidOnlineType } from "@apollo/cosmo/types/common";
 import {
   collectionOwners,
   collections,
   progressLeaderboard,
 } from "@apollo/database/indexer/schema";
-import type { Collection } from "@apollo/database/indexer/types";
 import { and, asc, count, desc, eq, notInArray } from "drizzle-orm";
+import { createHash } from "node:crypto";
+
+const CACHE_TTL = 60 * 15;
 
 // the classes progress leaves out, as progress_leaderboard does
 export const NON_PROGRESS_CLASSES = ["Welcome", "Zero"];
@@ -20,13 +25,48 @@ const progressCollections = (member: string) =>
 
 /**
  * Fetch all collections for the given member.
+ * They only change when collections drop or staff edit one, so they're cached for 15 minutes.
  */
-export async function fetchTotal(member: string): Promise<Collection[]> {
-  return await indexer
-    .select()
-    .from(collections)
-    .where(progressCollections(member))
-    .comment({ fn: "fetchTotal" });
+export async function fetchTotal(
+  member: string,
+): Promise<ProgressCollection[]> {
+  // hashed because remember() lowercases its key, and some units' names differ only by case
+  const hash = createHash("md5").update(member).digest("hex");
+  return await remember(`progress-collections:${hash}`, CACHE_TTL, async () => {
+    const rows = await indexer
+      .select()
+      .from(collections)
+      .where(progressCollections(member))
+      .comment({ fn: "fetchTotal" });
+    const total = rows.map((row) => ({
+      ...Objekt.fromIndexer(row),
+      unobtainable: row.unobtainable,
+    }));
+    // the name comes from the caller, so one that names no member isn't stored
+    return total.length === 0 ? uncached(total) : total;
+  });
+}
+
+/**
+ * Count every member's obtainable collections, the total a member's completion is out of, keyed
+ * by member. Cached as fetchTotal() is, so an owner's live count can pass a total that misses
+ * the newest collections.
+ */
+export async function fetchMemberTotals(): Promise<Record<string, number>> {
+  return await remember("progress-totals", CACHE_TTL, async () => {
+    const rows = await indexer
+      .select({ member: collections.member, total: count() })
+      .from(collections)
+      .where(
+        and(
+          notInArray(collections.class, NON_PROGRESS_CLASSES),
+          eq(collections.unobtainable, false),
+        ),
+      )
+      .groupBy(collections.member)
+      .comment({ fn: "fetchMemberTotals" });
+    return Object.fromEntries(rows.map((row) => [row.member, row.total]));
+  });
 }
 
 type FetchLeaderboard = {

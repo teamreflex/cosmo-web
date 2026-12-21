@@ -32,7 +32,7 @@ import {
 } from "../universal/cosmo-accounts";
 import type { AccountErrorCode } from "../universal/errors/accounts";
 import { ExpectedError } from "../universal/errors/expected";
-import { toPublicUser } from "./auth.server";
+import { publicUserColumns, toPublicUser } from "./auth.server";
 import { db, type DbOrTx, type WebTx } from "./db";
 import { indexer } from "./db/indexer";
 import { importObjektLists } from "./objekts/lists.server";
@@ -158,10 +158,15 @@ export async function fetchFullAccount(
   const column = identifierIsAddress ? "address" : "username";
   const result = await db.query.cosmoAccounts.findFirst({
     where: { [column]: decodeURIComponent(identifier) },
+    columns: { username: true, address: true },
     with: {
-      user: { with: { cosmoAccounts: linkedCosmoQuery } },
-      lockedObjekts: true,
-      pins: true,
+      user: {
+        columns: publicUserColumns,
+        with: { cosmoAccounts: linkedCosmoQuery },
+      },
+      // the token id alone is read from address_token_idx, without visiting the table
+      lockedObjekts: { columns: { tokenId: true } },
+      pins: { columns: { tokenId: true } },
     },
   });
 
@@ -174,9 +179,7 @@ export async function fetchFullAccount(
       cosmo: toPublicCosmo(cosmo),
       user: toPublicUser(user ?? undefined),
       linkedAccounts: user?.cosmoAccounts ?? [],
-      lockedObjekts: lockedObjekts
-        .filter((o) => o.locked)
-        .map((o) => o.tokenId),
+      lockedObjekts: lockedObjekts.map((o) => o.tokenId),
       pins: pins.map((p) => p.tokenId).filter((id) => id !== null),
     };
   }
@@ -703,7 +706,8 @@ type PartialAccount = Omit<
 /**
  * Upsert COSMO accounts into the database without linking it to a user.
  * Used when caching profiles from `/@:username` and search results, so most
- * rows already exist and only a renamed account is rewritten.
+ * rows already exist and only new and renamed accounts reach the upsert, which
+ * locks, and so rewrites, every row it meets whether or not it changes it.
  */
 export async function cacheAccounts(accounts: PartialAccount[]) {
   // deduplicate accounts by address to prevent constraint violations
@@ -716,9 +720,27 @@ export async function cacheAccounts(accounts: PartialAccount[]) {
     return;
   }
 
+  const stored = await db
+    .select({
+      address: cosmoAccounts.address,
+      username: cosmoAccounts.username,
+    })
+    .from(cosmoAccounts)
+    .where(inArray(cosmoAccounts.address, Array.from(uniqueAccounts.keys())));
+  const usernames = new Map(
+    stored.map((account) => [addr(account.address), account.username]),
+  );
+  const changed = Array.from(uniqueAccounts.values()).filter(
+    (account) => usernames.get(addr(account.address)) !== account.username,
+  );
+
+  if (changed.length === 0) {
+    return;
+  }
+
   await db
     .insert(cosmoAccounts)
-    .values(Array.from(uniqueAccounts.values()))
+    .values(changed)
     .onConflictDoUpdate({
       target: cosmoAccounts.address,
       set: {

@@ -1,4 +1,3 @@
-import { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ObjektProgression } from "@/lib/universal/progress";
 import { cn } from "@/lib/utils";
 import { IconStar } from "@tabler/icons-react";
@@ -10,11 +9,9 @@ type Props = {
 };
 
 export default function ProgressObjekt({ objekt }: Props) {
-  const collection = Objekt.fromIndexer(objekt.collection);
-
   return (
     <ExpandableObjekt
-      collection={collection}
+      collection={objekt.collection}
       className={cn(
         "rounded-md md:rounded-lg lg:rounded-lg",
         objekt.obtained === false && "opacity-50",
@@ -25,7 +22,7 @@ export default function ProgressObjekt({ objekt }: Props) {
           <IconStar className="size-4 fill-white text-white" />
         </div>
       )}
-      <ObjektSidebar collection={collection} />
+      <ObjektSidebar collection={objekt.collection} />
     </ExpandableObjekt>
   );
 }

@@ -43,7 +43,6 @@ export class Vote {
   @Column("int4", { nullable: false })
   pollId!: number;
 
-  @Index()
   @Column("numeric", {
     transformer: marshal.bigintTransformer,
     nullable: false,

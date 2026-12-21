@@ -117,6 +117,8 @@ A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-group
 
 - Collection filters and the search never join `collection` to an owner's rows. `withCollectionsMatching()` wraps them as `(collection_id in (select ...)) is true`, a hashed filter, because a join lets the planner reorder around its guess at how many of the owner's rows match, which is off by orders of magnitude for a large account.
 - Those `collection_owner` reads are index-only: `idx_collection_owner_copies` carries `copies`, because one owner's rows are scattered across the table and visiting them costs a large account a page read per collection.
+- `idx_objekt_owner_received` and `idx_objekt_owner_collection` hold every column of `objekt`, so a page by arrival and the copies of a ranked page are read without visiting the table. A column added to `objekt` goes in both indexes, or each of those pages visits the table once per objekt.
+- The serial sort walks `idx_objekt_owner_serial` for the page's ids and joins their rows, because that index doesn't hold every column.
 - With `copies` in an index, the triggers' `copies` updates are never heap-only: each writes an entry to both of the table's indexes, about twice the WAL of a heap-only update, a cost taken for those reads.
 - `collection_owner` can't tell which copies are transferable, so under that filter the count, the ranking and the grouped page count the owner's objekts instead.
 - The spin account lists only the last month of objekts it received, and has no count, grouped page or [search](search.md#profile-search).

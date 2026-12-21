@@ -283,27 +283,52 @@ async function summarizeIndexedPoll(
         )
         .limit(TOP_VOTE_COUNT);
 
+      /**
+       * The poll's votes, read once for both the ranking and the voters' own votes.
+       * Joining the voters back to `vote` would find theirs by address, through the votes they
+       * cast in every other poll.
+       */
+      const votesCast = tx.$with("votes_cast").as(
+        tx
+          .select({
+            id: votes.id,
+            address: votes.from,
+            amount: votes.amount,
+            candidateId: votes.candidateId,
+            createdAt: votes.createdAt,
+            blockNumber: votes.blockNumber,
+            logIndex: votes.logIndex,
+          })
+          .from(votes)
+          .where(inPoll),
+      );
       const topVoters = tx
-        .select({ address: votes.from })
-        .from(votes)
-        .where(inPoll)
-        .groupBy(votes.from)
-        .orderBy(desc(como), asc(votes.from))
+        .select({ address: votesCast.address })
+        .from(votesCast)
+        .groupBy(votesCast.address)
+        .orderBy(
+          sql`sum(${votesCast.amount})::bigint desc`,
+          asc(votesCast.address),
+        )
         .limit(TOP_USER_COUNT)
         .as("top_voters");
 
       const topVoterVotes = await tx
+        .with(votesCast)
         .select({
-          id: votes.id,
-          address: votes.from,
-          amount: votes.amount,
-          candidateId: votes.candidateId,
-          createdAt: votes.createdAt,
+          id: votesCast.id,
+          address: votesCast.address,
+          amount: votesCast.amount,
+          candidateId: votesCast.candidateId,
+          createdAt: votesCast.createdAt,
         })
-        .from(votes)
-        .innerJoin(topVoters, eq(votes.from, topVoters.address))
-        .where(inPoll)
-        .orderBy(asc(votes.blockNumber), asc(votes.logIndex), asc(votes.id));
+        .from(votesCast)
+        .innerJoin(topVoters, eq(votesCast.address, topVoters.address))
+        .orderBy(
+          asc(votesCast.blockNumber),
+          asc(votesCast.logIndex),
+          asc(votesCast.id),
+        );
 
       return {
         rollup,

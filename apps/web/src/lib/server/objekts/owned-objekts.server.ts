@@ -22,6 +22,7 @@ import { Addresses, isEqual } from "@apollo/util";
 import {
   and,
   eq,
+  getColumns,
   gt,
   lt,
   lte,
@@ -102,10 +103,10 @@ type QueryResult = {
  * Fetch the objekts from the database.
  * A sort that keeps each collection's copies together ranks the owner's collections instead
  * (fetchRankedObjekts()).
- * For the rest, the inner subquery resolves the page of objekt IDs against the covering owner
- * indexes: sort keys, transferable and collection_id all live in the index, so offset-skipped
- * and filter-rejected rows never touch the heap.
- * The outer query then joins the full rows for just one page of IDs.
+ * For the rest, the inner subquery walks an owner index in sort order, so offset-skipped and
+ * filter-rejected rows never touch the heap.
+ * By arrival, idx_objekt_owner_received holds every objekt column and gives the page's rows whole.
+ * By serial, idx_objekt_owner_serial gives their IDs, and the outer query joins the rows for them.
  */
 async function fetchObjekts(
   data: OwnedObjektsInput,
@@ -127,19 +128,35 @@ async function fetchObjekts(
     return await fetchRankedObjekts(data, owner, isSpin, sort, within);
   }
 
+  const matching = and(
+    eq(objekts.owner, owner),
+    ...withCollectionsMatching(within),
+    ...withTransferable(data.transferable),
+    ...withSpinMonth(isSpin, objekts.receivedAt),
+  );
+
+  if (sort === "newest" || sort === "oldest") {
+    const page = withObjektSort(
+      indexer.select().from(objekts).where(matching).$dynamic(),
+      sort,
+    )
+      .limit(PER_PAGE)
+      .offset(data.page * PER_PAGE)
+      .as("page");
+
+    return await withObjektSort(
+      indexer
+        .select({ objekts: getColumns(page), collections })
+        .from(page)
+        .innerJoin(collections, eq(collections.id, page.collectionId))
+        .$dynamic(),
+      sort,
+      page,
+    ).comment({ fn: "fetchObjektsBlockchain" });
+  }
+
   const page = withObjektSort(
-    indexer
-      .select({ id: objekts.id })
-      .from(objekts)
-      .where(
-        and(
-          eq(objekts.owner, owner),
-          ...withCollectionsMatching(within),
-          ...withTransferable(data.transferable),
-          ...withSpinMonth(isSpin, objekts.receivedAt),
-        ),
-      )
-      .$dynamic(),
+    indexer.select({ id: objekts.id }).from(objekts).where(matching).$dynamic(),
     sort,
   )
     .limit(PER_PAGE)
@@ -318,10 +335,13 @@ async function fetchRankedObjekts(
       .comment({ fn: "fetchObjektsBlockchainRankedSpin" });
   }
 
-  // lateral so each spanned collection probes the owner index on its own
+  /**
+   * Lateral, so each spanned collection probes the owner index on its own.
+   * idx_objekt_owner_collection holds every objekt column, so the copies are read from it whole.
+   */
   const copies = indexer
     .select({
-      id: objekts.id,
+      ...getColumns(objekts),
       position:
         sql<number>`(${spanned.offset} + row_number() over (order by ${copyOrder}))::int`.as(
           "position",
@@ -339,11 +359,10 @@ async function fetchRankedObjekts(
 
   return await indexer
     .with(owned, ranked, spanned)
-    .select({ objekts, collections })
+    .select({ objekts: getColumns(copies), collections })
     .from(spanned)
     .crossJoinLateral(copies)
-    .innerJoin(objekts, eq(objekts.id, copies.id))
-    .innerJoin(collections, eq(collections.id, objekts.collectionId))
+    .innerJoin(collections, eq(collections.id, copies.collectionId))
     .where(and(gt(copies.position, start), lte(copies.position, end)))
     .orderBy(copies.position)
     .comment({ fn: "fetchObjektsBlockchainRanked" });

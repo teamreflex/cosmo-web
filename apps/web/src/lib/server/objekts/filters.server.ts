@@ -73,16 +73,18 @@ export function isCollectionOrderSort(
 export function withObjektSort<T extends PgSelect>(
   qb: T,
   sort: Exclude<ValidSort, CountSort | CollectionOrderSort>,
+  // a page of objekts read in a subquery is sorted by the subquery's columns
+  columns: Record<"id" | "receivedAt" | "serial", PgColumn> = objekts,
 ) {
   switch (sort) {
     case "newest":
-      return qb.orderBy(desc(objekts.receivedAt), asc(objekts.id));
+      return qb.orderBy(desc(columns.receivedAt), asc(columns.id));
     case "oldest":
-      return qb.orderBy(asc(objekts.receivedAt), asc(objekts.id));
+      return qb.orderBy(asc(columns.receivedAt), asc(columns.id));
     case "serialAsc":
-      return qb.orderBy(asc(objekts.serial), asc(objekts.id));
+      return qb.orderBy(asc(columns.serial), asc(columns.id));
     case "serialDesc":
-      return qb.orderBy(desc(objekts.serial), asc(objekts.id));
+      return qb.orderBy(desc(columns.serial), asc(columns.id));
   }
 }
 

@@ -557,13 +557,29 @@ function encryptToken(token: string, key: string) {
 const collectionModeSchema = z.enum(collectionDataSources).catch("blockchain");
 
 /**
+ * The columns toPublicUser() reads, for a relational query.
+ */
+export const publicUserColumns = {
+  id: true,
+  displayUsername: true,
+  avatar: true,
+  gridColumns: true,
+  collectionMode: true,
+  discord: true,
+  twitter: true,
+  showSocials: true,
+} as const;
+
+type PublicUserFields = Pick<ServerUser, keyof typeof publicUserColumns>;
+
+/**
  * Safely convert a user object for public use.
  */
 export function toPublicUser(user: undefined): undefined;
-export function toPublicUser(user: ServerUser): PublicUser;
-export function toPublicUser(user?: ServerUser): PublicUser | undefined;
+export function toPublicUser(user: PublicUserFields): PublicUser;
+export function toPublicUser(user?: PublicUserFields): PublicUser | undefined;
 export function toPublicUser(
-  user: ServerUser | undefined,
+  user: PublicUserFields | undefined,
 ): PublicUser | undefined {
   if (!user) {
     return undefined;

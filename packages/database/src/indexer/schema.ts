@@ -182,7 +182,8 @@ export const members = pgTable("member", {
 });
 
 /**
- * objekt and spun counts per collection, read by apps/web's mint-count sorts.
+ * objekt, spun and transferable counts per collection, read by apps/web's mint-count sorts and
+ * objekt dialog. transferable leaves out the copies the spin account holds.
  * maintained by triggers on objekt; the processor never touches it.
  */
 export const collectionStats = pgTable("collection_stats", {
@@ -190,6 +191,7 @@ export const collectionStats = pgTable("collection_stats", {
   collectionId: varchar("collection_id", { length: 36 }).primaryKey(),
   objektCount: integer("objekt_count").notNull(),
   spunCount: integer("spun_count").notNull(),
+  transferableCount: integer("transferable_count").notNull(),
 });
 
 // floor, listing count and latest listing of each collection's priced sale

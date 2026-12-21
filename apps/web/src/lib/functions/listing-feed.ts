@@ -1,4 +1,4 @@
-import { toPublicUser } from "@/lib/server/auth.server";
+import { publicUserColumns, toPublicUser } from "@/lib/server/auth.server";
 import { db } from "@/lib/server/db";
 import { readUserReps } from "@/lib/server/feedback.server";
 import { authenticatedMiddleware } from "@/lib/server/middlewares";
@@ -8,6 +8,7 @@ import {
   listingFeedWhere,
   openListing,
   postedCount,
+  storedItemColumns,
   storedWants,
 } from "@/lib/server/trades/feed.server";
 import { toFeedbackRep } from "@/lib/universal/feedback";
@@ -69,7 +70,11 @@ const slipColumns = {
     offers: true,
   },
   with: {
-    items: { where: { leftAt: { isNull: true } }, orderBy: { id: "asc" } },
+    items: {
+      columns: storedItemColumns,
+      where: { leftAt: { isNull: true } },
+      orderBy: { id: "asc" },
+    },
     wants: storedWants,
   },
 } as const;
@@ -108,7 +113,7 @@ export const $fetchListingFeed = createServerFn({ method: "GET" })
       },
       with: {
         ...slipColumns.with,
-        fromUser: true,
+        fromUser: { columns: publicUserColumns },
         fromCosmo: { columns: { username: true } },
       },
       orderBy: { bumpedAt: "desc", id: "desc" },

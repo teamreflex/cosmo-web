@@ -5,8 +5,7 @@ import {
   fetchPriceStats,
 } from "@/lib/server/objekts/metadata.server";
 import type { ObjektMetadata } from "@/lib/universal/objekts";
-import { collections, objekts } from "@apollo/database/indexer/schema";
-import { addr, Addresses } from "@apollo/util";
+import { collections, collectionStats } from "@apollo/database/indexer/schema";
 import { createFileRoute } from "@tanstack/react-router";
 import { eq, sql } from "drizzle-orm";
 
@@ -45,30 +44,25 @@ export const Route = createFileRoute("/api/objekts/metadata/$slug/")({
 });
 
 /**
- * Fetch the number of copies of a collection.
+ * Fetch the number of copies of a collection, and how many of them are transferable.
+ * A collection without objekts has no counts, which read as zero.
  */
 async function fetchCollection(slug: string) {
   const result = await indexer
     .select({
       createdAt: collections.createdAt,
       unobtainable: collections.unobtainable,
-      total: sql`COUNT(*)::int`.mapWith(Number),
-      transferable: sql`COUNT(CASE WHEN transferable = true AND ${
-        objekts.owner
-      } != ${addr(Addresses.SPIN)} THEN 1 END)::int`.mapWith(Number),
-      percentage: sql`
-        ROUND(
-          100.0 * COUNT(CASE WHEN transferable = true AND ${
-            objekts.owner
-          } != ${addr(Addresses.SPIN)} THEN 1 END) / COUNT(*),
-          2
-        )
-      `.mapWith(Number),
+      total: sql`coalesce(${collectionStats.objektCount}, 0)`.mapWith(Number),
+      transferable:
+        sql`coalesce(${collectionStats.transferableCount}, 0)`.mapWith(Number),
+      percentage:
+        sql`coalesce(round(100.0 * ${collectionStats.transferableCount} / ${collectionStats.objektCount}, 2), 0)`.mapWith(
+          Number,
+        ),
     })
     .from(collections)
-    .leftJoin(objekts, eq(collections.id, objekts.collectionId))
+    .leftJoin(collectionStats, eq(collectionStats.collectionId, collections.id))
     .where(eq(collections.slug, slug))
-    .groupBy(collections.id, collections.createdAt, collections.unobtainable)
     .comment({ fn: "fetchCollectionMetadata" });
 
   const collection = result[0];

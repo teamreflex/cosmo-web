@@ -163,6 +163,7 @@ export const lockedObjekts = pgTable(
     id: serial("id").primaryKey(),
     address: citext("address", { length: 42 }).notNull(),
     tokenId: integer("tokenId").notNull(),
+    // always true: the row is the lock, and unlocking deletes it
     locked: boolean("locked").notNull(),
   },
   (t) => [uniqueIndex("address_token_idx").on(t.address, t.tokenId)],
