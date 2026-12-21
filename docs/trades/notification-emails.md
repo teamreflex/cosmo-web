@@ -80,7 +80,7 @@
 
 ## The email
 
-- `planEmails()` turns each row into a typed `NotificationItem` (`@apollo/mail`) carrying data, not copy: the other party, what the recipient gets and sends, and its type's facts (an offer's expiry, a send deadline, whether staff acted, a dispute's outcome). Each type's wording and the subject live in [`packages/mail`](../../packages/mail/README.md), as plain English strings, not Paraglide messages.
+- `planEmails()` turns each row into a typed `NotificationItem` (`@apollo/mail`) carrying data, not copy: the other party, what the recipient gets and sends, and its type's facts (an offer's expiry, a send deadline, whether an accepted offer was a counter or a counter answered one, whether staff acted, a dispute's outcome). Each type's wording and the subject live in [`packages/mail`](../../packages/mail/README.md), as plain English strings, not Paraglide messages.
 - A request to cancel names its trade's deadline only while the trade is accepted, because a disputed trade's deadline has stopped.
 - The task reads each claimed trade's `trade_offer_items` and their objekts and collections from the indexer, so an item sums up both sides and shows their thumbnails; an objekt the indexer doesn't know is left out.
 - The subject is the most urgent item's (`URGENCY`: a moderator's reminder first, then a started 48 h send deadline), with " (+N more)" when the email covers more rows; the same item's line is the inbox preview.

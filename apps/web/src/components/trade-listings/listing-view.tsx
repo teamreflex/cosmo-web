@@ -53,6 +53,7 @@ import {
   type Notice,
   NoticeStrip,
   OffererCard,
+  PosterCounterCard,
 } from "./listing-status";
 import { UnitCounts } from "./listing-units";
 import OptionPicker from "./option-picker";
@@ -417,15 +418,10 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
         />
       );
     case "offerer":
-      return (
-        <OffererCard
-          listing={listing}
-          tradeId={role.tradeId}
-          expiresAt={role.expiresAt}
-          picks={role.picks}
-          given={role.given}
-          payment={role.payment}
-        />
+      return role.proposedBy === "from" ? (
+        <PosterCounterCard listing={listing} counter={role} />
+      ) : (
+        <OffererCard listing={listing} offer={role} />
       );
     case "refused": {
       if (role.reason === "busy") {
@@ -456,7 +452,7 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
             {role.viewer.endedOffer !== null && (
               <EndedOfferAlert
                 listing={listing}
-                status={role.viewer.endedOffer}
+                ended={role.viewer.endedOffer}
               />
             )}
             <Alert

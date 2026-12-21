@@ -1,27 +1,28 @@
 # Offers and counters
 
-An offer is a trade that starts `pending` and reserves nothing until it is accepted; it is either a direct offer or counter from Trade Matches, or an offer on a listing ([listings.md](listings.md#offers-on-listings)).
+An offer is a trade that starts `pending` and reserves nothing until it is accepted; it is either a direct offer or counter from Trade Matches, or an offer or counter on a listing ([listings.md](listings.md#offers-on-listings)).
 
 ## Offer states
 
 ```
-                       +--------------+
-  $sendOffer --------->|              |-- accept    answerer ---------------> accepted
-  $counterOffer ------>|   pending    |-- decline   answerer; or a ban, a
-  $claimListing ------>|              |             deletion, a closed
-  (claimTerms: offer)  |  expires_at  |             listing ----------------> declined
-                       |  now()+72h   |-- withdraw  proposer; or a ban, a
-                       | nothing live |             deletion ---------------> withdrawn
-                       +--------------+-- counter   answerer, direct offers
-                              |                     only: a new pending offer
-                              |                     with parent_id -> this --> countered
-                              |-- expire    trade-timers,
-                              |             expires_at <= now() ------------> expired
-                              +-- go_stale  drain: a token moved or turned
-                                            untransferable; or the listing
-                                            was edited ---------------------> stale
+                          +--------------+
+  $sendOffer ------------>|              |-- accept    answerer ------------------> accepted
+  $counterOffer --------->|   pending    |-- decline   answerer; or a ban, a
+  $claimListing --------->|              |             deletion, the listing
+  (claimTerms: offer)     |  expires_at  |             ending a claimer's offer ---> declined
+  $counterListingOffer -->|  now()+72h   |-- withdraw  proposer; or a ban, a
+                          | nothing live |             deletion, the listing
+                          +--------------+             ending a poster's counter --> withdrawn
+                                 |-- counter   answerer: a new pending offer
+                                 |             with parent_id -> this -------------> countered
+                                 |-- expire    trade-timers,
+                                 |             expires_at <= now() ----------------> expired
+                                 +-- go_stale  drain: a token moved or turned
+                                               untransferable; or the listing
+                                               was edited -------------------------> stale
 
-  proposer = the proposed_by side: from (direct offer, counter) or to (offer on a listing)
+  proposer = the proposed_by side: from (a direct offer or its counter, or the poster's counter
+             on a listing) or to (the claimer's offer or counter on a listing)
   answerer = the other side.  Every answer is refused once expires_at <= now().
 ```
 
@@ -40,10 +41,10 @@ An offer is a trade that starts `pending` and reserves nothing until it is accep
 - `$counterOffer` is open only to the answerer of a direct offer. It creates a new pending offer from the counterer, its own `from` side, with `parent_id` pointing at the original and a fresh 72 hours.
 - A counter keeps the original's two pinned addresses, swapped. The counterer must still hold theirs (`cosmo_not_held` or `cosmo_not_linked`), and the original's proposer theirs (`offer_unavailable`).
 - The original ends `countered` with a `countered { counterId }` event, and its proposer hears `offer_countered`.
-- A counter to an offer on a listing is refused `offer_unavailable` before any indexer work, and `transition()` refuses it too (`listing_offer`).
+- `$counterOffer` refuses an offer on a listing `offer_unavailable` before any indexer work, since those are countered against the listing ([listings.md](listings.md#countering-an-offer-on-a-listing)).
 - Accepting a direct offer (`$acceptOffer`) re-checks that both parties still hold the pinned addresses (the accepter `cosmo_not_held` or `cosmo_not_linked`, the sender `offer_unavailable`) and both sides' tokens, then moves it to `accepted` with the claim window (`CLAIM_WINDOW`, 48 h) and makes every item live.
 - `$endOffer` declines (the answerer) or withdraws (the proposer). The timeline's `declined` and `withdrawn` events name the side that acted.
-- Offers have no rate limit.
+- Direct offers, their counters and every answer have no rate limit; a counter on a listing spends the claim's ([tooling.md](../tooling.md#rate-limits)).
 
 ## Windows
 
@@ -54,15 +55,15 @@ An offer is a trade that starts `pending` and reserves nothing until it is accep
 
 ## Who hears about an offer
 
-| Event                                               | Notified                                    |
-| --------------------------------------------------- | ------------------------------------------- |
-| sent, or an offer on a listing created              | the answerer (`offer_received`)             |
-| accepted                                            | the proposer (`offer_accepted`)             |
-| declined by the answerer, a closed listing or a ban | the proposer (`offer_declined`)             |
-| countered                                           | the original's proposer (`offer_countered`) |
-| expired                                             | the proposer (`offer_expired`)              |
-| stale (drain or listing edit)                       | the proposer (`offer_stale`)                |
-| withdrawn, or closed by an account deletion         | nobody                                      |
+| Event                                                                                                        | Notified                                    |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| sent, or an offer on a listing created                                                                       | the answerer (`offer_received`)             |
+| accepted                                                                                                     | the proposer (`offer_accepted`)             |
+| declined by the answerer, the listing ending or a ban                                                        | the proposer (`offer_declined`)             |
+| countered                                                                                                    | the original's proposer (`offer_countered`) |
+| expired                                                                                                      | the proposer (`offer_expired`)              |
+| stale by the drain, or a claimer's by a listing edit                                                         | the proposer (`offer_stale`)                |
+| withdrawn, closed by an account deletion, or a poster's counter ended by a listing edit, withdrawal or close | nobody                                      |
 
 ## What a refusal may reveal
 

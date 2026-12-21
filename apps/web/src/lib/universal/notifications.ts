@@ -9,6 +9,7 @@ import {
 } from "@apollo/database/web/types";
 import type { TradePart } from "@apollo/trades/lifecycle";
 import type { TradePayment } from "@apollo/trades/payment";
+import type { CounterParent } from "./trades";
 
 export function isListMatchNotification(
   type: NotificationType,
@@ -67,9 +68,11 @@ export type TradeActor =
  * offer_stale, whose items are read, and `yourPart` what the recipient
  * does in the trade (TradePart) on a listing_claimed, where they are its
  * poster, or an offer_accepted, where they proposed it. `tokenYours` says the
- * objekt `token` on offer_stale is the recipient's own. `fromListing` says
- * an offer was on a listing, and `closer` what closed a declined one when
- * a party didn't: a ban, or the listing closing.
+ * objekt `token` on offer_stale is the recipient's own. `onListing` says an
+ * offer notification's trade is on a listing. `counters` is what the trade
+ * answers as a counter, a first offer or another counter, and null for a
+ * first offer. `closer` is what closed a declined offer when a party didn't:
+ * a ban, or the listing closing.
  */
 type TradeNotificationFields = {
   kind: "trade";
@@ -80,13 +83,26 @@ type TradeNotificationFields = {
   offer: { id: string; status: TradeOfferStatus };
   token: NotificationToken | null;
   tokenYours: boolean;
-  fromListing: boolean;
+  onListing: boolean;
+  counters: CounterParent["kind"] | null;
   closer: OfferCloser | null;
   objekts: NotificationToken[];
   asked: number;
   payment: TradePayment | null;
   yourPart: TradePart | null;
 };
+
+/**
+ * Which wording a notification about the recipient's offer takes: a counter's whenever the trade
+ * answered another offer, on a listing or not, else an offer on a listing's or a direct offer's.
+ */
+export function offerWording({
+  onListing,
+  counters,
+}: Pick<TradeNotificationFields, "onListing" | "counters">) {
+  if (counters !== null) return "counter";
+  return onListing ? "listing" : "direct";
+}
 
 /**
  * One notification as the bell's pages return it, newest first. A list

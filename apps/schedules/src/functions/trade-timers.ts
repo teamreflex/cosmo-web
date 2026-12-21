@@ -17,6 +17,7 @@ import {
   tradeOffers,
 } from "@apollo/database/web/schema";
 import { bumpUpdatedAt } from "@apollo/database/web/sql";
+import type { TradeSide } from "@apollo/database/web/types";
 import { DatabaseWeb } from "@apollo/services/database-web";
 import type { DisputeAlert } from "@apollo/trades/disputes";
 import {
@@ -47,7 +48,7 @@ const BATCH_SIZE = 100;
 
 /**
  * Expire the pending offers whose 72 hours have passed on the database's
- * clock, decline the pending offers on listings that closed, then end the
+ * clock, end the pending offers on listings that closed, then end the
  * accepted trades whose deadline the drain's chain-time
  * watermark has passed, never the clock, timing each out, completing it or,
  * with something sent or a payment marked paid and something still owed,
@@ -173,9 +174,9 @@ export const tradeTimersTask = {
       .where(and(pendingOffer, closedListing(tradeOffers.id)))
       .orderBy(asc(tradeOffers.id))
       .limit(BATCH_SIZE);
-    const declined =
+    const closedOffers =
       dueDecline.length === 0
-        ? []
+        ? { declined: [], withdrawn: [] }
         : yield* db.transaction((tx) =>
             Effect.gen(function* () {
               // users, then the offers in id order (docs/locking.md); a listing never reopens, so it needs no lock
@@ -194,37 +195,51 @@ export const tradeTimersTask = {
                 .orderBy(asc(tradeOffers.id))
                 .for("no key update");
 
-              // an offer accepted, answered or withdrawn since the scan is left alone
-              const { from, to } = offerTransition("decline");
-              const offers = yield* tx
-                .update(tradeOffers)
-                .set({
-                  status: to,
-                  endedAt: sql`now()`,
-                  updatedAt: bumpUpdatedAt,
-                })
-                .where(
-                  and(
-                    inArray(tradeOffers.id, ids),
-                    eq(tradeOffers.status, from),
-                    closedListing(tradeOffers.id),
-                  ),
-                )
-                .returning({
-                  id: tradeOffers.id,
-                  fromUserId: tradeOffers.fromUserId,
-                  toUserId: tradeOffers.toUserId,
-                  proposedBy: tradeOffers.proposedBy,
-                });
+              /**
+               * An offer answered since the scan is left alone. The claimer's offers and counters
+               * are declined by the listing; the poster's own counters are withdrawn as theirs.
+               */
+              const end = (
+                event: "decline" | "withdraw",
+                proposedBy: TradeSide,
+              ) => {
+                const { from, to } = offerTransition(event);
+                return tx
+                  .update(tradeOffers)
+                  .set({
+                    status: to,
+                    endedAt: sql`now()`,
+                    updatedAt: bumpUpdatedAt,
+                  })
+                  .where(
+                    and(
+                      inArray(tradeOffers.id, ids),
+                      eq(tradeOffers.status, from),
+                      eq(tradeOffers.proposedBy, proposedBy),
+                      closedListing(tradeOffers.id),
+                    ),
+                  )
+                  .returning({
+                    id: tradeOffers.id,
+                    fromUserId: tradeOffers.fromUserId,
+                    toUserId: tradeOffers.toUserId,
+                    proposedBy: tradeOffers.proposedBy,
+                  });
+              };
+              const offers = yield* end("decline", "to");
+              const counters = yield* end("withdraw", "from");
 
-              // the claimer who proposed each offer hears that the listing closed
-              yield* insertTradeEvents(
-                tx,
-                offers.map(({ id }) => ({
+              // the claimer who proposed each offer hears that the listing closed; nobody hears of the poster's counter
+              yield* insertTradeEvents(tx, [
+                ...offers.map(({ id }): TradeEventRow => ({
                   tradeId: id,
                   event: { type: "declined", by: "listing" },
                 })),
-              );
+                ...counters.map(({ id }): TradeEventRow => ({
+                  tradeId: id,
+                  event: { type: "withdrawn", by: "from" },
+                })),
+              ]);
               yield* insertTradeNotifications(
                 tx,
                 locked,
@@ -236,12 +251,18 @@ export const tradeTimersTask = {
                   tokenId: null,
                 })),
               );
-              return offers.map(({ id }) => id);
+              return {
+                declined: offers.map(({ id }) => id),
+                withdrawn: counters.map(({ id }) => id),
+              };
             }),
           );
-    yield* publishTradeUpdates(declined);
+    yield* publishTradeUpdates([
+      ...closedOffers.declined,
+      ...closedOffers.withdrawn,
+    ]);
     yield* Effect.logInfo(
-      `Declined ${declined.length} pending offers on closed listings`,
+      `Declined ${closedOffers.declined.length} pending offers and withdrew ${closedOffers.withdrawn.length} posters' counters on closed listings`,
     );
 
     const result = yield* db.transaction((tx) =>

@@ -10,8 +10,13 @@ import ResponsiveSheet from "../responsive-sheet";
 import TradePicker from "./trade-picker";
 
 type Props = {
-  /** the viewer's linked COSMO address, whose collection the picker lists */
+  /** the address whose collection the picker lists: the viewer's own, or a claimer's */
   address: string;
+  /**
+   * A claimer's objekts that can't be traded now, for a poster countering their offer, which
+   * makes the collection theirs: what the viewer gets rather than gives.
+   */
+  unusable?: ReadonlySet<number>;
   /** the want row as the page heads it */
   label: ReactNode;
   want: ListingFeedWant;
@@ -26,11 +31,13 @@ type Props = {
 };
 
 /**
- * The viewer's collection held to one want row, to pick what fills it, in
- * the same sheet and picker the composer offers from.
+ * A collection held to one want row, to pick what fills it, in the same
+ * sheet and picker the composer offers from: the viewer's own, or the
+ * claimer's when a poster counters their offer.
  */
 export default function RowPicker({
   address,
+  unusable,
   label,
   want,
   count,
@@ -42,12 +49,17 @@ export default function RowPicker({
 }: Props) {
   return (
     <ResponsiveSheet
-      title={m.listing_detail_picker_title()}
+      title={
+        unusable === undefined
+          ? m.listing_detail_picker_title()
+          : m.listing_detail_picker_title_theirs()
+      }
       open={open}
       onOpenChange={onOpenChange}
     >
       <TradePicker
         address={address}
+        unusable={unusable}
         heading={<div className="min-w-0 text-sm">{label}</div>}
         scope={wantScope(want)}
         collectionQuery={(filters) =>

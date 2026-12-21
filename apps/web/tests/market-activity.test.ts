@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   isNewSince,
+  marketActivityOrigin,
   type MarketActivityRow,
   marketActivityTradeStatuses,
   marketSnapshot,
@@ -65,5 +66,31 @@ describe("marketActivityTradeStatuses", () => {
     expect(
       marketActivityTradeStatuses({ view: "trades", status: "pending" }),
     ).toEqual([]);
+  });
+});
+
+describe("marketActivityOrigin", () => {
+  test("a counter on a listing names its parent and its listing", () => {
+    expect(
+      marketActivityOrigin(
+        { proposedBy: "from", parentId: "offer" },
+        "listing",
+      ),
+    ).toEqual({ kind: "counter", parentId: "offer", listingId: "listing" });
+  });
+
+  test("a direct offer's counter names its parent and no listing", () => {
+    expect(
+      marketActivityOrigin({ proposedBy: "from", parentId: "offer" }, null),
+    ).toEqual({ kind: "counter", parentId: "offer", listingId: null });
+  });
+
+  test("a claim has no proposer, unlike an offer on the listing", () => {
+    expect(
+      marketActivityOrigin({ proposedBy: null, parentId: null }, "listing"),
+    ).toEqual({ kind: "claim", listingId: "listing" });
+    expect(
+      marketActivityOrigin({ proposedBy: "to", parentId: null }, "listing"),
+    ).toEqual({ kind: "listing_offer", listingId: "listing" });
   });
 });

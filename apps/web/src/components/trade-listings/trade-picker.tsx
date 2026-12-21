@@ -8,6 +8,7 @@ import { m } from "@/i18n/messages";
 import { offerBlock } from "@/lib/client/trade-listings";
 import { tradeTokenStatesQuery } from "@/lib/queries/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
+import type { TokenFlags } from "@apollo/trades/holdings";
 import { IconHeartBroken, IconRefresh } from "@tabler/icons-react";
 import {
   QueryErrorResetBoundary,
@@ -37,21 +38,27 @@ type Props = {
   editedListing?: string;
   /** what a picked card's pill says, when it has one */
   pickedLabel: string | null;
+  /**
+   * Another party's objekts that can't be traded now, greyed without why, for a collection that
+   * isn't the viewer's own: only an address's holder may read its locks and live trades.
+   */
+  unusable?: ReadonlySet<number>;
   onToggle: (objekt: Objekt.Objekt) => void;
   onDone: () => void;
 };
 
 /**
- * Picks objekts to trade from the viewer's collection, for the composer's
- * offer or a listing's want row. Objekts that can't be traded right now
- * stay in the grid, greyed with why. A failed read stays inside the picker,
- * so the form around it keeps what was entered.
+ * Picks objekts to trade from the viewer's collection, or the other party's for a poster's counter.
+ * Objekts that can't be traded right now stay in the grid, greyed with why, or only as unavailable
+ * in another party's collection.
+ * A failed read stays inside the picker, so the form around it keeps what was entered.
  */
 export default function TradePicker({
   address,
   heading,
   onDone,
   picked,
+  unusable,
   ...props
 }: Props) {
   return (
@@ -82,7 +89,21 @@ export default function TradePicker({
             )}
           >
             <Suspense fallback={<PickerFallback />}>
-              <PickerWithStates address={address} picked={picked} {...props} />
+              {unusable === undefined ? (
+                <PickerWithStates
+                  address={address}
+                  picked={picked}
+                  {...props}
+                />
+              ) : (
+                <PickerCards
+                  address={address}
+                  picked={picked}
+                  states={noFlags}
+                  unusable={unusable}
+                  {...props}
+                />
+              )}
             </Suspense>
           </ErrorBoundary>
         )}
@@ -91,20 +112,31 @@ export default function TradePicker({
   );
 }
 
-function PickerWithStates({
+// another party's collection is read without its locks and live trades
+const noFlags: TokenFlags = { locked: new Set(), live: new Set() };
+
+type CardsProps = Omit<Props, "heading" | "onDone">;
+
+// the viewer's own collection, greyed with why each objekt can't be traded
+function PickerWithStates(props: CardsProps) {
+  const { data: states } = useSuspenseQuery(
+    tradeTokenStatesQuery(props.address, props.editedListing),
+  );
+  return <PickerCards {...props} states={states} />;
+}
+
+function PickerCards({
   address,
   scope,
   collectionQuery,
   picked,
   full,
   elsewhere,
-  editedListing,
   pickedLabel,
+  unusable,
   onToggle,
-}: Omit<Props, "heading" | "onDone">) {
-  const { data: states } = useSuspenseQuery(
-    tradeTokenStatesQuery(address, editedListing),
-  );
+  states,
+}: CardsProps & { states: TokenFlags }) {
   const toggle = useEventCallback(onToggle);
 
   return (
@@ -123,7 +155,9 @@ function PickerWithStates({
             blocked={
               elsewhere?.has(tokenId)
                 ? m.listing_detail_card_other_row()
-                : offerBlock(objekt.objekt, states)
+                : unusable?.has(tokenId)
+                  ? m.list_matches_card_unavailable()
+                  : offerBlock(objekt.objekt, states)
             }
             full={full}
             pickedLabel={pickedLabel}

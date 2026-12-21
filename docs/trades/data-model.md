@@ -11,15 +11,17 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 
 ## Sides
 
-| Row                     | `from` | `to`      | `proposed_by`             |
-| ----------------------- | ------ | --------- | ------------------------- |
-| listing                 | poster | none      | null                      |
-| claim's trade           | poster | claimer   | null (it starts accepted) |
-| offer on a listing      | poster | claimer   | `to`                      |
-| direct offer or counter | sender | recipient | `from`                    |
+| Row                                                 | `from` | `to`      | `proposed_by`             |
+| --------------------------------------------------- | ------ | --------- | ------------------------- |
+| listing                                             | poster | none      | null                      |
+| claim's trade                                       | poster | claimer   | null (it starts accepted) |
+| offer on a listing, or the claimer's counter on one | poster | claimer   | `to`                      |
+| the poster's counter on a listing                   | poster | claimer   | `from`                    |
+| direct offer or counter                             | sender | recipient | `from`                    |
 
 - `proposed_by` stays set after the offer ends. The proposer may withdraw; only the other side (the answerer) may accept, decline or counter.
-- A pending row has one of two legal shapes: `proposed_by = from` with no item carrying a `listing_id`, or `proposed_by = to` with items from a listing. `tradeState()` throws on anything else, so an insert path that mixes them breaks every read of that trade. The pending `TradeState` carries only `proposedBy`; whether it came from a listing is `tradeListingId()`.
+- A row from a listing has the poster on `from` and the claimer on `to` whoever proposed it; only a direct counter swaps its offer's sides ([offers.md](offers.md#direct-offers-and-counters)).
+- A pending row with `proposed_by = to` must have items from a listing; `proposed_by = from` may have them or not. `tradeState()` throws on `to` off a listing, so an insert path that writes one breaks every read of that trade. The pending `TradeState` carries only `proposedBy`; whether it came from a listing is `tradeListingId()`.
 - `from_address` and `to_address` are pinned when the row is created, each to one of its party's linked COSMO accounts: the one the poster posted from, the claimer claimed as or the sender sent from, and for a direct offer's recipient the one holding the objekts it asks for ([offers.md](offers.md#direct-offers-and-counters)).
 - Nothing rewrites a pinned address: a primary switch, an unlink or a relink never redirects a trade, and the drain compares transfers only against these addresses ([drain.md](drain.md#rules)).
 - Every recheck asks whether the party still holds the pinned address (`heldAddress()`, `holdsAddress()`), never whether it is their primary.
@@ -111,4 +113,4 @@ A payment is money the two parties move outside Apollo; the trade records what w
 - Only the recipient's Confirm received settles a payment. The payer's Mark paid is their word that they paid, which only the deadline counts ([lifecycle.md](lifecycle.md#payments)).
 - When one side sends nothing but the payment (its part is `pay`, `tradeParts()`), its rater is the buyer and the other the seller; a payment beside objekts on both sides (`send_pay`) leaves two traders (`feedbackRole()`).
 - A listing is a sale or a buy only when one side is payment-only, judged per option from each side's part (`listingParts()`): an option asking for the claimer's payment and no objekt rows is a sale, a buy listing (`max_units` set, never judged from how many objekts are left in a pool) a buy whichever option is given, anything else a trade. A listing is every type its options make it (`listingTypesOf()`), so "any Special objekt or $3" is both a trade and a sale, mirrored in SQL by the feed's Type filter.
-- Direct offers and counters carry no payment.
+- Direct offers and their counters carry no payment.

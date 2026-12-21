@@ -39,14 +39,23 @@ export function offerRoles(trade: Pick<TradeView, "proposedBy" | "parties">) {
 
 /**
  * What a side's party is to the trade: a listing's poster, or its claimer,
- * who accepted it or made an offer on it, or a direct offer's sender or
- * recipient. A direct offer has no listing.
+ * who accepted it or made an offer on it, or a direct offer's or counter's
+ * sender or recipient. A direct offer has no listing.
  */
 export function partyRole(
   side: TradeSide,
-  { listingId, proposedBy }: Pick<TradeView, "listingId" | "proposedBy">,
+  {
+    listingId,
+    proposedBy,
+    parent,
+  }: Pick<TradeView, "listingId" | "proposedBy" | "parent">,
 ) {
   if (listingId === null) {
+    if (parent !== null) {
+      return side === "from"
+        ? m.trade_page_role_sender_counter()
+        : m.trade_page_role_recipient_counter();
+    }
     return side === "from"
       ? m.trade_page_role_sender()
       : m.trade_page_role_recipient();
@@ -141,19 +150,27 @@ export const chatDayFormat = {
 /**
  * Why an offer action was refused, naming the copy from `copies` when the
  * server could tell which: the caller's own with why, or one on the other
- * party's side without.
+ * party's side without. When the trade acted on is a counter, its expiry
+ * and a refusal that names no copy say counter.
  */
 export function formatOfferError(
   error: Error,
   copies: Iterable<
     Pick<TradeItemView, "tokenId" | "serial" | "collection" | "slug">
   >,
+  counter: boolean,
 ) {
   const refusal = offerTokenRefusal(error);
   const copy = [...copies].find(
     ({ tokenId }) => refusal !== null && tokenId === refusal.tokenId,
   );
   if (refusal === null || copy === undefined || copy.serial === null) {
+    if (counter && error.message === "offer_expired") {
+      return m.trade_error_counter_expired();
+    }
+    if (counter && error.message === "offer_unavailable") {
+      return m.trade_error_counter_unavailable();
+    }
     return formatError(error);
   }
   const token = { objekt: itemLabel(copy), serial: copy.serial };

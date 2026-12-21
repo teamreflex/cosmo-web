@@ -21,7 +21,7 @@ import type { PublicUser } from "./auth";
 import type { FeedbackRep, TradeFeedbackView } from "./feedback";
 import type { Objekt } from "./objekt-conversion";
 import type { myTradesCursorSchema } from "./schema/trades";
-import type { ListingFeedItem } from "./trade-listings";
+import type { ListingFeedItem, OfferTerms } from "./trade-listings";
 
 /**
  * One side of a trade. All are null once the side's account is deleted,
@@ -130,14 +130,12 @@ export function offerCloser(event: TradeEvent | null): OfferCloser | null {
 }
 
 /**
- * Where a trade is. An offer is on its `offer` stage until the side that
- * didn't propose it accepts it, with the side that proposed it, when it
- * expires, what closed it when a ban, an account deletion or its listing
- * closing did rather than a party, and, once countered, the counter's id, whether it still waits for
- * an answer and the objekts it swaps in. Anything accepted is on its `trade`
- * stage, with the side that proposed it when it started as an offer (null
- * for a claim), where `deadlinePassed` says the deadline has passed the
- * drain's watermark, so the parties can no longer act.
+ * Where a trade is.
+ * An offer is on its `offer` stage until the side that didn't propose it accepts it, with what
+ * closed it when a ban, an account deletion or its listing closing did rather than a party, and,
+ * once countered, the counter (OfferCounter).
+ * Anything accepted is on its `trade` stage, `proposedBy` null for a claim, where `deadlinePassed`
+ * says the deadline has passed the drain's watermark, so the parties can no longer act.
  */
 export type TradeStage =
   | {
@@ -145,11 +143,7 @@ export type TradeStage =
       proposedBy: TradeSide;
       expiresAt: Date;
       closer: OfferCloser | null;
-      counter: {
-        id: string;
-        pending: boolean;
-        items: TradeNamedItem[];
-      } | null;
+      counter: OfferCounter | null;
     }
   | {
       stage: "trade";
@@ -159,12 +153,35 @@ export type TradeStage =
     };
 
 /**
- * A trade as its page shows it. `items` are its objekts and `payment` its
- * payment, if any, with `paymentMethods` the methods its listing accepts,
- * which the payment's recipient confirms one of. `parts` is what each side
- * does (tradeParts()). `parentId` is the offer a
- * counter answers. `feedback` is where the viewer's feedback stands, `none`
- * for staff.
+ * The counter that ended an offer.
+ * On a listing `terms` holds both offers' terms as counterDiff() compares them, read against the
+ * listing's units now; it is null for a direct offer, whose counter swaps sides, and once an edit
+ * has changed the units so that either no longer divides into them.
+ */
+export type OfferCounter = {
+  id: string;
+  pending: boolean;
+  items: TradeNamedItem[];
+  terms: { offer: OfferTerms; counter: OfferTerms } | null;
+};
+
+/**
+ * The offer a counter answers: its id, and whether it was a first offer or itself a counter.
+ */
+export type CounterParent = { id: string; kind: "offer" | "counter" };
+
+// whether a trade is a first offer (or a claim) or a counter, which its copy names it as
+export function offerKind(trade: { parent: CounterParent | null }) {
+  return trade.parent === null ? "offer" : "counter";
+}
+
+/**
+ * A trade as its page shows it.
+ * `items` are its objekts and `payment` its payment, if any, with `paymentMethods` the methods its
+ * listing accepts, which the payment's recipient confirms one of.
+ * `parts` is what each side does (tradeParts()).
+ * `parent` is the offer a counter answers, null for a first offer or a claim.
+ * `feedback` is where the viewer's feedback stands, `none` for staff.
  */
 export type TradeView = TradeStage & {
   id: string;
@@ -175,7 +192,7 @@ export type TradeView = TradeStage & {
   endedAt: Date | null;
   dispute: TradeDispute | null;
   listingId: string | null;
-  parentId: string | null;
+  parent: CounterParent | null;
   parties: Record<TradeSide, TradeParty>;
   items: TradeItemView[];
   events: { id: number; createdAt: Date; event: TradeEvent }[];

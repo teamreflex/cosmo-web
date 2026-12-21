@@ -42,9 +42,13 @@ export function itemLine(item: NotificationItem, appName: string): string {
     case "offer_received":
       return `${party} sent you an offer`;
     case "offer_countered":
-      return `${party} countered your offer`;
+      return item.again
+        ? `${party} sent you a new counter`
+        : `${party} countered your offer`;
     case "offer_accepted":
-      return `${party} accepted your offer`;
+      return item.counter
+        ? `${party} accepted your counter`
+        : `${party} accepted your offer`;
     case "listing_claimed":
       return `${party} accepted your listing`;
     case "trade_deadline_extended":
@@ -108,7 +112,7 @@ const sendYourSide = {
 
 /**
  * One notification: its line, what to do by when, both sides of its trade unless it is a bare
- * reminder, and a button to its offer or trade.
+ * reminder, and a button to its offer, counter or trade.
  */
 export function NotificationItemView({
   item,
@@ -134,9 +138,11 @@ export function NotificationItemView({
       <Section className="pt-5">
         <ActionButton
           label={
-            item.type === "offer_received" || item.type === "offer_countered"
+            item.type === "offer_received"
               ? "View offer"
-              : "View trade"
+              : item.type === "offer_countered"
+                ? "View counter"
+                : "View trade"
           }
           url={item.url}
         />

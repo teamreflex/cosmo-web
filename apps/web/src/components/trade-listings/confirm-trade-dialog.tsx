@@ -5,10 +5,10 @@ import { formatError } from "@/lib/client/errors";
 import { type ClaimFailure, claimFailure } from "@/lib/client/errors/trades";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import {
-  formatAmount,
   objektName,
   pickShown,
   posterName,
+  takesAmount,
   wantLabel,
 } from "@/lib/client/trade-listings";
 import { env } from "@/lib/env/client";
@@ -23,18 +23,12 @@ import {
   type TokenRefusalReason,
 } from "@/lib/universal/trade-listings";
 import { cn, track } from "@/lib/utils";
-import type { TradeSide } from "@apollo/database/web/types";
 import {
   claimTerms,
   type TradePart,
   type TradeParts,
 } from "@apollo/trades/lifecycle";
-import {
-  amountSchema,
-  type ListingPayment,
-  MAX_PAYMENT_AMOUNT,
-  toNumeric,
-} from "@apollo/trades/payment";
+import { amountSchema } from "@apollo/trades/payment";
 import { CLAIM_WINDOW, OFFER_WINDOW } from "@apollo/trades/timers";
 import { formatSerial, isEqual } from "@apollo/util";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
@@ -50,7 +44,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 import TradingAs from "../trades/trading-as";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
@@ -62,14 +56,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from "../ui/dialog";
-import { Label } from "../ui/label";
 import { Spinner } from "../ui/spinner";
 import { Timestamp } from "../ui/timestamp";
-import { AmountField } from "./composer-payment";
 import type { Notice } from "./listing-status";
+import { ProposedPayment } from "./offer-amount";
 import { ExactBadges, RangeBadges } from "./range-want";
 import { Eyebrow } from "./side-heading";
-import { PaymentBox } from "./want-label";
 
 type Props = {
   listing: ListingAt;
@@ -276,6 +268,7 @@ export default function ConfirmTradeDialog({
                 <ProposedPayment
                   listing={listing}
                   sender="to"
+                  viewer="to"
                   units={snapshot?.units ?? 1}
                   proposing={proposing}
                   amount={amount}
@@ -300,6 +293,7 @@ export default function ConfirmTradeDialog({
                 <ProposedPayment
                   listing={listing}
                   sender="from"
+                  viewer="to"
                   units={snapshot?.units ?? 1}
                   proposing={proposing}
                   amount={amount}
@@ -424,11 +418,6 @@ function useOfferTerms(listing: ListingAt, snapshot: ConfirmSnapshot | null) {
               (offers ? OFFER_WINDOW : CLAIM_WINDOW),
           ),
   };
-}
-
-// whether the claimer names the amount: the listing takes offers on its payment, theirs or a buy listing's
-function takesAmount(listing: ListingAt) {
-  return listing.payment !== null && listing.payment.mode !== "price_only";
 }
 
 // whether an empty amount offers the asking price: a range row beside an asking price
@@ -627,111 +616,6 @@ function groupHead({ want }: PickerRow, count: number) {
     case "choice":
       return <ExactBadges count={count} name={wantLabel(want)} />;
   }
-}
-
-/**
- * The payment `sender` sends, `to` the claimer or `from` the poster: the
- * amount the claimer offers when the listing takes offers on its payment,
- * else the payment the trade records for the units claimed, in its own
- * currency. Nothing on the other side, or without a payment.
- */
-function ProposedPayment({
-  listing,
-  sender,
-  units,
-  proposing,
-  amount,
-  invalid,
-  onAmount,
-}: {
-  listing: ListingAt;
-  sender: TradeSide;
-  units: number;
-  proposing: boolean;
-  amount: string;
-  invalid: boolean;
-  onAmount: (amount: string) => void;
-}) {
-  if (listing.payment?.side !== sender) return null;
-  return proposing ? (
-    <OfferAmount
-      payment={listing.payment}
-      units={units}
-      amount={amount}
-      invalid={invalid}
-      onChange={onAmount}
-    />
-  ) : (
-    <PaymentBox
-      payment={listing.payment}
-      units={units}
-      perUnit={listing.units.kind === "buy"}
-      accepting
-      className="px-3 py-2.5"
-    />
-  );
-}
-
-/**
- * The amount the claimer offers for each trade, in the listing's currency,
- * its placeholder the asking price when there is one, with the total for
- * every unit the offer takes, and why it can't go when it can't.
- */
-function OfferAmount({
-  payment,
-  units,
-  amount,
-  invalid,
-  onChange,
-}: {
-  payment: ListingPayment;
-  units: number;
-  amount: string;
-  invalid: boolean;
-  onChange: (amount: string) => void;
-}) {
-  const id = useId();
-  const reasonId = useId();
-  const parsed = amountSchema.safeParse(amount);
-  return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Label htmlFor={id}>{m.listing_offer_amount()}</Label>
-        <AmountField
-          id={id}
-          currency={payment.currency}
-          amount={amount}
-          placeholder={
-            payment.amount === null
-              ? m.listing_composer_payment_amount()
-              : toNumeric(payment.amount)
-          }
-          aria-invalid={invalid}
-          aria-describedby={invalid ? reasonId : undefined}
-          onChange={onChange}
-          className="w-28"
-        />
-        {units > 1 && (
-          <span className="text-muted-foreground">
-            {parsed.success
-              ? m.listing_offer_amount_total({
-                  count: units,
-                  amount: formatAmount(parsed.data, payment.currency),
-                  total: formatAmount(parsed.data * units, payment.currency),
-                })
-              : m.listing_detail_payment_each()}
-          </span>
-        )}
-      </div>
-      {invalid && (
-        <p id={reasonId} className="text-xs text-destructive">
-          {m.listing_offer_amount_invalid({
-            max: formatAmount(MAX_PAYMENT_AMOUNT, payment.currency),
-          })}
-        </p>
-      )}
-    </div>
-  );
 }
 
 /**

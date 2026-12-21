@@ -292,15 +292,30 @@ function viewer(side: TradeSide | null, actor: TradeSide) {
   return side === actor ? "you" : "them";
 }
 
-// an ending a ban, an account deletion or the listing closing caused, which names neither party
-function closedEvent(by: OfferCloser) {
+/**
+ * An ending a ban, an account deletion or the listing closing caused, which names neither party,
+ * worded for a counter when the trade is one.
+ */
+function closedEvent(by: OfferCloser, counter: boolean) {
   switch (by) {
     case "staff":
-      return m.trade_page_event_closed_staff({ appName: env.VITE_APP_NAME });
+      return (
+        counter
+          ? m.trade_page_event_closed_staff_counter
+          : m.trade_page_event_closed_staff
+      )({ appName: env.VITE_APP_NAME });
     case "deletion":
-      return m.trade_page_event_closed_deletion();
+      return (
+        counter
+          ? m.trade_page_event_closed_deletion_counter
+          : m.trade_page_event_closed_deletion
+      )();
     case "listing":
-      return m.trade_page_event_closed_listing();
+      return (
+        counter
+          ? m.trade_page_event_closed_listing_counter
+          : m.trade_page_event_closed_listing
+      )();
   }
 }
 
@@ -309,7 +324,8 @@ function closedEvent(by: OfferCloser) {
  * how it ended unaccepted, which a ban's closing puts down to staff without
  * naming who was banned, an account deletion's to the deletion, and a
  * listing's closing to the listing. An offer on a listing says so where
- * that reads differently.
+ * that reads differently, and a counter is named a counter throughout, a
+ * counter to a counter, or a counter countered, a new counter.
  */
 function describeOfferEvent(
   trade: TradeView,
@@ -318,6 +334,8 @@ function describeOfferEvent(
 ): ReactNode {
   const { proposedBy, answeredBy, sender, recipient } = offerRoles(trade);
   const onListing = trade.listingId !== null;
+  const { parent } = trade;
+  const counter = parent !== null;
   const linkTo =
     (id: string) =>
     ({ children }: { children?: ReactNode }) => (
@@ -332,8 +350,8 @@ function describeOfferEvent(
 
   switch (event.type) {
     case "offered":
-      // a counter links back to the offer it answers
-      return trade.parentId === null ? (
+      // a counter links back to the offer or counter it answers
+      return parent === null ? (
         <ParaglideMessage
           message={
             (onListing
@@ -354,58 +372,83 @@ function describeOfferEvent(
       ) : (
         <ParaglideMessage
           message={
-            {
-              you: m.trade_page_event_counter_offered_you,
-              them: m.trade_page_event_counter_offered_them,
-              staff: m.trade_page_event_counter_offered_staff,
-            }[viewer(side, proposedBy)]
+            (parent.kind === "counter"
+              ? {
+                  you: m.trade_page_event_counter_offered_again_you,
+                  them: m.trade_page_event_counter_offered_again_them,
+                  staff: m.trade_page_event_counter_offered_again_staff,
+                }
+              : {
+                  you: m.trade_page_event_counter_offered_you,
+                  them: m.trade_page_event_counter_offered_them,
+                  staff: m.trade_page_event_counter_offered_staff,
+                })[viewer(side, proposedBy)]
           }
           inputs={{ sender, recipient }}
-          markup={{ ...bold, link: linkTo(trade.parentId) }}
+          markup={{ ...bold, link: linkTo(parent.id) }}
         />
       );
+    // a counter, on a listing or not, reads as accepting the counter
     case "accepted":
       return (
         <ParaglideMessage
           message={
-            (onListing
+            (counter
               ? {
-                  you: m.trade_page_event_accepted_listing_offer_you,
-                  them: m.trade_page_event_accepted_listing_offer_them,
-                  staff: m.trade_page_event_accepted_listing_offer_staff,
+                  you: m.trade_page_event_accepted_counter_you,
+                  them: m.trade_page_event_accepted_counter_them,
+                  staff: m.trade_page_event_accepted_counter_staff,
                 }
-              : {
-                  you: m.trade_page_event_accepted_offer_you,
-                  them: m.trade_page_event_accepted_offer_them,
-                  staff: m.trade_page_event_accepted_offer_staff,
-                })[viewer(side, answeredBy)]
+              : onListing
+                ? {
+                    you: m.trade_page_event_accepted_listing_offer_you,
+                    them: m.trade_page_event_accepted_listing_offer_them,
+                    staff: m.trade_page_event_accepted_listing_offer_staff,
+                  }
+                : {
+                    you: m.trade_page_event_accepted_offer_you,
+                    them: m.trade_page_event_accepted_offer_them,
+                    staff: m.trade_page_event_accepted_offer_staff,
+                  })[viewer(side, answeredBy)]
           }
           inputs={{ sender, recipient }}
           markup={bold}
         />
       );
     case "declined":
-      if (isOfferCloser(event.by)) return closedEvent(event.by);
+      if (isOfferCloser(event.by)) return closedEvent(event.by, counter);
       return (
         <ParaglideMessage
           message={
-            {
-              you: m.trade_page_event_declined_you,
-              them: m.trade_page_event_declined_them,
-              staff: m.trade_page_event_declined_staff,
-            }[viewer(side, event.by)]
+            (counter
+              ? {
+                  you: m.trade_page_event_declined_counter_you,
+                  them: m.trade_page_event_declined_counter_them,
+                  staff: m.trade_page_event_declined_counter_staff,
+                }
+              : {
+                  you: m.trade_page_event_declined_you,
+                  them: m.trade_page_event_declined_them,
+                  staff: m.trade_page_event_declined_staff,
+                })[viewer(side, event.by)]
           }
           inputs={{ sender, recipient }}
           markup={bold}
         />
       );
     case "withdrawn":
-      if (isOfferCloser(event.by)) return closedEvent(event.by);
+      if (isOfferCloser(event.by)) return closedEvent(event.by, counter);
       return side === event.by ? (
-        m.trade_page_event_withdrawn_you()
+        (counter
+          ? m.trade_page_event_withdrawn_counter_you
+          : m.trade_page_event_withdrawn_you)()
       ) : (
         <ParaglideMessage
-          message={m.trade_page_event_withdrawn_them}
+          message={
+            counter
+              ? m.trade_page_event_withdrawn_counter_them
+              : m.trade_page_event_withdrawn_them
+          }
           inputs={{ sender }}
           markup={bold}
         />
@@ -414,11 +457,17 @@ function describeOfferEvent(
       return (
         <ParaglideMessage
           message={
-            {
-              you: m.trade_page_event_countered_you,
-              them: m.trade_page_event_countered_them,
-              staff: m.trade_page_event_countered_staff,
-            }[viewer(side, answeredBy)]
+            (counter
+              ? {
+                  you: m.trade_page_event_countered_again_you,
+                  them: m.trade_page_event_countered_again_them,
+                  staff: m.trade_page_event_countered_again_staff,
+                }
+              : {
+                  you: m.trade_page_event_countered_you,
+                  them: m.trade_page_event_countered_them,
+                  staff: m.trade_page_event_countered_staff,
+                })[viewer(side, answeredBy)]
           }
           inputs={{ sender, recipient }}
           markup={{ ...bold, link: linkTo(event.counterId) }}
@@ -426,10 +475,16 @@ function describeOfferEvent(
       );
     case "expired":
       return side === answeredBy ? (
-        m.trade_page_event_expired_you()
+        (counter
+          ? m.trade_page_event_expired_counter_you
+          : m.trade_page_event_expired_you)()
       ) : (
         <ParaglideMessage
-          message={m.trade_page_event_expired_them}
+          message={
+            counter
+              ? m.trade_page_event_expired_counter_them
+              : m.trade_page_event_expired_them
+          }
           inputs={{ recipient }}
           markup={bold}
         />
@@ -444,19 +499,26 @@ function describeOfferEvent(
 /**
  * Why an offer went stale: the poster edited the listing it was on, which
  * is always their (`from`) side, or an offered objekt left its holder or
- * turned untransferable.
+ * turned untransferable. A counter says the counter can't go ahead.
  */
 function describeStale(
   trade: TradeView,
   side: TradeSide | null,
   event: Extract<OfferEvent, { type: "stale" }>,
 ): ReactNode {
+  const counter = trade.parent !== null;
   if (event.reason === "edited") {
     return side === "from" ? (
-      m.trade_page_event_stale_edited_you()
+      (counter
+        ? m.trade_page_event_stale_edited_you_counter
+        : m.trade_page_event_stale_edited_you)()
     ) : (
       <ParaglideMessage
-        message={m.trade_page_event_stale_edited_them}
+        message={
+          counter
+            ? m.trade_page_event_stale_edited_them_counter
+            : m.trade_page_event_stale_edited_them
+        }
         inputs={{ name: partyName(trade.parties.from) }}
         markup={bold}
       />
@@ -466,19 +528,31 @@ function describeStale(
   if (item === undefined) return null;
   return event.reason === "untransferable" ? (
     <ParaglideMessage
-      message={m.trade_page_event_stale_untransferable}
+      message={
+        counter
+          ? m.trade_page_event_stale_untransferable_counter
+          : m.trade_page_event_stale_untransferable
+      }
       inputs={{ objekt: itemName(item) }}
       markup={bold}
     />
   ) : item.sender === side ? (
     <ParaglideMessage
-      message={m.trade_page_event_stale_yours}
+      message={
+        counter
+          ? m.trade_page_event_stale_yours_counter
+          : m.trade_page_event_stale_yours
+      }
       inputs={{ objekt: itemName(item) }}
       markup={bold}
     />
   ) : (
     <ParaglideMessage
-      message={m.trade_page_event_stale_theirs}
+      message={
+        counter
+          ? m.trade_page_event_stale_theirs_counter
+          : m.trade_page_event_stale_theirs
+      }
       inputs={{
         objekt: itemName(item),
         name: partyName(trade.parties[item.sender]),

@@ -33,11 +33,22 @@ export type ConfirmSnapshot = {
 };
 
 /**
+ * What the picks start from: how many units, the pool objekts taken and the
+ * copies picked per want row.
+ */
+type PicksStart = {
+  units: number;
+  offered: number[];
+  picked: ListingPick[][];
+};
+
+/**
  * The viewer's claim on the option they give as they build it: how many
  * units, the pool objekts they get, their picks per want row, and whether
  * it all fits. A bundle (no `ratio`) takes its whole pool, so it has no
  * units or pool picks to choose, and a buy listing has no pool to pick
- * from. Null unless the viewer is picking.
+ * from. It starts from `start`, an offer being countered, or from nothing
+ * picked at one unit. Null unless the viewer is picking.
  */
 export function useListingPicks(
   listing: Pick<ListingAt, "units" | "items" | "wants" | "payment">,
@@ -46,6 +57,7 @@ export function useListingPicks(
   rows: PickerRow[],
   // whether Accept claims, sends an offer, or the viewer picks which
   acceptance: ListingAcceptance,
+  start?: PicksStart,
 ) {
   // a buy listing has no pool, so its units take none of it
   const unitSize = listing.units.kind === "pool" ? listing.units.unitSize : 0;
@@ -53,11 +65,14 @@ export function useListingPicks(
   const free = listing.items.flatMap((item) =>
     item.availability.kind === "free" ? [item.tokenId] : [],
   );
-  const [state, setState] = useState(() => ({
-    units: 1,
-    offered: Array.of<number>(),
-    picked: rows.map((): ListingPick[] => []),
-  }));
+  const [state, setState] = useState(
+    (): PicksStart =>
+      start ?? {
+        units: 1,
+        offered: [],
+        picked: rows.map((): ListingPick[] => []),
+      },
+  );
   if (viewer === null) return null;
 
   const { units, picked } = state;
@@ -139,6 +154,13 @@ export function useListingPicks(
     dropOffered: (tokenId: number) =>
       update((current) => ({
         offered: current.offered.filter((shown) => shown !== tokenId),
+      })),
+    // a copy the server says can't be given, out of whichever row holds it
+    dropPicked: (tokenId: number) =>
+      update((current) => ({
+        picked: current.picked.map((picks) =>
+          picks.filter((shown) => shown.tokenId !== tokenId),
+        ),
       })),
     /**
      * Takes a copy out of the row, or adds it while the row has room and it

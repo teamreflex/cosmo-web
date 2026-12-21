@@ -3,6 +3,7 @@ import {
   $fetchOfferSerials,
 } from "@/lib/functions/lists";
 import {
+  $fetchCounterContext,
   $fetchMyTrades,
   $fetchSubstituteCandidates,
   $fetchTrade,
@@ -50,7 +51,7 @@ export const offerSerialsQuery = (
 /**
  * What the recipient of a pending direct offer or counter could put in a
  * counter to it, with the copy behind each collection. An offer on a listing
- * can't be countered.
+ * is countered against its listing (counterContextQuery).
  */
 export const counterMatchesQuery = (tradeId: string) =>
   queryOptions({
@@ -58,6 +59,22 @@ export const counterMatchesQuery = (tradeId: string) =>
     queryFn: ({ signal }) =>
       $fetchCounterMatches({ signal, data: { tradeId } }),
     staleTime: 1000 * 60,
+  });
+
+/**
+ * What the counter sheet for a pending offer on a listing starts from (CounterContext).
+ * Read each time the sheet opens, since the listing or the claimer's objekts may have changed.
+ */
+export const counterContextQuery = (tradeId: string) =>
+  queryOptions({
+    queryKey: [...tradesKey, "counter-context", tradeId],
+    queryFn: ({ signal }) =>
+      $fetchCounterContext({ signal, data: { tradeId } }),
+    staleTime: 0,
+    // held as briefly as suspense allows, so reopening never seeds picks from an earlier read
+    gcTime: 0,
+    // a refusal is the answer, and the sheet has its own Retry for anything else
+    retry: false,
   });
 
 /**

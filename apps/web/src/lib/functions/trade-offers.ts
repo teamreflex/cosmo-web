@@ -104,7 +104,7 @@ export const $counterOffer = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
     const parties = await partyTrade(userId, data.tradeId);
-    // an offer on a listing can't be countered (transition refuses it too), so no indexer work is spent on one
+    // a counter from Trade Matches answers only a direct offer, so no indexer work is spent on an offer on a listing
     if (parties.listingId !== null) refuseTrade("offer_unavailable");
     // the counter goes to the trade's other party, the proposer whenever the counter is allowed
     const [own, other] =
@@ -166,8 +166,9 @@ export const $counterOffer = createServerFn({ method: "POST" })
  * trade: it becomes accepted with the claim's 48-hour deadline, and both
  * sides' tokens become live. Refused when either side can no longer give
  * its tokens, naming the token (and, for the caller's own, why). An offer
- * on the caller's listing is judged again as a claim would be against the
- * listing as it is now (recheckListingOffer). The proposer is notified.
+ * or counter on a listing, accepted by its poster or its claimer, is judged
+ * again as a claim would be against the listing as it is now
+ * (recheckListingOffer), in the accepter's words. The proposer is notified.
  */
 export const $acceptOffer = createServerFn({ method: "POST" })
   .validator(tradeIdInputSchema)
@@ -210,7 +211,7 @@ export const $acceptOffer = createServerFn({ method: "POST" })
           tokens,
         });
       } else {
-        await recheckListingOffer(tx, trade, users, terms, tokens);
+        await recheckListingOffer(tx, by, trade, users, terms, tokens);
       }
 
       // the trade starts now, and the live-token index backs up the checks
@@ -233,8 +234,8 @@ export const $acceptOffer = createServerFn({ method: "POST" })
           );
       if (terms === null) {
         await refuseLiveClash(goLive(), "offer_unavailable");
-      } else {
-        // an offer on a listing names the side that clashed: the poster's pick, or the claimer's tokens without saying why
+      } else if (by === "from") {
+        // an offer on a listing names the side that clashed, the accepter's own first: the poster's pick, or the claimer's tokens without saying why
         await refuseLiveClash(
           goLive(eq(tradeOfferItems.sender, "from")),
           "listing_pick_unavailable",
@@ -242,6 +243,16 @@ export const $acceptOffer = createServerFn({ method: "POST" })
         await refuseLiveClash(
           goLive(eq(tradeOfferItems.sender, "to")),
           "offer_unavailable",
+        );
+      } else {
+        // the claimer's tokens, then the poster's picks, as a claim names them
+        await refuseLiveClash(
+          goLive(eq(tradeOfferItems.sender, "to")),
+          "claim_token_unavailable",
+        );
+        await refuseLiveClash(
+          goLive(eq(tradeOfferItems.sender, "from")),
+          "listing_pick_unavailable",
         );
       }
       await insertTradeEvent(tx, trade.id, { type: "accepted" });

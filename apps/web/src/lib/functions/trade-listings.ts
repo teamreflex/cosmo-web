@@ -11,10 +11,15 @@ import {
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
 import {
+  type ClaimSender,
+  insertClaim,
   insertTrade,
   lockAndRecheck,
   preflightClaim,
+  recheckClaim,
+  refuseUnchangedCounter,
 } from "@/lib/server/trades/claim.server";
+import { counterableOffer } from "@/lib/server/trades/counter.server";
 import {
   readListingViewer,
   readPublicListing,
@@ -43,7 +48,15 @@ import {
   refuseUnitsChange,
   unitColumns,
 } from "@/lib/server/trades/listings.server";
-import { refusePoster } from "@/lib/server/trades/trade.server";
+import {
+  answerOffer,
+  endTrade,
+  insertTradeEvent,
+  lockPartyTrade,
+  notifyUsers,
+  partyTrade,
+  refusePoster,
+} from "@/lib/server/trades/trade.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import {
   postListingInputSchema,
@@ -67,6 +80,7 @@ import { tokenRefusals } from "@apollo/trades/holdings";
 import { listingTransition } from "@apollo/trades/lifecycle";
 import {
   claimListingInputSchema,
+  counterListingOfferInputSchema,
   editListingInputSchema,
   listingIdInputSchema,
   offeredTokensInputSchema,
@@ -137,8 +151,9 @@ export const $postListing = createServerFn({ method: "POST" })
  * listing's lock, a change of kind or most units its trades rule out
  * (refuseUnitsChange()), then the offered tokens. Its live trades keep their
  * own copies of the objekts they took, whatever the edit drops, but its
- * pending offers were made on the old terms, so they turn stale and their
- * claimers hear of it. They are locked before the listing (docs/locking.md),
+ * pending offers were made on the old terms, so they turn stale and each
+ * claimer hears of the offers and counters they proposed, not of the
+ * poster's own counters. They are locked before the listing (docs/locking.md),
  * so one sent after they were read refuses the edit with `listing_updated`.
  * `bumped_at` never changes, so the listing keeps its place in the feed.
  */
@@ -228,13 +243,13 @@ export const $editListing = createServerFn({ method: "POST" })
   });
 
 /**
- * Close the caller's open listing; its live trades carry on, and its
- * pending offers are declined with the listing named as what closed them,
- * which their claimers hear. The offers are locked before the listing
- * (docs/locking.md); one sent after they were read is left for trade-timers,
- * which declines the offers on closed listings. Anyone else's listing, and
- * any trade row, is not found whatever its status; the poster's own closed
- * listing says so.
+ * Close the caller's open listing; its live trades carry on, the claimers' pending offers and
+ * counters are declined by the listing, which they hear, and the poster's own counters are
+ * withdrawn unannounced.
+ * The offers are locked before the listing (docs/locking.md); one sent after they were read is left
+ * for trade-timers.
+ * Anyone else's listing, and any trade row, is not found whatever its status; the poster's own
+ * closed listing says so.
  */
 export const $withdrawListing = createServerFn({ method: "POST" })
   .validator(listingIdInputSchema)
@@ -336,17 +351,102 @@ export const $claimListing = createServerFn({ method: "POST" })
       window: "10 minutes",
     });
 
-    const preflight = await preflightClaim(actor, links, data);
+    const sender: ClaimSender = {
+      by: "to",
+      claimer: actor,
+      links,
+      countered: null,
+    };
+    const preflight = await preflightClaim(sender, data);
     const claim = await db.transaction(async (tx) =>
-      insertTrade(
+      insertClaim(
         tx,
         actor,
         preflight,
-        await lockAndRecheck(tx, actor, data, preflight),
+        await lockAndRecheck(tx, sender, preflight),
       ),
     );
     await publishTradeUpdates([claim.tradeId]);
     return claim;
+  });
+
+/**
+ * Answer a pending offer on a listing with a counter, from whichever party it waits on.
+ * The counter is judged as a fresh offer on the listing as it is now, each refusal told in the
+ * caller's words.
+ * It is always written pending, reserving nothing, even when its terms sent as a first request
+ * would claim at once.
+ * `counter_unchanged` is checked after the rechecks, so an unchanged counter on an objekt that
+ * became unavailable gets that objekt's refusal. Returns the counter's id.
+ */
+export const $counterListingOffer = createServerFn({ method: "POST" })
+  .validator(counterListingOfferInputSchema)
+  .middleware([authenticatedMiddleware])
+  .handler(async ({ data: { tradeId, ...terms }, context }) => {
+    const userId = context.session.user.id;
+    const parties = await partyTrade(userId, tradeId);
+    // an offer that moved on, or the caller's own, is refused before any rate limit or indexer work
+    const offer = counterableOffer(userId, tradeId, parties);
+    const { claimer } = offer;
+    const links = await getCosmoLinks(db, userId);
+    // the caller still holds their own pinned account
+    requireHeldAddress(
+      links,
+      offer.by === "from" ? parties.fromAddress : claimer.address,
+    );
+    const sender: ClaimSender =
+      offer.by === "from"
+        ? { by: "from", claimer, countered: tradeId }
+        : { by: "to", claimer, links, countered: tradeId };
+    await consumeRateLimit({
+      key: `listing-claim:${userId}`,
+      limit: 10,
+      window: "10 minutes",
+    });
+
+    const preflight = await preflightClaim(sender, {
+      ...terms,
+      listingId: offer.listingId,
+      option: offer.option,
+    });
+    const counterId = await db.transaction(async (tx) => {
+      // both users, then the offer, then the listing (docs/locking.md)
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        tradeId,
+        parties,
+        "no key update",
+      );
+      const next = answerOffer(trade, { type: "counter", by });
+      const { toAddress } = await recheckClaim(tx, sender, preflight, users);
+      refuseUnchangedCounter(trade, preflight);
+
+      // the counter starts its own 72 hours, and the original ends pointing at it
+      const id = await insertTrade(tx, claimer.userId, preflight, toAddress, {
+        kind: "offer",
+        by,
+        parentId: trade.id,
+      });
+      await endTrade(tx, trade, next, users);
+      await insertTradeEvent(tx, trade.id, {
+        type: "countered",
+        counterId: id,
+      });
+      await notifyUsers(
+        tx,
+        users.filter((row) => row.id !== userId),
+        {
+          type: "offer_countered",
+          offerId: id,
+          actorId: userId,
+          tokenId: null,
+        },
+      );
+      return id;
+    });
+    await publishTradeUpdates([tradeId, counterId]);
+    return { tradeId: counterId };
   });
 
 /**

@@ -33,6 +33,7 @@ export const tradeErrorCodes = [
   "offer_own",
   "offer_unavailable",
   "offer_expired",
+  "counter_unchanged",
 ] as const;
 
 export type TradeErrorCode = (typeof tradeErrorCodes)[number];

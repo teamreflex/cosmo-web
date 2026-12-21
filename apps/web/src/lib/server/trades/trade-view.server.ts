@@ -12,6 +12,7 @@ import type {
 } from "@apollo/database/web/types";
 import {
   isOpenTrade,
+  listingUnits,
   tradeListingId,
   tradeParts,
   type TradeState,
@@ -20,13 +21,16 @@ import {
 import { parsePaymentItem } from "@apollo/trades/payment";
 import { DRAIN_CURSOR_NAME, isTimedOut } from "@apollo/trades/timers";
 import { itemStatus, paymentStatus } from "@apollo/trades/transfers";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   toFeedbackRep,
   tradeFeedbackView,
   type VisibleFeedbackRow,
 } from "../../universal/feedback";
+import { storedOfferTerms } from "../../universal/trade-listings";
 import {
+  type CounterParent,
   offerCloser,
   substituteSource,
   type TradeDispute,
@@ -96,6 +100,33 @@ export const watermarkExtra = () =>
   sql<Date | null>`(select ${listDrainCursor.chainTime} from ${listDrainCursor} where ${listDrainCursor.name} = ${DRAIN_CURSOR_NAME})`.mapWith(
     listDrainCursor.chainTime,
   );
+
+/**
+ * What the offer a counter answers was (CounterParent's `kind`), as a subquery on the counter's
+ * `parent_id`, so a read words a counter to a counter without a second statement. `offer` for a
+ * trade without a parent too, which reads its null `parent_id` instead.
+ */
+export const parentKindExtra = (t: {
+  parentId: typeof tradeOffers.parentId;
+}) => {
+  const parent = alias(tradeOffers, "parent");
+  return sql<CounterParent["kind"]>`case when exists (${db
+    .select({ id: parent.id })
+    .from(parent)
+    .where(
+      and(eq(parent.id, t.parentId), isNotNull(parent.parentId)),
+    )}) then 'counter' else 'offer' end`;
+};
+
+// the offer a counter answers, from its `parent_id` and parentKindExtra(), null for a first offer
+export function counterParent(row: {
+  parentId: string | null;
+  parentKind: CounterParent["kind"];
+}): CounterParent | null {
+  return row.parentId === null
+    ? null
+    : { id: row.parentId, kind: row.parentKind };
+}
 
 /**
  * One side as a trade shows it. A deleted party's pinned address may since
@@ -196,14 +227,49 @@ function tradeReadViewer(
 }
 
 /**
- * A trade as its page shows it, with its dispute report for staff and who
- * reads it, or null when the id isn't a trade. A direct offer that was
- * never accepted is on its offer stage, with the ban or deletion that
- * closed it, if one did, and the counter that ended it, if any, read by its
- * id with its own items and whether it still waits for an answer; anything
- * accepted is on its trade stage. Each unsent item's status comes from its
- * token's owner in the indexer while the trade is pending or live. The
- * drain's watermark comes back with the row, in one statement.
+ * The counter `counterId` that ended an offer, with its status and items, and on a listing both
+ * offers' terms (OfferCounter's `terms`), read against the listing's units now.
+ */
+async function readCounter(
+  counterId: string,
+  offer: Parameters<typeof storedOfferTerms>[0],
+  listingId: string | null,
+) {
+  const counter = await db.query.tradeOffers.findFirst({
+    where: { id: counterId },
+    columns: { status: true, units: true },
+    with: { items: { orderBy: { id: "asc" } } },
+  });
+  if (counter === undefined) return undefined;
+  const listing =
+    listingId === null
+      ? undefined
+      : await db.query.tradeOffers.findFirst({
+          where: { id: listingId, kind: "listing" },
+          columns: { id: true, unitSize: true, maxUnits: true },
+        });
+  if (listing === undefined) return { ...counter, terms: null };
+  const units = listingUnits(listing);
+  const terms = {
+    offer: storedOfferTerms(offer, units),
+    counter: storedOfferTerms(counter, units),
+  };
+  return {
+    ...counter,
+    terms:
+      terms.offer === null || terms.counter === null
+        ? null
+        : { offer: terms.offer, counter: terms.counter },
+  };
+}
+
+/**
+ * A trade as its page shows it, with its dispute report for staff and who reads it, or null when
+ * the id isn't a trade.
+ * An offer that was never accepted is on its offer stage, with the ban or deletion that closed it
+ * and the counter that ended it, if any (readCounter()); anything accepted is on its trade stage.
+ * Each unsent item's status comes from its token's owner in the indexer while the trade is pending
+ * or live. The drain's watermark comes back with the row, in one statement.
  */
 export async function readTradeView(
   tradeId: string,
@@ -225,6 +291,7 @@ export async function readTradeView(
       cancelledBy: true,
       cancelRequestedBy: true,
       proposedBy: true,
+      units: true,
       deadlineAt: true,
       expiresAt: true,
       endedAt: true,
@@ -233,6 +300,7 @@ export async function readTradeView(
     },
     extras: {
       watermark: watermarkExtra,
+      parentKind: parentKindExtra,
       now: () => sql<Date>`now()`.mapWith(tradeOffers.endedAt),
       /**
        * The tokens of unsent items that their sender has locked in Apollo
@@ -294,23 +362,14 @@ export async function readTradeView(
   const events = row.messages.flatMap(({ id, createdAt, event }) =>
     event === null ? [] : [{ id, createdAt, event }],
   );
-  // the counter that ended an offer, with its status and the objekts it swaps in
+  const listingId = tradeListingId(row.items);
   const countered = events
     .flatMap(({ event }) => (event.type === "countered" ? [event] : []))
     .at(-1);
   const counter =
     countered === undefined
       ? undefined
-      : await db.query.tradeOffers.findFirst({
-          where: { id: countered.counterId },
-          columns: { status: true },
-          with: {
-            items: {
-              columns: { tokenId: true, slug: true },
-              orderBy: { id: "asc" },
-            },
-          },
-        });
+      : await readCounter(countered.counterId, row, listingId);
 
   const objekts = [...row.items, ...(counter?.items ?? [])];
   const [indexed, reps] = await Promise.all([
@@ -375,14 +434,15 @@ export async function readTradeView(
           : {
               id: countered.counterId,
               pending: counter?.status === "pending",
-              items: (counter?.items ?? []).map(toNamedItem),
+              items: (counter?.items ?? []).flatMap((item) =>
+                item.kind === "objekt" ? [toNamedItem(item)] : [],
+              ),
+              terms: counter?.terms ?? null,
             },
     };
   } else {
     throw new Error("offer without an expiry or a proposer");
   }
-
-  const listingId = tradeListingId(row.items);
 
   const trade: TradeView = {
     ...stage,
@@ -393,7 +453,7 @@ export async function readTradeView(
     endedAt: row.endedAt,
     dispute: tradeDispute(state, events),
     listingId,
-    parentId: row.parentId,
+    parent: counterParent(row),
     parties: {
       from: toTradeParty(row.fromUserId, row.fromUser, row.fromCosmo, reps),
       to: toTradeParty(row.toUserId, row.toUser, row.toCosmo, reps),

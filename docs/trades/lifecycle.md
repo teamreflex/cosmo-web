@@ -111,7 +111,7 @@ Where a party can't cancel alone, Cancel asks the other party to agree (`askToCa
 - It disputes a trade where something was done or a payment marked paid, and something is still owed, since a side may be out of pocket (`disputeAtDeadline`). The `deadline_passed` report names as reporter the side that did everything it owed, a payment marked paid counting (`waitingSide()`), or nobody when both did part.
 - Once the due trades have ended, `closeSpentListings` judges each listing they came from ([listings.md](listings.md#listing-lifecycle)).
 - A pending offer expires on `now()` instead ([offers.md](offers.md#windows)).
-- Pending offers on a listing that is no longer open are declined `by: "listing"`. A fill or break closes a listing without locking its offers, so this pass cleans up after it, and `$acceptOffer` refuses such an offer `listing_closed` until then.
+- Pending offers on a listing that is no longer open end: the claimer's offers and counters declined `by: "listing"` with `offer_declined` to the claimer, the poster's own counters `withdrawn` by `from`, unannounced. A fill or break closes a listing without locking its offers, so this pass cleans up after it, and `$acceptOffer` refuses such an offer `listing_closed` until then.
 
 ## Disputes and staff actions
 

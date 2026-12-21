@@ -13,6 +13,25 @@ import ConfirmActionDialog from "../confirm-action-dialog";
 // what a party can do with a pending offer from its page
 export type OfferAction = "accept" | "decline" | "withdraw";
 
+// a first offer, a counter to one, or the poster's counter on their listing
+export type OfferKind = "offer" | "counter" | "poster_counter";
+
+// a counter's confirmations and toasts name it as one
+const counterCopies = {
+  accept: {
+    title: m.trade_page_offer_accept_title_counter,
+    done: m.trade_page_offer_accepted_toast_counter,
+  },
+  decline: {
+    title: m.trade_page_offer_decline_title_counter,
+    done: m.trade_page_offer_declined_toast_counter,
+  },
+  withdraw: {
+    title: m.trade_page_offer_withdraw_title_counter,
+    done: m.trade_page_offer_withdrawn_toast_counter,
+  },
+} satisfies Record<OfferAction, { title: () => string; done: () => string }>;
+
 const acceptDescriptions = {
   paid_only: m.trade_page_offer_accept_description_paid_only,
   paid: m.trade_page_offer_accept_description_paid,
@@ -69,15 +88,16 @@ type Props = {
   linkTrade?: boolean;
   /** how the offer's payment splits, which accepting's description says */
   payment?: AcceptPayment | null;
+  /** what the offer is; declining the poster's counter leaves the claimer free to offer again */
+  kind?: OfferKind;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
 /**
- * Confirms accepting, declining or withdrawing a pending offer. It stays
- * open until the answer lands, then the page refetches into the trade or
- * the offer's ending. A token on either side that can no longer be traded
- * is named in the error.
+ * Confirms accepting, declining or withdrawing a pending offer, naming a counter as one.
+ * It stays open until the answer lands, then the page refetches into the trade or the offer's
+ * ending. A token on either side that can no longer be traded is named in the error.
  */
 export default function OfferActionDialog({
   tradeId,
@@ -87,12 +107,14 @@ export default function OfferActionDialog({
   listingId = null,
   linkTrade = false,
   payment = null,
+  kind = "offer",
   open,
   onOpenChange,
 }: Props) {
   const invalidateTrade = useInvalidateTrade(listingId);
   const navigate = useNavigate();
   const copy = copies[action];
+  const named = kind === "offer" ? copy : counterCopies[action];
   const mutation = useMutation({
     mutationFn: () =>
       action === "accept"
@@ -101,7 +123,7 @@ export default function OfferActionDialog({
     onSuccess: () => {
       track(`offer-${action}`);
       toast.success(
-        copy.done(),
+        named.done(),
         action === "accept" && linkTrade
           ? {
               action: {
@@ -115,7 +137,7 @@ export default function OfferActionDialog({
       onOpenChange(false);
     },
     onError: (error) => {
-      toast.error(formatOfferError(error, items));
+      toast.error(formatOfferError(error, items, kind !== "offer"));
     },
     onSettled: invalidateTrade,
   });
@@ -124,11 +146,13 @@ export default function OfferActionDialog({
     <ConfirmActionDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={copy.title()}
+      title={named.title()}
       description={
         action === "accept" && payment !== null
           ? acceptDescriptions[payment]({ name, appName: env.VITE_APP_NAME })
-          : copy.description({ name })
+          : action === "decline" && kind === "poster_counter"
+            ? m.trade_page_offer_decline_description_counter({ name })
+            : copy.description({ name })
       }
       cancelLabel={m.common_back()}
       confirmLabel={copy.confirm()}

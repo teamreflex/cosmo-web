@@ -24,7 +24,11 @@ Apollo matches people who want to swap objekts and records each swap, but never 
     |                          expires_at = now() + 72h, nothing live
     |                          offer_received -> poster
     |                                         |
-    |     poster $acceptOffer, re-judged  ----+--> declined | withdrawn |
+    |                                         +-- its answerer counters ($counterListingOffer):
+    |                                         |   a new pending offer judged as a fresh one,
+    |                                         |   parent_id -> this, which ends countered;
+    |                                         |   the poster's counter is proposed_by = from
+    |     answerer $acceptOffer, re-judged  --+--> declined | withdrawn |
     |     as a claim against the listing      |    expired | stale
     |     as it is now                        |
     v                                         v
@@ -65,7 +69,7 @@ Apollo matches people who want to swap objekts and records each swap, but never 
 | Tables        | `packages/database/src/web/schema.ts` (`#region Trades`), `types.ts`, `sql.ts`                                   | Listings and trades in `trade_offers`, see [data-model.md](data-model.md)                              |
 | Web writes    | `apps/web/src/lib/functions/trade-listings.ts`, `trade-offers.ts`, `trades.ts`, `staff-trades.ts`, `feedback.ts` | Server functions; their transaction helpers are in `lib/server/trades/`                                |
 | Chain watcher | `drain-outbox` in `apps/schedules` (`applyTrades`, `breakOffers`)                                                | Applies transfers to trades and listing pools, see [drain.md](drain.md)                                |
-| Clock         | `trade-timers` in `apps/schedules`                                                                               | Expires offers, declines offers on closed listings, ends trades past their deadline                    |
+| Clock         | `trade-timers` in `apps/schedules`                                                                               | Expires offers, ends offers on closed listings, ends trades past their deadline                        |
 | Live updates  | `publishTradeUpdates()` in `lib/server/trade-events.server.ts` and `apps/schedules/src/trades.ts`                | Publishes a changed trade's id on Redis `trade-events` after commit                                    |
 | Chat          | `apps/chat`, `packages/chat`                                                                                     | One chat per trade, open from `accepted` onward, see [apps/chat/README.md](../../apps/chat/README.md)  |
 
@@ -76,15 +80,15 @@ Apollo matches people who want to swap objekts and records each swap, but never 
 
 ## Files in this folder
 
-| File                                             | Read it when you change                                                                                                                                    |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [data-model.md](data-model.md)                   | the trade tables, sides, items, wants, units, `updated_at`                                                                                                 |
-| [listings.md](listings.md)                       | posting, editing, bumping, withdrawing or closing a listing, the composer, the feed, My trades' Listings tab, the listing page, claims, offers on listings |
-| [offers.md](offers.md)                           | direct offers, counters, offer windows, what a refusal may reveal                                                                                          |
-| [lifecycle.md](lifecycle.md)                     | trade statuses, party actions, ending a trade, timers' decisions, disputes, bans                                                                           |
-| [drain.md](drain.md)                             | what an on-chain transfer means for a trade, listing or offer                                                                                              |
-| [feedback.md](feedback.md)                       | listing limits, rate limits, ratings and notices                                                                                                           |
-| [notification-emails.md](notification-emails.md) | which notifications are emailed, the opt-out bits, the email task's claim, release and cooldown                                                            |
+| File                                             | Read it when you change                                                                                                                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [data-model.md](data-model.md)                   | the trade tables, sides, items, wants, units, `updated_at`                                                                                                              |
+| [listings.md](listings.md)                       | posting, editing, bumping, withdrawing or closing a listing, the composer, the feed, My trades' Listings tab, the listing page, claims, offers and counters on listings |
+| [offers.md](offers.md)                           | every offer's states and who hears of them, direct offers and their counters, offer windows, what a refusal may reveal                                                  |
+| [lifecycle.md](lifecycle.md)                     | trade statuses, party actions, ending a trade, timers' decisions, disputes, bans                                                                                        |
+| [drain.md](drain.md)                             | what an on-chain transfer means for a trade, listing or offer                                                                                                           |
+| [feedback.md](feedback.md)                       | listing limits, rate limits, ratings and notices                                                                                                                        |
+| [notification-emails.md](notification-emails.md) | which notifications are emailed, the opt-out bits, the email task's claim, release and cooldown                                                                         |
 
 ## Where to start
 

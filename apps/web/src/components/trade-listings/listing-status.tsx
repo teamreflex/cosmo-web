@@ -1,27 +1,38 @@
 import { m } from "@/i18n/messages";
-import { formatTokenRefusal } from "@/lib/client/errors/trades";
+import {
+  formatClaimerOfferRefusal,
+  formatTokenRefusal,
+} from "@/lib/client/errors/trades";
 import {
   formatAmount,
+  namedItem,
   objektName,
   posterName,
   ratioText,
 } from "@/lib/client/trade-listings";
+import { type AcceptPayment, acceptPayment } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
 import { offeredTokenRefusalsQuery } from "@/lib/queries/trade-listings";
 import {
-  type EndedOfferStatus,
+  type EndedOffer,
   type ListingFeedItem,
+  type ListingOfferer,
   poolItems,
+  refusedOfferToken,
   takenPick,
   type TradeListing,
   type TradeRatio,
 } from "@/lib/universal/trade-listings";
+import type { CounterParent } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
+import type { TradeSide } from "@apollo/database/web/types";
+import { otherSide } from "@apollo/trades/lifecycle";
 import type { TradePayment } from "@apollo/trades/payment";
-import { OFFER_WINDOW } from "@apollo/trades/timers";
+import { CLAIM_WINDOW, OFFER_WINDOW } from "@apollo/trades/timers";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import {
   IconAlertTriangle,
+  IconArrowBackUp,
   IconArrowRight,
   IconArrowsExchange,
   IconClock,
@@ -37,14 +48,22 @@ import {
   type PropsWithChildren,
   type ReactNode,
   Suspense,
+  useId,
   useState,
 } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import Countdown, { Ticker } from "../misc/countdown";
-import OfferActionDialog from "../trades/offer-action-dialog";
+import ListingCounterSheet from "../trades/listing-counter-sheet";
+import OfferActionDialog, {
+  type OfferAction,
+  type OfferKind,
+} from "../trades/offer-action-dialog";
+import type { OfferButton } from "../trades/offer-view";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
+import { Badge } from "../ui/badge";
 import { Button, buttonVariants } from "../ui/button";
 import ObjektStrip from "./objekt-strip";
+import { Eyebrow } from "./side-heading";
 
 /**
  * The header's status: a line saying where the listing stands, and below it
@@ -214,11 +233,7 @@ function claimerNext(size: TradeRatio, poster: string) {
 
 type OffererProps = {
   listing: TradeListing;
-  tradeId: string;
-  expiresAt: Date;
-  picks: ListingFeedItem[];
-  given: ListingFeedItem[];
-  payment: TradePayment | null;
+  offer: Extract<ListingOfferer, { proposedBy: "to" }>;
 };
 
 /**
@@ -235,7 +250,7 @@ export function OffererCard(props: OffererProps) {
       {(now) => (
         <OffererState
           {...props}
-          expired={props.expiresAt.getTime() <= now.getTime()}
+          expired={props.offer.expiresAt.getTime() <= now.getTime()}
         />
       )}
     </Ticker>
@@ -244,15 +259,13 @@ export function OffererCard(props: OffererProps) {
 
 function OffererState({
   listing,
-  tradeId,
-  expiresAt,
-  picks,
-  given,
-  payment,
+  offer: { tradeId, expiresAt, picks, given, payment, parent },
   expired,
 }: OffererProps & { expired: boolean }) {
   const [withdrawing, setWithdrawing] = useState(false);
   const poster = posterName(listing);
+  // a counter to the poster's counter, which the card and Withdraw name as one
+  const counter = parent !== null;
   const taken = takenPick(picks, listing);
 
   return (
@@ -261,14 +274,18 @@ function OffererState({
       icon={expired ? <IconHourglassEmpty /> : <IconClock />}
       title={
         expired
-          ? m.listing_detail_offer_expired_title()
+          ? (counter
+              ? m.listing_detail_offer_expired_title_counter
+              : m.listing_detail_offer_expired_title)()
           : m.listing_detail_offerer_waiting({ poster })
       }
       time={expired ? undefined : <TimeLeft deadline={expiresAt} />}
       actions={
         <>
           <TradeLink tradeId={tradeId}>
-            {m.listing_detail_view_offer()}
+            {(counter
+              ? m.trade_page_offer_view_counter
+              : m.listing_detail_view_offer)()}
           </TradeLink>
           {!expired && (
             <>
@@ -285,6 +302,7 @@ function OffererState({
                 action="withdraw"
                 name={poster}
                 listingId={listing.id}
+                kind={counter ? "counter" : "offer"}
                 open={withdrawing}
                 onOpenChange={setWithdrawing}
               />
@@ -309,7 +327,9 @@ function OffererState({
             })}
           </AlertTitle>
           <AlertDescription>
-            {m.listing_detail_offer_pick_taken_body({ poster })}
+            {(counter
+              ? m.listing_detail_offer_pick_taken_body_counter
+              : m.listing_detail_offer_pick_taken_body)({ poster })}
           </AlertDescription>
         </Alert>
       )}
@@ -322,21 +342,293 @@ function OffererState({
   );
 }
 
+type PosterCounterProps = {
+  listing: TradeListing;
+  counter: Extract<ListingOfferer, { proposedBy: "from" }>;
+};
+
+/**
+ * The poster's counter to the viewer's offer, which waits on the viewer: both sides, how long they
+ * have to answer it, and why they can't accept it now when they can't.
+ * Once it's past its expiry it says so and can't be answered, until trade-timers closes it.
+ */
+export function PosterCounterCard(props: PosterCounterProps) {
+  return (
+    <Ticker fallback={<PosterCounterState {...props} expired={false} />}>
+      {(now) => (
+        <PosterCounterState
+          {...props}
+          expired={props.counter.expiresAt.getTime() <= now.getTime()}
+        />
+      )}
+    </Ticker>
+  );
+}
+
+// the claimer's title for the poster's counter, a new counter when it answers their own counter
+const posterCounterTitles = {
+  offer: m.listing_detail_poster_counter_title,
+  counter: m.listing_detail_poster_counter_title_again,
+} satisfies Record<
+  CounterParent["kind"],
+  (inputs: { poster: string }) => string
+>;
+
+function PosterCounterState({
+  listing,
+  counter,
+  expired,
+}: PosterCounterProps & { expired: boolean }) {
+  const reasonId = useId();
+  const poster = posterName(listing);
+  const { refusal } = counter;
+
+  return (
+    <StateCard
+      tone={expired || refusal !== null ? "paused" : "offer"}
+      icon={expired ? <IconHourglassEmpty /> : <IconArrowsExchange />}
+      title={
+        expired
+          ? m.listing_detail_counter_expired_title({ poster })
+          : posterCounterTitles[counter.parent.kind]({ poster })
+      }
+      time={expired ? undefined : <TimeLeft deadline={counter.expiresAt} />}
+      actions={
+        <>
+          <TradeLink tradeId={counter.tradeId} variant="outline">
+            {m.trade_page_offer_view_counter()}
+          </TradeLink>
+          <OfferAnswer
+            listingId={listing.id}
+            offer={counter}
+            name={poster}
+            kind="poster_counter"
+            payment={acceptPayment(counter.parts.to, counter.parts.from)}
+            answerable={!expired}
+            reasonId={refusal === null ? undefined : reasonId}
+          />
+        </>
+      }
+    >
+      <OfferSides
+        offer={counter}
+        viewer="to"
+        dimmed={
+          refusal === null
+            ? null
+            : (refusedOfferToken(refusal, counter)?.tokenId ?? null)
+        }
+      />
+      {!expired && refusal !== null && (
+        <Alert role="status" variant="warning">
+          <IconAlertTriangle />
+          <AlertTitle id={reasonId}>
+            {formatClaimerOfferRefusal(refusal, counter)}
+          </AlertTitle>
+        </Alert>
+      )}
+      <p className="text-muted-foreground">
+        {expired ? (
+          m.listing_detail_counter_expired_body({
+            hours: OFFER_WINDOW / 3_600_000,
+          })
+        ) : (
+          <ParaglideMessage
+            message={m.trade_page_offer_accept_note}
+            inputs={{ hours: CLAIM_WINDOW / 3_600_000 }}
+            markup={{
+              b: ({ children }) => (
+                <span className="font-semibold">{children}</span>
+              ),
+            }}
+          />
+        )}
+      </p>
+    </StateCard>
+  );
+}
+
+/**
+ * The answers to a pending offer or counter on a listing that waits on the viewer: Decline and
+ * Accept, which ask first, and Counter, which opens the counter sheet.
+ * Accept is off while `reasonId` names the alert saying why it would be refused now, and an offer
+ * past its expiry (`answerable` false) has no answers.
+ */
+export function OfferAnswer({
+  listingId,
+  offer,
+  name,
+  kind,
+  payment,
+  answerable,
+  reasonId,
+}: {
+  listingId: string;
+  offer: {
+    tradeId: string;
+    picks: ListingFeedItem[];
+    given: ListingFeedItem[];
+  };
+  /** the other party */
+  name: string;
+  kind: OfferKind;
+  payment: AcceptPayment | null;
+  answerable: boolean;
+  reasonId: string | undefined;
+}) {
+  const [dialog, setDialog] = useState<OfferButton | null>(null);
+  const items = [...offer.picks, ...offer.given].map(namedItem);
+
+  return (
+    <>
+      {answerable && (
+        <>
+          <Button
+            variant="outline"
+            className="max-md:h-11"
+            onClick={() => setDialog("decline")}
+          >
+            {m.trade_page_offer_decline()}
+          </Button>
+          <Button
+            variant="outline"
+            className="max-md:h-11"
+            onClick={() => setDialog("counter")}
+          >
+            {m.trade_page_offer_counter()}
+          </Button>
+          <Button
+            variant="cosmo"
+            className="max-md:h-11 data-disabled:pointer-events-none data-disabled:opacity-50"
+            disabled={reasonId !== undefined}
+            focusableWhenDisabled
+            aria-describedby={reasonId}
+            onClick={() => setDialog("accept")}
+          >
+            {m.trade_page_offer_accept()}
+          </Button>
+        </>
+      )}
+      {(["accept", "decline"] satisfies OfferAction[]).map((action) => (
+        <OfferActionDialog
+          key={action}
+          tradeId={offer.tradeId}
+          items={items}
+          action={action}
+          name={name}
+          listingId={listingId}
+          linkTrade
+          payment={payment}
+          kind={kind}
+          open={dialog === action}
+          onOpenChange={(open) => setDialog(open ? action : null)}
+        />
+      ))}
+      <ListingCounterSheet
+        tradeId={offer.tradeId}
+        name={name}
+        counter={kind !== "offer"}
+        account={null}
+        open={dialog === "counter"}
+        onOpenChange={(open) => setDialog(open ? "counter" : null)}
+      />
+    </>
+  );
+}
+
+/**
+ * Both sides of an offer or counter on a listing as `viewer` sees them, what the other party sends
+ * beside what the viewer does.
+ */
+export function OfferSides({
+  offer,
+  viewer,
+  dimmed,
+}: {
+  offer: {
+    picks: ListingFeedItem[];
+    given: ListingFeedItem[];
+    payment: TradePayment | null;
+  };
+  viewer: TradeSide;
+  /** the objekt the offer's refusal names */
+  dimmed: number | null;
+}) {
+  const sides = { from: offer.picks, to: offer.given };
+  const theirs = otherSide(viewer);
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <OfferSide
+        tone="want"
+        title={m.listing_poster_offer_they_send()}
+        items={sides[theirs]}
+        payment={offer.payment?.sender === theirs ? offer.payment : null}
+        dimmed={dimmed}
+      />
+      <OfferSide
+        tone="have"
+        title={m.listing_poster_offer_you_send()}
+        items={sides[viewer]}
+        payment={offer.payment?.sender === viewer ? offer.payment : null}
+        dimmed={dimmed}
+      />
+    </div>
+  );
+}
+
+/**
+ * One side of an offer or counter under its label: "They send" in the want colour, "You send" in
+ * the have colour, each objekt with its serial, and the payment that side sends for every unit,
+ * in its own currency.
+ */
+function OfferSide({
+  tone,
+  title,
+  items,
+  payment,
+  dimmed,
+}: {
+  tone: "have" | "want";
+  title: string;
+  items: ListingFeedItem[];
+  payment: TradePayment | null;
+  dimmed: number | null;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <Eyebrow tone={tone}>{title}</Eyebrow>
+      {items.length > 0 && (
+        <ObjektStrip items={items} captions dimmed={dimmed} />
+      )}
+      {payment !== null && (
+        <p className="flex items-center gap-2 text-sm">
+          <Badge variant="outline">{m.listing_detail_kind_payment()}</Badge>
+          <span className="font-semibold tabular-nums">
+            {formatAmount(payment.amount, payment.currency)}
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * Where a claimer goes for their trade or offer from the listing.
  */
 function TradeLink({
   tradeId,
+  variant = "default",
   children,
 }: {
   tradeId: string;
+  variant?: "default" | "outline";
   children: string;
 }) {
   return (
     <Link
       to="/trade/$id"
       params={{ id: tradeId }}
-      className={cn(buttonVariants(), "max-md:h-11")}
+      className={cn(buttonVariants({ variant }), "max-md:h-11")}
     >
       {children}
       <IconArrowRight />
@@ -345,24 +637,69 @@ function TradeLink({
 }
 
 /**
- * How the viewer's latest offer on the listing ended, over the picker they
- * can send another from.
+ * How the viewer's latest offer or counter on the listing, or the poster's counter to it, ended,
+ * over the picker they can send another from.
  */
 export function EndedOfferAlert({
   listing,
-  status,
+  ended,
 }: {
   listing: TradeListing;
-  status: EndedOfferStatus;
+  ended: EndedOffer;
 }) {
   const poster = posterName(listing);
-  switch (status) {
+  if (ended.proposedBy === "from") {
+    switch (ended.status) {
+      case "withdrawn":
+        return (
+          <Alert role="status">
+            <IconArrowBackUp />
+            <AlertTitle>
+              {m.listing_detail_counter_withdrawn_title({ poster })}
+            </AlertTitle>
+            <AlertDescription>
+              {m.listing_detail_offer_again()}
+            </AlertDescription>
+          </Alert>
+        );
+      case "expired":
+        return (
+          <Alert role="status">
+            <IconClock />
+            <AlertTitle>
+              {m.listing_detail_counter_expired_title({ poster })}
+            </AlertTitle>
+            <AlertDescription>
+              {m.listing_detail_counter_expired_body({
+                hours: OFFER_WINDOW / 3_600_000,
+              })}
+            </AlertDescription>
+          </Alert>
+        );
+      case "stale":
+        return (
+          <Alert role="status">
+            <IconRefresh />
+            <AlertTitle>
+              {m.listing_detail_counter_stale_title({ poster })}
+            </AlertTitle>
+            <AlertDescription>
+              {m.listing_detail_offer_stale_body_counter()}
+            </AlertDescription>
+          </Alert>
+        );
+    }
+  }
+  const { counter } = ended;
+  switch (ended.status) {
     case "declined":
       return (
         <Alert role="status">
           <IconX />
           <AlertTitle>
-            {m.listing_detail_offer_declined_title({ poster })}
+            {(counter
+              ? m.listing_detail_offer_declined_title_counter
+              : m.listing_detail_offer_declined_title)({ poster })}
           </AlertTitle>
           <AlertDescription>{m.listing_detail_offer_again()}</AlertDescription>
         </Alert>
@@ -371,7 +708,11 @@ export function EndedOfferAlert({
       return (
         <Alert role="status">
           <IconClock />
-          <AlertTitle>{m.listing_detail_offer_expired_title()}</AlertTitle>
+          <AlertTitle>
+            {(counter
+              ? m.listing_detail_offer_expired_title_counter
+              : m.listing_detail_offer_expired_title)()}
+          </AlertTitle>
           <AlertDescription>
             {m.listing_detail_offer_expired_body({
               poster,
@@ -384,9 +725,15 @@ export function EndedOfferAlert({
       return (
         <Alert role="status">
           <IconRefresh />
-          <AlertTitle>{m.listing_detail_offer_stale_title()}</AlertTitle>
+          <AlertTitle>
+            {(counter
+              ? m.listing_detail_offer_stale_title_counter
+              : m.listing_detail_offer_stale_title)()}
+          </AlertTitle>
           <AlertDescription>
-            {m.listing_detail_offer_stale_body()}
+            {(counter
+              ? m.listing_detail_offer_stale_body_counter
+              : m.listing_detail_offer_stale_body)()}
           </AlertDescription>
         </Alert>
       );

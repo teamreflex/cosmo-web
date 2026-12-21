@@ -91,6 +91,8 @@ export function formatTradeError(code: string): string | null {
       return m.trade_error_offer_unavailable();
     case "offer_expired":
       return m.trade_error_offer_expired();
+    case "counter_unchanged":
+      return m.trade_error_counter_unchanged();
     default:
       code satisfies never;
       return null;
@@ -209,6 +211,57 @@ export function claimFailure(error: Error): ClaimFailure | null {
   }
 }
 
+// the objekt an offer's refusal names, null when it names none the offer shows a serial for
+function refusedTokenName(
+  refusal: OfferRefusal,
+  offer: Parameters<typeof refusedOfferToken>[1],
+) {
+  const item = refusedOfferToken(refusal, offer);
+  return item === null
+    ? null
+    : {
+        objekt: objektName(item.collection, item.attributes),
+        serial: item.serial,
+      };
+}
+
+/**
+ * Why the claimer can't accept the poster's counter to their offer right now, in the words
+ * `$acceptOffer` would refuse it with, naming the objekt when the counter shows its serial: one of
+ * their own with why, or one of the listing's without.
+ */
+export function formatClaimerOfferRefusal(
+  refusal: OfferRefusal<"to">,
+  offer: { picks: ListingFeedItem[]; given: ListingFeedItem[] },
+) {
+  const token = refusedTokenName(refusal, offer);
+
+  switch (refusal.code) {
+    case "offer_expired":
+      return m.trade_error_counter_expired();
+    case "listing_updated":
+      return m.trade_error_listing_updated();
+    case "listing_full":
+      return m.trade_error_listing_full();
+    case "listing_unavailable":
+      return m.trade_error_listing_unavailable();
+    case "forbidden":
+      return m.auth_error_forbidden();
+    case "cosmo_not_linked":
+      return m.auth_error_cosmo_required();
+    case "cosmo_not_held":
+      return m.auth_error_cosmo_not_held({ appName: env.VITE_APP_NAME });
+    case "listing_pick_unavailable":
+      return token === null
+        ? m.listing_counter_refusal_pick_unknown()
+        : m.listing_counter_refusal_pick(tokenInputs(token));
+    case "claim_token_unavailable":
+      return token === null
+        ? m.listing_counter_refusal_token_unknown()
+        : formatTokenRefusal(refusal.reason, token);
+  }
+}
+
 /**
  * Why the poster can't accept an offer on their listing right now, in the
  * words `$acceptOffer` would refuse it with, told to the poster and naming
@@ -216,24 +269,25 @@ export function claimFailure(error: Error): ClaimFailure | null {
  * (refusedOfferToken()): one of their picks that's in another trade, which
  * names the claimer of `holder`'s trade from the listing when that trade
  * holds it, or that they can't give, or one of the claimer's, without why.
+ * The claimer's counter to the poster's counter is named a counter.
  */
 export function formatOfferRefusal(
-  refusal: OfferRefusal,
-  offer: { picks: ListingFeedItem[]; given: ListingFeedItem[] },
+  refusal: OfferRefusal<"from">,
+  offer: {
+    picks: ListingFeedItem[];
+    given: ListingFeedItem[];
+    parentId: string | null;
+  },
   holder: string | null,
 ) {
-  const item = refusedOfferToken(refusal, offer);
-  const token =
-    item === null
-      ? null
-      : {
-          objekt: objektName(item.collection, item.attributes),
-          serial: item.serial,
-        };
+  const counter = offer.parentId !== null;
+  const token = refusedTokenName(refusal, offer);
 
   switch (refusal.code) {
     case "offer_expired":
-      return m.trade_error_offer_expired();
+      return (
+        counter ? m.trade_error_counter_expired : m.trade_error_offer_expired
+      )();
     case "listing_updated":
       return m.trade_error_listing_updated();
     case "listing_full":
@@ -243,20 +297,36 @@ export function formatOfferRefusal(
     case "cosmo_not_held":
       return m.auth_error_cosmo_not_held({ appName: env.VITE_APP_NAME });
     case "offer_unavailable":
-      return token === null
-        ? m.trade_error_offer_unavailable()
-        : formatPartnerTokenRefusal(token);
+      if (token !== null) return formatPartnerTokenRefusal(token);
+      return (
+        counter
+          ? m.trade_error_counter_unavailable
+          : m.trade_error_offer_unavailable
+      )();
     case "listing_pick_unavailable":
-      if (token === null) return m.listing_poster_refusal_pick_live();
+      if (token === null) {
+        return (
+          counter
+            ? m.listing_poster_refusal_pick_live_counter
+            : m.listing_poster_refusal_pick_live
+        )();
+      }
       return holder === null
-        ? m.listing_poster_refusal_pick_elsewhere(tokenInputs(token))
-        : m.listing_poster_refusal_pick_with({
+        ? (counter
+            ? m.listing_poster_refusal_pick_elsewhere_counter
+            : m.listing_poster_refusal_pick_elsewhere)(tokenInputs(token))
+        : (counter
+            ? m.listing_poster_refusal_pick_with_counter
+            : m.listing_poster_refusal_pick_with)({
             ...tokenInputs(token),
             name: holder,
           });
     case "claim_token_unavailable":
-      return token === null
-        ? m.listing_poster_refusal_pick_unavailable()
-        : formatTokenRefusal(refusal.reason, token);
+      if (token !== null) return formatTokenRefusal(refusal.reason, token);
+      return (
+        counter
+          ? m.listing_poster_refusal_pick_unavailable_counter
+          : m.listing_poster_refusal_pick_unavailable
+      )();
   }
 }

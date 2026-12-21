@@ -18,6 +18,7 @@ import {
 import type { ListingUnits } from "../src/lifecycle";
 import {
   claimListingInputSchema,
+  counterListingOfferInputSchema,
   counterOfferInputSchema,
   editListingInputSchema,
   listingIdSchema,
@@ -1232,19 +1233,6 @@ describe("claimListingInputSchema", () => {
       { rows: [Array.from({ length: MAX_PER_ROW + 1 }, (_, i) => i + 1)] },
       "rows.0: *",
     ],
-    [
-      "one token past the total cap (SCH-21)",
-      {
-        rows: [
-          Array.from({ length: MAX_PER_ROW }, (_, i) => i + 1),
-          Array.from(
-            { length: MAX_TOTAL_WANTED - MAX_PER_ROW + 1 },
-            (_, i) => MAX_PER_ROW + i + 1,
-          ),
-        ],
-      },
-      `rows: A claim can give at most ${MAX_TOTAL_WANTED} objekts`,
-    ],
     ["no units", { units: 0 }, "units: *"],
     ["a negative option", { option: -1 }, "option: *"],
     [
@@ -1265,15 +1253,89 @@ describe("claimListingInputSchema", () => {
       { units: MAX_TOTAL_WANTED + 1 },
       "units: *",
     ],
+  ])("refuses %s", (_, override, issue) => {
+    expectIssue(
+      claimListingInputSchema.safeParse({ ...claim, ...override }),
+      issue,
+    );
+  });
+});
+
+/**
+ * A claim and a counter on a listing take the same terms; a claim names the
+ * listing, the claimer's account and the option, a counter the offer it
+ * answers.
+ */
+const claimTermSchemas = [
+  [
+    "claimListingInputSchema",
+    claimListingInputSchema,
+    { address: ADDRESS, listingId: LISTING_ID, option: 0 },
+  ],
+  [
+    "counterListingOfferInputSchema",
+    counterListingOfferInputSchema,
+    { tradeId: LISTING_ID },
+  ],
+] as const;
+const claimTerms = {
+  seen: new Date("2026-10-11T12:00:00.123Z"),
+  units: 1,
+  picked: [100],
+  rows: [[1], [2, 3]],
+};
+
+// each schema wraps its own fields in the terms' rules
+describe.each(claimTermSchemas)("%s", (_, schema, target) => {
+  test.each([
+    [
+      "one token past the total cap (SCH-21)",
+      {
+        rows: [
+          Array.from({ length: MAX_PER_ROW }, (_, i) => i + 1),
+          Array.from(
+            { length: MAX_TOTAL_WANTED - MAX_PER_ROW + 1 },
+            (_, i) => MAX_PER_ROW + i + 1,
+          ),
+        ],
+      },
+      `rows: A claim can give at most ${MAX_TOTAL_WANTED} objekts`,
+    ],
     [
       "an objekt picked twice",
       { picked: [100, 101, 100] },
       "picked: Each objekt can only be picked once",
     ],
   ])("refuses %s", (_, override, issue) => {
-    expectIssue(
-      claimListingInputSchema.safeParse({ ...claim, ...override }),
+    expectIssue<unknown>(
+      schema.safeParse({ ...target, ...claimTerms, ...override }),
       issue,
+    );
+  });
+});
+
+describe("counterListingOfferInputSchema", () => {
+  test("takes new terms for the offer it answers", () => {
+    expect(
+      counterListingOfferInputSchema.safeParse({
+        tradeId: LISTING_ID,
+        ...claimTerms,
+        amount: "2.5",
+      }),
+    ).toEqual({
+      success: true,
+      data: { tradeId: LISTING_ID, ...claimTerms, amount: 250 },
+    });
+  });
+
+  test("refuses an option, since a counter stays on the offer's", () => {
+    expectIssue(
+      counterListingOfferInputSchema.safeParse({
+        tradeId: LISTING_ID,
+        ...claimTerms,
+        option: 1,
+      }),
+      ": *",
     );
   });
 });

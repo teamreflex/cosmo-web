@@ -19,7 +19,7 @@ Windows are constants in `packages/trades/src/timers.ts`, listing limits in `cap
 
 ## Rate limits
 
-The limits on posting, editing, claiming, cancelling, disputing and rating are in the table in [docs/tooling.md](../tooling.md#rate-limits). Direct offers, counters and offer answers have none ([offers.md](offers.md)).
+The limits on posting, editing, claiming, cancelling, disputing and rating are in the table in [docs/tooling.md](../tooling.md#rate-limits). Direct offers, their counters and offer answers have none ([offers.md](offers.md)).
 
 ## Ratings
 

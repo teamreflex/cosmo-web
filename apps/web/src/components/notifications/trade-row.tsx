@@ -2,9 +2,10 @@ import { m } from "@/i18n/messages";
 import { formatAmount, offerSideText } from "@/lib/client/trade-listings";
 import { env } from "@/lib/env/client";
 import { tradeQuery, tradesKey } from "@/lib/queries/trades";
-import type {
-  NotificationListItem,
-  NotificationToken,
+import {
+  type NotificationListItem,
+  type NotificationToken,
+  offerWording,
 } from "@/lib/universal/notifications";
 import type { TradePart } from "@apollo/trades/lifecycle";
 import { accountName, formatSerial } from "@apollo/util";
@@ -143,6 +144,7 @@ function describeMessage(actor: TradeItem["actor"], username: string) {
 function describeTrade(notification: TradeItem, username: string) {
   const appName = env.VITE_APP_NAME;
   const staff = notification.actor === null;
+  const counter = notification.counters !== null;
 
   switch (notification.type) {
     case "listing_claimed":
@@ -267,31 +269,40 @@ function describeTrade(notification: TradeItem, username: string) {
     case "offer_declined":
       return notification.closer === "listing" ? (
         <ParaglideMessage
-          message={m.notification_offer_declined_listing_closed}
+          message={
+            counter
+              ? m.notification_offer_declined_listing_closed_counter
+              : m.notification_offer_declined_listing_closed
+          }
           inputs={{ username }}
           markup={bold}
         />
       ) : staff ? (
         <ParaglideMessage
-          message={m.notification_offer_declined_staff}
+          message={
+            counter
+              ? m.notification_offer_declined_staff_counter
+              : m.notification_offer_declined_staff
+          }
           inputs={{ appName, username }}
           markup={bold}
         />
       ) : (
         <ParaglideMessage
-          message={
-            notification.fromListing
-              ? m.notification_offer_declined_listing
-              : m.notification_offer_declined
-          }
+          message={offerAnswered[offerWording(notification)].declined}
           inputs={{ username }}
           markup={bold}
         />
       );
+    // the notified trade is the counter, a new one when it answers the recipient's own counter
     case "offer_countered":
       return (
         <ParaglideMessage
-          message={m.notification_offer_countered}
+          message={
+            notification.counters === "counter"
+              ? m.notification_offer_countered_again
+              : m.notification_offer_countered
+          }
           inputs={{ username }}
           markup={bold}
         />
@@ -299,11 +310,7 @@ function describeTrade(notification: TradeItem, username: string) {
     case "offer_expired":
       return (
         <ParaglideMessage
-          message={
-            notification.fromListing
-              ? m.notification_offer_expired_listing
-              : m.notification_offer_expired
-          }
+          message={offerAnswered[offerWording(notification)].expired}
           inputs={{ username }}
           markup={bold}
         />
@@ -312,7 +319,11 @@ function describeTrade(notification: TradeItem, username: string) {
     case "offer_stale":
       return notification.token === null ? (
         <ParaglideMessage
-          message={m.notification_offer_stale_edited}
+          message={
+            counter
+              ? m.notification_offer_stale_edited_counter
+              : m.notification_offer_stale_edited
+          }
           inputs={{ username }}
           markup={bold}
         />
@@ -320,8 +331,12 @@ function describeTrade(notification: TradeItem, username: string) {
         <ParaglideMessage
           message={
             notification.tokenYours
-              ? m.notification_offer_stale_yours
-              : m.notification_offer_stale_theirs
+              ? counter
+                ? m.notification_offer_stale_yours_counter
+                : m.notification_offer_stale_yours
+              : counter
+                ? m.notification_offer_stale_theirs_counter
+                : m.notification_offer_stale_theirs
           }
           inputs={{ username, objekt: tokenName(notification.token) }}
           markup={bold}
@@ -384,7 +399,7 @@ function describeOfferReceived(notification: TradeItem, username: string) {
   return notification.payment === null ? (
     <ParaglideMessage
       message={
-        notification.fromListing
+        notification.onListing
           ? m.notification_offer_received_listing
           : m.notification_offer_received
       }
@@ -419,24 +434,64 @@ function describeOfferReceived(notification: TradeItem, username: string) {
   );
 }
 
-// what an accepted offer's proposer hears they pay, alone or beside their objekts
-const acceptedPayments = {
-  pay: m.notification_offer_accepted_listing_pay,
-  send_pay: m.notification_offer_accepted_listing_send_pay,
+type AnswerMessage = (inputs: { username: string }) => string;
+type PaidAnswerMessage = (inputs: {
+  username: string;
+  amount: string;
+}) => string;
+
+/**
+ * What the proposer hears when their offer is answered or runs out, by offerWording().
+ * Only a trade on a listing carries a payment, so only those name what the proposer pays.
+ */
+const offerAnswered = {
+  direct: {
+    accepted: m.notification_offer_accepted,
+    paid: null,
+    declined: m.notification_offer_declined,
+    expired: m.notification_offer_expired,
+  },
+  listing: {
+    accepted: m.notification_offer_accepted_listing,
+    paid: {
+      pay: m.notification_offer_accepted_listing_pay,
+      send_pay: m.notification_offer_accepted_listing_send_pay,
+    },
+    declined: m.notification_offer_declined_listing,
+    expired: m.notification_offer_expired_listing,
+  },
+  counter: {
+    accepted: m.notification_offer_accepted_counter,
+    paid: {
+      pay: m.notification_offer_accepted_counter_pay,
+      send_pay: m.notification_offer_accepted_counter_send_pay,
+    },
+    declined: m.notification_offer_declined_counter,
+    expired: m.notification_offer_expired_counter,
+  },
 } satisfies Record<
-  Exclude<TradePart, "send">,
-  (inputs: { username: string; amount: string }) => string
+  ReturnType<typeof offerWording>,
+  {
+    accepted: AnswerMessage;
+    paid: Record<Exclude<TradePart, "send">, PaidAnswerMessage> | null;
+    declined: AnswerMessage;
+    expired: AnswerMessage;
+  }
 >;
 
 /**
- * The recipient's offer accepted: a claimer who owes the payment hears
+ * The recipient's offer accepted: a proposer who owes the payment hears
  * what to pay, beside any objekts they send.
  */
 function describeOfferAccepted(notification: TradeItem, username: string) {
   const { payment, yourPart } = notification;
-  return payment !== null && yourPart !== null && yourPart !== "send" ? (
+  const copy = offerAnswered[offerWording(notification)];
+  return payment !== null &&
+    copy.paid !== null &&
+    yourPart !== null &&
+    yourPart !== "send" ? (
     <ParaglideMessage
-      message={acceptedPayments[yourPart]}
+      message={copy.paid[yourPart]}
       inputs={{
         username,
         amount: formatAmount(payment.amount, payment.currency),
@@ -445,11 +500,7 @@ function describeOfferAccepted(notification: TradeItem, username: string) {
     />
   ) : (
     <ParaglideMessage
-      message={
-        notification.fromListing
-          ? m.notification_offer_accepted_listing
-          : m.notification_offer_accepted
-      }
+      message={copy.accepted}
       inputs={{ username }}
       markup={bold}
     />

@@ -40,8 +40,10 @@ export type TradeItem = NotificationItemRef & {
   youSend: MailTradeSide;
 } & (
     | ({ type: "offer_received" } & Expiring)
-    | ({ type: "offer_countered" } & Expiring)
-    | ({ type: "offer_accepted" } & Deadlined)
+    // `again` when the counter answers the recipient's own counter
+    | ({ type: "offer_countered"; again: boolean } & Expiring)
+    // `counter` when the accepted offer was the recipient's counter
+    | ({ type: "offer_accepted"; counter: boolean } & Deadlined)
     | ({ type: "listing_claimed" } & Deadlined)
     | ({ type: "trade_deadline_extended" } & Deadlined)
     | ({ type: "trade_cancel_requested" } & Deadlined)

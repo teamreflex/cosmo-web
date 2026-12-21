@@ -12,6 +12,10 @@ import ComposerStepper from "./composer-stepper";
 type Props = {
   ratio: TradeRatio;
   picks: Picks;
+  /** the listing's poster is the one stepping, countering an offer on it */
+  poster?: boolean;
+  /** the amount per unit a counter names, which the counts show in place of the asking price */
+  amount?: number | null;
 };
 
 /**
@@ -20,7 +24,12 @@ type Props = {
  * many the pool has free or a buy listing has left, with what each side
  * then counts. Phones leave the counts to the bottom bar.
  */
-export default function ListingUnits({ ratio, picks }: Props) {
+export default function ListingUnits({
+  ratio,
+  picks,
+  poster = false,
+  amount,
+}: Props) {
   // with no asking price on the claimer's payment, the units are the objekts alone; a buy listing's reads "an offer for 1"
   const text =
     ratio.payment?.amount === null && ratio.payment.sender === "to"
@@ -68,58 +77,70 @@ export default function ListingUnits({ ratio, picks }: Props) {
         valueClassName="min-w-10 text-lg font-normal"
         onStep={(delta) => picks.setUnits(picks.units + delta)}
       />
-      <UnitCounts picks={picks} className="max-md:hidden" />
+      <UnitCounts
+        picks={picks}
+        poster={poster}
+        amount={amount}
+        className="max-md:hidden"
+      />
     </div>
   );
 }
 
 /**
- * What each side of the claim counts at this many units, its payment
- * included: "you get 3 · you give 3", "you get 1 · you pay $3.00", "you
- * get $6.00 · you give 2".
+ * What each side of the claim counts at this many units, its payment included: "you get 3 · you
+ * give 3", "you get 1 · you pay $3.00", at the listing's asking price or the amount a counter
+ * names. The poster countering an offer reads their own side as what they give.
  */
 export function UnitCounts({
   picks,
+  poster = false,
+  amount = picks.payment?.amount ?? null,
   className,
 }: {
   picks: Picks;
+  poster?: boolean;
+  amount?: number | null;
   className?: string;
 }) {
   const { payment } = picks;
   // with no asking price, the payment is named in the offer, not here
   const priced =
-    payment === null || payment.amount === null
+    payment === null || amount === null
       ? null
       : {
           side: payment.side,
-          amount: formatAmount(payment.amount * picks.units, payment.currency),
+          amount: formatAmount(amount * picks.units, payment.currency),
         };
+  const posterSide = {
+    count: picks.offeredCount,
+    amount: priced?.side === "from" ? priced.amount : null,
+  };
+  const claimerSide = {
+    count: picks.giveTotal,
+    amount: priced?.side === "to" ? priced.amount : null,
+  };
+  const [got, given] = poster
+    ? [claimerSide, posterSide]
+    : [posterSide, claimerSide];
   return (
     <span className={cn("flex gap-4 text-xs tabular-nums", className)}>
-      {(picks.offeredCount > 0 || priced?.side === "from") && (
+      {(got.count > 0 || got.amount !== null) && (
         <span className="text-amber-700 dark:text-amber-500">
-          {sideText(
-            picks.offeredCount,
-            priced?.side === "from" ? priced.amount : null,
-            {
-              count: m.listing_detail_units_get,
-              amount: m.listing_detail_units_get_amount,
-              both: m.listing_detail_units_get_pay,
-            },
-          )}
+          {sideText(got.count, got.amount, {
+            count: m.listing_detail_units_get,
+            amount: m.listing_detail_units_get_amount,
+            both: m.listing_detail_units_get_pay,
+          })}
         </span>
       )}
-      {(picks.giveTotal > 0 || priced?.side === "to") && (
+      {(given.count > 0 || given.amount !== null) && (
         <span className="text-teal-700 dark:text-teal-500">
-          {sideText(
-            picks.giveTotal,
-            priced?.side === "to" ? priced.amount : null,
-            {
-              count: m.listing_detail_units_give,
-              amount: m.listing_detail_units_pay,
-              both: m.listing_detail_units_give_pay,
-            },
-          )}
+          {sideText(given.count, given.amount, {
+            count: m.listing_detail_units_give,
+            amount: m.listing_detail_units_pay,
+            both: m.listing_detail_units_give_pay,
+          })}
         </span>
       )}
     </span>

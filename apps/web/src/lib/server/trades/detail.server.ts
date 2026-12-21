@@ -5,17 +5,19 @@ import {
   tradeOffers,
 } from "@apollo/database/web/schema";
 import { listingTakenUnits } from "@apollo/database/web/sql";
-import {
-  openTradeStatuses,
-  type TradeOfferItem,
-  type TradeOfferStatus,
+import type {
+  TradeOfferItem,
+  TradeOfferStatus,
+  TradeSide,
 } from "@apollo/database/web/types";
 import {
   allocateUnits,
   fitsWant,
+  offerUnits,
   type UnitsRoom,
 } from "@apollo/trades/allocate";
 import { MAX_TOTAL_WANTED } from "@apollo/trades/caps";
+import type { TokenFlags } from "@apollo/trades/holdings";
 import { nextStep, tradeParts, tradeState } from "@apollo/trades/lifecycle";
 import {
   and,
@@ -33,8 +35,9 @@ import { toFeedbackRep } from "../../universal/feedback";
 import {
   type CandidateOption,
   type CandidateRow,
-  type EndedOfferStatus,
+  claimerStanding,
   type ListingItem,
+  type ListingOfferer,
   type ListingOfferSummary,
   type ListingOption,
   type ListingSize,
@@ -67,12 +70,14 @@ import {
 import { readCandidates, readSharedTokenFlags } from "./holdings.server";
 import { heldAddress, partyLinksColumns, posterRefusal } from "./poster.server";
 import {
+  counterParent,
   deadlinePassed,
+  parentKindExtra,
   toTradeParty,
   tradeDispute,
   watermarkExtra,
 } from "./trade-view.server";
-import { claimerLink } from "./trade.server";
+import { claimerRefusal } from "./trade.server";
 
 const qb = new QueryBuilder();
 
@@ -275,6 +280,7 @@ function readListingTrades(listingId: string) {
       cancelledBy: true,
       cancelRequestedBy: true,
       proposedBy: true,
+      parentId: true,
       toUserId: true,
       toAddress: true,
       listingOption: true,
@@ -328,34 +334,40 @@ async function readLatestAcceptedTrade(
 }
 
 /**
- * The claimer's latest trade from the listing, with its items in id order.
- * A claimer holds at most one live trade or pending offer per listing and
- * can't start another beside it, so an open one is always their latest.
+ * The claimer's latest trade from the listing, with the claimer's ban and links, which judge their
+ * accepting a counter from the poster.
+ * A claimer holds at most one live trade or pending offer per listing, a counter included, so an
+ * open one is always their latest.
  */
 function readClaimerTrade(listingId: string, claimerId: string) {
   return db.query.tradeOffers.findFirst({
     where: { kind: "trade", toUserId: claimerId, items: { listingId } },
-    columns: { id: true, status: true, deadlineAt: true, expiresAt: true },
-    with: { items: { orderBy: { id: "asc" } } },
+    columns: {
+      id: true,
+      status: true,
+      proposedBy: true,
+      parentId: true,
+      toAddress: true,
+      listingOption: true,
+      units: true,
+      deadlineAt: true,
+      expiresAt: true,
+    },
+    extras: { parentKind: parentKindExtra },
+    with: {
+      items: { orderBy: { id: "asc" } },
+      toUser: {
+        columns: { banned: true, banExpires: true },
+        with: { cosmoAccounts: partyLinksColumns },
+      },
+    },
     orderBy: { createdAt: "desc", id: "desc" },
   });
 }
 
-/**
- * How a claimer's latest trade from the listing ended when it was an offer
- * the poster or the listing ended (EndedOfferStatus), else null: one they
- * withdrew needs no word, and any later trade replaces it.
- */
-function endedOffer(status: TradeOfferStatus): EndedOfferStatus | null {
-  switch (status) {
-    case "declined":
-    case "expired":
-    case "stale":
-      return status;
-    default:
-      return null;
-  }
-}
+type ClaimerTradeRow = NonNullable<
+  Awaited<ReturnType<typeof readClaimerTrade>>
+>;
 
 // the poster's items and the claimer's on a trade from the listing, in id order
 function tradeSides(row: { items: readonly TradeOfferItem[] }) {
@@ -382,20 +394,109 @@ function tradeSize(row: { items: readonly TradeOfferItem[] }): TradeRatio {
 }
 
 /**
- * A pending offer's two sides as its claimer sees them on the listing: the
- * pool objekts it picked and the claimer's it gives, with their serials and
- * collections.
+ * How many units a pending offer on the listing takes (offerUnits()). It
+ * always takes a whole number of the listing's units, since an edit that
+ * changes them turns the offer stale first.
  */
-async function offerSides(row: { items: readonly TradeOfferItem[] }) {
-  const { from, to } = tradeSides(row);
-  const items = [...from, ...to];
+function pendingUnits(
+  row: { id: string; units: number | null },
+  picks: readonly number[],
+  units: ListingSize,
+) {
+  const taken = offerUnits({ picks, units: row.units }, units);
+  if (taken === null) {
+    throw new Error(`offer ${row.id} takes no whole number of units`);
+  }
+  return taken;
+}
+
+/**
+ * The pending offer between the claimer and the poster as the claimer sees it (ListingOfferer).
+ * The poster's counter, which waits on the claimer, is judged as their accepting it would be right
+ * now (offerRefusal()), read as $acceptOffer reads it.
+ */
+async function readOffererSide(
+  listing: {
+    fromAddress: string;
+    units: ListingSize;
+    options: ListingOption[];
+    pool: readonly number[];
+    posterRefusal: PosterRefusal | null;
+  },
+  trade: ClaimerTradeRow,
+  proposedBy: TradeSide,
+): Promise<ListingOfferer> {
+  // trade_offers_trade_chk: every pending offer expires
+  if (trade.expiresAt === null) {
+    throw new Error(`offer ${trade.id} has no expiry`);
+  }
+  const { from, to } = tradeSides(trade);
+  const tokenIds = [...from, ...to].map((item) => item.tokenId);
   const indexed = await readIndexed(
-    [...new Set(items.map((item) => item.attributes.slug))],
-    items.map((item) => item.tokenId),
+    [...new Set([...from, ...to].map((item) => item.attributes.slug))],
+    tokenIds,
   );
-  return {
+  const picks = from.map((item) => item.tokenId);
+  const given = to.map((item) => item.tokenId);
+  const payment = tradePayment(trade.items);
+  const parent = counterParent(trade);
+  const offer = {
+    tradeId: trade.id,
+    expiresAt: trade.expiresAt,
     picks: from.map((item) => feedItem(item, indexed)),
     given: to.map((item) => feedItem(item, indexed)),
+    payment,
+    units: pendingUnits(trade, picks, listing.units),
+    parts: tradeParts(trade.items),
+  };
+  if (proposedBy === "to") return { ...offer, proposedBy, parent };
+
+  // the poster only ever counters the claimer's offer
+  if (parent === null) {
+    throw new Error(`poster's offer ${trade.id} counters nothing`);
+  }
+  // an offer on a listing pins the claimer's address when it's sent
+  if (trade.toAddress === null) {
+    throw new Error(`offer ${trade.id} has no claimer address`);
+  }
+  // every write of a trade from a listing records the option it gives
+  if (trade.listingOption === null) {
+    throw new Error(`offer ${trade.id} has no listing option`);
+  }
+  const flagsFor = await readSharedTokenFlags(db, tokenIds, [
+    listing.fromAddress,
+    trade.toAddress,
+  ]);
+  return {
+    ...offer,
+    proposedBy,
+    parent,
+    refusal: offerRefusal(
+      "to",
+      {
+        expiresAt: trade.expiresAt,
+        option: trade.listingOption,
+        picks,
+        units: trade.units,
+        given,
+        payment,
+      },
+      {
+        ...listing,
+        pool: new Set(listing.pool),
+        options: listing.options.map(tradeOption),
+      },
+      {
+        address: trade.toAddress,
+        refusal: claimerRefusal(trade.toUser, trade.toAddress),
+      },
+      {
+        states: indexed.states,
+        poster: flagsFor(listing.fromAddress),
+        claimer: flagsFor(trade.toAddress),
+      },
+      new Date(),
+    ),
   };
 }
 
@@ -408,10 +509,9 @@ function claimer(
 }
 
 /**
- * The poster's side of their open listing: its pending offers, each judged
- * as accepting it would be right now (offerRefusal), and every trade it
- * started, a live one with where it stands for the poster. The indexer is
- * read once for the page, for every offer's tokens.
+ * The poster's side of their open listing: its pending offers, the claimers' each judged as the
+ * poster accepting it would be right now (offerRefusal()), and every trade it started.
+ * The indexer is read once for the page, for every offer's tokens.
  */
 async function readPosterSide(listing: {
   id: string;
@@ -425,6 +525,10 @@ async function readPosterSide(listing: {
   const reps = await readUserReps(rows.flatMap((row) => row.toUserId ?? []));
   const pending = rows.flatMap((row) => {
     if (row.status !== "pending") return [];
+    // tradeState(): every pending trade has a proposer
+    if (row.proposedBy === null) {
+      throw new Error(`offer ${row.id} has no proposer`);
+    }
     // trade_offers_trade_chk: every pending offer expires
     if (row.expiresAt === null) {
       throw new Error(`offer ${row.id} has no expiry`);
@@ -440,6 +544,7 @@ async function readPosterSide(listing: {
     return [
       {
         row,
+        proposedBy: row.proposedBy,
         option: row.listingOption,
         expiresAt: row.expiresAt,
         toAddress: row.toAddress,
@@ -463,28 +568,41 @@ async function readPosterSide(listing: {
 
   return {
     offers: pending.map(
-      ({ row, option, expiresAt, toAddress, sides }): ListingOfferSummary => {
+      ({
+        row,
+        proposedBy,
+        option,
+        expiresAt,
+        toAddress,
+        sides,
+      }): ListingOfferSummary => {
         const picks = sides.from.map((item) => item.tokenId);
         const given = sides.to.map((item) => item.tokenId);
         const payment = tradePayment(row.items);
-        return {
+        const offer = {
           tradeId: row.id,
           claimer: claimer(row, reps),
           option,
+          parentId: row.parentId,
           picks: sides.from.map((item) => feedItem(item, indexed)),
           given: sides.to.map((item) => feedItem(item, indexed)),
           payment,
+          units: pendingUnits(row, picks, listing.units),
           parts: tradeParts(row.items),
           expiresAt,
+        };
+        // the poster's own counter waits on its claimer, so the poster has nothing to accept
+        if (proposedBy === "from") return { ...offer, proposedBy };
+        return {
+          ...offer,
+          proposedBy,
           refusal: offerRefusal(
+            "from",
             { expiresAt, option, picks, units: row.units, given, payment },
             { ...listing, pool, options },
             {
               address: toAddress,
-              linked:
-                row.toUser !== null &&
-                claimerLink(row.toUser, row.toUser.cosmoAccounts, toAddress)
-                  .kind === "linked",
+              refusal: claimerRefusal(row.toUser, toAddress),
             },
             {
               states: indexed.states,
@@ -568,21 +686,24 @@ async function readPosterSide(listing: {
 }
 
 /**
- * The candidate's side of an open listing, for each of its options: the
- * most units they can take giving it, bounded by the free pool or a buy
- * listing's units left, and what they hold (allocateUnits), and per want row how many
- * usable copies of the collections it fits they own before the cap and how
- * many it is short at that size, one unit's when they can't fill one. One
+ * What the account `address` can give for each of a listing's options: the
+ * most units it can take giving it, bounded by the free pool or a buy
+ * listing's units left, and what it holds (allocateUnits), and per want row how many
+ * usable copies of the collections it fits it owns before the cap and how
+ * many it is short at that size, one unit's when it can't fill one. One
  * holdings read covers every option's rows. The allocation runs here,
  * since one copy can fit two rows, but only its counts leave, so the
- * answer stays as small as the listing whatever the viewer holds. An
- * option of a payment alone has no rows, and its candidate can take as
- * many units as the free pool and the caps allow.
+ * answer stays as small as the listing whatever the account holds. An
+ * option of a payment alone has no rows, and its account can take as
+ * many units as the free pool and the caps allow. A caller that has read
+ * the account's unusable tokens for these options' rows passes them as
+ * `unusable` (readCandidates()).
  */
-async function readCandidateSide(
+export async function readCandidateSide(
   address: string,
   options: readonly ListingOption[],
   room: UnitsRoom,
+  unusable?: TokenFlags,
 ): Promise<CandidateOption[]> {
   const claimable = options.map((option) => tradeOption(option).wants);
   // no claim takes more than MAX_TOTAL_WANTED copies, of one collection or all
@@ -590,6 +711,7 @@ async function readCandidateSide(
     address,
     claimable.flat(),
     MAX_TOTAL_WANTED,
+    unusable,
   );
   // one entry per collection: its values and every usable copy, before the cap
   const owned = new Map(
@@ -672,19 +794,14 @@ export async function readListingViewer(
 
   // a claimer's latest trade from the listing is their live one or pending offer, if any
   const trade = await readClaimerTrade(listing.id, viewerId);
-  if (trade?.status === "pending" && trade.expiresAt !== null) {
+  const standing = claimerStanding(trade);
+  if (trade !== undefined && standing.role === "offerer") {
     return {
       role: "offerer",
-      tradeId: trade.id,
-      expiresAt: trade.expiresAt,
-      ...(await offerSides(trade)),
-      payment: tradePayment(trade.items),
+      ...(await readOffererSide(listing, trade, standing.proposedBy)),
     };
   }
-  if (
-    trade !== undefined &&
-    openTradeStatuses.some((status) => status === trade.status)
-  ) {
+  if (trade !== undefined && standing.role === "claimer") {
     return {
       role: "claimer",
       tradeId: trade.id,
@@ -712,6 +829,6 @@ export async function readListingViewer(
         : listing.units,
     ),
     ownAddress: holdsAddress(links, listing.fromAddress),
-    endedOffer: trade === undefined ? null : endedOffer(trade.status),
+    endedOffer: standing.role === "candidate" ? standing.endedOffer : null,
   };
 }
