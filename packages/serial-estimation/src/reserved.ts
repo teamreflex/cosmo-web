@@ -1,4 +1,4 @@
-import { findRange } from "./reservations";
+import { findRange, isChunked } from "./reservations";
 import type { ObjektSerial, Reservation } from "./types";
 
 /**
@@ -30,13 +30,10 @@ type Chunk = {
  */
 function chunkSize(reservation: Reservation): number {
   const width = reservation.hi - reservation.lo - 1;
-  if (width % 100 === 0 && !reservation.shared) {
-    return 100;
+  if (!isChunked(reservation)) {
+    return width;
   }
-  if (width % 50 === 0) {
-    return 50;
-  }
-  return width;
+  return width % 100 === 0 && !reservation.shared ? 100 : 50;
 }
 
 function chunkStart(reservation: Reservation, tokenId: number): number {

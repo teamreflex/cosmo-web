@@ -64,6 +64,8 @@ The same idea has different names and types in each database, and using the wron
 
 - Convert token ids at the boundary: `String(tokenId)` into an indexer query, `Number(row.id)` out of one (`readIndexerTokens()` in `apps/web/src/lib/server/trades/holdings.server.ts`).
 - Trade inputs cap token ids at 2^31 - 1 (`tokenIdSchema` in `packages/trades/src/listing.ts`), the integer columns' limit.
+- `objekt.id` compares as text, so only ids of equal length sort in numeric order: read a token-id range one digit count at a time (`tokenIdRanges()` in `packages/serial-estimation`).
+- A range of short ids also holds every longer id that begins with one of them (`'1200'` to `'1299'` holds `'12345678'`), and a scan walks them all. Read it as a range only where `readsAlone()` says no such id exists, and look the ids up one by one elsewhere.
 - Compare a web address with an indexer address through `addr()` or `isEqual()` from `@apollo/util`, because `===` fails on case.
 - Lowercase an artist id into an indexer or trade query, and get COSMO's id back from a stored one with `toUiArtist()` (`@apollo/cosmo/types/common`), because `tripleS` never equals `triples`.
 - `vote.token_id` and `como_balance.token_id` are gravity and COMO token ids, unrelated to objekt ids.

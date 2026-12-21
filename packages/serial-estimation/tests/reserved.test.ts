@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { collectionKind, estimateSerials, SERIAL_CUTOFF } from "../src";
+import {
+  collectionKind,
+  estimateSerials,
+  isChunked,
+  SERIAL_CUTOFF,
+} from "../src";
 import { hideSerials, loadFixture, misses, serialsOf } from "./fixture";
 
 describe("physical collections and coupon sets", () => {
@@ -98,5 +103,33 @@ describe("physical collections and coupon sets", () => {
 
     const serials = serialsOf(estimateSerials(collection, new Map()));
     expect(misses(truth, serials)).toEqual([]);
+  });
+
+  it("numbers a range that isn't cut into chunks the same whoever shares it", () => {
+    /**
+     * A range 77 ids wide is one chunk. #5 is known at its tenth id, so the objekt 30 ids on is
+     * #35, with or without another collection's objekt between the two.
+     */
+    const range = { lo: 1000, hi: 1078 };
+    const objekts = [
+      { tokenId: 1010, serial: 5, mintedAt: SERIAL_CUTOFF },
+      { tokenId: 1040, serial: 0, mintedAt: SERIAL_CUTOFF + 1 },
+    ];
+    expect(isChunked(range)).toBe(false);
+    for (const reservation of [
+      { ...range, shared: false, foreign: [] },
+      { ...range, shared: true, foreign: [1020] },
+    ]) {
+      expect(
+        estimateSerials(
+          { kind: "reserved", objekts, reservations: [reservation] },
+          new Map(),
+        ),
+      ).toEqual([{ tokenId: 1040, serial: 35 }]);
+    }
+
+    // 50 and 100 ids wide are cut into chunks
+    expect(isChunked({ lo: 1000, hi: 1051 })).toBe(true);
+    expect(isChunked({ lo: 1000, hi: 1101 })).toBe(true);
   });
 });

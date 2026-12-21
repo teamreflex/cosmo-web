@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
+  readsAlone,
   RESERVATION_MIN_GAP,
   reservationSpans,
+  spanGaps,
   splitReservation,
   tokenIdRanges,
   toReservation,
@@ -98,5 +100,22 @@ describe("reserved ranges", () => {
       shared: true,
       foreign: [250, 260],
     });
+  });
+
+  it("reads a range of equal-length ids alone once no longer id can begin with one of them", () => {
+    // 31621220 would begin with 3162122, and is past the highest id minted
+    expect(readsAlone(3162122, 31621210)).toBe(true);
+    // 31621210 begins with 3162121
+    expect(readsAlone(3162121, 31621210)).toBe(false);
+  });
+
+  it("lists the ids between a span's ends that the collection doesn't hold", () => {
+    const span = { lo: 100, hi: 400, min: 200, max: 205 };
+    // 390 is its own too, but past the span's end
+    expect(spanGaps(span, new Set([200, 202, 203, 205, 390]))).toEqual([
+      201, 204,
+    ]);
+    // a single objekt has nothing between its ends
+    expect(spanGaps({ ...span, max: 200 }, new Set([200]))).toEqual([]);
   });
 });

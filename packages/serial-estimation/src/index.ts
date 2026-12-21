@@ -1,12 +1,15 @@
 export { claimBlocks } from "./claim-blocks";
 export { SERIAL_CUTOFF } from "./cutoff";
-export { estimateSerials } from "./estimate";
+export { estimateAbove, estimateSerials } from "./estimate";
 export { collectionKind } from "./kind";
 export {
   findRange,
   findReservations,
+  isChunked,
+  readsAlone,
   RESERVATION_MIN_GAP,
   reservationSpans,
+  spanGaps,
   splitReservation,
   tokenIdRanges,
   toReservation,

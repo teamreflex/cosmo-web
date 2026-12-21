@@ -88,6 +88,40 @@ export function tokenIdRanges(from: number, to: number) {
 }
 
 /**
+ * Whether a primary-key range read of equal-length ids starting at `from` reads those ids alone.
+ * Ids are text, so every longer id that begins with one of them sorts between them. None exists
+ * while ten times `from` is past `highest`, the highest token id minted.
+ */
+export function readsAlone(from: number, highest: number): boolean {
+  return from * 10 > highest;
+}
+
+/**
+ * Whether a reserved range is cut into chunks of 50 or 100 ids. One that isn't is a single chunk
+ * whichever collections have objekts in it, so who else is in it changes no serial.
+ */
+export function isChunked(range: ReservedRange): boolean {
+  return (range.hi - range.lo - 1) % 50 === 0;
+}
+
+/**
+ * The token ids between a span's lowest and highest that the collection doesn't hold, in
+ * ascending order, given the token ids it holds.
+ */
+export function spanGaps(
+  span: ReservationSpan,
+  held: ReadonlySet<number>,
+): number[] {
+  const gaps: number[] = [];
+  for (let tokenId = span.min + 1; tokenId < span.max; tokenId++) {
+    if (!held.has(tokenId)) {
+      gaps.push(tokenId);
+    }
+  }
+  return gaps;
+}
+
+/**
  * A collection's own span in each range (ordered by `lo`) it has objekts in,
  * given its token ids. Ids outside every range are skipped, and spans come in
  * the order the ids first reach their range.

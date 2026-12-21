@@ -11,6 +11,8 @@ Estimates the serials of objekts minted after `SERIAL_CUTOFF`, when COSMO's meta
 - `findReservations()` turns ascending digital token ids into the reserved ranges between them (gaps of `RESERVATION_MIN_GAP` or more). `serial_reservation` must always equal its result over every digital mint so far, and `splitReservation()` keeps a stored range equal to it when a late mint lands inside.
 - Callers load a collection's objekts, confirmations and (for `reserved`) its reservations themselves. There are three loaders: `loadReservations` in `apps/indexer/src/serials.ts`, in `apps/schedules/src/functions/recompute-serials.ts` and in `scripts/database.ts`.
 - Each loader keeps its own queries and takes the steps between them from `src/reservations.ts`: `reservationSpans()` for the collection's span in each range, `tokenIdRanges()` for the id ranges to scan, and `toReservation()` for the result.
+- apps/schedules' loader reads less with three more steps: `isChunked()` for the ranges where other collections change nothing, `readsAlone()` for whether a range can be read as one, and `spanGaps()` for the ids to look up when it can't ([`apps/schedules/CLAUDE.md`](../../apps/schedules/CLAUDE.md#recompute-serials)).
+- `estimateAbove(anchor, objekts, confirmations)` estimates a digital collection from one objekt up, given the objekt below as the anchor. It equals `estimateSerials()` over the whole collection only while every serial up to the anchor is right, and it can't take a collection with claim blocks.
 
 ## Tests
 
@@ -36,7 +38,7 @@ Run from this directory with `INDEXER_DATABASE_URL` set. The large scans stream 
 1. Change `src/`, and add a test for the case that motivated it. Export a new fixture only when no existing one walks that path.
 2. Run the tests, then `scripts/accuracy.ts` against a local copy of the indexer database to check nothing else got worse.
 3. If a rule needs the loaders to read something else, change the queries of all three ([Contract](#contract) lists them).
-4. Stored serials change only when a collection is recomputed. apps/schedules recomputes collections with a recent mint or a pending confirmation; `scripts/backfill.ts serials` recomputes everything.
+4. Stored serials change only when a collection is recomputed. apps/schedules recomputes whole collections with a pending confirmation, whole physicals and coupon sets with a recent mint, and digital collections only from their recent mints up; `scripts/backfill.ts serials` recomputes everything.
 
 ## Coupon sets and claim blocks
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { estimateSerials, SERIAL_CUTOFF } from "../src";
+import { estimateAbove, estimateSerials, SERIAL_CUTOFF } from "../src";
 import { hideSerials, loadFixture, misses, serialsOf } from "./fixture";
 
 describe("digital collections", () => {
@@ -51,5 +51,35 @@ describe("digital collections", () => {
     expect(serials.get(24976406)).toBe(17);
     // a claim takes its place in the block: 866 objekts precede the block's first id, 27653653
     expect(serials.get(27653656)).toBe(870);
+  });
+
+  it("numbers the objekts above an anchor as it numbers them in the whole collection", async () => {
+    /**
+     * binary02-dahyun-102z with every serial after #2500 hidden.
+     * Token 21176126 is #2500, and the objekts above it are counted on from it without the
+     * 2,500 below.
+     */
+    const fixture = await loadFixture("binary02-dahyun-102z");
+    const { collection } = hideSerials(
+      fixture.collection,
+      SERIAL_CUTOFF,
+      (objekt) => objekt.tokenId > 21176126 && objekt.serial > 0,
+    );
+    const anchor = collection.objekts.find(
+      (objekt) => objekt.tokenId === 21176126,
+    );
+    if (anchor === undefined) {
+      throw new Error("the fixture lost its anchor");
+    }
+    const above = collection.objekts.filter(
+      (objekt) => objekt.tokenId > anchor.tokenId,
+    );
+
+    // without a confirmation, then with one above the anchor
+    for (const confirmations of [new Map(), new Map([[21176660, 2505]])]) {
+      expect(estimateAbove(anchor, above, confirmations)).toEqual(
+        estimateSerials(collection, confirmations),
+      );
+    }
   });
 });
