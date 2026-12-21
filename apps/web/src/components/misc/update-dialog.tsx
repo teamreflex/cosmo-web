@@ -96,10 +96,11 @@ export default function UpdateDialog() {
 
 const updates = [
   {
-    date: "2026-12-21",
+    date: "2026-12-22",
     changes: [
       "All trade offers can now be countered, not just offers made from have/want list matching",
-      "Fixed a bug not matching spin results correctly",
+      "Objekt overlay buttons have been redesigned to better support smaller sizes",
+      "Fixed a bug that showed incorrect spin rewards",
     ],
   },
   {
