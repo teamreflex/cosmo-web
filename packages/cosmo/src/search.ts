@@ -38,6 +38,7 @@ export const members = {
   // idntt id numbers
   id1: ["dohun"],
   id2: ["heeju"],
+  id3: ["SunJae"],
   id4: ["taein"],
   id5: ["jaeyoung"],
   id6: ["juho"],
@@ -56,6 +57,9 @@ export const members = {
   id19: ["gyungho"],
   id20: ["eunchan"],
   id21: ["eunsung"],
+  id22: ["DoHyung"],
+  id23: ["GyeongRyul"],
+  id24: ["JiHoo"],
   // nicknames
   soda: ["dahyun"],
 };
