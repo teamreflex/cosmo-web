@@ -265,10 +265,15 @@ describe("unfinishedChains", () => {
 });
 
 describe("pairSpins", () => {
-  const spinAt = (id: string, second: number) =>
-    transfer(id, second / 60, OWNER, Addresses.SPIN);
-  const mintAt = (id: string, second: number) =>
-    transfer(id, second / 60, Addresses.NULL, OWNER);
+  const CREAM02 = { artist: "triples", season: "Cream02", class: "First" };
+  const spinAt = (id: string, second: number, collection = CREAM02) => ({
+    ...transfer(id, second / 60, OWNER, Addresses.SPIN),
+    collection,
+  });
+  const mintAt = (id: string, second: number, collection = CREAM02) => ({
+    ...transfer(id, second / 60, Addresses.NULL, OWNER),
+    collection,
+  });
 
   it("pairs each spin with the first mint shortly after it", () => {
     const pairs = pairSpins(
@@ -295,5 +300,37 @@ describe("pairSpins", () => {
       [mintAt("same-moment", 301), mintAt("late", 500)],
     );
     expect(pairs.size).toBe(0);
+  });
+
+  it("skips mints from another artist or season", () => {
+    const pairs = pairSpins(
+      [spinAt("s1", 0)],
+      [
+        mintAt("other-artist", 10, { ...CREAM02, artist: "artms" }),
+        mintAt("other-season", 20, { ...CREAM02, season: "Binary02" }),
+        mintAt("m1", 30),
+      ],
+    );
+    expect([...pairs]).toEqual([["s1", "m1"]]);
+  });
+
+  it("skips a mint of a class no spin mints", () => {
+    const pairs = pairSpins(
+      [spinAt("s1", 0)],
+      [mintAt("double", 10, { ...CREAM02, class: "Double" })],
+    );
+    expect(pairs.size).toBe(0);
+  });
+
+  it("keeps a spin's reward when the next spin is in another season", () => {
+    const atom02 = { ...CREAM02, season: "Atom02" };
+    const pairs = pairSpins(
+      [spinAt("s1", 0, atom02), spinAt("s2", 5)],
+      [mintAt("m1", 10, atom02), mintAt("m2", 12)],
+    );
+    expect([...pairs]).toEqual([
+      ["s1", "m1"],
+      ["s2", "m2"],
+    ]);
   });
 });

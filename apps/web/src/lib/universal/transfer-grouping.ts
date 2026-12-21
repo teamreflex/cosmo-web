@@ -1,5 +1,6 @@
 import type { Transfer } from "@apollo/database/indexer/types";
 import { Addresses } from "@apollo/util";
+import { isSpinReward, type SpinCollection } from "./spin";
 import type { SpinOutcome, TransferObjekt, TransferRow } from "./transfers";
 
 /**
@@ -8,6 +9,11 @@ import type { SpinOutcome, TransferObjekt, TransferRow } from "./transfers";
 export type ChainItem = {
   transfer: Pick<Transfer, "id" | "from" | "to" | "timestamp">;
 };
+
+/**
+ * A spin or a mint, with what decides whether the mint can be the spin's reward.
+ */
+type SpinItem = ChainItem & { collection: SpinCollection };
 
 /**
  * Transfers between the same two users this close together form one group.
@@ -134,34 +140,44 @@ export function unfinishedChains(
 }
 
 /**
- * Pair the owner's spins with their reward mints. A spin's reward is its
- * first mint between SPIN_REWARD_DELAY_MS and SPIN_REWARD_WINDOW_MS later,
- * unless the owner spun again more than SPIN_REWARD_DELAY_MS before it.
- * Returns spin id -> mint id.
+ * Pair the owner's spins with their reward mints. A spin mints into its own artist and season, so
+ * spins are paired one artist and season at a time, against the mints there that isSpinReward()
+ * allows. A spin's reward is the first of those between SPIN_REWARD_DELAY_MS and
+ * SPIN_REWARD_WINDOW_MS later, unless the owner spun that season again more than
+ * SPIN_REWARD_DELAY_MS before it. Returns spin id -> mint id.
  */
-export function pairSpins(spins: ChainItem[], mints: ChainItem[]) {
-  const sortedSpins = ascending(spins);
-  const sortedMints = ascending(mints);
+export function pairSpins(spins: SpinItem[], mints: SpinItem[]) {
+  const pool = ({ collection }: SpinItem) =>
+    `${collection.artist}:${collection.season}`;
+  const rewards = Map.groupBy(
+    mints.filter((mint) => isSpinReward(mint.collection)),
+    pool,
+  );
 
   const pairs = new Map<string, string>();
-  // spins are ascending, so a mint too early for one spin is too early for the rest
-  let earliest = 0;
-  for (const [i, { item: spin, at: start }] of sortedSpins.entries()) {
-    while (
-      (sortedMints[earliest]?.at ?? Infinity) <
-      start + SPIN_REWARD_DELAY_MS
-    ) {
-      earliest++;
-    }
-    const reward = sortedMints[earliest];
-    if (!reward || reward.at > start + SPIN_REWARD_WINDOW_MS) continue;
+  for (const [key, spun] of Map.groupBy(spins, pool)) {
+    const sortedSpins = ascending(spun);
+    const sortedMints = ascending(rewards.get(key) ?? []);
 
-    const next = sortedSpins[i + 1];
-    const claimedByNext =
-      next !== undefined &&
-      next.at <= start + SPIN_REWARD_WINDOW_MS &&
-      reward.at >= next.at + SPIN_REWARD_DELAY_MS;
-    if (!claimedByNext) pairs.set(spin.transfer.id, reward.item.transfer.id);
+    // spins are ascending, so a mint too early for one spin is too early for the rest
+    let earliest = 0;
+    for (const [i, { item: spin, at: start }] of sortedSpins.entries()) {
+      while (
+        (sortedMints[earliest]?.at ?? Infinity) <
+        start + SPIN_REWARD_DELAY_MS
+      ) {
+        earliest++;
+      }
+      const reward = sortedMints[earliest];
+      if (!reward || reward.at > start + SPIN_REWARD_WINDOW_MS) continue;
+
+      const next = sortedSpins[i + 1];
+      const claimedByNext =
+        next !== undefined &&
+        next.at <= start + SPIN_REWARD_WINDOW_MS &&
+        reward.at >= next.at + SPIN_REWARD_DELAY_MS;
+      if (!claimedByNext) pairs.set(spin.transfer.id, reward.item.transfer.id);
+    }
   }
   return pairs;
 }

@@ -68,14 +68,14 @@ const NEIGHBOURHOOD_MS = TRADE_GAP_MS;
 
 /**
  * Extra reach at the page's newest and oldest edges, so a trade or batch that
- * continues a little past the page is read without a fourth statement.
+ * continues a little past the page is read without another statement.
  */
 const EDGE_MS = 60 * 60 * 1000;
 
 type Payload = z.infer<typeof transfersBackendSchema>;
 type Cursor = ReturnType<typeof decodeCursor>;
 type Candidate = ChainItem["transfer"];
-type Nearby = Candidate & { inCollections: boolean };
+type Nearby = Candidate & { collectionId: string; inCollections: boolean };
 
 /**
  * Candidate columns, all covered by the address indexes so reading them stays
@@ -86,6 +86,14 @@ const candidateColumns = {
   timestamp: transfers.timestamp,
   from: transfers.from,
   to: transfers.to,
+};
+
+/**
+ * A neighbourhood transfer's own columns. The address indexes cover the collection id too.
+ */
+const nearbyColumns = {
+  ...candidateColumns,
+  collectionId: transfers.collectionId,
 };
 
 /**
@@ -100,13 +108,13 @@ const SPIN_ADDRESS = sql.raw(`'${Addresses.SPIN}'`);
 /**
  * Fetch a page of transfers for an address, folded into display rows.
  *
- * Three statements: a walk down the owner's address indexes for candidates,
- * the owner's transfers around them read straight off those indexes, then
- * the objekts of just the transfers the page displays. A chain that runs
- * past the transfers around the candidates costs a fourth statement, which
- * reads the rest of it, and a page that displays nothing skips the objekts.
- * Pairing spins, finding trades and grouping batches and mints all happen in
- * memory on the neighbourhood.
+ * Three statements: a walk down the owner's address indexes for candidates, the owner's transfers
+ * around them read straight off those indexes, then the objekts of just the transfers the page
+ * displays. A chain that runs past the transfers around the candidates costs one more, which reads
+ * the rest of it, and so do spins with mints near them, whose collections decide the pairing.
+ * A page that displays nothing skips the objekts.
+ * Pairing spins, finding trades and grouping batches and mints all happen in memory on the
+ * neighbourhood.
  */
 export async function fetchTransferRows(
   address: string,
@@ -135,14 +143,7 @@ export async function fetchTransferRows(
     isSpinAddress ? 0 : NEIGHBOURHOOD_MS,
   );
 
-  const pairs = pairSpins(
-    neighbourhood.filter(
-      ({ transfer: { from, to } }) => from === addr && to === Addresses.SPIN,
-    ),
-    neighbourhood.filter(
-      ({ transfer: { from, to } }) => from === Addresses.NULL && to === addr,
-    ),
-  );
+  const pairs = await pairNearbySpins(addr, neighbourhood);
   const chains = chainTransfers(addr, neighbourhood);
   const context: Context = {
     pairs,
@@ -376,6 +377,53 @@ async function fetchNeighbourhood(
 }
 
 /**
+ * Pair the owner's spins in the neighbourhood with their reward mints. What a spin can mint
+ * depends on both collections, so the spins' and mints' collections are read first, as one
+ * statement. A neighbourhood without both a spin and a mint has nothing to pair and skips it.
+ */
+async function pairNearbySpins(
+  address: string,
+  neighbourhood: { transfer: Nearby }[],
+) {
+  const spins = neighbourhood.filter(
+    ({ transfer: { from, to } }) => from === address && to === Addresses.SPIN,
+  );
+  const mints = neighbourhood.filter(
+    ({ transfer: { from, to } }) => from === Addresses.NULL && to === address,
+  );
+  if (spins.length === 0 || mints.length === 0) {
+    return new Map<string, string>();
+  }
+
+  const byId = new Map(
+    (
+      await indexer
+        .select({
+          id: collections.id,
+          artist: collections.artist,
+          season: collections.season,
+          class: collections.class,
+        })
+        .from(collections)
+        .where(
+          inArray(collections.id, [
+            ...new Set(
+              [...spins, ...mints].map((t) => t.transfer.collectionId),
+            ),
+          ]),
+        )
+    ).map((collection) => [collection.id, collection] as const),
+  );
+  const withCollection = (items: { transfer: Nearby }[]) =>
+    items.flatMap((t) => {
+      const collection = byId.get(t.transfer.collectionId);
+      return collection ? [{ ...t, collection }] : [];
+    });
+
+  return pairSpins(withCollection(spins), withCollection(mints));
+}
+
+/**
  * The rest of chains that run past the windows, as one statement. A walk
  * from each end of a chain steps to the furthest transfer between the pair
  * within TRADE_GAP_MS until there is none, then the pair's transfers between
@@ -470,6 +518,7 @@ async function fetchChainRest(
       timestamp: pair.timestamp,
       from: pair.from,
       to: pair.to,
+      collectionId: pair.collectionId,
       inCollections: pair.inCollections,
     })
     .from(span)
@@ -487,7 +536,7 @@ function nearbyQuery(params: Payload, where: SQL | undefined) {
   return byCollection.length > 0
     ? indexer
         .select({
-          ...candidateColumns,
+          ...nearbyColumns,
           inCollections:
             sql<boolean>`coalesce(${and(...byCollection)}, false)`.as(
               "in_collections",
@@ -498,7 +547,7 @@ function nearbyQuery(params: Payload, where: SQL | undefined) {
         .where(where)
     : indexer
         .select({
-          ...candidateColumns,
+          ...nearbyColumns,
           inCollections: sql<boolean>`true`.as("in_collections"),
         })
         .from(transfers)
