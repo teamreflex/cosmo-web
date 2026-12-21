@@ -96,6 +96,13 @@ export default function UpdateDialog() {
 
 const updates = [
   {
+    date: "2026-12-21",
+    changes: [
+      "All trade offers can now be countered, not just offers made from have/want list matching",
+      "Fixed a bug not matching spin results correctly",
+    ],
+  },
+  {
     date: "2026-12-20",
     changes: [
       "Grid progress page has been redesigned, with a new button for creating a market listing out of your spare FCOs, filling in what you need to complete a grid",
