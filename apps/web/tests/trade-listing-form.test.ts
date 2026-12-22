@@ -491,7 +491,6 @@ describe("a listing that closes once it has everything", () => {
   test("an edit starts from what the poster still needs", () => {
     const values = listingToFormValues(
       closing([
-        { wants: [{ ...heejin, goal: goal(1, 1) }], payment: null },
         { wants: [{ ...heejin, goal: goal(3, 1) }], payment: null },
         { wants: [{ ...anyOf, goal: goal(2, 1) }], payment: null },
       ]),
@@ -504,9 +503,12 @@ describe("a listing that closes once it has everything", () => {
     expect(values.trades).toEqual([2, 1]);
   });
 
-  test("one only waiting for its last trades starts from an empty option", () => {
+  test("one that has all of an option starts from an empty one", () => {
     const values = listingToFormValues(
-      closing([{ wants: [{ ...heejin, goal: goal(1, 1) }], payment: null }]),
+      closing([
+        { wants: [{ ...heejin, goal: goal(1, 1) }], payment: null },
+        { wants: [{ ...anyOf, goal: goal(2, 1) }], payment: null },
+      ]),
     );
     expect(values.options).toEqual([[]]);
     expect(values.trades).toEqual([1]);
@@ -552,7 +554,9 @@ describe("a listing that closes once it has everything", () => {
   });
 
   test.each([
-    ["its needs", [2, 1], [], 3],
+    // one of the first option and one of the second fill the second
+    ["its needs", [2, 1], [], 2],
+    ["its needs, each option one short before one fills", [2, 2], [], 3],
     ["its pool", [4, 4], [], 5],
     [
       "its pool while an option asks for a payment alone",

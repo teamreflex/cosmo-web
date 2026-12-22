@@ -7,7 +7,7 @@ import {
   tradeOfferItems,
   tradeOffers,
 } from "@apollo/database/web/schema";
-import { choiceGiven, optionMet, wantGiven } from "@apollo/database/web/sql";
+import { choiceGiven, wantGiven } from "@apollo/database/web/sql";
 import type {
   ListingOfferMode,
   PaymentMethod,
@@ -38,7 +38,6 @@ import {
   not,
   notExists,
   or,
-  type SQL,
   sql,
 } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
@@ -223,17 +222,13 @@ function rangeOfArtists(artists: string[], rosters: Rosters) {
   );
 }
 
-// a want row of an option the poster doesn't have all of yet
-const stillOpen = not(optionMet(tradeListingWants));
-
 /**
- * Looking for: some single want row the poster still needs holds every
- * narrowed value. Exact rows match on their copied values; a range row
- * matches when one of its ranges holds them all, where a column holds a
- * value when it's empty (any value) or shares one, and the range belongs to
- * the narrowed artists and the narrowed members' artists
- * (rangeOfArtists()); a choice row matches when one of its collections the
- * poster hasn't received holds them all. So the
+ * Looking for: some single want row holds every narrowed value. Exact rows
+ * match on their copied values; a range row matches when one of its ranges
+ * holds them all, where a column holds a value when it's empty (any value)
+ * or shares one, and the range belongs to the narrowed artists and the
+ * narrowed members' artists (rangeOfArtists()); a choice row matches when
+ * one of its collections the poster hasn't received holds them all. So the
  * season of one range or collection and the member of another don't add up.
  * The payment row never matches.
  */
@@ -298,7 +293,6 @@ function lookingForConditions(side: FeedSide, rosters: Rosters) {
           and(
             eq(tradeListingWants.listingId, tradeOffers.id),
             or(exact, range, choice),
-            stillOpen,
           ),
         ),
     ),
@@ -307,8 +301,8 @@ function lookingForConditions(side: FeedSide, rosters: Rosters) {
 
 const paymentWant = alias(tradeListingWants, "payment_want");
 
-// an objekt row of the listing that meets `condition`
-function objektWant(condition: SQL) {
+// an objekt row of the listing, in the option `option` when given
+function objektWant(option?: AnyColumn) {
   return qb
     .select({ id: tradeListingWants.id })
     .from(tradeListingWants)
@@ -316,7 +310,7 @@ function objektWant(condition: SQL) {
       and(
         eq(tradeListingWants.listingId, tradeOffers.id),
         ne(tradeListingWants.kind, "payment"),
-        condition,
+        ...(option === undefined ? [] : [eq(tradeListingWants.option, option)]),
       ),
     );
 }
@@ -332,9 +326,7 @@ const sale = and(
         and(
           eq(paymentWant.listingId, tradeOffers.id),
           eq(paymentWant.kind, "payment"),
-          notExists(
-            objektWant(eq(tradeListingWants.option, paymentWant.option)),
-          ),
+          notExists(objektWant(paymentWant.option)),
         ),
       ),
   ),
@@ -347,8 +339,8 @@ const buy = isNotNull(tradeOffers.maxUnits);
  * Each listing type as SQL, as listingTypesOf() decides it, so a listing
  * matches every type one of its options makes it: a sale when an option
  * asks for nothing but the claimer's payment, a buy when the poster sends
- * nothing but theirs, and a trade when an option asks for objekts the
- * poster still needs, a payment beside them or not.
+ * nothing but theirs, and a trade when an option asks for objekts, a
+ * payment beside them or not.
  */
 function typeConditions(type: ListingFeedInput["type"]) {
   switch (type) {
@@ -357,7 +349,7 @@ function typeConditions(type: ListingFeedInput["type"]) {
     case "trade":
       return [
         or(isNull(tradeOffers.paymentSide), not(buy)),
-        exists(objektWant(stillOpen)),
+        exists(objektWant()),
       ];
     case "sell":
       return [sale];

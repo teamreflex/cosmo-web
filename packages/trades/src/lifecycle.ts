@@ -733,7 +733,7 @@ export function offerTransition(event: OfferEvent) {
 }
 
 export type ListingEvent =
-  // the poster has all they asked for, or the pool ran short after one of its trades completed
+  // the poster has all of one option, or the pool ran short after one of its trades completed
   | "fill"
   | "withdraw"
   // the pool ran short of a unit with none of its trades completed
@@ -769,8 +769,8 @@ export function listingTransition(event: ListingEvent): {
 /**
  * How an open listing closes, or null while it stays open. Nothing closes
  * while one of its trades is live, since that trade's outcome decides how
- * it ends. A pool listing fills once the poster has everything it asks for
- * (`satisfied`), however much of its pool is left, and closes once its pool
+ * it ends. A pool listing fills once the poster has all of one of its
+ * options (`satisfied`), however much of its pool is left, and closes once its pool
  * can't make a unit: filled when any of its trades completed, else broken.
  * A live trade's objekts count toward the pool until it completes, and one
  * that left the poster on its way to the claimer has already been dropped.

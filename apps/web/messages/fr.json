@@ -2782,6 +2782,7 @@
   "listing_composer_per_trade": "Par échange",
   "listing_composer_each_trade": "Chaque échange",
   "listing_composer_close_when_done": "Fermer dès que j'ai tout ce que je recherche",
+  "listing_composer_close_when_option_done": "Fermer dès que j'ai tout ce que demande une option",
   "listing_composer_up_to_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2840,7 +2841,21 @@
     }
   ],
   "listing_composer_ratio_rows": "Chaque échange les demande tous ensemble.",
-  "listing_composer_ratio_options": "Une option disparaît dès que vous avez tout ce qu'elle demande.",
+  "listing_composer_ratio_options": "L'annonce se ferme dès qu'une option est complète, même si vous avez déjà reçu une partie d'une autre.",
+  "listing_composer_ratio_options_short": [
+    {
+      "declarations": [
+        "input count",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Vos {offered} ne permettent qu'un échange, pas assez pour compléter une option.",
+        "countPlural=other": "Vos {offered} ne permettent que {count} échanges, pas assez pour compléter une option."
+      }
+    }
+  ],
   "listing_composer_choice_help_each": "un de chaque, dans l'ordre où ils arrivent",
   "listing_composer_reason_choice_need": "Chaque ligne « Au choix » peut demander au plus un de chaque collection.",
   "listing_composer_ratio_each": "Chaque échange, c'est {#b}{give}{/b} des objekts que vous proposez contre {#b}{get}{/b} de ce que vous recherchez.",
@@ -3151,8 +3166,8 @@
   "listing_poster_busy_body": "Personne ne peut prendre cette annonce avant la fin de l'un de ces échanges.",
   "listing_detail_busy_title_buying": "Tout ce que cette annonce achète est dans un échange en ce moment",
   "listing_poster_busy_title_buying": "Tout ce que vous achetez est dans un échange en ce moment",
-  "listing_detail_busy_title_wants": "Tout ce que cette annonce recherche est dans un échange en ce moment",
-  "listing_poster_busy_title_wants": "Tout ce que vous recherchez est dans un échange en ce moment",
+  "listing_detail_busy_title_wants": "Des échanges en cours apportent tout ce qu'il faut à cette annonce",
+  "listing_poster_busy_title_wants": "Des échanges en cours vous apportent tout ce qu'il vous faut",
   "listing_detail_offerer_expired": "{poster} n'a pas répondu à temps, elle va donc se fermer. Vous pourrez en envoyer une autre dans une minute.",
   "listing_poster_pill_sent": "Envoyé",
   "listing_poster_note_sent_to": "Envoyé à {name}",

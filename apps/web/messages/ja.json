@@ -2716,6 +2716,7 @@
   "listing_composer_per_trade": "1回あたり",
   "listing_composer_each_trade": "1回のトレード",
   "listing_composer_close_when_done": "求めているものがすべて揃ったら終了する",
+  "listing_composer_close_when_option_done": "いずれかのオプションがすべて揃ったら終了する",
   "listing_composer_up_to_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2770,7 +2771,20 @@
     }
   ],
   "listing_composer_ratio_rows": "1回のトレードでこれらすべてが必要です。",
-  "listing_composer_ratio_options": "オプションは、求めた数がすべて揃うと消えます。",
+  "listing_composer_ratio_options": "いずれかのオプションが揃った時点で、別のオプションを一部受け取っていても出品は終了します。",
+  "listing_composer_ratio_options_short": [
+    {
+      "declarations": [
+        "input count",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "あなたの{offered}個でできるトレードは{count}回だけで、どのオプションも揃いません。"
+      }
+    }
+  ],
   "listing_composer_choice_help_each": "それぞれ1つずつ、先に届いたものから",
   "listing_composer_reason_choice_need": "「いずれか」の行で必要にできるのは、各コレクションにつき1つまでです。",
   "listing_composer_ratio_each": "1回のトレードは、出品するオブジェクト{#b}{give}{/b}個と、探しているもの{#b}{get}{/b}個の交換です。",
@@ -3070,8 +3084,8 @@
   "listing_poster_busy_body": "どれかのトレードが終わるまで、この出品は誰も受けられません。",
   "listing_detail_busy_title_buying": "この出品の購入分はすべて取引中です",
   "listing_poster_busy_title_buying": "購入分はすべて取引中です",
-  "listing_detail_busy_title_wants": "この出品が求めているものはすべて現在トレード中です",
-  "listing_poster_busy_title_wants": "求めているものはすべて現在トレード中です",
+  "listing_detail_busy_title_wants": "この出品に必要なものは、進行中のトレードですべて揃います",
+  "listing_poster_busy_title_wants": "必要なものは、進行中のトレードですべて揃います",
   "listing_detail_offerer_expired": "{poster}が期限内に返事をしなかったため、まもなく終了します。1分ほどで別のオファーを送れます。",
   "listing_poster_pill_sent": "送付済み",
   "listing_poster_note_sent_to": "{name}に送付済み",

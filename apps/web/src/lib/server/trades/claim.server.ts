@@ -8,7 +8,7 @@ import {
   type TradeSide,
 } from "@apollo/database/web/types";
 import {
-  optionUnitsLeft,
+  listingUnitsLeft,
   postedWants,
   scaleWants,
   type TradeWant,
@@ -149,6 +149,8 @@ type Preflight = {
   // the listing's option the claim gives, its index and its terms
   option: number;
   terms: ListingOption<TradeWant>;
+  // every option's objekt rows, since trades that bring all of one leave no room in the others
+  options: TradeWant[][];
   // each of the option's objekt rows: its id while it has needs, and the claimer's tokens for it
   wantIds: (number | null)[];
   rows: ClaimRequest["rows"];
@@ -316,6 +318,7 @@ export async function preflightClaim(
     },
     option: input.option,
     terms,
+    options: options.map((each) => tradeOption(each).wants),
     wantIds: chosen.wants.map(({ id, goal }) => (goal === null ? null : id)),
     rows: input.rows,
     units: input.units,
@@ -342,26 +345,29 @@ async function readTakenUnits(tx: WebTx, listingId: string) {
 }
 
 /**
- * An option's rows (`wants`, read before the lock) with what each still needs, read in a statement
- * of its own once the caller holds the listing's lock, as readTakenUnits() is: no claim or
- * completion moves the listing's `updated_at`, so they may have been given more since. Rows without
- * needs can't have changed, so they aren't read again.
+ * Each option's rows (`options`, read before the lock) with what they still need, read in a
+ * statement of its own once the caller holds the listing's lock, as readTakenUnits() is: no claim
+ * or completion moves the listing's `updated_at`, so they may have been given more since. A listing
+ * without needs can't have changed, so it isn't read again.
  */
-async function readOptionWants(
+async function readNeeds(
   tx: WebTx,
   listingId: string,
-  option: number,
-  wants: TradeWant[],
-): Promise<TradeWant[]> {
-  if (wants.every(({ left }) => left === undefined)) return wants;
+  options: TradeWant[][],
+): Promise<TradeWant[][]> {
+  if (options.flat().every(({ left }) => left === undefined)) return options;
   const rows = await tx.query.tradeListingWants.findMany({
-    where: { listingId, option },
+    where: { listingId },
     ...storedWants,
   });
-  return rows.flatMap((row) => {
-    const want = storedWantSchema.parse(row);
-    return want.kind === "payment" ? [] : [toTradeWant(want)];
-  });
+  return options.map((_, option) =>
+    rows.flatMap((row) => {
+      const want = storedWantSchema.parse(row);
+      return row.option !== option || want.kind === "payment"
+        ? []
+        : [toTradeWant(want)];
+    }),
+  );
 }
 
 /**
@@ -423,7 +429,7 @@ export async function lockAndRecheck(
 export async function recheckClaim(
   tx: WebTx,
   { by, claimer, countered }: ClaimSender,
-  { listing, seen, option, terms, rows, units, states, submitted }: Preflight,
+  { listing, seen, option, options, rows, units, states, submitted }: Preflight,
   users: readonly LockedUser[],
 ) {
   const linksOf = await readLockedLinks(tx, [
@@ -480,11 +486,15 @@ export async function recheckClaim(
   ) {
     refuse("listing_full");
   }
-  // a listing that closes once it has everything it asks for takes no more than it still needs
-  const wants = await readOptionWants(tx, listing.id, option, terms.wants);
+  // a listing that closes once it has all of an option takes no more than it still needs
+  const needs = await readNeeds(tx, listing.id, options);
   if (
-    units > optionUnitsLeft(wants) ||
-    !validateAssignment(scaleWants(wants, units), rows, foundAttributes(states))
+    units > listingUnitsLeft(needs, option) ||
+    !validateAssignment(
+      scaleWants(needs[option] ?? [], units),
+      rows,
+      foundAttributes(states),
+    )
   ) {
     refuse("listing_full");
   }
@@ -704,7 +714,7 @@ export function refuseUnchangedCounter(
  * rows and payment. Only an edit changes them, and an edit turns the
  * listing's pending offers stale after locking them, so these still hold
  * once the accept has locked the offer and found it pending. What the rows
- * still need is read again under the lock (readOptionWants()).
+ * still need is read again under the lock (readNeeds()).
  */
 export async function readListingTerms(listingId: string) {
   const row = await db.query.tradeOffers.findFirst({
@@ -780,20 +790,16 @@ export async function recheckListingOffer(
   const given = trade.items.flatMap((item) =>
     item.sender === "to" && item.tokenId !== null ? [item.tokenId] : [],
   );
-  // what the option still needs, once this holds the listing
-  const option = terms.options[trade.listingOption];
-  const options =
-    option === undefined
-      ? terms.options
-      : terms.options.with(trade.listingOption, {
-          ...option,
-          wants: await readOptionWants(
-            tx,
-            listingId,
-            trade.listingOption,
-            option.wants,
-          ),
-        });
+  // what the options still need, once this holds the listing
+  const needs = await readNeeds(
+    tx,
+    listingId,
+    terms.options.map(({ wants }) => wants),
+  );
+  const options = terms.options.map((option, index) => ({
+    ...option,
+    wants: needs[index] ?? option.wants,
+  }));
   const linksOf = await readLockedLinks(tx, [trade.fromUserId, trade.toUserId]);
   const flagsFor = await readSharedTokenFlags(
     tx,

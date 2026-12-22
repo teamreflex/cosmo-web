@@ -51,7 +51,7 @@
 2. Record arrivals on live items.
 3. `breakOffers`: lock the pending offers, then the listings, turn the offers `stale`, drop the departed pool rows and bump the listings' `updated_at`.
 4. End the trades left owing nothing with `endTrade`, which locks their listings after the ones step 3 locked.
-5. `closeSpentListings` judges every listing steps 3 and 4 touched once, after all the batch's trades have ended. A broken one's poster hears which token closed it; a completed trade's listing can only fill, when its pool runs short or it has everything it asks for.
+5. `closeSpentListings` judges every listing steps 3 and 4 touched once, after all the batch's trades have ended. A broken one's poster hears which token closed it; a completed trade's listing can only fill, when its pool runs short or it has all of an option.
 6. Insert the timeline events and the notifications in the same transaction, and publish the touched trades on `trade-events` after the commit.
 
 - The candidate read before the locks is unlocked. A trade that ended since is dropped by its lock, and an offer accepted since is left alone, because breaks only touch pending offers and open listings.

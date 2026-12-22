@@ -2718,6 +2718,7 @@
   "listing_composer_per_trade": "每次",
   "listing_composer_each_trade": "每次交換",
   "listing_composer_close_when_done": "收齊我徵求的全部後關閉",
+  "listing_composer_close_when_option_done": "任一選項收齊後關閉",
   "listing_composer_up_to_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2772,7 +2773,20 @@
     }
   ],
   "listing_composer_ratio_rows": "每次交換都需要同時給齊這些。",
-  "listing_composer_ratio_options": "某個選項收齊後就會消失。",
+  "listing_composer_ratio_options": "只要有一個選項收齊，刊登就會關閉，即使你已收到其他選項的一部分。",
+  "listing_composer_ratio_options_short": [
+    {
+      "declarations": [
+        "input count",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "你的 {offered} 張只夠交換 {count} 次，無法收齊任何選項。"
+      }
+    }
+  ],
   "listing_composer_choice_help_each": "每款一張，先到先得",
   "listing_composer_reason_choice_need": "每個「任選」列對每個卡款最多只能需要一張。",
   "listing_composer_ratio_each": "每次交換是你提供的 Objekt 中的 {#b}{give}{/b} 張，換你想要的 {#b}{get}{/b} 張。",
@@ -3072,8 +3086,8 @@
   "listing_poster_busy_body": "在其中一筆交換結束前，沒有人能接這則刊登。",
   "listing_detail_busy_title_buying": "此刊登要買的都在交易中",
   "listing_poster_busy_title_buying": "你要買的都在交易中",
-  "listing_detail_busy_title_wants": "此刊登徵求的目前都在交換中",
-  "listing_poster_busy_title_wants": "你徵求的目前都在交換中",
+  "listing_detail_busy_title_wants": "進行中的交換已滿足此刊登的全部需要",
+  "listing_poster_busy_title_wants": "進行中的交換已滿足你的全部需要",
   "listing_detail_offerer_expired": "{poster} 未在期限內回覆，報價即將關閉。大約一分鐘後你可以再送出一份。",
   "listing_poster_pill_sent": "已送出",
   "listing_poster_note_sent_to": "已送給 {name}",

@@ -859,7 +859,14 @@ function RatioStrip({ form, currency }: FormProps & { currency: string }) {
     unitSize,
     want,
     perTrade: only === undefined ? 0 : totalWanted(only),
-    closes: closing !== undefined && asks,
+    fewest:
+      closing === undefined || !asks
+        ? null
+        : Math.min(
+            ...options.flatMap((wants, option) =>
+              totalWanted(wants) > 0 ? (closing[option] ?? []) : [],
+            ),
+          ),
     split,
   });
 
@@ -914,7 +921,11 @@ function RatioStrip({ form, currency }: FormProps & { currency: string }) {
       }}
     >
       {unitSize !== undefined && asks && (
-        <CloseWhenDone form={form} closes={trades !== undefined} />
+        <CloseWhenDone
+          form={form}
+          closes={trades !== undefined}
+          several={others.length > 0}
+        />
       )}
     </ComposerRatio>
   );
@@ -932,11 +943,15 @@ function ratioWant(
 
 /**
  * Whether a listing with a ratio closes once the poster has everything it
- * asks for. Unticking it keeps the ratio: the rows go back to saying what
+ * asks for, or all of one of `several` options. Unticking it keeps the ratio: the rows go back to saying what
  * each trade asks for, for as long as the pool lasts, and ticking it again
  * starts from needing that much.
  */
-function CloseWhenDone({ form, closes }: FormProps & { closes: boolean }) {
+function CloseWhenDone({
+  form,
+  closes,
+  several,
+}: FormProps & { closes: boolean; several: boolean }) {
   return (
     <ComposerCheckbox
       checked={closes}
@@ -948,7 +963,9 @@ function CloseWhenDone({ form, closes }: FormProps & { closes: boolean }) {
         )
       }
     >
-      {m.listing_composer_close_when_done()}
+      {several
+        ? m.listing_composer_close_when_option_done()
+        : m.listing_composer_close_when_done()}
     </ComposerCheckbox>
   );
 }
@@ -958,21 +975,22 @@ function CloseWhenDone({ form, closes }: FormProps & { closes: boolean }) {
  * everything in one go, or a few at a time until the poster has what they
  * need (`split`, the one option and its trades) or their objekts run out.
  * `perTrade` is how many objekts one trade brings when there is one option,
- * and `closes` whether the listing closes once it has all it asks for.
+ * and `fewest` how few trades fill one of the options on a listing that
+ * closes once one is, else null.
  */
 function ratioNote({
   offered,
   unitSize,
   want,
   perTrade,
-  closes,
+  fewest,
   split,
 }: {
   offered: number;
   unitSize: number | undefined;
   want: RatioWant;
   perTrade: number;
-  closes: boolean;
+  fewest: number | null;
   split: SplitOption<ListingFormWant> | null;
 }): RatioNote {
   if (unitSize === undefined) {
@@ -1014,7 +1032,17 @@ function ratioNote({
       short: false,
     };
   }
-  if (closes) return { text: m.listing_composer_ratio_options(), short: false };
+  if (fewest !== null) {
+    return fewest > makes
+      ? {
+          text: m.listing_composer_ratio_options_short({
+            count: makes,
+            offered,
+          }),
+          short: true,
+        }
+      : { text: m.listing_composer_ratio_options(), short: false };
+  }
   if (unitSize === offered) {
     return { text: m.listing_composer_ratio_held({ offered }), short: false };
   }

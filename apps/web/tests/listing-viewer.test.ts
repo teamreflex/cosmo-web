@@ -592,28 +592,15 @@ describe("what a listing still asks for", () => {
     })),
   });
 
-  test("drops the options and collections the poster has, not the ones on their way", () => {
-    const has = {
-      wants: [heejin({ needed: 1, received: 1, taken: 1 })],
-      payment: null,
-    };
-    const waits = {
-      wants: [heejin({ needed: 1, received: 0, taken: 1 })],
-      payment: null,
-    };
+  test("drops the collections the poster has, not the ones on their way", () => {
     const choice = anyOf(
       { needed: 3, received: 1, taken: 2 },
       "received",
       "in_trade",
       null,
     );
-    const options: ListingOption[] = [
-      has,
-      waits,
-      { wants: [choice], payment: null },
-    ];
+    const options: ListingOption[] = [{ wants: [choice], payment: null }];
     expect(stillWanted(options)).toEqual([
-      waits,
       {
         wants: [{ ...choice, options: choice.options.slice(1) }],
         payment: null,
@@ -670,12 +657,13 @@ describe("what stops every claim", () => {
     ).toBe("blocked");
   });
 
-  test("trades bringing all the poster still needs make it busy", () => {
-    const needs = needing({ needed: 2, received: 1, taken: 2 });
-    expect(listingStop(pool(free), unit(1), [needs], false)).toBe("busy");
+  test("trades bringing all of one option make it busy, whatever another still needs", () => {
+    const part = needing({ needed: 2, received: 1, taken: 1 });
+    const all = needing({ needed: 2, received: 1, taken: 2 });
     expect(
-      listingStop(pool(free), unit(1), [needs, ...endless], false),
+      listingStop(pool(free), unit(1), [part, ...endless], false),
     ).toBeNull();
+    expect(listingStop(pool(free), unit(1), [part, all], false)).toBe("busy");
   });
 
   // a buy listing has no pool, so only the units its trades hold count

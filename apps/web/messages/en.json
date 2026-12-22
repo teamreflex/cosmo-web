@@ -2773,6 +2773,7 @@
   "listing_composer_per_trade": "Per trade",
   "listing_composer_each_trade": "Each trade",
   "listing_composer_close_when_done": "Close once I have everything I'm looking for",
+  "listing_composer_close_when_option_done": "Close once I have everything from one option",
   "listing_composer_up_to_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2831,7 +2832,21 @@
     }
   ],
   "listing_composer_ratio_rows": "Each trade needs all of these together.",
-  "listing_composer_ratio_options": "An option goes away once you have all of it.",
+  "listing_composer_ratio_options": "The listing closes as soon as one option is complete, even if you already have some of another.",
+  "listing_composer_ratio_options_short": [
+    {
+      "declarations": [
+        "input count",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Your {offered} only make 1 trade, too few to complete any option.",
+        "countPlural=other": "Your {offered} only make {count} trades, too few to complete any option."
+      }
+    }
+  ],
   "listing_composer_choice_help_each": "one of each, whichever comes first",
   "listing_composer_reason_choice_need": "Each “Any of” row can need at most one of each collection.",
   "listing_composer_ratio_each": "Each trade is {#b}{give}{/b} of the objekts you're offering for {#b}{get}{/b} of what you're looking for.",
@@ -3142,8 +3157,8 @@
   "listing_poster_busy_body": "Nobody can take this listing until one of those trades ends.",
   "listing_detail_busy_title_buying": "Everything this listing buys is in a trade right now",
   "listing_poster_busy_title_buying": "Everything you're buying is in a trade right now",
-  "listing_detail_busy_title_wants": "Everything this listing is looking for is in a trade right now",
-  "listing_poster_busy_title_wants": "Everything you're looking for is in a trade right now",
+  "listing_detail_busy_title_wants": "Trades under way bring everything this listing needs",
+  "listing_poster_busy_title_wants": "Trades under way bring everything you need",
   "listing_detail_offerer_expired": "{poster} didn't answer in time, so it's closing. You can send another in a minute.",
   "listing_poster_pill_sent": "Sent",
   "listing_poster_note_sent_to": "Sent to {name}",

@@ -69,12 +69,13 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 
 ## Needs
 
-A listing can close once it has everything it asks for: each objekt want row then has `needed`, the objekts it takes across all of the listing's trades. Null takes them for as long as the pool lasts, and a payment row never has it.
+A listing can close once it has everything it asks for, all of any one of its options: each objekt want row then has `needed`, the objekts it takes across all of the listing's trades. Null takes them for as long as the pool lasts, and a payment row never has it.
 
 - `needed` is a whole number of the row's `count` (`trade_listing_wants_needed_chk`), the same number of trades for every row of an option, since each trade brings them all.
 - An "any of" row with `needed` takes each of its collections once, so it needs at most as many as it names.
 - What a row was given is never stored, only counted from the trades whose items name it in `want_id` (`wantGiven()` and `choiceGiven()` in `packages/database/src/web/sql.ts`): completed trades are `received`, and those and the live ones together `taken`. So a cancelled or timed-out trade frees what it held, and neither the drain nor the timers write anything for it.
-- An option can take as many more units as its row with the least left covers (`optionUnitsLeft()`), and is met once a row needs less than one more trade gives (`wantMet()`, in SQL and in `lib/universal/trade-listings.ts`; change both together).
+- An option is met once one of its rows needs less than one more trade gives (`wantMet()`, in SQL and in `lib/universal/trade-listings.ts`; change both together). The first option met closes the listing, so what it already has of another option is kept but no longer completed.
+- An option can take as many more units as its row with the least left covers (`optionUnitsLeft()`). Once completed and live trades bring all of any option, the listing takes nothing for any of them (`listingUnitsLeft()`), an option of a payment alone included, and opens up again if a live one falls through.
 - An edit replaces the want rows, which sets `want_id` null, so it then points the live trades' tokens at the new rows (`creditLiveTrades()`): each trade goes to the option its tokens fill most of, its own first, and a second copy for an "any of" row counts toward nothing (`creditTokens()`). Completed trades stay unlinked, because the edit started from what was still needed.
 - Only `$postListing` and `$editListing` write `needed`. A bundle and a buy listing never have it, because the pool or `max_units` closes them (`closingTrades()` in `listing.ts`).
 

@@ -6,6 +6,7 @@ import {
   fillsExactly,
   type InventoryObjekt,
   listingOfferRefusal,
+  listingUnitsLeft,
   type OfferedToken,
   offerUnits,
   paymentFits,
@@ -162,6 +163,39 @@ describe("rows of a listing that closes", () => {
       }).units,
     ).toBe(2);
   });
+});
+
+describe("listingUnitsLeft", () => {
+  const needing = (count: number, left: number) => [
+    { ...exact(count, "atom01-heejin-101z"), left: { count: left, given: [] } },
+  ];
+
+  test.each([
+    [
+      "takes what the option given still needs",
+      [needing(1, 1), needing(2, 4)],
+      1,
+      2,
+    ],
+    [
+      "takes nothing once trades bring all of another option",
+      [needing(1, 1), needing(2, 0)],
+      0,
+      0,
+    ],
+    [
+      "takes nothing once an option needs less than a trade gives",
+      [needing(1, 1), needing(2, 1)],
+      0,
+      0,
+    ],
+    ["takes a payment alone without end", [needing(1, 1), []], 1, Infinity],
+  ] satisfies [string, TradeWant[][], number, number][])(
+    "%s",
+    (_, options, option, expected) => {
+      expect(listingUnitsLeft(options, option)).toBe(expected);
+    },
+  );
 });
 
 describe("creditTokens", () => {

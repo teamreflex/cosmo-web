@@ -1,13 +1,4 @@
-import {
-  and,
-  type AnyColumn,
-  eq,
-  exists,
-  inArray,
-  not,
-  notExists,
-  sql,
-} from "drizzle-orm";
+import { and, type AnyColumn, eq, exists, inArray, sql } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import { tradeListingWants, tradeOfferItems, tradeOffers } from "./schema";
 import {
@@ -158,35 +149,15 @@ function wantMet(want: { id: AnyColumn; count: AnyColumn; needed: AnyColumn }) {
 const met = alias(tradeListingWants, "met");
 
 /**
- * Whether the poster has all of a want row's option, which one of its rows
- * being met (wantMet()) decides, since each trade brings every row.
- */
-export function optionMet(want: { listingId: AnyColumn; option: AnyColumn }) {
-  return exists(
-    qb
-      .select({ id: met.id })
-      .from(met)
-      .where(
-        and(
-          eq(met.listingId, want.listingId),
-          eq(met.option, want.option),
-          wantMet(met),
-        ),
-      ),
-  );
-}
-
-const asked = alias(tradeListingWants, "asked");
-
-/**
  * What closing a listing judges (listingClosing in @apollo/trades), as
  * columns of a select from `trade_offers`: how many objekts are still in
  * its pool, whether one of its trades is live, whether one completed, the
- * units its completed trades filled, and whether every one of its options
- * holds a row the poster has all of (wantMet()), so nothing it asks for is
- * left. Every trade from a listing keeps the listing's id on an item: the
- * poster's objekts, or the poster's payment on a buy listing, whose items
- * are never live, so a trade's status says whether it is live.
+ * units its completed trades filled, and whether the poster has all of one
+ * of its options, which one of the option's rows being met (wantMet())
+ * decides, since each trade brings every row. Every trade from a listing
+ * keeps the listing's id on an item: the poster's objekts, or the poster's
+ * payment on a buy listing, whose items are never live, so a trade's status
+ * says whether it is live.
  */
 export const listingPoolState = {
   pool: sql<number>`(select count(*) from ${tradeOfferItems} where ${tradeOfferItems.offerId} = ${tradeOffers.id} and ${tradeOfferItems.leftAt} is null)::int`.mapWith(
@@ -207,10 +178,10 @@ export const listingPoolState = {
       .where(tradeFromListing(["completed"])),
   ).mapWith(Boolean),
   completedUnits: listingUnitsIn(tradeOffers, ["completed"]),
-  satisfied: notExists(
+  satisfied: exists(
     qb
-      .select({ id: asked.id })
-      .from(asked)
-      .where(and(eq(asked.listingId, tradeOffers.id), not(optionMet(asked)))),
+      .select({ id: met.id })
+      .from(met)
+      .where(and(eq(met.listingId, tradeOffers.id), wantMet(met))),
   ).mapWith(Boolean),
 };

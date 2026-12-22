@@ -403,48 +403,22 @@ export function wantedCount({
 }
 
 /**
- * How one of a listing's options was given, as a collection of an "any of" row is (ChoiceGiven):
- * `received` once the poster has all of one of its rows, `in_trade` while trades hold so much of
- * one that no unit more fits (optionUnitsLeft()), or null while it takes more, as an option the
- * listing takes for as long as its pool lasts always does.
- */
-export function optionGiven({
-  wants,
-}: {
-  wants: readonly ObjektWant[];
-}): ChoiceGiven {
-  if (wants.some(wantMet)) return "received";
-  return optionUnitsLeft(wants.map(toTradeWant)) === 0 ? "in_trade" : null;
-}
-
-/**
- * What a listing still asks for: its options but the ones the poster has all of, and their "any of"
- * rows without the collections received. All of them once nothing is left, since a listing then
- * only waits for its live trades to end.
+ * What a listing still asks for: its options, their "any of" rows without the collections received.
  */
 export function stillWanted<TWant extends ObjektWant>(
   options: readonly ListingOption<TWant>[],
 ): ListingOption<TWant>[] {
-  const wanted = options.flatMap((option) =>
-    optionGiven(option) === "received"
-      ? []
-      : [
-          {
-            ...option,
-            wants: option.wants.map((want) =>
-              want.kind === "choice"
-                ? {
-                    ...want,
-                    options: want.options.filter(
-                      ({ given }) => given !== "received",
-                    ),
-                  }
-                : want,
-            ),
-          },
-        ],
-  );
-  return wanted.length === 0 ? [...options] : wanted;
+  return options.map((option) => ({
+    ...option,
+    wants: option.wants.map((want) =>
+      want.kind === "choice"
+        ? {
+            ...want,
+            options: want.options.filter(({ given }) => given !== "received"),
+          }
+        : want,
+    ),
+  }));
 }
 
 /**
@@ -691,9 +665,9 @@ export type ListingStop = "blocked" | "busy";
 
 /**
  * What stops every claim on an open listing (ListingStop), or null when a
- * trade's worth of it is free, one of its options takes more
- * (optionGiven()), and the poster's side allows a claim. A buy listing has
- * no pool, so only its units held by trades stop a claim.
+ * trade's worth of it is free, no option is all in trades (optionTaken()),
+ * and the poster's side allows a claim. A buy listing has no pool, so only
+ * its units held by trades stop a claim.
  */
 export function listingStop(
   pool: readonly { availability: PoolAvailability }[],
@@ -708,20 +682,24 @@ export function listingStop(
   const count = (kinds: readonly PoolAvailability["kind"][]) =>
     pool.filter(({ availability }) => kinds.includes(availability.kind)).length;
   if (count(["free", "in_trade"]) < units.unitSize) return "blocked";
-  return count(["free"]) < units.unitSize || everyOptionGiven(options)
+  return count(["free"]) < units.unitSize || optionTaken(options)
     ? "busy"
     : null;
 }
 
-function everyOptionGiven(
-  options: readonly { wants: readonly ObjektWant[] }[],
-) {
-  return options.every((option) => optionGiven(option) !== null);
+/**
+ * Whether completed and live trades bring all of one of the options, so the listing takes no more:
+ * it closes once the poster has it, and opens up again if one of the live ones falls through.
+ */
+function optionTaken(options: readonly { wants: readonly ObjektWant[] }[]) {
+  return options.some(
+    ({ wants }) => optionUnitsLeft(wants.map(toTradeWant)) === 0,
+  );
 }
 
 /**
  * What trades hold all of on a `busy` listing (listingStop()): its free pool, a buy listing's
- * units, or what the poster still needs.
+ * units, or all of one of its options.
  */
 export type BusyHold = "pool" | "units" | "wants";
 
@@ -730,7 +708,7 @@ export function busyHold({
   options,
 }: Pick<TradeListing, "units" | "options">): BusyHold {
   if (units.kind === "buy") return "units";
-  return everyOptionGiven(options) ? "wants" : "pool";
+  return optionTaken(options) ? "wants" : "pool";
 }
 
 /**
@@ -1052,7 +1030,8 @@ function failedOfferCheck(
   if (
     (listing.units.kind === "buy" && units > unitsLeft(listing.units)) ||
     !stillNeeded(
-      option.wants,
+      listing.options.map(({ wants }) => wants),
+      offer.option,
       units,
       given.flatMap((token) => (token.kind === "found" ? [token] : [])),
     )

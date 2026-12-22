@@ -3,7 +3,6 @@ import { tradeListingQuery } from "@/lib/queries/trade-listings";
 import {
   candidatePanel,
   type ListingViewer,
-  optionGiven,
   type TradeListing,
 } from "@/lib/universal/trade-listings";
 import { isEqual } from "@apollo/util";
@@ -77,8 +76,7 @@ export default function ListingDetail({ id }: Props) {
 
 /**
  * The option a picking viewer gives: the one they picked while the listing
- * still has it, else the first they can fill, else the first that takes
- * more.
+ * still has it, else the first they can fill, else the first.
  */
 function shownOption(
   listing: TradeListing,
@@ -87,11 +85,8 @@ function shownOption(
 ) {
   if (picked !== null && picked < listing.options.length) return picked;
   if (viewer.role !== "candidate") return 0;
-  const fillable = viewer.options.findIndex((option) => option.units > 0);
   return Math.max(
-    fillable === -1
-      ? listing.options.findIndex((option) => optionGiven(option) === null)
-      : fillable,
+    viewer.options.findIndex((option) => option.units > 0),
     0,
   );
 }

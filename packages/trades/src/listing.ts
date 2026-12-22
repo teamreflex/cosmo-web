@@ -229,7 +229,7 @@ const listingFields = {
     }),
   /**
    * How many trades fill each option, in the options' order, on a listing that closes once it has
-   * everything it asks for. Left out, it stays open for as long as its pool lasts.
+   * all of one of them. Left out, it stays open for as long as its pool lasts.
    */
   trades: z
     .array(z.int().min(1).max(MAX_PER_ROW))

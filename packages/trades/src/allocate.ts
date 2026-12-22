@@ -81,6 +81,20 @@ export function optionUnitsLeft(wants: readonly TradeWant[]) {
 }
 
 /**
+ * How many more units a listing takes giving one of its options (`option`): as many as the option
+ * needs, but none once trades bring all of any option, since the listing closes with the first one
+ * the poster has all of.
+ */
+export function listingUnitsLeft(
+  options: readonly (readonly TradeWant[])[],
+  option: number,
+) {
+  return options.some((wants) => optionUnitsLeft(wants) === 0)
+    ? 0
+    : optionUnitsLeft(options[option] ?? []);
+}
+
+/**
  * The tokens picked for one want, in inventory order, and how many it is
  * still short.
  */
@@ -250,17 +264,19 @@ export function allocateUnits(
 }
 
 /**
- * Whether the tokens an offer gives for `units` units are still all needed: the option has room for
- * the units, and no "any of" row was given one of their collections since.
+ * Whether the tokens an offer gives for `units` units of `option` are still all needed: the listing
+ * takes that many more (listingUnitsLeft()), and no "any of" row was given one of their collections
+ * since.
  */
 export function stillNeeded(
-  wants: readonly TradeWant[],
+  options: readonly (readonly TradeWant[])[],
+  option: number,
   units: number,
   tokens: readonly InventoryObjekt[],
 ) {
   return (
-    units <= optionUnitsLeft(wants) &&
-    isFullyAllocated(allocate(scaleWants(wants, units), tokens))
+    units <= listingUnitsLeft(options, option) &&
+    isFullyAllocated(allocate(scaleWants(options[option] ?? [], units), tokens))
   );
 }
 

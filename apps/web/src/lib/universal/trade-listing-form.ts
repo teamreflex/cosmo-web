@@ -41,11 +41,11 @@ import {
   type ListingFeedWant,
   type ListingOption,
   listingPaymentTerms,
-  optionGiven,
   poolItems,
   type RangeMatchCounts,
   stillWanted,
   type TradeListing,
+  wantMet,
 } from "./trade-listings";
 
 /**
@@ -164,14 +164,14 @@ function formWant(want: ListingFeedWant): ListingFormWant {
 }
 
 /**
- * What a listing still needs, as an edit starts from: the options it doesn't have all of
- * (stillWanted()), each with how many more trades fill it, or one each on a listing that takes them
- * for as long as its pool lasts. A listing that only waits for its last trades has nothing left, so
- * its edit starts from an empty option.
+ * What a listing still needs, as an edit starts from: its options (stillWanted()), each with how
+ * many more trades fill it, or one each on a listing that takes them for as long as its pool lasts.
+ * A listing that has all of an option only waits for its last trades, so its edit starts from an
+ * empty option.
  */
 function stillToGet(options: readonly ListingOption<ListingFeedWant>[]) {
   const [first] = options;
-  if (options.every((option) => optionGiven(option) === "received")) {
+  if (options.some(({ wants }) => wants.some(wantMet))) {
     return [{ wants: [], payment: first?.payment ?? null, trades: 1 }];
   }
   return stillWanted(options).map((option) => ({
@@ -207,8 +207,9 @@ export function countsTotals({
 
 /**
  * How many trades the listing can make, or null for a bundle or a buy listing, which say so
- * themselves: as many as its pool makes, and no more than fill every option on one that closes once
- * it has everything it asks for, unless an option asks for a payment alone, which nothing fills.
+ * themselves: as many as its pool makes, and on one that closes once it has all of an option, no
+ * more than leave every option one short and then fill one, unless an option asks for a payment
+ * alone, which nothing fills.
  */
 export function mostTrades({
   offered,
@@ -227,7 +228,7 @@ export function mostTrades({
     ? makes
     : Math.min(
         makes,
-        trades.reduce((sum, count) => sum + count, 0),
+        trades.reduce((sum, count) => sum + count - 1, 1),
       );
 }
 
