@@ -10,12 +10,14 @@
   "scripts": {
     "lint": "bun lint --type-aware --type-check --report-unused-disable-directives-severity=error",
     "lint:fix": "bun run lint --fix",
+    "test": "bun test",
     "typecheck": "bun check",
     "format": "bun fmt"
   },
   "devDependencies": {
     "@apollo/lint": "workspace:*",
     "@apollo/typescript": "workspace:*",
+    "@types/bun": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:"
   }

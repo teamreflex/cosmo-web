@@ -1,5 +1,6 @@
 import { useProfileTarget } from "@/hooks/use-profile";
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
 import {
   progressLeaderboardQuery,
   progressRankQuery,
@@ -47,7 +48,7 @@ export default function ProgressLeaderboardContent(props: Props) {
         ) : (
           <>
             <span className="text-3xl leading-none font-bold tabular-nums">
-              #{rank.rank.toLocaleString()}
+              #{formatCount(rank.rank)}
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate font-bold">
@@ -55,7 +56,7 @@ export default function ProgressLeaderboardContent(props: Props) {
               </span>
               <span className="text-sm text-muted-foreground">
                 {m.progress_rank_collectors({
-                  count: rank.collectors.toLocaleString(),
+                  count: formatCount(rank.collectors),
                   member: props.member,
                 })}
               </span>

@@ -10,7 +10,11 @@ import {
   type TransferType,
   typeHasCounterparty,
 } from "@/lib/universal/transfers";
-import { IconHeartBroken, IconRefresh } from "@tabler/icons-react";
+import {
+  IconArrowsExchange,
+  IconHeartBroken,
+  IconRefresh,
+} from "@tabler/icons-react";
 import {
   QueryErrorResetBoundary,
   useSuspenseInfiniteQuery,
@@ -22,6 +26,7 @@ import FiltersContainer from "../collection/filters-container";
 import { InfiniteQueryNext } from "../infinite-query-pending";
 import Portal from "../portal";
 import { Button } from "../ui/button";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import type { SearchedUser } from "../user-search";
 import TransferHeader from "./transfer-header";
 import TransferRow from "./transfer-row";
@@ -130,6 +135,20 @@ function Transfers({ address, filters, counterparty }: TransfersProps) {
     ).values(),
   ];
   const days = groupByDay(rows, now);
+
+  // a page can fold to no rows of its own with more pages to come
+  if (rows.length === 0 && !query.hasNextPage) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <IconArrowsExchange />
+          </EmptyMedia>
+          <EmptyTitle className="text-base">{m.transfer_empty()}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
 
   return (
     <div className="flex flex-col overflow-clip rounded-lg border bg-card text-sm">

@@ -213,7 +213,7 @@ type Response = {
 
 - The request body is a JSON object: `{ "addresses": ["0x…"] }`.
 - An address Apollo doesn't know is left out of `accounts`.
-- A list that breaks those limits returns `422`, and a body that isn't JSON returns `500` with `{ "error": "internal server error" }`.
+- A list that breaks those limits returns `422`, and so does a body that isn't JSON.
 - `polygonAddress` and `abstractAddress` are the account's addresses on the chains COSMO ran on before.
 
 ### `GET /user/by-address/$address`

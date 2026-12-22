@@ -29,7 +29,7 @@ export default function GravityList({ selectedArtists, artists }: Props) {
   if (allGravities.length === 0) {
     return (
       <p className="col-span-full mt-4 rounded-lg border border-dashed border-accent bg-background/60 py-12 text-center text-muted-foreground backdrop-blur-md md:mx-auto md:w-1/2">
-        {m.gravity_error_loading()}
+        {m.gravity_empty()}
       </p>
     );
   }

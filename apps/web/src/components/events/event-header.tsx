@@ -83,7 +83,7 @@ export default function EventHeader({ event }: EventHeaderProps) {
                       format={{ dateStyle: "medium", timeStyle: "short" }}
                     />
                   ) : (
-                    <span className="italic">Present</span>
+                    <span className="italic">{m.events_present()}</span>
                   )}
                 </div>
               )}

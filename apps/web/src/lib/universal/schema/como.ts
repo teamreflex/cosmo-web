@@ -1,3 +1,4 @@
+import { toZonedTime } from "date-fns-tz";
 import * as z from "zod";
 
 /**
@@ -14,3 +15,18 @@ export const calendarDateSchema = z.coerce
       ? new Date()
       : new Date(timestamp < 10000000000 ? timestamp * 1000 : timestamp),
   );
+
+/**
+ * The query params of the public API's calendar routes.
+ * date-fns-tz turns a zone it can't read into an invalid date, which matches no day, so the
+ * calendar would come out empty rather than fail.
+ */
+export const calendarParamsSchema = z.object({
+  now: calendarDateSchema,
+  tz: z
+    .string()
+    .default("UTC")
+    .refine((timezone) => !isNaN(toZonedTime(0, timezone).getTime()), {
+      error: "Unknown timezone",
+    }),
+});

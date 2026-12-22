@@ -1,7 +1,7 @@
 import { $fetchObjektsWithComo } from "@/lib/functions/como";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import { buildCalendar } from "@/lib/universal/como";
-import { calendarDateSchema } from "@/lib/universal/schema/como";
+import { calendarParamsSchema } from "@/lib/universal/schema/como";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/v1/user/by-address/$address/como")({
@@ -18,13 +18,14 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/como")({
           );
         }
 
-        const url = new URL(request.url);
-        const date = calendarDateSchema.safeParse(
-          url.searchParams.get("now") || undefined,
-        );
-        if (!date.success) {
+        const { searchParams } = new URL(request.url);
+        const parsed = calendarParamsSchema.safeParse({
+          now: searchParams.get("now") || undefined,
+          tz: searchParams.get("tz") || undefined,
+        });
+        if (!parsed.success) {
           return Response.json(
-            { error: "validation error", details: date.error.issues },
+            { error: "validation error", details: parsed.error.issues },
             { status: 422 },
           );
         }
@@ -33,11 +34,7 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/como")({
           data: { address: params.address },
         });
         return Response.json(
-          buildCalendar(
-            date.data,
-            objekts,
-            url.searchParams.get("tz") ?? "UTC",
-          ),
+          buildCalendar(parsed.data.now, objekts, parsed.data.tz),
         );
       },
     },

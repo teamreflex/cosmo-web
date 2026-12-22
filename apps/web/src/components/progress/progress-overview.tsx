@@ -1,6 +1,7 @@
 import { useArtists } from "@/hooks/use-artists";
 import { useProgressFilters } from "@/hooks/use-progress-filters";
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
 import {
   artistStatsQuery,
   memberCompletionQuery,
@@ -100,7 +101,7 @@ function MemberTile({ stat, completion }: MemberTileProps) {
     percentage: Math.floor((completion.count / completion.total) * 100),
   };
   const objekts = m.progress_objekt_count({
-    count: stat.count.toLocaleString(),
+    count: formatCount(stat.count),
   });
 
   return (
@@ -193,7 +194,7 @@ function StatList(props: StatListProps) {
             {/* a sliver stays visible for single-objekt rows */}
             <Bar value={Math.max((stat.count / max) * 100, 1.5)} />
             <span className="text-right font-semibold tabular-nums">
-              {stat.count.toLocaleString()}
+              {formatCount(stat.count)}
             </span>
             <span className="text-right text-xs text-muted-foreground tabular-nums">
               {formatShare(stat.count, props.total)}

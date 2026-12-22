@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TitleHeader from "@/components/ui/title-header";
 import { useArtists } from "@/hooks/use-artists";
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
 import { defineHead } from "@/lib/meta";
 import { artistsQuery, selectedArtistsQuery } from "@/lib/queries/core";
 import { objektStatsQuery } from "@/lib/queries/stats";
@@ -66,7 +67,7 @@ function RouteComponent() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {data.totalCount.toLocaleString()}
+                {formatCount(data.totalCount)}
               </div>
               <p className="text-xs text-muted-foreground">
                 {m.stats_total_objekts_desc()}
@@ -82,7 +83,7 @@ function RouteComponent() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {data.scannedCount.toLocaleString()}
+                {formatCount(data.scannedCount)}
               </div>
               <p className="text-xs text-muted-foreground">
                 {m.stats_scanned_objekts_desc()}
@@ -98,7 +99,7 @@ function RouteComponent() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {data.premierCount.toLocaleString()}
+                {formatCount(data.premierCount)}
               </div>
               <p className="text-xs text-muted-foreground">
                 {m.stats_premier_objekts_desc()}

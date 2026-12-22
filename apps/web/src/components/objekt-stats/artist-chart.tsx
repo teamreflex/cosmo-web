@@ -6,6 +6,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { getLocale } from "@/i18n/runtime";
 import type { HourlyBreakdown } from "@/lib/universal/stats";
 import { artistColors } from "@/lib/utils";
 import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
@@ -39,7 +40,7 @@ export default function ArtistChart({ artists, data }: Props) {
     }
 
     return {
-      hour: new Date(hour).toLocaleTimeString([], {
+      hour: new Date(hour).toLocaleTimeString(getLocale(), {
         hour: "numeric",
         hour12: true,
       }),

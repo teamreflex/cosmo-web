@@ -50,7 +50,6 @@ export const Route = createFileRoute("/api/objekts/metadata/$slug/")({
 async function fetchCollection(slug: string) {
   const result = await indexer
     .select({
-      createdAt: collections.createdAt,
       unobtainable: collections.unobtainable,
       total: sql`coalesce(${collectionStats.objektCount}, 0)`.mapWith(Number),
       transferable:
@@ -68,7 +67,6 @@ async function fetchCollection(slug: string) {
   const collection = result[0];
   if (!collection) {
     return {
-      createdAt: new Date(),
       unobtainable: false,
       total: 0,
       transferable: 0,
@@ -76,8 +74,5 @@ async function fetchCollection(slug: string) {
     };
   }
 
-  return {
-    ...collection,
-    createdAt: new Date(collection.createdAt),
-  };
+  return collection;
 }

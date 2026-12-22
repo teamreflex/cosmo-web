@@ -104,6 +104,7 @@ function EventRenderer(props: EventRendererProps) {
       gridColumns={gridColumns}
       getObjektId={(objekt) => objekt.slug}
       authenticated={false}
+      filtered={false}
       ItemComponent={EventGridItem}
     />
   );

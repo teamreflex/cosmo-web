@@ -1,4 +1,5 @@
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
 import { recentVotesQuery } from "@/lib/queries/gravity";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Timestamp } from "../ui/timestamp";
@@ -39,7 +40,7 @@ export default function RecentVotes(props: Props) {
                 {vote.username ?? vote.address.substring(0, 8)}
               </span>
               <span className="shrink-0 font-mono text-xs">
-                {vote.amount.toLocaleString()} {m.common_como()}
+                {formatCount(vote.amount)} {m.common_como()}
               </span>
             </div>
           ))}

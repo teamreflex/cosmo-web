@@ -24,38 +24,31 @@ export const Route = createFileRoute("/api/v1/user/by-addresses")({
           );
         }
 
-        try {
-          const body: unknown = await request.json();
-          const { addresses } = schema.parse(body);
-
-          const accounts = await db.query.cosmoAccounts.findMany({
-            where: {
-              address: {
-                in: addresses,
-              },
-            },
-            columns: {
-              username: true,
-              address: true,
-              polygonAddress: true,
-              abstractAddress: true,
-            },
-          });
-
-          return Response.json({ accounts });
-        } catch (error) {
-          if (error instanceof z.ZodError) {
-            return Response.json(
-              { error: "validation error", details: error.issues },
-              { status: 422 },
-            );
-          }
-
+        // a body that isn't JSON fails the schema like any other bad body
+        const body: unknown = await request.json().catch(() => undefined);
+        const parsed = schema.safeParse(body);
+        if (!parsed.success) {
           return Response.json(
-            { error: "internal server error" },
-            { status: 500 },
+            { error: "validation error", details: parsed.error.issues },
+            { status: 422 },
           );
         }
+
+        const accounts = await db.query.cosmoAccounts.findMany({
+          where: {
+            address: {
+              in: parsed.data.addresses,
+            },
+          },
+          columns: {
+            username: true,
+            address: true,
+            polygonAddress: true,
+            abstractAddress: true,
+          },
+        });
+
+        return Response.json({ accounts });
       },
     },
   },

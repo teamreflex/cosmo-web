@@ -76,6 +76,7 @@ export default function IndexRenderer(props: Props) {
           gridColumns={gridColumns}
           getObjektId={(objekt) => objekt.id}
           authenticated={authenticated}
+          filtered
           ItemComponent={IndexGridItem}
           itemComponentProps={{
             authenticated,

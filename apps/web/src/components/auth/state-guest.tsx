@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { m } from "@/i18n/messages";
 import { IconLanguage } from "@tabler/icons-react";
 import { ClientOnly } from "@tanstack/react-router";
 import ArtistSelectbox from "../navbar/artist-selectbox";
@@ -11,7 +12,12 @@ export default function StateGuest() {
       <div className="hidden md:contents">
         <ClientOnly
           fallback={
-            <Button variant="ghost" size="icon" disabled>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={m.settings_language()}
+              disabled
+            >
               <IconLanguage className="size-6" />
             </Button>
           }

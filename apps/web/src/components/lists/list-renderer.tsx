@@ -1,8 +1,10 @@
 import { useArtists } from "@/hooks/use-artists";
 import { useCosmoFilters } from "@/hooks/use-cosmo-filters";
+import { filtersAreDirty } from "@/hooks/use-filters";
 import { useGridColumns } from "@/hooks/use-grid-columns";
 import { objektOptions } from "@/hooks/use-objekt-response";
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
 import { objektListQuery } from "@/lib/queries/objekt-queries";
 import type { ObjektList } from "@apollo/database/web/types";
 import ObjektIndexFilters from "../collection/filter-contexts/objekt-index-filters";
@@ -31,7 +33,7 @@ export default function ListRenderer(props: Props) {
       return (
         <span className="flex items-baseline gap-1">
           <span className="text-foreground tabular-nums">
-            {total.toLocaleString()}
+            {formatCount(total)}
           </span>
           <span className="text-muted-foreground">
             {m.list_header_objekts_label()}
@@ -54,6 +56,7 @@ export default function ListRenderer(props: Props) {
           gridColumns={gridColumns}
           getObjektId={(objekt) => objekt.id}
           authenticated={props.authenticated}
+          filtered={filtersAreDirty(filters) || selectedIds.length > 0}
           ItemComponent={ListGridItem}
           itemComponentProps={{
             authenticated: props.authenticated,

@@ -3,7 +3,7 @@ import { $fetchArtistStatsByAddress } from "@/lib/functions/progress";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import { db } from "@/lib/server/db";
 import { buildCalendar } from "@/lib/universal/como";
-import { calendarDateSchema } from "@/lib/universal/schema/como";
+import { calendarParamsSchema } from "@/lib/universal/schema/como";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/v1/user/by-address/$address/")({
@@ -20,13 +20,14 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/")({
           );
         }
 
-        const url = new URL(request.url);
-        const date = calendarDateSchema.safeParse(
-          url.searchParams.get("now") || undefined,
-        );
-        if (!date.success) {
+        const { searchParams } = new URL(request.url);
+        const parsed = calendarParamsSchema.safeParse({
+          now: searchParams.get("now") || undefined,
+          tz: searchParams.get("tz") || undefined,
+        });
+        if (!parsed.success) {
           return Response.json(
-            { error: "validation error", details: date.error.issues },
+            { error: "validation error", details: parsed.error.issues },
             { status: 422 },
           );
         }
@@ -34,11 +35,7 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/")({
         // one query per pool at a time: the web account beside the indexer calendar
         const [account, calendar] = await Promise.all([
           getCosmoAccount(params.address),
-          getCalendar(
-            params.address,
-            date.data,
-            url.searchParams.get("tz") ?? "UTC",
-          ),
+          getCalendar(params.address, parsed.data.now, parsed.data.tz),
         ]);
         return Response.json({
           account,

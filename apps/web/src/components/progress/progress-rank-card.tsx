@@ -1,5 +1,6 @@
 import { useProgressFilters } from "@/hooks/use-progress-filters";
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
 import { progressRankQuery } from "@/lib/queries/progress";
 import type { ProgressRank } from "@/lib/universal/progress";
 import type { ValidOnlineType } from "@apollo/cosmo/types/common";
@@ -80,11 +81,11 @@ function Standing({ rank, member }: StandingProps) {
   return (
     <span className="flex flex-col gap-1.5">
       <span className="text-4xl leading-none font-bold tabular-nums md:text-5xl">
-        #{rank.rank.toLocaleString()}
+        #{formatCount(rank.rank)}
       </span>
       <span className="text-sm text-muted-foreground">
         {m.progress_rank_collectors({
-          count: rank.collectors.toLocaleString(),
+          count: formatCount(rank.collectors),
           member,
         })}
       </span>

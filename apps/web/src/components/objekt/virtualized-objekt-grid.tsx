@@ -13,7 +13,7 @@ import { lazyWithPreload } from "@/lib/lazy";
 import type { ProfilePin } from "@/lib/universal/binders";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { cn } from "@/lib/utils";
-import { IconHeartBroken, IconRefresh } from "@tabler/icons-react";
+import { IconCards, IconHeartBroken, IconRefresh } from "@tabler/icons-react";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import type { DefaultError, QueryKey } from "@tanstack/react-query";
 import { Suspense, useLayoutEffect, useMemo } from "react";
@@ -26,6 +26,7 @@ import { LegacyOverlay } from "../collection/data-sources/common-legacy";
 import { InfiniteQueryNext } from "../infinite-query-pending";
 import Portal from "../portal";
 import { Button } from "../ui/button";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import ExpandableObjekt from "./objekt-expandable";
 import ObjektGridSkeleton from "./objekt-grid-skeleton";
 import type { PinReorderSlot } from "./pin-reorder";
@@ -86,6 +87,11 @@ type Props<
   gridColumns: number;
   getObjektId: (objekt: TItem) => string;
   authenticated: boolean;
+  /**
+   * Whether something narrows the grid, which decides what it says when it's empty. Always true
+   * for the index and the market, which only filters can empty.
+   */
+  filtered: boolean;
 };
 
 export default function VirtualizedObjektGrid<
@@ -144,6 +150,7 @@ function ObjektGrid<
   gridColumns,
   getObjektId,
   authenticated,
+  filtered,
 }: Props<TResponse, TItem, TItemProps, TError, TQueryKey, TPageParam>) {
   const { query, total, items } = useObjektResponse(options);
   const cells = useMemo<ObjektRowItem<TItem>[]>(() => {
@@ -160,6 +167,8 @@ function ObjektGrid<
       })),
     ];
   }, [items, pins, shouldRender, hidePins]);
+  // shouldRender can hide every objekt of a page with more pages to come
+  const empty = cells.length === 0 && !query.hasNextPage;
 
   const [containerRef, { width }] = useElementSize({ axis: "width" });
 
@@ -313,6 +322,22 @@ function ObjektGrid<
   return (
     <>
       <div className="w-full py-2" ref={containerRef}>
+        {/* positioned like the cells, so it paints over the event header's fade */}
+        {empty && (
+          <Empty className="relative border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconCards />
+              </EmptyMedia>
+              <EmptyTitle className="text-base">
+                {filtered
+                  ? m.binder_picker_empty_filtered()
+                  : m.objekt_grid_empty()}
+              </EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        )}
+
         <ObjektImageSizesContext value={cellImageSizes(gridColumns)}>
           <UnmeasuredGridContext value={!measured}>
             {reorderable ? (
@@ -335,15 +360,17 @@ function ObjektGrid<
 
       <Portal to={options.totalPortalTarget ?? "#objekt-total"}>{total}</Portal>
 
-      <Portal to="#pagination">
-        <InfiniteQueryNext
-          status={query.status}
-          hasNextPage={query.hasNextPage}
-          isFetchingNextPage={query.isFetchingNextPage}
-          isFetchNextPageError={query.isFetchNextPageError}
-          fetchNextPage={query.fetchNextPage}
-        />
-      </Portal>
+      {!empty && (
+        <Portal to="#pagination">
+          <InfiniteQueryNext
+            status={query.status}
+            hasNextPage={query.hasNextPage}
+            isFetchingNextPage={query.isFetchingNextPage}
+            isFetchNextPageError={query.isFetchNextPageError}
+            fetchNextPage={query.fetchNextPage}
+          />
+        </Portal>
+      )}
     </>
   );
 }

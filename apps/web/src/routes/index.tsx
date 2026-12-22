@@ -52,7 +52,7 @@ export const Route = createFileRoute("/")({
   head: ({ match }) => {
     const id = match.search.id || undefined;
     return defineHead({
-      title: "Objekts",
+      title: m.objekts_header(),
       canonical: id === undefined ? "/" : `/?id=${encodeURIComponent(id)}`,
       embed: {
         thumbnail: id === undefined ? homePageCardPath() : objektCardPath(id),

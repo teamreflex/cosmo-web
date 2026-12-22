@@ -20,7 +20,10 @@ export const Route = createFileRoute("/auth/reset-password")({
   },
   component: RouteComponent,
   head: () =>
-    defineHead({ title: "Reset Password", canonical: "/auth/reset-password" }),
+    defineHead({
+      title: m.auth_reset_password(),
+      canonical: "/auth/reset-password",
+    }),
 });
 
 function RouteComponent() {

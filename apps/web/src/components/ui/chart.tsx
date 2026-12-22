@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/client/number";
 import { cn } from "@/lib/utils";
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
@@ -277,7 +278,7 @@ function ChartTooltipContent({
                     {item.value != null && (
                       <span className="font-mono font-medium text-foreground tabular-nums">
                         {typeof item.value === "number"
-                          ? item.value.toLocaleString()
+                          ? formatCount(item.value)
                           : String(item.value)}
                       </span>
                     )}

@@ -119,7 +119,11 @@ export default function InsertBands() {
               }
             />
 
-            <Button variant="destructive" onClick={() => removeRow(index)}>
+            <Button
+              variant="destructive"
+              aria-label={m.common_remove()}
+              onClick={() => removeRow(index)}
+            >
               <IconTrash />
             </Button>
           </div>

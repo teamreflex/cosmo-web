@@ -2,6 +2,7 @@ import EventTypeBadge from "@/components/events/event-type-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Timestamp } from "@/components/ui/timestamp";
+import { m } from "@/i18n/messages";
 import type { EventWithEra } from "@apollo/database/web/types";
 import { IconCalendarEvent, IconPhoto } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
@@ -87,7 +88,7 @@ export default function EventCardLarge(props: EventCardLargeProps) {
                         format={{ dateStyle: "medium", timeStyle: "short" }}
                       />
                     ) : (
-                      <span className="italic">Present</span>
+                      <span className="italic">{m.events_present()}</span>
                     )}
                   </div>
                 )}

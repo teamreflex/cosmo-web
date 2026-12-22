@@ -123,7 +123,7 @@ function EventRow({ event, onPointerEnter }: EventRowProps) {
           {event.endDate ? (
             <Timestamp date={event.endDate} format={{ dateStyle: "medium" }} />
           ) : (
-            <span className="italic">Present</span>
+            <span className="italic">{m.events_present()}</span>
           )}
         </div>
       </div>

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { buildCalendar } from "../src/lib/universal/como";
-import { calendarDateSchema } from "../src/lib/universal/schema/como";
+import {
+  calendarDateSchema,
+  calendarParamsSchema,
+} from "../src/lib/universal/schema/como";
 import { gmt7UserObjekts, nztUserObjekts } from "./fixtures/como-objekts";
 
 // Sums per-artist count across all days for a given calendar.
@@ -214,5 +217,13 @@ describe("calendarDateSchema", () => {
 
   it("refuses 0", () => {
     expect(calendarDateSchema.safeParse("0").success).toBe(false);
+  });
+});
+
+describe("calendarParamsSchema", () => {
+  it("refuses a timezone that would give an empty calendar", () => {
+    expect(calendarParamsSchema.safeParse({ tz: "Not/AZone" }).success).toBe(
+      false,
+    );
   });
 });

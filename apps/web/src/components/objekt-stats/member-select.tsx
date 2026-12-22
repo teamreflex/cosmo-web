@@ -7,6 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { m } from "@/i18n/messages";
 import { artistColors } from "@/lib/utils";
 import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
 import { IconChevronDown } from "@tabler/icons-react";
@@ -26,12 +27,12 @@ export default function MemberSelect({ artists, value = [], onChange }: Props) {
     if (isChecked) {
       onChange([...value, member]);
     } else {
-      onChange(value.filter((m) => m !== member));
+      onChange(value.filter((selected) => selected !== member));
     }
   }
 
   function selectArtist(artist: CosmoArtistWithMembersBFF) {
-    onChange(artist.artistMembers.map((m) => m.name));
+    onChange(artist.artistMembers.map((member) => member.name));
   }
 
   return (
@@ -41,7 +42,7 @@ export default function MemberSelect({ artists, value = [], onChange }: Props) {
           <Button variant="outline" className="flex items-center gap-2" />
         }
       >
-        <span>Members</span>
+        <span>{m.grid_members()}</span>
         <IconChevronDown className="h-4 w-4 opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-40" align="end">

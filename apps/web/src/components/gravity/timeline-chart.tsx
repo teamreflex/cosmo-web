@@ -7,6 +7,7 @@ import {
 import { useHydrated } from "@/hooks/use-hydrated";
 import { m } from "@/i18n/messages";
 import type { ChartSegment, LiveStatus } from "@/lib/client/gravity/types";
+import { formatCount } from "@/lib/client/number";
 import { cn } from "@/lib/utils";
 import { addMinutes, format } from "date-fns";
 import { useId, useMemo, useState } from "react";
@@ -286,7 +287,7 @@ function SegmentHeading({ segment }: { segment: ChartSegment }) {
       </span>
       <span className="font-mono text-cosmo dark:text-cosmo-text">
         {m.gravity_chart_segment_como({
-          amount: segment.totalTokenAmount.toLocaleString(),
+          amount: formatCount(segment.totalTokenAmount),
         })}
       </span>
     </div>

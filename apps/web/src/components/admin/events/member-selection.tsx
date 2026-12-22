@@ -104,7 +104,7 @@ export default function MemberSelection({
         <FieldLabel>{m.admin_matrix_members()}</FieldLabel>
 
         <div className="flex items-center gap-2">
-          <Button size="xs" onClick={handleReset}>
+          <Button size="xs" aria-label={m.common_reset()} onClick={handleReset}>
             <IconRefresh className="size-3" />
           </Button>
 

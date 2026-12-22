@@ -40,6 +40,7 @@ export default function MarketRenderer() {
           gridColumns={gridColumns}
           getObjektId={(objekt) => objekt.id}
           authenticated={user !== undefined}
+          filtered
           ItemComponent={MarketGridItem}
         />
       </div>

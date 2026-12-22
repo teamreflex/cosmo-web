@@ -1,7 +1,7 @@
 import Devtools from "@/components/devtools";
 import Navbar from "@/components/navbar/navbar";
 import TailwindIndicator from "@/components/tailwind-indicator";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { m } from "@/i18n/messages";
@@ -26,6 +26,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   HeadContent,
+  Link,
   Scripts,
 } from "@tanstack/react-router";
 import React from "react";
@@ -203,6 +204,9 @@ function NotFoundComponent() {
       <p className="text-center text-sm font-semibold">
         {m.error_page_not_found()}
       </p>
+      <Link to="/" className={buttonVariants({ variant: "outline" })}>
+        {m.delete_account_back_home()}
+      </Link>
     </div>
   );
 }

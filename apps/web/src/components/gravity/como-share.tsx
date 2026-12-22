@@ -1,4 +1,5 @@
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
 import { cn, type PropsWithClassName } from "@/lib/utils";
 
 /**
@@ -7,7 +8,7 @@ import { cn, type PropsWithClassName } from "@/lib/utils";
 export function ComoAmount({ como, className }: PropsWithClassName<Amount>) {
   return (
     <span className={cn("inline-flex items-baseline gap-1", className)}>
-      <span className="font-bold">{como.toLocaleString()}</span>
+      <span className="font-bold">{formatCount(como)}</span>
       <span className="text-muted-foreground">{m.common_como()}</span>
     </span>
   );

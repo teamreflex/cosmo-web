@@ -5,6 +5,7 @@ import type {
   SlotCandidateMember,
   SlotCandidateRanking,
 } from "@/lib/client/gravity/slots";
+import { formatCount } from "@/lib/client/number";
 import { cn } from "@/lib/utils";
 import { IconCaretUpFilled } from "@tabler/icons-react";
 import ComoShare from "./como-share";
@@ -65,10 +66,10 @@ export default function RaceRow(props: Props) {
               <span
                 className="font-mono text-cosmo dark:text-cosmo-text"
                 title={m.gravity_candidate_delta({
-                  amount: row.movement.como.toLocaleString(),
+                  amount: formatCount(row.movement.como),
                 })}
               >
-                +{row.movement.como.toLocaleString()}
+                +{formatCount(row.movement.como)}
               </span>
             )}
           </span>

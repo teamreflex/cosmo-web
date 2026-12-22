@@ -15,6 +15,7 @@ import {
 } from "@/lib/client/gravity/hooks";
 import type { ChartSeries } from "@/lib/client/gravity/series";
 import type { LiveStatus } from "@/lib/client/gravity/types";
+import { formatCount } from "@/lib/client/number";
 import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
 import type {
   CosmoOngoingGravity,
@@ -187,8 +188,8 @@ function HeaderStatus(props: HeaderStatusProps) {
     return (
       <p className="shrink-0 font-mono text-xs text-muted-foreground">
         {m.gravity_revealed_progress({
-          counted: props.revealedVotes.toLocaleString(),
-          total: props.totalVotes.toLocaleString(),
+          counted: formatCount(props.revealedVotes),
+          total: formatCount(props.totalVotes),
         })}
       </p>
     );

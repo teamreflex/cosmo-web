@@ -1,6 +1,8 @@
 {
+  "id": "/",
   "short_name": "Apollo",
   "name": "Apollo",
+  "description": "Objekt & gravity explorer for Cosmo",
   "icons": [
     {
       "src": "favicon.ico",
@@ -30,12 +32,37 @@
     {
       "src": "apple-touch-icon.png",
       "type": "image/png",
-      "sizes": "180x180",
-      "purpose": "any maskable"
+      "sizes": "180x180"
+    },
+    {
+      "src": "maskable-192x192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "maskable-512x512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
   "theme_color": "#09090b",
-  "background_color": "#09090b"
+  "background_color": "#09090b",
+  "shortcuts": [
+    {
+      "name": "Market",
+      "url": "/market"
+    },
+    {
+      "name": "My Trades",
+      "url": "/market/trades"
+    },
+    {
+      "name": "Gravity",
+      "url": "/gravity"
+    }
+  ]
 }

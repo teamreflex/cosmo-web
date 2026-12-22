@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/client/number";
 import { marketQuery } from "@/lib/queries/market";
 import { IconCards } from "@tabler/icons-react";
 import { getRouteApi } from "@tanstack/react-router";
@@ -24,7 +25,7 @@ export function useMarket() {
         <div className="flex items-center gap-2">
           <IconCards className="size-4" />
           <p className="text-xxs tracking-widest text-muted-foreground sm:text-xs">
-            {listings.toLocaleString("en")}
+            {formatCount(listings)}
           </p>
         </div>
       );

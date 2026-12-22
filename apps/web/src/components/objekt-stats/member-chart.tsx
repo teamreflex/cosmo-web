@@ -6,6 +6,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { getLocale } from "@/i18n/runtime";
 import type { HourlyBreakdown } from "@/lib/universal/stats";
 import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -42,7 +43,7 @@ export default function MemberChart({ artists, data, selectedMembers }: Props) {
     }
 
     return {
-      hour: new Date(hour).toLocaleTimeString([], {
+      hour: new Date(hour).toLocaleTimeString(getLocale(), {
         hour: "numeric",
         hour12: true,
       }),

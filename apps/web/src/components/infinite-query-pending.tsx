@@ -39,15 +39,20 @@ export function InfiniteQueryNext({
         !failed && (
           <button
             ref={inViewRef}
+            aria-label={m.common_load_more()}
             onClick={fetchNextPage}
             disabled={isFetchingNextPage}
           >
-            <IconChevronDown className="h-12 w-12 animate-bounce" />
+            <IconChevronDown className="h-12 w-12 animate-bounce motion-reduce:animate-none" />
           </button>
         )}
 
       {/* fetching next page */}
-      {isFetchingNextPage && <IconLoader2 className="h-12 w-12 animate-spin" />}
+      {isFetchingNextPage && (
+        <span role="status" aria-label={m.common_loading()}>
+          <IconLoader2 className="h-12 w-12 animate-spin" />
+        </span>
+      )}
 
       {/* the next page failed, which leaves the query in error with its data kept */}
       {failed && (
@@ -57,7 +62,9 @@ export function InfiniteQueryNext({
       )}
 
       {/* no more pages */}
-      {status === "success" && !hasNextPage && <IconPaw className="h-6 w-6" />}
+      {status === "success" && !hasNextPage && (
+        <IconPaw aria-hidden className="h-6 w-6" />
+      )}
     </div>
   );
 }

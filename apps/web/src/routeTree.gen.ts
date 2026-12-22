@@ -15,6 +15,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as MarketRouteRouteImport } from './routes/market/route'
 import { Route as ShareDataRouteImport } from './routes/share-data'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsPrivacyRouteImport } from './routes/terms-privacy'
 import { Route as AtChar123usernameChar125IndexRouteImport } from './routes/@{$username}/index'
 import { Route as AtChar123usernameChar125ComoRouteImport } from './routes/@{$username}/como'
@@ -109,6 +110,11 @@ const MarketRouteRoute = MarketRouteRouteImport.update({
 const ShareDataRoute = ShareDataRouteImport.update({
   id: '/share-data',
   path: '/share-data',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsPrivacyRoute = TermsPrivacyRouteImport.update({
@@ -452,6 +458,7 @@ export interface FileRoutesByFullPath {
   '/market': typeof MarketRouteRouteWithChildren
   '/account': typeof AccountRoute
   '/share-data': typeof ShareDataRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms-privacy': typeof TermsPrivacyRoute
   '/@{$username}/como': typeof AtChar123usernameChar125ComoRoute
   '/@{$username}/feedback': typeof AtChar123usernameChar125FeedbackRoute
@@ -521,6 +528,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/share-data': typeof ShareDataRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms-privacy': typeof TermsPrivacyRoute
   '/@{$username}/como': typeof AtChar123usernameChar125ComoRoute
   '/@{$username}/feedback': typeof AtChar123usernameChar125FeedbackRoute
@@ -594,6 +602,7 @@ export interface FileRoutesById {
   '/market': typeof MarketRouteRouteWithChildren
   '/account': typeof AccountRoute
   '/share-data': typeof ShareDataRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms-privacy': typeof TermsPrivacyRoute
   '/@{$username}/como': typeof AtChar123usernameChar125ComoRoute
   '/@{$username}/feedback': typeof AtChar123usernameChar125FeedbackRoute
@@ -668,6 +677,7 @@ export interface FileRouteTypes {
     | '/market'
     | '/account'
     | '/share-data'
+    | '/sitemap.xml'
     | '/terms-privacy'
     | '/@{$username}/como'
     | '/@{$username}/feedback'
@@ -737,6 +747,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/share-data'
+    | '/sitemap.xml'
     | '/terms-privacy'
     | '/@{$username}/como'
     | '/@{$username}/feedback'
@@ -809,6 +820,7 @@ export interface FileRouteTypes {
     | '/market'
     | '/account'
     | '/share-data'
+    | '/sitemap.xml'
     | '/terms-privacy'
     | '/@{$username}/como'
     | '/@{$username}/feedback'
@@ -882,6 +894,7 @@ export interface RootRouteChildren {
   MarketRouteRoute: typeof MarketRouteRouteWithChildren
   AccountRoute: typeof AccountRoute
   ShareDataRoute: typeof ShareDataRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsPrivacyRoute: typeof TermsPrivacyRoute
   AuthDeleteAccountRoute: typeof AuthDeleteAccountRoute
   AuthErrorRoute: typeof AuthErrorRoute
@@ -965,6 +978,13 @@ declare module '@tanstack/react-router' {
       path: '/share-data'
       fullPath: '/share-data'
       preLoaderRoute: typeof ShareDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms-privacy': {
@@ -1512,6 +1532,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarketRouteRoute: MarketRouteRouteWithChildren,
   AccountRoute: AccountRoute,
   ShareDataRoute: ShareDataRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsPrivacyRoute: TermsPrivacyRoute,
   AuthDeleteAccountRoute: AuthDeleteAccountRoute,
   AuthErrorRoute: AuthErrorRoute,

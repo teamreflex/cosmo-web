@@ -2,6 +2,7 @@ import UserAvatar from "@/components/profile/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Timestamp } from "@/components/ui/timestamp";
 import { useObjektSerial } from "@/hooks/use-objekt-serial";
 import { m } from "@/i18n/messages";
 import { objektSerialQuery } from "@/lib/queries/objekt-queries";
@@ -52,11 +53,8 @@ export default function SerialsPanel(props: Props) {
 
   function handleChange(value: string) {
     const parsed = parseInt(value);
-    if (isNaN(parsed)) {
-      return;
-    }
-
-    setSerial(parsed);
+    // an emptied box looks no serial up
+    setSerial(isNaN(parsed) ? undefined : parsed);
   }
 
   return (
@@ -271,15 +269,6 @@ type TransferItemProps = {
 };
 
 function TransferItem({ transfer }: TransferItemProps) {
-  const timestamp = transfer.timestamp.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    hour12: true,
-  });
-
   return (
     <div className="grid h-10 grid-cols-[2fr_2fr_2fr] items-center gap-2 border-b px-4 text-xs transition-colors last:border-b-0 hover:bg-secondary/20">
       <div className="flex items-center gap-2">
@@ -335,7 +324,10 @@ function TransferItem({ transfer }: TransferItemProps) {
 
       {/* timestamp */}
       <span className="text-right wrap-break-word text-muted-foreground">
-        {timestamp}
+        <Timestamp
+          date={transfer.timestamp}
+          format={{ dateStyle: "medium", timeStyle: "short" }}
+        />
       </span>
     </div>
   );

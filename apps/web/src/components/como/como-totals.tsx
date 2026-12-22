@@ -1,5 +1,6 @@
 import ArtistIcon from "@/components/artist-icon";
 import { useArtists } from "@/hooks/use-artists";
+import { formatCount } from "@/lib/client/number";
 import { fetchObjektsWithComoQuery } from "@/lib/queries/como";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
@@ -18,10 +19,11 @@ export default function ComoTotals({ address }: Props) {
           <ArtistIcon artist={artist.id} />
           <span className="font-semibold tabular-nums">
             +
-            {data
-              .filter((t) => t.artistId === artist.id.toLowerCase())
-              .reduce((sum, objekt) => sum + objekt.amount, 0)
-              .toLocaleString()}
+            {formatCount(
+              data
+                .filter((t) => t.artistId === artist.id.toLowerCase())
+                .reduce((sum, objekt) => sum + objekt.amount, 0),
+            )}
           </span>
         </div>
       ))}

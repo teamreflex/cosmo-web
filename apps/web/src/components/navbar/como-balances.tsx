@@ -1,4 +1,5 @@
 import { useArtists } from "@/hooks/use-artists";
+import { formatCount } from "@/lib/client/number";
 import { tokenBalancesQuery } from "@/lib/queries/como";
 import type { ComoBalance } from "@/lib/universal/como";
 import type { CosmoArtistBFF } from "@apollo/cosmo/types/artists";
@@ -52,7 +53,7 @@ function Balance({
         <span>{artist.title}</span>
       </div>
       <span className="font-mono text-base font-semibold tabular-nums">
-        {balance?.amount.toLocaleString() ?? "0"}
+        {formatCount(balance?.amount ?? 0)}
       </span>
     </div>
   );

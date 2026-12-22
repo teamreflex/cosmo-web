@@ -82,6 +82,7 @@ export default function BlockchainGroups(props: Props) {
       }}
       pins={pins}
       hidePins={usingFilters}
+      filtered={usingFilters || selectedIds.length > 0}
       onReorderPins={onReorderPins}
       shouldRender={shouldRender}
     />

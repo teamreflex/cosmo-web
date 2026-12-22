@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/client/number";
 import {
   objektIndexBlockchainQuery,
   objektIndexTypesenseQuery,
@@ -47,7 +48,7 @@ export function useObjektIndex() {
           <div className="flex items-center gap-2">
             <IconCards className="size-4 max-sm:hidden" />
             <p className="text-xxs tracking-widest text-muted-foreground sm:text-xs">
-              {total.toLocaleString("en")}
+              {formatCount(total)}
             </p>
           </div>
         );
@@ -66,7 +67,7 @@ export function useObjektIndex() {
         <div className="flex items-center gap-2">
           <IconCards className="size-4 max-sm:hidden" />
           <p className="text-xxs tracking-widest text-muted-foreground sm:text-xs">
-            {total.toLocaleString("en")}
+            {formatCount(total)}
           </p>
         </div>
       );

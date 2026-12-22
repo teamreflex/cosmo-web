@@ -28,7 +28,7 @@ The TanStack Start web app. The overview is in [README.md](README.md); conventio
 
 ## Where to start
 
-- **New page:** a route in `src/routes/` with `validateSearch`, `loaderDeps`, `loader`, `head: defineHead(...)`, `pendingComponent` and `errorComponent`; a query in `lib/queries/<domain>.ts`; a server function in `lib/functions/<domain>.ts`.
+- **New page:** a route in `src/routes/` with `validateSearch`, `loaderDeps`, `loader`, `head: defineHead(...)`, `pendingComponent` and `errorComponent`; a query in `lib/queries/<domain>.ts`; a server function in `lib/functions/<domain>.ts`. A public page that search engines should list also goes in `routes/sitemap[.]xml.ts`.
 - **New server function:** pick middleware by the identity it needs, put a shared schema in `lib/universal/schema/`, and follow [tanstack.md](../../docs/tanstack.md#server-functions).
 - **New refusal:** the checklist in [errors.md](../../docs/errors.md#adding-an-expected-error).
 - **New staff page:** gate it in `beforeLoad` with `requirePermission()` ([tanstack.md](../../docs/tanstack.md#gating)).

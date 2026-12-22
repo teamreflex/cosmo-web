@@ -5,6 +5,7 @@ import {
   objektMetadataTabSchema,
 } from "@/hooks/use-metadata-dialog";
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
 import { lazyWithPreload } from "@/lib/lazy";
 import {
   objektMetadataQuery,
@@ -43,7 +44,7 @@ export default function Metadata(props: Props) {
       .catch(noop);
   }
 
-  const total = Number(data.total).toLocaleString();
+  const total = formatCount(data.total);
   const description =
     data.data?.description ?? data.data?.event?.description ?? null;
 

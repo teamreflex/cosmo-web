@@ -93,6 +93,7 @@ export default function Blockchain(props: Props) {
       itemComponentProps={{ authenticated }}
       pins={pins}
       hidePins={usingFilters}
+      filtered={usingFilters || selectedIds.length > 0}
       onReorderPins={onReorderPins}
       shouldRender={shouldRender}
     />

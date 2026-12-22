@@ -385,6 +385,7 @@
       "devDependencies": {
         "@apollo/lint": "workspace:*",
         "@apollo/typescript": "workspace:*",
+        "@types/bun": "catalog:",
         "turbo": "catalog:",
         "typescript": "catalog:",
       },
