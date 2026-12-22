@@ -4,6 +4,7 @@ import { getLocale } from "@/i18n/runtime";
 import { artistName, type Objekt } from "@/lib/universal/objekt-conversion";
 import type { ListingDraft } from "@/lib/universal/trade-listing-form";
 import {
+  type ChoiceGiven,
   type ClosedListingState,
   type CounterDiff,
   hasRatio,
@@ -11,12 +12,14 @@ import {
   listingPaymentTerms,
   type ListingPick,
   type ListingSize,
+  openChoices,
   type PoolAvailability,
   type PoolStanding,
   type TokenRefusalReason,
   type TradeListing,
   type TradeRatio,
   type WantMatch,
+  wantMet,
 } from "@/lib/universal/trade-listings";
 import type { TradeNamedItem, TradePartyName } from "@/lib/universal/trades";
 import {
@@ -320,6 +323,53 @@ export function wantLabel(want: ListingFeedWant) {
  */
 function wantText(want: ListingFeedWant) {
   return `${want.count}× ${wantLabel(want)}`;
+}
+
+/**
+ * How far a want row has got on a listing that closes once it has everything it asks for: how many
+ * it needs while more than one trade fills it, how many are left once trades hold some, that they
+ * hold the rest, or how many the poster received once they have them or the listing is `closed`.
+ * Null while there is nothing to say, as on a row without a goal.
+ */
+export function wantProgressText(
+  want: Pick<ListingFeedWant, "count" | "goal">,
+  closed: boolean,
+) {
+  if (want.goal === null) return null;
+  const { needed, received, taken } = want.goal;
+  if (closed || wantMet(want)) {
+    if (received === 0) return null;
+    return needed === 1
+      ? m.listing_want_received()
+      : m.listing_want_received_count({ received, needed });
+  }
+  const left = needed - taken;
+  if (left < want.count) return m.listing_composer_pill_live();
+  if (taken > 0) return m.listing_want_left({ left, needed });
+  return needed > want.count ? m.listing_want_needed({ count: needed }) : null;
+}
+
+/**
+ * Where one collection of an "any of" row stands, on a listing that takes each once and has been
+ * given some of them, or null when there is nothing to say.
+ */
+export function choiceStandingText(
+  want: Extract<ListingFeedWant, { kind: "choice" }>,
+  given: ChoiceGiven,
+  closed: boolean,
+) {
+  switch (given) {
+    case "received":
+      return m.listing_want_received();
+    case "in_trade":
+      return m.listing_composer_pill_live();
+    case null:
+      return closed ||
+        wantMet(want) ||
+        want.options.every((option) => option.given === null)
+        ? null
+        : m.listing_want_open();
+  }
 }
 
 /**
@@ -765,8 +815,9 @@ export function wantScope(want: ListingFeedWant): PickerScope {
     };
   }
   if (want.kind === "choice") {
+    const open = openChoices(want);
     const values = (pick: (option: ObjektAttributes) => string) => [
-      ...new Set(want.options.map(pick)),
+      ...new Set(open.map(pick)),
     ];
     return {
       artist: values((option) => option.artist).flatMap(
@@ -776,7 +827,7 @@ export function wantScope(want: ListingFeedWant): PickerScope {
       season: values((option) => option.season),
       class: values((option) => option.class),
       onOffline: validOnlineTypes.filter((type) =>
-        want.options.some((option) => option.onOffline === type),
+        open.some((option) => option.onOffline === type),
       ),
     };
   }
@@ -793,14 +844,18 @@ export function wantScope(want: ListingFeedWant): PickerScope {
 
 /**
  * The collections a want row takes, as fitsWant() matches them: a range
- * row's ranges, or an exact or "any of" row's collections by slug.
+ * row's ranges, or an exact or "any of" row's collections by slug, but the
+ * ones its trades gave already.
  */
 export function wantMatch(want: ListingFeedWant): WantMatch {
   switch (want.kind) {
     case "range":
       return { ranges: want.ranges, slugs: [] };
     case "choice":
-      return { ranges: [], slugs: want.options.map((option) => option.slug) };
+      return {
+        ranges: [],
+        slugs: openChoices(want).map((option) => option.slug),
+      };
     case "exact":
       return { ranges: [], slugs: [want.objekt.slug] };
   }

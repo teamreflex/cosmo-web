@@ -47,6 +47,8 @@ const range = (filter: Partial<RangeFilter>): RangeFilter => ({
 
 const exact = (count: number, member: string): ListingFeedWant => ({
   kind: "exact",
+  id: 1,
+  goal: null,
   count,
   objekt: attributes(member, "101Z"),
   collection: null,
@@ -54,6 +56,8 @@ const exact = (count: number, member: string): ListingFeedWant => ({
 
 const ranges = (count: number, filters: RangeFilter[]): ListingFeedWant => ({
   kind: "range",
+  id: 1,
+  goal: null,
   count,
   ranges: filters,
 });
@@ -240,10 +244,12 @@ test("askingCards takes the first three pictures across options", () => {
       wants: [
         {
           kind: "choice",
+          id: 1,
+          goal: null,
           count: 1,
           options: [
-            { ...attributes("Kaede", "313Z"), collection: null },
-            { ...attributes("Xinyu", "301A"), collection: null },
+            { ...attributes("Kaede", "313Z"), collection: null, given: null },
+            { ...attributes("Xinyu", "301A"), collection: null, given: null },
           ],
         },
       ],
@@ -262,10 +268,12 @@ describe("full lines", () => {
         wants: [
           {
             kind: "choice",
+            id: 1,
+            goal: null,
             count: 2,
             options: [
-              { ...attributes("Xinyu", "351A"), collection: null },
-              { ...attributes("Xinyu", "352A"), collection: null },
+              { ...attributes("Xinyu", "351A"), collection: null, given: null },
+              { ...attributes("Xinyu", "352A"), collection: null, given: null },
             ],
           },
         ],

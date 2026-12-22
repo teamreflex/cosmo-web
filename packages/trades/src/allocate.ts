@@ -1,4 +1,5 @@
 import { MAX_PER_ROW, MAX_TOTAL_WANTED } from "./caps";
+import { totalWanted } from "./composer";
 import type { ListingUnits } from "./lifecycle";
 import type { ListingPayment, TradePayment } from "./payment";
 import {
@@ -8,20 +9,30 @@ import {
 } from "./range";
 
 /**
+ * What a want row can still take on a listing that closes once it has everything it asks for:
+ * `count` more objekts, less the ones live trades are bringing, and for a choice row none of the
+ * collections in `given`, which completed and live trades gave already.
+ */
+export type WantLeft = { count: number; given: readonly string[] };
+
+/**
  * One row of a listing's trade side: a number of copies of one collection,
  * a number of distinct objekts each in any of its ranges, or a number of
- * objekts in any mix of a set of collections.
+ * objekts in any mix of a set of collections. A row with `left` takes only
+ * that much more, and a choice row that has it takes each collection once.
  */
-export type TradeWant =
+export type TradeWant = (
   | { kind: "exact"; slug: string; count: number }
   | { kind: "range"; ranges: readonly RangeFilter[]; count: number }
-  | { kind: "choice"; slugs: readonly string[]; count: number };
+  | { kind: "choice"; slugs: readonly string[]; count: number }
+) & { left?: WantLeft };
 
 export type InventoryObjekt = ObjektAttributes & { tokenId: number };
 
 /**
  * Whether the objekt can fill the want: the same collection for an exact
- * row, inside one of the ranges, or one of the choice row's collections.
+ * row, inside one of the ranges, or one of the choice row's collections it
+ * wasn't given already.
  */
 export function fitsWant(want: TradeWant, objekt: ObjektAttributes) {
   switch (want.kind) {
@@ -30,8 +41,43 @@ export function fitsWant(want: TradeWant, objekt: ObjektAttributes) {
     case "range":
       return matchesRanges(want.ranges, objekt);
     case "choice":
-      return want.slugs.includes(objekt.slug);
+      return (
+        want.slugs.includes(objekt.slug) &&
+        want.left?.given.includes(objekt.slug) !== true
+      );
   }
+}
+
+/**
+ * Whether the row takes each collection once, so no two of its objekts share one: a choice row of a
+ * listing that closes once it has everything it asks for.
+ */
+export function takesEachOnce(want: TradeWant) {
+  return want.kind === "choice" && want.left !== undefined;
+}
+
+/**
+ * The rows as the listing's terms ask for them, whatever its trades have given already, which a
+ * claim or an offer is fitted to before it is judged against what is left.
+ */
+export function postedWants(wants: readonly TradeWant[]): TradeWant[] {
+  return wants.map((want) =>
+    want.left === undefined
+      ? want
+      : { ...want, left: { ...want.left, given: [] } },
+  );
+}
+
+/**
+ * How many more units an option can take: as many as the row with the least left covers, and no
+ * bound from rows a listing takes without end.
+ */
+export function optionUnitsLeft(wants: readonly TradeWant[]) {
+  return Math.min(
+    ...wants.map(({ count, left }) =>
+      left === undefined ? Infinity : Math.floor(left.count / count),
+    ),
+  );
 }
 
 /**
@@ -46,7 +92,9 @@ export type WantAllocation = { tokenIds: number[]; missing: number };
  * to the other rows. Ranges and choice rows follow, fewest candidates first,
  * each taking candidates in inventory order. When that greedy pass leaves a
  * row short, augmenting paths move tokens between rows to free one up, so
- * the result is short only when no assignment could cover every row.
+ * the result is short only when no assignment could cover every row. A row
+ * that takes each collection once (takesEachOnce()) never holds two copies
+ * of one.
  */
 export function allocate(
   wants: readonly TradeWant[],
@@ -63,6 +111,15 @@ export function allocate(
   type Row = (typeof rows)[number];
   const owners = new Map<number, Row>();
 
+  // whether the row holds a copy of the candidate's collection, but for the token it is giving up
+  const holdsCopy = (row: Row, candidate: number, releasing?: number) =>
+    takesEachOnce(row.want) &&
+    [...row.picks].some(
+      (pick) =>
+        pick !== releasing &&
+        inventory[pick]?.slug === inventory[candidate]?.slug,
+    );
+
   const isExact = (row: Row) => row.want.kind === "exact";
   const order = rows.toSorted((a, b) => {
     if (isExact(a) !== isExact(b)) return isExact(a) ? -1 : 1;
@@ -72,7 +129,7 @@ export function allocate(
   for (const row of order) {
     for (const candidate of row.candidates) {
       if (row.picks.size === row.want.count) break;
-      if (owners.has(candidate)) continue;
+      if (owners.has(candidate) || holdsCopy(row, candidate)) continue;
       owners.set(candidate, row);
       row.picks.add(candidate);
     }
@@ -80,15 +137,26 @@ export function allocate(
 
   /**
    * Find another token for `row`: a free candidate, or one held by another
-   * row that can take a different token in its place.
+   * row that can take a different token in its place. `releasing` is the
+   * token the row gives up for it.
    */
-  function augment(row: Row, visited: Set<number>): boolean {
+  function augment(
+    row: Row,
+    visited: Set<number>,
+    releasing?: number,
+  ): boolean {
     for (const candidate of row.candidates) {
-      if (visited.has(candidate) || row.picks.has(candidate)) continue;
+      if (
+        visited.has(candidate) ||
+        row.picks.has(candidate) ||
+        holdsCopy(row, candidate, releasing)
+      ) {
+        continue;
+      }
       visited.add(candidate);
 
       const holder = owners.get(candidate);
-      if (holder === undefined || augment(holder, visited)) {
+      if (holder === undefined || augment(holder, visited, candidate)) {
         holder?.picks.delete(candidate);
         owners.set(candidate, row);
         row.picks.add(candidate);
@@ -150,11 +218,12 @@ export function unitsLeft(room: UnitsRoom) {
 /**
  * The most units of a listing one claim can take from the inventory, with
  * the allocation at that size. A claim is bounded by what the listing can
- * take now (unitsLeft), by MAX_PER_ROW on each scaled row and
- * MAX_TOTAL_WANTED on the total, and by what the inventory can fill. Fewer units always fill when
- * more do, since a subset of a full allocation is still full, so the sizes
- * are tried from the largest down. When not even one unit fills, units is
- * 0 and the allocation is one unit's, which shows what's short.
+ * take now (unitsLeft), by what the option still needs (optionUnitsLeft),
+ * by MAX_PER_ROW on each scaled row and MAX_TOTAL_WANTED on the total, and
+ * by what the inventory can fill. Fewer units always fill when more do,
+ * since a subset of a full allocation is still full, so the sizes are tried
+ * from the largest down. When not even one unit fills, units is 0 and the
+ * allocation is one unit's, which shows what's short.
  */
 export function allocateUnits(
   wants: readonly TradeWant[],
@@ -163,6 +232,7 @@ export function allocateUnits(
 ) {
   const cap = Math.min(
     unitsLeft(room),
+    optionUnitsLeft(wants),
     Math.floor(
       MAX_TOTAL_WANTED / wants.reduce((sum, want) => sum + want.count, 0),
     ),
@@ -180,6 +250,21 @@ export function allocateUnits(
 }
 
 /**
+ * Whether the tokens an offer gives for `units` units are still all needed: the option has room for
+ * the units, and no "any of" row was given one of their collections since.
+ */
+export function stillNeeded(
+  wants: readonly TradeWant[],
+  units: number,
+  tokens: readonly InventoryObjekt[],
+) {
+  return (
+    units <= optionUnitsLeft(wants) &&
+    isFullyAllocated(allocate(scaleWants(wants, units), tokens))
+  );
+}
+
+/**
  * How many units a pick of `picked` pool objekts takes, or null when it
  * isn't a whole number of units of `unitSize`.
  */
@@ -190,8 +275,8 @@ export function unitsOf(picked: number, unitSize: number) {
 /**
  * Whether the tokens fill the wants exactly: every want gets its count and
  * every token, each one once, goes to a want. A sale asks for no objekts,
- * so only no tokens fill it. An offer on a listing doesn't store which row
- * each of its tokens was for, so accepting it allocates them afresh.
+ * so only no tokens fill it. Accepting an offer on a listing allocates its
+ * tokens afresh, whichever rows they were sent for.
  */
 export function fillsExactly(
   wants: readonly TradeWant[],
@@ -202,6 +287,54 @@ export function fillsExactly(
     wants.reduce((sum, want) => sum + want.count, 0) === tokens.length &&
     isFullyAllocated(allocate(wants, tokens))
   );
+}
+
+/**
+ * Which row of a listing's new terms each of its live trades' tokens counts toward, by option and
+ * row index, once an edit replaced the rows they were claimed for. A trade goes to the option its
+ * tokens fill most of, its own (`option`) before another that takes as many. A token no row of that
+ * option takes counts toward none, and neither does one whose collection an earlier trade already
+ * brings to a row that takes each once.
+ */
+export function creditTokens(
+  options: readonly (readonly TradeWant[])[],
+  trades: readonly {
+    option: number | null;
+    tokens: readonly InventoryObjekt[];
+  }[],
+) {
+  // the collections credited to each option's rows so far
+  const given = options.map((wants) => wants.map((): string[] => []));
+  return trades.flatMap((trade) => {
+    const fits = options.map((wants, option) => {
+      const total = totalWanted(wants);
+      if (total === 0) return [];
+      const open = wants.map((want, row) =>
+        want.left === undefined
+          ? want
+          : {
+              ...want,
+              left: { ...want.left, given: given[option]?.[row] ?? [] },
+            },
+      );
+      return allocate(
+        scaleWants(open, Math.ceil(trade.tokens.length / total)),
+        trade.tokens,
+      ).flatMap(({ tokenIds }, row) =>
+        tokenIds.map((tokenId) => ({ tokenId, option, row })),
+      );
+    });
+    const own = trade.option === null ? undefined : fits[trade.option];
+    const best = fits.reduce(
+      (most, tokens) => (tokens.length > most.length ? tokens : most),
+      own ?? [],
+    );
+    for (const { tokenId, option, row } of best) {
+      const token = trade.tokens.find((each) => each.tokenId === tokenId);
+      if (token !== undefined) given[option]?.[row]?.push(token.slug);
+    }
+    return best;
+  });
 }
 
 /**
@@ -233,8 +366,8 @@ export function offerUnits(
  * those units exactly (fillsExactly), and its payment fits the listing's
  * (paymentFits), else the terms changed. A claimer token the indexer
  * doesn't know is the claimer's to answer for, so it is named rather than
- * read as the terms changing. How many units a buy listing has left is
- * judged apart from its terms.
+ * read as the terms changing. How many units a buy listing has left, and
+ * what the option still needs, are judged apart from its terms.
  */
 export function listingOfferRefusal(
   offer: {
@@ -264,7 +397,7 @@ export function listingOfferRefusal(
   const missing = offer.given.find((token) => token.kind === "missing");
   if (missing) return { reason: "token_missing", tokenId: missing.tokenId };
   return fillsExactly(
-    scaleWants(listing.wants, units),
+    scaleWants(postedWants(listing.wants), units),
     offer.given.flatMap((token) => (token.kind === "found" ? [token] : [])),
   )
     ? null

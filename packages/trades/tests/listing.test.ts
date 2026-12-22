@@ -775,7 +775,7 @@ function parsedOne(
       unitSize: unitSize ?? offeredCount,
     } satisfies ListingUnits,
     ...rest,
-    options: [{ wants: rows, payment }],
+    options: [{ wants: rows, payment, trades: null }],
     payment:
       payment === null
         ? null
@@ -870,14 +870,20 @@ describe("listingInputSchema options", () => {
       note: null,
       payment: { side: "to", mode: "price_or_offer", ...usd },
       options: [
-        { wants: [stored({ class: ["Special"] })], payment: null },
+        {
+          wants: [stored({ class: ["Special"] })],
+          payment: null,
+          trades: null,
+        },
         {
           wants: [],
           payment: { side: "to", mode: "price_or_offer", amount: 300, ...usd },
+          trades: null,
         },
         {
           wants: [exact(KIMLIP)],
           payment: { side: "to", mode: "price_or_offer", amount: 100, ...usd },
+          trades: null,
         },
       ],
     });
@@ -923,6 +929,62 @@ describe("listingInputSchema options", () => {
   });
 });
 
+describe("closing listings", () => {
+  const anyOf = choice(["atom02-kimlip-107z", "atom02-kimlip-108z"]);
+  const closing = {
+    offered: tokens(3),
+    unitSize: 1,
+    options: [[exact(KIMLIP)], [pay("3")]],
+    trades: [2, 1],
+    payment: usd,
+  };
+
+  test("fills an option of objekts after its trades, and never one of a payment alone", () => {
+    expect(
+      listingInputSchema.parse(closing).options.map(({ trades }) => trades),
+    ).toEqual([2, null]);
+  });
+
+  test.each([
+    ["a bundle", { unitSize: undefined }],
+    [
+      "a buy listing",
+      {
+        offered: [],
+        unitSize: undefined,
+        maxUnits: 3,
+        options: [[exact(KIMLIP)], [anyOf]],
+        offeredPayment: { amount: "3" },
+      },
+    ],
+  ])("%s ignores its trades", (_, overrides) => {
+    expect(
+      listingInputSchema
+        .parse({ ...closing, ...overrides })
+        .options.map(({ trades }) => trades),
+    ).toEqual([null, null]);
+  });
+
+  test.each([
+    ["an option without its trades", { trades: [2] }, "trades: *"],
+    [
+      "a row past MAX_PER_ROW across its trades",
+      { trades: [MAX_PER_ROW, 1], options: [[exact(KIMLIP, 2)], [pay("3")]] },
+      "trades.0: *",
+    ],
+    [
+      'an "any of" row past one of each collection',
+      { trades: [3, 1], options: [[anyOf], [pay("3")]] },
+      "trades.0: *",
+    ],
+  ])("refuses %s", (_, overrides, issue) => {
+    expectIssue(
+      listingInputSchema.safeParse({ ...closing, ...overrides }),
+      issue,
+    );
+  });
+});
+
 describe("buy listings", () => {
   const anyOf = choice(["atom02-kimlip-107z", "atom02-kimlip-108z"]);
   // $3 each for any of two collections, up to three
@@ -957,6 +1019,7 @@ describe("buy listings", () => {
         {
           wants: [anyOf],
           payment: { side: "from", mode: "price_only", amount: 300, ...usd },
+          trades: null,
         },
       ],
     });

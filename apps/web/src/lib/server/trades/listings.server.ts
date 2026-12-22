@@ -20,8 +20,9 @@ import type {
   TradeOffer,
   TradeOfferStatus,
   TradeSide,
+  TradeStatus,
 } from "@apollo/database/web/types";
-import type { InventoryObjekt } from "@apollo/trades/allocate";
+import { creditTokens, type InventoryObjekt } from "@apollo/trades/allocate";
 import { firstRefusal } from "@apollo/trades/holdings";
 import {
   editUnitsRefusal,
@@ -39,7 +40,11 @@ import {
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { TradeErrorCode } from "../../universal/errors/trades";
-import type { TokenRefusal } from "../../universal/trade-listings";
+import {
+  storedObjektItemSchema,
+  type TokenRefusal,
+  wantTerms,
+} from "../../universal/trade-listings";
 import { requireLinkedAddress } from "../cosmo-accounts.server";
 import { db, type DbOrTx, type WebTx } from "../db";
 import { assertSupportedCurrency } from "../objekts/fx.server";
@@ -107,43 +112,47 @@ export async function lockLinkedPoster(
 }
 
 /**
- * A pending offer on a listing, its claimer, and who proposed it: the
- * claimer (`to`) an offer or a counter to the poster's, the poster (`from`)
- * a counter to the claimer's.
+ * A trade from a listing, its claimer, the option it gives, and who proposed
+ * it: the claimer (`to`) an offer or a counter to the poster's, the poster
+ * (`from`) a counter to the claimer's.
  */
-type ListingOffer = {
+type ListingTrade = {
   id: string;
   toUserId: string | null;
+  option: number | null;
   proposedBy: TradeSide | null;
 };
 
-const listingOfferColumns = {
+const listingTradeColumns = {
   id: tradeOffers.id,
   toUserId: tradeOffers.toUserId,
+  option: tradeOffers.listingOption,
   proposedBy: tradeOffers.proposedBy,
 };
 
 /**
- * The pending offers on the poster's listing in id order: their poster's
- * items keep the listing's id. An edit or a withdrawal reads them before
- * its transaction, to lock their claimers with the poster and then the
- * offers before the listing (docs/locking.md), and an edit again once it holds
- * the listing, after which no new one can be sent.
+ * The trades from the poster's listing in one of `statuses`, in id order:
+ * their poster's items keep the listing's id. An edit or a withdrawal reads
+ * its pending offers before its transaction, to lock their claimers with
+ * the poster and then the offers before the listing (docs/locking.md). An
+ * edit reads its live trades too, and both again once it holds the listing,
+ * after which no offer can be sent and no trade can start.
  */
-export function listingOffers(
+export function listingTrades(
   executor: DbOrTx,
   posterId: string,
   listingId: string,
-): Promise<ListingOffer[]> {
+  statuses: readonly TradeStatus[],
+): Promise<ListingTrade[]> {
   return executor
-    .selectDistinct(listingOfferColumns)
+    .selectDistinct(listingTradeColumns)
     .from(tradeOfferItems)
     .innerJoin(tradeOffers, eq(tradeOffers.id, tradeOfferItems.offerId))
     .where(
       and(
         eq(tradeOfferItems.listingId, listingId),
         eq(tradeOffers.kind, "trade"),
-        eq(tradeOffers.status, "pending"),
+        inArray(tradeOffers.status, [...statuses]),
         eq(tradeOffers.fromUserId, posterId),
       ),
     )
@@ -151,25 +160,27 @@ export function listingOffers(
 }
 
 /**
- * Locks the offers among `offers` that are still pending, in id order,
- * after the users and before the listing (docs/locking.md), and returns them.
- * One accepted or ended since the unlocked read is left to its trade.
+ * Locks the trades among `trades` that are still in one of `statuses`, in
+ * id order, after the users and before the listing, live trades before
+ * pending offers (docs/locking.md), and returns them. One that moved on
+ * since the unlocked read is left alone.
  */
-export async function lockListingOffers(
+export async function lockListingTrades(
   tx: WebTx,
-  offers: readonly ListingOffer[],
-): Promise<ListingOffer[]> {
-  if (offers.length === 0) return [];
+  trades: readonly ListingTrade[],
+  statuses: readonly TradeStatus[],
+): Promise<ListingTrade[]> {
+  if (trades.length === 0) return [];
   return tx
-    .select(listingOfferColumns)
+    .select(listingTradeColumns)
     .from(tradeOffers)
     .where(
       and(
         inArray(
           tradeOffers.id,
-          offers.map(({ id }) => id),
+          trades.map(({ id }) => id),
         ),
-        eq(tradeOffers.status, "pending"),
+        inArray(tradeOffers.status, [...statuses]),
       ),
     )
     .orderBy(asc(tradeOffers.id))
@@ -226,7 +237,7 @@ const listingOfferEndings = {
 export async function endListingOffers(
   tx: WebTx,
   posterId: string,
-  offers: readonly ListingOffer[],
+  offers: readonly ListingTrade[],
   users: readonly LockedUser[],
   ending: "edit" | "withdraw",
 ) {
@@ -340,12 +351,19 @@ export function refuseEdit<TListing extends { status: TradeOfferStatus }>(
   if (refusal !== null) throw new ExpectedError(refusal);
 }
 
+// an option, and how many trades fill it (`needed` over the row's count), null for no end of them
+type CheckedOption = {
+  wants: ResolvedWant[];
+  payment: ListingPayment | null;
+  trades: number | null;
+};
+
 type CheckedTerms = {
   kind: "checked";
   tokenIds: number[];
   holdings: TokenHoldings;
   offered: InventoryObjekt[];
-  options: { wants: ResolvedWant[]; payment: ListingPayment | null }[];
+  options: CheckedOption[];
   payment: PaymentTerms | null;
   editedListing: string | undefined;
 };
@@ -374,7 +392,7 @@ export async function checkTerms(
   const options = input.options.map((option) => {
     const wants = resolved.slice(start, start + option.wants.length);
     start += option.wants.length;
-    return { wants, payment: option.payment };
+    return { wants, payment: option.payment, trades: option.trades };
   });
   const holdings = await readTokenStates(address, tokenIds, editedListing);
 
@@ -501,20 +519,16 @@ function wantRow(
   listingId: string,
   option: number,
   want: ResolvedWant,
+  trades: number | null,
 ): NewTradeListingWant {
-  switch (want.kind) {
-    case "exact":
-      return {
-        listingId,
-        option,
-        kind: "exact",
-        count: want.count,
-        ...want.objekt,
-      };
-    case "range":
-    case "choice":
-      return { listingId, option, kind: want.kind, count: want.count };
-  }
+  const row = {
+    listingId,
+    option,
+    kind: want.kind,
+    count: want.count,
+    needed: trades === null ? null : want.count * trades,
+  };
+  return want.kind === "exact" ? { ...row, ...want.objekt } : row;
 }
 
 /**
@@ -541,6 +555,7 @@ function paymentRows(
 
 /**
  * Inserts the listing's own items, never live and with no `listing_id` (none on a buy listing), then every option's objekt wants in one statement, in option order, so id order is the posted order, then its payment rows, then the collections of its choice rows and the ranges of its range rows.
+ * Returns each option's objekt rows' ids, in posted order.
  */
 export async function insertTerms(
   tx: WebTx,
@@ -563,7 +578,11 @@ export async function insertTerms(
     );
   }
   const wants = terms.options.flatMap((option, index) =>
-    option.wants.map((want) => ({ option: index, want })),
+    option.wants.map((want) => ({
+      option: index,
+      want,
+      trades: option.trades,
+    })),
   );
   // a sale asks for no objekts
   const inserted =
@@ -572,7 +591,9 @@ export async function insertTerms(
       : await tx
           .insert(tradeListingWants)
           .values(
-            wants.map(({ option, want }) => wantRow(listingId, option, want)),
+            wants.map(({ option, want, trades }) =>
+              wantRow(listingId, option, want, trades),
+            ),
           )
           .returning({ id: tradeListingWants.id });
   const ids = inserted.map(({ id }) => id).toSorted((a, b) => a - b);
@@ -609,5 +630,79 @@ export async function insertTerms(
   }
   if (ranges.length) {
     await tx.insert(tradeListingWantRanges).values(ranges);
+  }
+  return terms.options.map((_, index) =>
+    ids.filter((_id, row) => wants[row]?.option === index),
+  );
+}
+
+/**
+ * Points the claimers' tokens on the listing's live trades at the want rows an edit just inserted
+ * (`wantIds`, from insertTerms()), as creditTokens() fits them, so a listing that closes once it
+ * has everything it asks for still counts what those trades bring. The caller holds the trades'
+ * locks, and the rows they pointed at are gone, which left them null.
+ */
+export async function creditLiveTrades(
+  tx: WebTx,
+  trades: readonly ListingTrade[],
+  terms: CheckedTerms,
+  wantIds: readonly (readonly number[])[],
+) {
+  if (
+    trades.length === 0 ||
+    terms.options.every((option) => option.trades === null)
+  ) {
+    return;
+  }
+  const items = await tx.query.tradeOfferItems.findMany({
+    where: {
+      offerId: { in: trades.map(({ id }) => id) },
+      sender: "to",
+      kind: "objekt",
+    },
+    orderBy: { id: "asc" },
+  });
+  // an option it takes for as long as its pool lasts counts nothing
+  const options = terms.options.map(({ wants, trades: fills }) =>
+    fills === null
+      ? []
+      : wants.map((want) => ({
+          ...wantTerms(want),
+          left: { count: want.count * fills, given: [] },
+        })),
+  );
+  const credited = creditTokens(
+    options,
+    trades.map(({ id, option }) => ({
+      option,
+      tokens: items.flatMap((item) => {
+        if (item.offerId !== id) return [];
+        const { tokenId, attributes } = storedObjektItemSchema.parse(item);
+        return [{ tokenId, ...attributes }];
+      }),
+    })),
+  );
+  for (const [wantId, tokens] of Map.groupBy(
+    credited,
+    ({ option, row }) => wantIds[option]?.[row],
+  )) {
+    if (wantId === undefined) continue;
+    // a token is in at most one live trade, so its id names one item of theirs
+    await tx
+      .update(tradeOfferItems)
+      .set({ wantId })
+      .where(
+        and(
+          inArray(
+            tradeOfferItems.offerId,
+            trades.map(({ id }) => id),
+          ),
+          inArray(
+            tradeOfferItems.tokenId,
+            tokens.map(({ tokenId }) => tokenId),
+          ),
+          eq(tradeOfferItems.sender, "to"),
+        ),
+      );
   }
 }

@@ -2651,7 +2651,6 @@
   "listing_composer_add_exact": "Exact objekt",
   "listing_composer_add_range": "Range",
   "listing_composer_wants_full": "This listing already asks for as many objekts as it can.",
-  "listing_composer_count": "How many",
   "listing_composer_fewer": "Fewer",
   "listing_composer_more": "More",
   "listing_composer_remove_row": "Remove row {position}: {row}",
@@ -2767,6 +2766,74 @@
   "listing_composer_ratio_label": "Your objekts in each trade",
   "listing_composer_ratio_fewer": "Offer fewer in each trade",
   "listing_composer_ratio_more": "Offer more in each trade",
+  "listing_composer_ratio_get_label": "What you get in each trade",
+  "listing_composer_ratio_get_fewer": "Ask for fewer in each trade",
+  "listing_composer_ratio_get_more": "Ask for more in each trade",
+  "listing_composer_need": "Need",
+  "listing_composer_per_trade": "Per trade",
+  "listing_composer_each_trade": "Each trade",
+  "listing_composer_close_when_done": "Close once I have everything I'm looking for",
+  "listing_composer_up_to_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "1 trade",
+        "countPlural=other": "up to {count} trades"
+      }
+    }
+  ],
+  "listing_composer_ratio_done_one": "After 1 trade you have the one you need. People choose which of your {offered} they get.",
+  "listing_composer_ratio_done": [
+    {
+      "declarations": [
+        "input count",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "After 1 trade you have all {needed} you need. People choose which of your {offered} they get.",
+        "countPlural=other": "After {count} trades you have all {needed} you need. People choose which of your {offered} they get."
+      }
+    }
+  ],
+  "listing_composer_ratio_short": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Your {offered} only make 1 trade, which gets you {get} of the {needed} you need.",
+        "countPlural=other": "Your {offered} only make {count} trades, which gets you {get} of the {needed} you need."
+      }
+    }
+  ],
+  "listing_composer_ratio_open": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "People can trade once, choosing which of your {offered} they get. You could end up with {get}.",
+        "countPlural=other": "People can trade up to {count} times, choosing which of your {offered} they get. You could end up with {get}."
+      }
+    }
+  ],
+  "listing_composer_ratio_rows": "Each trade needs all of these together.",
+  "listing_composer_ratio_options": "An option goes away once you have all of it.",
+  "listing_composer_choice_help_each": "one of each, whichever comes first",
+  "listing_composer_reason_choice_need": "Each “Any of” row can need at most one of each collection.",
   "listing_composer_ratio_each": "Each trade is {#b}{give}{/b} of the objekts you're offering for {#b}{get}{/b} of what you're looking for.",
   "listing_composer_ratio_times": [
     {
@@ -2783,7 +2850,7 @@
       }
     }
   ],
-  "listing_composer_ratio_bundle": "People trade all {offered} in one go. Lower it to let them trade a few at a time, choosing which of yours they get.",
+  "listing_composer_ratio_bundle": "People trade all {offered} in one go, then the listing closes. Lower it to let them trade a few at a time, choosing which of yours they get.",
   "listing_composer_ratio_held": "Each trade takes all {offered} for now. Step it up once more to keep taking all of them as you add more.",
   "listing_detail_you_give_total": "You give · {count}",
   "listing_detail_poster_blocked_title": "Nobody can accept this listing right now.",
@@ -3075,6 +3142,8 @@
   "listing_poster_busy_body": "Nobody can take this listing until one of those trades ends.",
   "listing_detail_busy_title_buying": "Everything this listing buys is in a trade right now",
   "listing_poster_busy_title_buying": "Everything you're buying is in a trade right now",
+  "listing_detail_busy_title_wants": "Everything this listing is looking for is in a trade right now",
+  "listing_poster_busy_title_wants": "Everything you're looking for is in a trade right now",
   "listing_detail_offerer_expired": "{poster} didn't answer in time, so it's closing. You can send another in a minute.",
   "listing_poster_pill_sent": "Sent",
   "listing_poster_note_sent_to": "Sent to {name}",
@@ -3127,6 +3196,11 @@
   "market_listings_buying_up_to": "Up to {count}",
   "market_listings_buying_left": "{left} of {max} left",
   "market_listings_buying_all_bought": "All bought",
+  "listing_want_needed": "{count} needed",
+  "listing_want_left": "{left} of {needed} left",
+  "listing_want_received": "Received",
+  "listing_want_received_count": "{received} of {needed} received",
+  "listing_want_open": "Still wanted",
   "payment_method_paypal_ff": "PayPal F&F",
   "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",

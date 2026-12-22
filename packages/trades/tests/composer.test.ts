@@ -4,6 +4,8 @@ import {
   type ComposerRange,
   rangeArtistUnused,
   setRangeArtists,
+  splitTotals,
+  stepPerTrade,
 } from "../src/composer";
 
 const values: ArtistValues = new Map([
@@ -24,6 +26,45 @@ const values: ArtistValues = new Map([
     },
   ],
 ]);
+
+const row = (count: number) => ({ kind: "exact", count });
+
+describe("splitTotals", () => {
+  test.each([
+    ["one of two in each trade", [2], 1, [1], 2],
+    ["both at once", [2], 2, [2], 1],
+    // 3 doesn't split into 2s, so each trade asks for less rather than more
+    ["less than before when the total won't split", [3], 2, [1], 3],
+    ["the same from each row", [4, 2], 3, [2, 1], 2],
+    ["every row together when they share no split", [2, 1], 1, [2, 1], 1],
+  ] satisfies [string, number[], number, number[], number][])(
+    "%s",
+    (_, totals, perTrade, counts, trades) => {
+      expect(splitTotals(totals.map(row), perTrade)).toEqual({
+        wants: counts.map(row),
+        trades,
+      });
+    },
+  );
+
+  test("leaves a payment row as it is", () => {
+    const pay = { kind: "payment" };
+    expect(splitTotals([row(2), pay], 1).wants).toEqual([row(1), pay]);
+  });
+});
+
+describe("stepPerTrade", () => {
+  test("steps over amounts that don't split the total", () => {
+    const four = splitTotals([row(4)], 2);
+    expect(stepPerTrade(four, 1)).toEqual({ wants: [row(4)], trades: 1 });
+    expect(stepPerTrade(four, -1)).toEqual({ wants: [row(1)], trades: 4 });
+  });
+
+  test("stops at one objekt a trade and at the whole total", () => {
+    expect(stepPerTrade(splitTotals([row(2)], 1), -1)).toBeNull();
+    expect(stepPerTrade(splitTotals([row(2)], 2), 1)).toBeNull();
+  });
+});
 
 describe("setRangeArtists", () => {
   test("picking an artist from any keeps every other column", () => {

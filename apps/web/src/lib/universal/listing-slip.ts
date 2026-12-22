@@ -1,11 +1,12 @@
 import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes, RangeFilter } from "@apollo/trades/range";
 import type { Objekt } from "./objekt-conversion";
-import type {
-  ListingFeedItem,
-  ListingFeedWant,
-  ListingOption,
-  ListingSlip,
+import {
+  type ListingFeedItem,
+  type ListingFeedWant,
+  type ListingOption,
+  type ListingSlip,
+  wantedCount,
 } from "./trade-listings";
 
 /**
@@ -200,7 +201,7 @@ function wantLines(
       return [
         collectionsLine(
           key,
-          want.count,
+          wantedCount(want),
           [
             {
               attributes: want.objekt,
@@ -216,8 +217,8 @@ function wantLines(
       return [
         collectionsLine(
           key,
-          want.count,
-          want.options.map(({ collection, ...attributes }) => ({
+          wantedCount(want),
+          want.options.map(({ collection, given: _given, ...attributes }) => ({
             attributes,
             collection,
             serial: null,
@@ -230,7 +231,7 @@ function wantLines(
       return want.ranges.map((range, index): SlipLine => ({
         key: `${key}:${index}`,
         gutter: index === 0 ? null : { kind: "or" },
-        count: index === 0 ? want.count : null,
+        count: index === 0 ? wantedCount(want) : null,
         chips: rangeChips(`${key}:${index}`, range, mode),
         anyOf: false,
       }));

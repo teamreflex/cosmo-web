@@ -1,7 +1,20 @@
-import { and, type AnyColumn, eq, exists, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  type AnyColumn,
+  eq,
+  exists,
+  inArray,
+  not,
+  notExists,
+  sql,
+} from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
-import { tradeOfferItems, tradeOffers } from "./schema";
-import { liveTradeStatuses, type TradeStatus } from "./types";
+import { tradeListingWants, tradeOfferItems, tradeOffers } from "./schema";
+import {
+  liveTradeStatuses,
+  takenTradeStatuses,
+  type TradeStatus,
+} from "./types";
 
 /**
  * What every listing write sets `updated_at` to: the database clock, but
@@ -62,7 +75,7 @@ export function listingTakenUnits(listing: {
   id: AnyColumn;
   maxUnits: AnyColumn;
 }) {
-  return listingUnitsIn(listing, [...liveTradeStatuses, "completed"]);
+  return listingUnitsIn(listing, takenTradeStatuses);
 }
 
 /**
@@ -86,14 +99,94 @@ export function listingTradeCount(
     )})::int`.mapWith(Number);
 }
 
+const wantItem = alias(tradeOfferItems, "want_item");
+const wantTrade = alias(tradeOffers, "want_trade");
+
+// the objekts given for a want row in trades in `statuses`, which keep the row's id (`want_id`)
+function givenFor(wantId: AnyColumn, statuses: readonly TradeStatus[]) {
+  return and(
+    eq(wantItem.wantId, wantId),
+    inArray(wantTrade.status, [...statuses]),
+  );
+}
+
+/**
+ * How many objekts a want row was given in its listing's trades in
+ * `statuses`, as an int: `completed` counts what the poster received, and
+ * the live statuses beside it what is on its way. A row without `needed`
+ * reads 0 without the count, since no trade's item names it.
+ */
+export function wantGiven(
+  want: { id: AnyColumn; needed: AnyColumn },
+  statuses: readonly TradeStatus[],
+) {
+  return sql<number>`(case when ${want.needed} is null then 0 else (${qb
+    .select({ count: sql`count(*)` })
+    .from(wantItem)
+    .innerJoin(wantTrade, eq(wantTrade.id, wantItem.offerId))
+    .where(givenFor(want.id, statuses))}) end)::int`.mapWith(Number);
+}
+
+/**
+ * Whether a choice row's collection was given for it in one of its
+ * listing's trades in `statuses`, which a row with `needed` takes once.
+ */
+export function choiceGiven(
+  choice: { wantId: AnyColumn; slug: AnyColumn },
+  statuses: readonly TradeStatus[],
+) {
+  return exists(
+    qb
+      .select({ id: wantItem.id })
+      .from(wantItem)
+      .innerJoin(wantTrade, eq(wantTrade.id, wantItem.offerId))
+      .where(
+        and(givenFor(choice.wantId, statuses), eq(wantItem.slug, choice.slug)),
+      ),
+  );
+}
+
+/**
+ * Whether the poster has what a want row asks for: it needs less than one
+ * more trade gives. Never true of a row without `needed`, a payment's
+ * included.
+ */
+function wantMet(want: { id: AnyColumn; count: AnyColumn; needed: AnyColumn }) {
+  return sql<boolean>`(${want.needed} is not null and ${want.needed} - ${wantGiven(want, ["completed"])} < ${want.count})`;
+}
+
+const met = alias(tradeListingWants, "met");
+
+/**
+ * Whether the poster has all of a want row's option, which one of its rows
+ * being met (wantMet()) decides, since each trade brings every row.
+ */
+export function optionMet(want: { listingId: AnyColumn; option: AnyColumn }) {
+  return exists(
+    qb
+      .select({ id: met.id })
+      .from(met)
+      .where(
+        and(
+          eq(met.listingId, want.listingId),
+          eq(met.option, want.option),
+          wantMet(met),
+        ),
+      ),
+  );
+}
+
+const asked = alias(tradeListingWants, "asked");
+
 /**
  * What closing a listing judges (listingClosing in @apollo/trades), as
  * columns of a select from `trade_offers`: how many objekts are still in
- * its pool, whether one of its trades is live, whether one completed, and
- * the units its completed trades filled. Every trade from a listing keeps
- * the listing's id on an item: the poster's objekts, or the poster's
- * payment on a buy listing, whose items are never live, so a trade's
- * status says whether it is live.
+ * its pool, whether one of its trades is live, whether one completed, the
+ * units its completed trades filled, and whether every one of its options
+ * holds a row the poster has all of (wantMet()), so nothing it asks for is
+ * left. Every trade from a listing keeps the listing's id on an item: the
+ * poster's objekts, or the poster's payment on a buy listing, whose items
+ * are never live, so a trade's status says whether it is live.
  */
 export const listingPoolState = {
   pool: sql<number>`(select count(*) from ${tradeOfferItems} where ${tradeOfferItems.offerId} = ${tradeOffers.id} and ${tradeOfferItems.leftAt} is null)::int`.mapWith(
@@ -114,4 +207,10 @@ export const listingPoolState = {
       .where(tradeFromListing(["completed"])),
   ).mapWith(Boolean),
   completedUnits: listingUnitsIn(tradeOffers, ["completed"]),
+  satisfied: notExists(
+    qb
+      .select({ id: asked.id })
+      .from(asked)
+      .where(and(eq(asked.listingId, tradeOffers.id), not(optionMet(asked)))),
+  ).mapWith(Boolean),
 };

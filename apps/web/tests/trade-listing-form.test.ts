@@ -19,6 +19,7 @@ import {
   formValuesToInput,
   type ListingFormValues,
   listingToFormValues,
+  mostTrades,
   paymentPricing,
   type RangeFormFilter,
   rangeToChipFilters,
@@ -77,6 +78,8 @@ const listing = {
       wants: [
         {
           kind: "range",
+          id: 1,
+          goal: null,
           count: 5,
           ranges: [
             {
@@ -91,17 +94,26 @@ const listing = {
         },
         {
           kind: "exact",
+          id: 2,
+          goal: null,
           count: 1,
           objekt: attributes("atom02-kimlip-201z", "KimLip"),
           collection: null,
         },
         {
           kind: "choice",
+          id: 3,
+          goal: null,
           count: 2,
           options: [
-            { ...attributes("atom02-haseul-201z", "HaSeul"), collection: null },
+            {
+              ...attributes("atom02-haseul-201z", "HaSeul"),
+              given: null,
+              collection: null,
+            },
             {
               ...attributes("atom02-jinsoul-201z", "JinSoul"),
+              given: null,
               collection: null,
             },
           ],
@@ -309,6 +321,7 @@ describe("range rows on submit", () => {
         payment: undefined,
         unitSize: undefined,
         maxUnits: undefined,
+        trades: undefined,
         rangeMatches: [],
         rosters,
         note: "",
@@ -399,6 +412,7 @@ const block = ({
   offered,
   unitSize,
   maxUnits,
+  trades,
   options,
   offeredPayment,
   payment,
@@ -406,7 +420,7 @@ const block = ({
   ListingFormValues,
   "offered" | "unitSize" | "options" | "offeredPayment" | "payment"
 > &
-  Partial<Pick<ListingFormValues, "maxUnits">>) =>
+  Partial<Pick<ListingFormValues, "maxUnits" | "trades">>) =>
   composerBlock({
     offered: offered.length,
     refused: 0,
@@ -415,6 +429,7 @@ const block = ({
     payment,
     unitSize,
     maxUnits,
+    trades,
     rangeMatches: [],
     rosters,
     note: "",
@@ -430,6 +445,140 @@ const fillers = {
   state: { status: "open" },
   stop: null,
 } satisfies Omit<TradeListing, "id" | "items" | "options" | "note" | "units">;
+
+// options of a payment alone as the schema parses them, which no number of trades fills
+const asParsed = (
+  options: readonly { wants: never[]; payment: ListingPayment }[],
+) => options.map((option) => ({ ...option, trades: null }));
+
+describe("a listing that closes once it has everything", () => {
+  const goal = (needed: number, received: number) => ({
+    needed,
+    received,
+    // one more is on its way in a live trade, which an edit still counts as needed
+    taken: received + 1,
+  });
+  const heejin = {
+    kind: "exact" as const,
+    id: 1,
+    count: 1,
+    objekt: attributes("atom02-heejin-201z", "HeeJin"),
+    collection: null,
+  };
+  const anyOf = {
+    kind: "choice" as const,
+    id: 2,
+    count: 1,
+    options: [
+      {
+        ...attributes("atom02-haseul-201z", "HaSeul"),
+        given: "received" as const,
+        collection: null,
+      },
+      {
+        ...attributes("atom02-jinsoul-201z", "JinSoul"),
+        given: null,
+        collection: null,
+      },
+    ],
+  };
+  const closing = (options: TradeListing["options"]) =>
+    ({ ...listing, options }) satisfies Pick<
+      TradeListing,
+      "id" | "items" | "options" | "note" | "units"
+    >;
+
+  test("an edit starts from what the poster still needs", () => {
+    const values = listingToFormValues(
+      closing([
+        { wants: [{ ...heejin, goal: goal(1, 1) }], payment: null },
+        { wants: [{ ...heejin, goal: goal(3, 1) }], payment: null },
+        { wants: [{ ...anyOf, goal: goal(2, 1) }], payment: null },
+      ]),
+    );
+    expect(values.options).toEqual([
+      [{ kind: "exact", slug: "atom02-heejin-201z", count: 1 }],
+      // the one collection left is an exact row
+      [{ kind: "exact", slug: "atom02-jinsoul-201z", count: 1 }],
+    ]);
+    expect(values.trades).toEqual([2, 1]);
+  });
+
+  test("one only waiting for its last trades starts from an empty option", () => {
+    const values = listingToFormValues(
+      closing([{ wants: [{ ...heejin, goal: goal(1, 1) }], payment: null }]),
+    );
+    expect(values.options).toEqual([[]]);
+    expect(values.trades).toEqual([1]);
+  });
+
+  test("only a ratio that never closed starts unticked", () => {
+    const { units, ...rest } = listing;
+    expect(listingToFormValues(listing).trades).toBeUndefined();
+    expect(
+      listingToFormValues({ ...rest, units: { ...units, unitSize: 2 } }).trades,
+    ).toEqual([1]);
+  });
+
+  test("how many trades fill each option is sent with a ratio, not with a bundle", () => {
+    const values: ListingFormValues = {
+      ...emptyListingForm,
+      offered: offered(3),
+      unitSize: 1,
+      trades: [2],
+      options: [[{ kind: "exact", slug: "a", count: 1 }]],
+    };
+    const submit = (sent: ListingFormValues) =>
+      formValuesToInput(
+        listingInputSchema.parse(sent),
+        { kind: "create" },
+        rosters,
+      ).data.trades;
+    expect(submit(values)).toEqual([2]);
+    expect(submit({ ...values, unitSize: undefined })).toBeUndefined();
+  });
+
+  test('an "any of" row needing more than one of each holds Post back', () => {
+    const needing = (trades: number, unitSize: number | undefined) =>
+      block({
+        offered: offered(3),
+        unitSize,
+        trades: [trades],
+        options: [[{ kind: "choice", slugs: ["a", "b"], count: 1 }]],
+      });
+    expect(needing(2, 1)).toBeNull();
+    expect(needing(3, 1)).toBe("choice_need");
+    expect(needing(3, undefined)).toBeNull();
+  });
+
+  test.each([
+    ["its needs", [2, 1], [], 3],
+    ["its pool", [4, 4], [], 5],
+    [
+      "its pool while an option asks for a payment alone",
+      [1, 1, 1],
+      [[{ kind: "payment", amount: "3" }]],
+      5,
+    ],
+    ["its pool while it never closes", undefined, [], 5],
+  ] satisfies [
+    string,
+    number[] | undefined,
+    ListingFormValues["options"],
+    number,
+  ][])("makes as many trades as %s allow", (_, trades, extra, expected) => {
+    const row = { kind: "exact" as const, slug: "a", count: 1 };
+    expect(
+      mostTrades({
+        offered: offered(5),
+        unitSize: 1,
+        maxUnits: undefined,
+        trades,
+        options: [[row], [{ ...row, slug: "b" }], ...extra],
+      }),
+    ).toBe(expected);
+  });
+});
 
 describe("payments in the composer", () => {
   const price = {
@@ -469,7 +618,7 @@ describe("payments in the composer", () => {
     });
     const parsed = editListingInputSchema.parse(submission.data);
     expect(parsed.payment).toEqual(terms);
-    expect(parsed.options).toEqual(sale.options);
+    expect(parsed.options).toEqual(asParsed(sale.options));
   });
 
   test("a sale that only takes offers keeps no asking price through an edit", () => {
@@ -490,7 +639,7 @@ describe("payments in the composer", () => {
       rosters,
     );
     expect(editListingInputSchema.parse(submission.data).options).toEqual(
-      offerOnly.options,
+      asParsed(offerOnly.options),
     );
   });
 
@@ -559,7 +708,7 @@ describe("payments in the composer", () => {
     const either = {
       ...listing,
       options: [
-        { wants: [special], payment: null },
+        { wants: [{ ...special, id: 1, goal: null }], payment: null },
         { wants: [], payment: price },
       ],
     } satisfies Pick<
@@ -576,9 +725,10 @@ describe("payments in the composer", () => {
       { kind: "edit", listing: { ...either, ...fillers } },
       rosters,
     );
-    expect(editListingInputSchema.parse(submission.data).options).toEqual(
-      either.options,
-    );
+    expect(editListingInputSchema.parse(submission.data).options).toEqual([
+      { wants: [special], payment: null, trades: null },
+      { wants: [], payment: price, trades: null },
+    ]);
   });
 
   test("an empty option or two alike hold Post back", () => {
@@ -663,6 +813,8 @@ describe("buy listings in the composer", () => {
   } satisfies ListingPayment;
   const kimlip = {
     kind: "exact" as const,
+    id: 1,
+    goal: null,
     count: 1,
     objekt: attributes("atom02-kimlip-201z", "KimLip"),
     collection: null,

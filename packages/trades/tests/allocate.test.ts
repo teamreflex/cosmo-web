@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   allocate,
   allocateUnits,
+  creditTokens,
   fillsExactly,
   type InventoryObjekt,
   listingOfferRefusal,
@@ -96,6 +97,114 @@ describe("allocate", () => {
       { tokenIds: [haseul.tokenId], missing: 0 },
       { tokenIds: [heejin.tokenId, kimlip.tokenId], missing: 0 },
     ]);
+  });
+});
+
+describe("rows of a listing that closes", () => {
+  const heejin = "atom01-heejin-101z";
+  const kimlip = "atom01-kimlip-101z";
+  const haseul = "atom01-haseul-101z";
+  const copies = () => ({
+    heejin: objekt("Atom01", "HeeJin", "101Z"),
+    again: objekt("Atom01", "HeeJin", "101Z"),
+    kimlip: objekt("Atom01", "KimLip", "101Z"),
+  });
+
+  test("a choice row takes one of each collection it wasn't given", () => {
+    const held = copies();
+    const want = { ...choice(3, [heejin, kimlip, haseul]) };
+
+    expect(
+      allocate(
+        [{ ...want, left: { count: 3, given: [] } }],
+        [held.heejin, held.again, held.kimlip],
+      ),
+    ).toEqual([
+      { tokenIds: [held.heejin.tokenId, held.kimlip.tokenId], missing: 1 },
+    ]);
+    expect(
+      allocate(
+        [{ ...want, left: { count: 2, given: [kimlip] } }],
+        [held.heejin, held.kimlip],
+      ),
+    ).toEqual([{ tokenIds: [held.heejin.tokenId], missing: 2 }]);
+  });
+
+  test("a choice row gives a copy up for another of the same collection", () => {
+    const held = copies();
+    /**
+     * The first choice row takes the first HeeJin, then the second row, with KimLip gone to the
+     * exact row, can only take a HeeJin too.
+     */
+    const left = { count: 1, given: [] };
+    expect(
+      allocate(
+        [
+          { ...choice(1, [heejin, haseul]), left },
+          { ...choice(1, [heejin, kimlip]), left },
+          exact(1, kimlip),
+        ],
+        [held.heejin, held.kimlip, held.again],
+      ).map(({ missing }) => missing),
+    ).toEqual([0, 0, 0]);
+  });
+
+  test("a claim takes no more units than the row with the least left covers", () => {
+    const inventory = Array.from({ length: 6 }, () =>
+      objekt("Atom01", "HeeJin", "101Z"),
+    );
+    const left = { count: 5, given: [] };
+    expect(
+      allocateUnits([{ ...exact(2, heejin), left }], inventory, {
+        kind: "pool",
+        free: 9,
+        unitSize: 1,
+      }).units,
+    ).toBe(2);
+  });
+});
+
+describe("creditTokens", () => {
+  const heejin = () => objekt("Atom01", "HeeJin", "101Z");
+  const heejins = exact(1, "atom01-heejin-101z");
+
+  test("credits a trade's own option before another that takes as much", () => {
+    const token = heejin();
+    const options = [[range(1, { member: ["HeeJin"] })], [heejins]];
+    expect(creditTokens(options, [{ option: 1, tokens: [token] }])).toEqual([
+      { tokenId: token.tokenId, option: 1, row: 0 },
+    ]);
+  });
+
+  test("finds the rows again after an edit moved the option", () => {
+    const tokens = [heejin(), heejin()];
+    const options = [[exact(1, "atom01-kimlip-101z")], [heejins]];
+    expect(creditTokens(options, [{ option: 0, tokens }])).toEqual(
+      tokens.map(({ tokenId }) => ({ tokenId, option: 1, row: 0 })),
+    );
+  });
+
+  test("credits a row that takes each collection once with one copy, across trades", () => {
+    const [first, copy, other] = [heejin(), heejin(), heejin()];
+    const anyOf = choice(1, ["atom01-heejin-101z", "atom01-kimlip-101z"]);
+    expect(
+      creditTokens(
+        [[{ ...anyOf, left: { count: 2, given: [] } }]],
+        [
+          { option: 0, tokens: [first, copy] },
+          { option: 0, tokens: [other] },
+        ],
+      ),
+    ).toEqual([{ tokenId: first.tokenId, option: 0, row: 0 }]);
+  });
+
+  test("credits nothing once an edit dropped what the trade brings", () => {
+    expect(
+      creditTokens(
+        [[exact(1, "atom01-kimlip-101z")], []],
+        [{ option: 0, tokens: [heejin()] }],
+      ),
+    ).toEqual([]);
   });
 });
 

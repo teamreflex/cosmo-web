@@ -246,7 +246,7 @@ export async function readPublicListing(listingId: string): Promise<{
       // only an open listing can be claimed, so only an open one is judged
       stop:
         state.status === "open"
-          ? listingStop(items, units, refusal !== null)
+          ? listingStop(items, units, listing.options, refusal !== null)
           : null,
     },
     poster: {

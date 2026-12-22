@@ -11,6 +11,7 @@ import { endedNormally, posterName } from "@/lib/client/trade-listings";
 import type { LinkedCosmo } from "@/lib/universal/cosmo-accounts";
 import {
   acceptanceOf,
+  busyHold,
   type Candidate,
   type ClosedListingState,
   hasRatio,
@@ -404,7 +405,7 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
         case "blocked":
           return <BlockedAlert listing={listing} address={role.address} />;
         case "busy":
-          return <BusyAlert poster buying={listing.units.kind === "buy"} />;
+          return <BusyAlert poster held={busyHold(listing)} />;
         case null:
           return null;
       }
@@ -427,7 +428,7 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
       if (role.reason === "busy") {
         return (
           <BusyAlert
-            buying={listing.units.kind === "buy"}
+            held={busyHold(listing)}
             reasonId={reasonId}
             detailId={detailId}
           />

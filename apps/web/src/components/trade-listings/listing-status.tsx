@@ -14,6 +14,7 @@ import { type AcceptPayment, acceptPayment } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
 import { offeredTokenRefusalsQuery } from "@/lib/queries/trade-listings";
 import {
+  type BusyHold,
   type EndedOffer,
   type ListingFeedItem,
   type ListingOfferer,
@@ -841,31 +842,39 @@ function BlockedReasons({
   );
 }
 
+const busyTitles = {
+  pool: {
+    poster: m.listing_poster_busy_title,
+    viewer: m.listing_detail_busy_title,
+  },
+  units: {
+    poster: m.listing_poster_busy_title_buying,
+    viewer: m.listing_detail_busy_title_buying,
+  },
+  wants: {
+    poster: m.listing_poster_busy_title_wants,
+    viewer: m.listing_detail_busy_title_wants,
+  },
+} satisfies Record<BusyHold, Record<"poster" | "viewer", () => string>>;
+
 /**
- * The strip saying trades hold so much of the pool, or of a buy listing's
- * units, that nobody can take the listing until one of them ends: to its poster, nothing they need to fix,
- * and to anyone else, when to come back. `reasonId` and `detailId` describe
- * a refused Accept.
+ * The strip saying trades hold so much of the listing (`held`) that nobody
+ * can take it until one of them ends: to its poster, nothing they need to
+ * fix, and to anyone else, when to come back. `reasonId` and `detailId`
+ * describe a refused Accept.
  */
 export function BusyAlert({
   poster = false,
-  buying,
+  held,
   reasonId,
   detailId,
 }: {
   poster?: boolean;
-  /** a buy listing, whose units the trades hold rather than its pool */
-  buying: boolean;
+  held: BusyHold;
   reasonId?: string;
   detailId?: string;
 }) {
-  const title = buying
-    ? poster
-      ? m.listing_poster_busy_title_buying()
-      : m.listing_detail_busy_title_buying()
-    : poster
-      ? m.listing_poster_busy_title()
-      : m.listing_detail_busy_title();
+  const title = busyTitles[held][poster ? "poster" : "viewer"]();
   return (
     <Alert role="status">
       <IconHourglassEmpty />

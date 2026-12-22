@@ -37,6 +37,7 @@ import {
   type ListingFeedWant,
   listingPaymentTerms,
   poolItems,
+  stillWanted,
   type TradeListing,
 } from "@/lib/universal/trade-listings";
 import type { ListingPayment } from "@apollo/trades/payment";
@@ -87,16 +88,24 @@ export async function fetchListingCard(
     ),
   };
 
-  const ratio = pillRatio(listing, listing.items.length);
+  // an open listing's card asks for what the poster still needs
+  const terms = {
+    units: listing.units,
+    options:
+      listing.state.status === "open"
+        ? stillWanted(listing.options)
+        : listing.options,
+  };
+  const ratio = pillRatio(terms, listing.items.length);
 
   return {
-    types: listingTypesOfListing(listing).map((type) => ({
+    types: listingTypesOfListing(terms).map((type) => ({
       type,
       label: listingTypeLabels[type](),
     })),
     poster: cardPoster(listing),
     offering: cardOffering(listing),
-    options: listing.options.map((option) => ({
+    options: terms.options.map((option) => ({
       wants: option.wants.map((want) => cardWant(want, roster)),
       price:
         option.payment?.side === "to"

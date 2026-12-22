@@ -442,6 +442,12 @@ export const openTradeStatuses = [
 ] as const satisfies readonly TradeStatus[];
 export type OpenTradeStatus = (typeof openTradeStatuses)[number];
 
+// a trade that counts toward what its listing gives and gets: a live one, or one that completed
+export const takenTradeStatuses = [
+  ...liveTradeStatuses,
+  "completed",
+] as const satisfies readonly TradeStatus[];
+
 // how a trade ends: every item arrived, someone cancelled it, or it ran out of time
 export const endedTradeStatuses = [
   "completed",

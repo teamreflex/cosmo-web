@@ -2,8 +2,8 @@ import { m } from "@/i18n/messages";
 import type { ComposerDisplay } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import {
+  countsTotals,
   dirtyOptions,
-  type ListingFormValues,
   type ListingFormWant,
   offersOpen,
 } from "@/lib/universal/trade-listing-form";
@@ -12,25 +12,29 @@ import {
   addExactWant,
   canAddWant,
   canStep,
+  optionTotals,
+  splitTotals,
   stepCount,
   totalWanted,
 } from "@apollo/trades/composer";
-import type { ListingInput } from "@apollo/trades/listing";
+import { choiceRepeats, closingTrades } from "@apollo/trades/listing";
 import { IconPlus } from "@tabler/icons-react";
-import { Fragment, useRef, useState } from "react";
-import { useFieldArray, type UseFormReturn, useWatch } from "react-hook-form";
+import { Fragment, type ReactNode, useRef, useState } from "react";
+import { useFieldArray, useWatch } from "react-hook-form";
 import { Button } from "../ui/button";
 import { FieldError } from "../ui/field";
 import ComposerChoiceRow from "./composer-choice-row";
 import ComposerExactRow from "./composer-exact-row";
 import ComposerExactSearch from "./composer-exact-search";
 import { ComposerPaymentRow } from "./composer-payment";
+import PerTradeStepper from "./composer-per-trade";
 import ComposerRangeRow from "./composer-range-row";
+import { type ComposerForm, writeSplit } from "./composer-split";
 import ComposerStepper from "./composer-stepper";
 import { OrDivider } from "./want-label";
 
 type Props = {
-  form: UseFormReturn<ListingFormValues, unknown, ListingInput>;
+  form: ComposerForm;
   display: ComposerDisplay;
   /** the listing's currency, which the payment rows show */
   currency: string;
@@ -72,6 +76,10 @@ export default function ComposerOptions(props: Props) {
       [...form.getValues("options"), []],
       dirtyOptions(form),
     );
+    const trades = form.getValues("trades");
+    if (trades !== undefined) {
+      form.setValue("trades", [...trades, 1], dirtyOptions(form));
+    }
     setKeys((current) => [...current, next.current++]);
   }
 
@@ -80,6 +88,11 @@ export default function ComposerOptions(props: Props) {
     form.setValue(
       "options",
       form.getValues("options").filter((_, option) => option !== index),
+      dirtyOptions(form),
+    );
+    form.setValue(
+      "trades",
+      form.getValues("trades")?.filter((_, option) => option !== index),
       dirtyOptions(form),
     );
     setKeys((current) => [
@@ -146,6 +159,11 @@ export default function ComposerOptions(props: Props) {
  * kept last, while the poster isn't paying on top of their objekts. With
  * several options, its box is headed with its name and what it asks for,
  * and can be removed.
+ *
+ * The rows show what the poster needs in all (countsTotals()), which the
+ * option's trades split evenly, or what each trade asks for on a listing
+ * that never closes on its own. With several options, each says its own
+ * side of the ratio under its rows, since they trade at different ones.
  */
 function OptionRows({
   form,
@@ -168,6 +186,15 @@ function OptionRows({
     name: `options.${option}`,
   });
   const wants = useWatch({ control, name: `options.${option}` });
+  const [unitSize, maxUnits, allTrades] = useWatch({
+    control,
+    name: ["unitSize", "maxUnits", "trades"],
+  });
+  const terms = { unitSize, maxUnits, trades: allTrades };
+  const closing = closingTrades(terms)?.[option];
+  const trades = closing ?? 1;
+  // the rows at what the poster needs in all, or at what each trade asks for
+  const totals = optionTotals({ wants, trades });
   // while the claimer's payment takes offers, an empty amount asks for no price
   const mode = useWatch({ control, name: "payment.mode" });
   // the poster pays on top, so no option can ask for a payment
@@ -177,13 +204,27 @@ function OptionRows({
     compute: (offered) => offered !== undefined,
   });
   const [searching, setSearching] = useState(false);
-  const roomForRow = canAddWant(wants);
+  const roomForRow = canAddWant(totals);
   const paymentRow = wants.findIndex((want) => want.kind === "payment");
+
+  /**
+   * New totals split into trades that ask for no more than before (splitTotals()). Without a ratio
+   * to hold, or a goal to reach, each trade asks for the whole of it.
+   */
+  function split(next: ListingFormWant[]) {
+    return splitTotals(
+      next,
+      closing === undefined ? Infinity : Math.max(totalWanted(wants), 1),
+    );
+  }
 
   // objekt rows go above the payment row, which stays last
   function addRow(want: ListingFormWant) {
-    if (paymentRow === -1) append(want);
-    else insert(paymentRow, want);
+    const next = split([...totals, want]);
+    writeSplit(form, option, { ...next, wants: next.wants.slice(0, -1) });
+    const added = next.wants.at(-1) ?? want;
+    if (paymentRow === -1) append(added);
+    else insert(paymentRow, added);
   }
   const firstRange = wants.findIndex((want) => want.kind === "range");
 
@@ -193,19 +234,19 @@ function OptionRows({
 
   function pickCollection(collection: Objekt.Collection) {
     onCollection(collection);
-    const added = addExactWant(wants, collection.slug);
+    const added = addExactWant(totals, collection.slug);
     const want = added.index === null ? undefined : added.wants[added.index];
     if (added.index !== null && want !== undefined) {
-      if (added.index === wants.length) addRow(want);
-      else setWant(added.index, want);
+      if (added.index === totals.length) addRow(want);
+      else writeSplit(form, option, split(added.wants));
     }
     setSearching(false);
   }
 
   const total =
-    paymentRow !== -1 && totalWanted(wants) === 0
+    paymentRow !== -1 && totalWanted(totals) === 0
       ? m.listing_detail_kind_payment()
-      : m.listing_composer_trade_total({ count: totalWanted(wants) });
+      : m.listing_composer_trade_total({ count: totalWanted(totals) });
   const paymentDisabled = !roomForRow || paymentRow !== -1 || posterPays;
   function addPayment() {
     append({ kind: "payment", amount: "" });
@@ -263,18 +304,43 @@ function OptionRows({
             />
           );
         }
+        const count = want.count * trades;
+        const countLabel = countsTotals(terms)
+          ? m.listing_composer_need()
+          : m.listing_composer_per_trade();
         const stepper = (
-          <ComposerStepper
-            value={want.count}
-            canDecrement={canStep(wants, index, -1)}
-            canIncrement={canStep(wants, index, 1)}
-            onStep={(delta) =>
-              setWant(index, {
-                ...want,
-                count: stepCount(wants, index, delta),
-              })
-            }
-          />
+          <span className="flex items-center gap-2.5">
+            <span aria-hidden className="text-xs text-muted-foreground">
+              {countLabel}
+            </span>
+            <ComposerStepper
+              value={count}
+              canDecrement={canStep(totals, index, -1)}
+              canIncrement={
+                canStep(totals, index, 1) &&
+                // an "any of" row takes one of each while the listing counts what the poster has
+                (closing === undefined ||
+                  !choiceRepeats({ ...want, count: count + 1 }, 1))
+              }
+              labels={{
+                group: countLabel,
+                fewer: m.listing_composer_fewer(),
+                more: m.listing_composer_more(),
+              }}
+              onStep={(delta) =>
+                writeSplit(
+                  form,
+                  option,
+                  split(
+                    totals.with(index, {
+                      ...want,
+                      count: stepCount(totals, index, delta),
+                    }),
+                  ),
+                )
+              }
+            />
+          </span>
         );
 
         switch (want.kind) {
@@ -283,7 +349,7 @@ function OptionRows({
               <ComposerExactRow
                 key={field.id}
                 position={index + 1}
-                count={want.count}
+                count={count}
                 slug={want.slug}
                 shown={display.collections.get(want.slug)}
                 stepper={stepper}
@@ -295,7 +361,7 @@ function OptionRows({
               <ComposerRangeRow
                 key={field.id}
                 position={index + 1}
-                count={want.count}
+                count={count}
                 ranges={want.ranges}
                 error={
                   form.getFieldState(
@@ -321,8 +387,9 @@ function OptionRows({
               <ComposerChoiceRow
                 key={field.id}
                 position={index + 1}
-                count={want.count}
+                count={count}
                 slugs={want.slugs}
+                once={closing !== undefined}
                 collections={display.collections}
                 stepper={stepper}
                 onChange={(slugs) => setWant(index, { ...want, slugs })}
@@ -392,6 +459,56 @@ function OptionRows({
           {m.listing_composer_wants_full()}
         </p>
       )}
+      {onRemoveOption !== undefined &&
+        closing !== undefined &&
+        unitSize !== undefined &&
+        totalWanted(wants) > 0 && (
+          <OptionRatio
+            unitSize={unitSize}
+            trades={trades}
+            stepper={
+              <PerTradeStepper
+                form={form}
+                option={option}
+                split={{ wants, trades }}
+              />
+            }
+          />
+        )}
+    </div>
+  );
+}
+
+/**
+ * One option's side of the ratio, among several: what each trade giving it takes of the poster's,
+ * which the Ratio control steps for every option, against how much of the option it brings, and how
+ * many trades fill it.
+ */
+function OptionRatio({
+  unitSize,
+  trades,
+  stepper,
+}: {
+  unitSize: number;
+  trades: number;
+  /** steps how much of the option each trade brings (PerTradeStepper) */
+  stepper: ReactNode;
+}) {
+  return (
+    <div className="-mx-3 -mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-b-lg border-t border-cosmo/30 bg-cosmo/5 px-3 py-2">
+      <span className="text-xxs font-medium tracking-widest text-cosmo uppercase dark:text-cosmo-text">
+        {m.listing_composer_each_trade()}
+      </span>
+      <span className="flex items-center gap-2 font-mono font-bold tabular-nums">
+        <span className="text-teal-700 dark:text-teal-500">{unitSize}</span>
+        <span aria-hidden className="font-normal text-muted-foreground">
+          :
+        </span>
+        {stepper}
+      </span>
+      <span className="text-xs text-muted-foreground first-letter:uppercase">
+        {m.listing_composer_up_to_trades({ count: trades })}
+      </span>
     </div>
   );
 }

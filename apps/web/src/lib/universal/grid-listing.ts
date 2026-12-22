@@ -38,6 +38,8 @@ export function gridListingTerms(
       offered: spares.map((token) => ({ tokenId: Number(token.tokenId) })),
       unitSize: stepUnitSize(1, spares.length),
       maxUnits: undefined,
+      // it closes when its spares run out, since either copy of a number fills the same gap
+      trades: undefined,
       options: [
         only === undefined
           ? []

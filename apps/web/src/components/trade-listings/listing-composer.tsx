@@ -39,8 +39,10 @@ import {
   formValuesToInput,
   hasFormPayment,
   type ListingFormValues,
+  type ListingFormWant,
   type ListingSubmission,
   listingToFormValues,
+  mostTrades,
   offersOpen,
   parsedRanges,
   paymentPricing,
@@ -53,8 +55,14 @@ import {
 import { track } from "@/lib/utils";
 import type { ListingOfferMode } from "@apollo/database/web/types";
 import { MAX_NOTE_LENGTH, MAX_POOL } from "@apollo/trades/caps";
-import { totalWanted } from "@apollo/trades/composer";
 import {
+  optionTotals,
+  type SplitOption,
+  stepPerTrade,
+  totalWanted,
+} from "@apollo/trades/composer";
+import {
+  closingTrades,
   type ListingInput,
   listingInputSchema,
   paymentTakesOffers,
@@ -73,12 +81,7 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
-import {
-  Controller,
-  useForm,
-  type UseFormReturn,
-  useWatch,
-} from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import ResponsiveSheet from "../responsive-sheet";
 import {
@@ -97,14 +100,20 @@ import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
 import AccountPicker from "./account-picker";
 import ComposerBuyUnits from "./composer-buy-units";
+import ComposerCheckbox from "./composer-checkbox";
 import ComposerOffered from "./composer-offered";
 import {
   ComposerOfferedPayment,
   ComposerOfferedPaymentButton,
   ComposerPaymentStrip,
 } from "./composer-payment";
+import PerTradeStepper from "./composer-per-trade";
 import ComposerRangeConfirm from "./composer-range-confirm";
-import ComposerRatio from "./composer-ratio";
+import ComposerRatio, {
+  type RatioNote,
+  type RatioWant,
+} from "./composer-ratio";
+import { type ComposerForm, writeSplit } from "./composer-split";
 import ComposerOptions from "./composer-want-rows";
 import TradePicker from "./trade-picker";
 
@@ -678,9 +687,7 @@ function DiscardDialog({
   );
 }
 
-type FormProps = {
-  form: UseFormReturn<ListingFormValues, unknown, ListingInput>;
-};
+type FormProps = { form: ComposerForm };
 
 function OfferedSection({
   form,
@@ -823,46 +830,219 @@ function optionPhrases(
 
 /**
  * The ratio, once the want rows ask for something and there are two or
- * more objekts to split it over, or an edit's ratio takes more than the
- * pool holds, so the poster can lower it. A listing with no asking price,
- * or with several options, shows only the poster's side.
+ * more objekts to split it over, or the pool is too small for the ratio or
+ * for all the poster needs, so they can change it. A listing with no
+ * asking price, or with several options, shows only the poster's side.
+ * Under a ratio, the poster says whether the listing closes once it has
+ * everything it asks for, which lets them step the want side too, since the
+ * rows then say what they need in all.
  */
 function RatioStrip({ form, currency }: FormProps & { currency: string }) {
-  const [offered, unitSize, options] = useWatch({
+  const [offered, unitSize, maxUnits, options, trades] = useWatch({
     control: form.control,
-    name: ["offered", "unitSize", "options"],
+    name: ["offered", "unitSize", "maxUnits", "options", "trades"],
   });
-  const over = unitSize !== undefined && unitSize > offered.length;
-  const wanted = wantedText(options, currency);
+  const closing = closingTrades({ unitSize, maxUnits, trades });
+  const want = ratioWant(options, currency);
+  const asks = totalWanted(options.flat()) > 0;
+  const [only, ...others] = options;
+  // the one option, split into its trades
+  const split =
+    closing?.[0] !== undefined &&
+    only !== undefined &&
+    others.length === 0 &&
+    totalWanted(only) > 0
+      ? { wants: only, trades: closing[0] }
+      : null;
+  const note = ratioNote({
+    offered: offered.length,
+    unitSize,
+    want,
+    perTrade: only === undefined ? 0 : totalWanted(only),
+    closes: closing !== undefined && asks,
+    split,
+  });
 
-  return options.every((wants) => wants.length === 0) ||
-    (offered.length < 2 && !over) ? null : (
+  if (
+    options.every((wants) => wants.length === 0) ||
+    (offered.length < 2 && !note.short)
+  ) {
+    return null;
+  }
+
+  // several rows that split only one way leave nothing to step: each trade brings them all
+  const steps =
+    split !== null &&
+    (split.wants.filter((want) => want.kind !== "payment").length === 1 ||
+      ([1, -1] as const).some((delta) => stepPerTrade(split, delta) !== null));
+  const price = only?.find((want) => want.kind === "payment")?.amount;
+
+  return (
     <ComposerRatio
       unitSize={formUnitSize({ offered, unitSize })}
       bundle={unitSize === undefined}
       offered={offered.length}
-      want={
-        // several options trade at several ratios, so only the poster's side shows
-        wanted === null || options.length > 1
-          ? { kind: "offers" }
-          : {
-              kind: options.every((wants) =>
-                wants.every((want) => want.kind === "payment"),
-              )
-                ? "price"
-                : "objekts",
-              text: wanted,
+      want={want}
+      get={
+        steps
+          ? {
+              stepper: (
+                <PerTradeStepper
+                  form={form}
+                  option={0}
+                  split={split}
+                  size="lg"
+                />
+              ),
+              price: price === undefined ? null : priceText(price, currency),
             }
+          : null
       }
-      onChange={(next) =>
+      note={note}
+      onChange={(next) => {
+        const size = stepUnitSize(next, offered.length);
+        form.setValue("unitSize", size, dirtyOptions(form));
+        // one trade for everything brings all the poster needs
+        if (size === undefined) {
+          options.forEach((wants, option) =>
+            writeSplit(form, option, {
+              wants: optionTotals({ wants, trades: closing?.[option] ?? 1 }),
+              trades: 1,
+            }),
+          );
+        }
+      }}
+    >
+      {unitSize !== undefined && asks && (
+        <CloseWhenDone form={form} closes={trades !== undefined} />
+      )}
+    </ComposerRatio>
+  );
+}
+
+// the ratio's want side, none for several options, since they trade at several ratios
+function ratioWant(
+  options: ListingFormValues["options"],
+  currency: string,
+): RatioWant {
+  const text = wantedText(options, currency);
+  if (text === null || options.length > 1) return { kind: "offers" };
+  return { kind: totalWanted(options.flat()) > 0 ? "objekts" : "price", text };
+}
+
+/**
+ * Whether a listing with a ratio closes once the poster has everything it
+ * asks for. Unticking it keeps the ratio: the rows go back to saying what
+ * each trade asks for, for as long as the pool lasts, and ticking it again
+ * starts from needing that much.
+ */
+function CloseWhenDone({ form, closes }: FormProps & { closes: boolean }) {
+  return (
+    <ComposerCheckbox
+      checked={closes}
+      onChange={(checked) =>
         form.setValue(
-          "unitSize",
-          stepUnitSize(next, offered.length),
+          "trades",
+          checked ? form.getValues("options").map(() => 1) : undefined,
           dirtyOptions(form),
         )
       }
-    />
+    >
+      {m.listing_composer_close_when_done()}
+    </ComposerCheckbox>
   );
+}
+
+/**
+ * What the ratio lets people do, and what the poster ends up with: trade
+ * everything in one go, or a few at a time until the poster has what they
+ * need (`split`, the one option and its trades) or their objekts run out.
+ * `perTrade` is how many objekts one trade brings when there is one option,
+ * and `closes` whether the listing closes once it has all it asks for.
+ */
+function ratioNote({
+  offered,
+  unitSize,
+  want,
+  perTrade,
+  closes,
+  split,
+}: {
+  offered: number;
+  unitSize: number | undefined;
+  want: RatioWant;
+  perTrade: number;
+  closes: boolean;
+  split: SplitOption<ListingFormWant> | null;
+}): RatioNote {
+  if (unitSize === undefined) {
+    return { text: m.listing_composer_ratio_bundle({ offered }), short: false };
+  }
+  if (unitSize > offered) {
+    return {
+      text: m.listing_composer_reason_ratio({ unitSize, offered }),
+      short: true,
+    };
+  }
+  const makes = Math.floor(offered / unitSize);
+  if (split !== null) {
+    const needed = perTrade * split.trades;
+    if (split.trades > makes) {
+      return {
+        text: m.listing_composer_ratio_short({
+          count: makes,
+          get: makes * perTrade,
+          needed,
+          offered,
+        }),
+        short: true,
+      };
+    }
+    const done =
+      needed === 1
+        ? m.listing_composer_ratio_done_one({ offered })
+        : m.listing_composer_ratio_done({
+            count: split.trades,
+            needed,
+            offered,
+          });
+    return {
+      text:
+        split.wants.filter((want) => want.kind !== "payment").length > 1
+          ? `${m.listing_composer_ratio_rows()} ${done}`
+          : done,
+      short: false,
+    };
+  }
+  if (closes) return { text: m.listing_composer_ratio_options(), short: false };
+  if (unitSize === offered) {
+    return { text: m.listing_composer_ratio_held({ offered }), short: false };
+  }
+  switch (want.kind) {
+    case "offers":
+      return {
+        text: m.listing_composer_ratio_times_offer({ count: makes, offered }),
+        short: false,
+      };
+    case "price":
+      return {
+        text: m.listing_composer_ratio_times({
+          count: makes,
+          offered,
+          wanted: want.text,
+        }),
+        short: false,
+      };
+    case "objekts":
+      return {
+        text: m.listing_composer_ratio_open({
+          count: makes,
+          get: makes * perTrade,
+          offered,
+        }),
+        short: false,
+      };
+  }
 }
 
 /**
@@ -1020,19 +1200,20 @@ function ComposerFooter({
   cancel: ReactNode;
 }) {
   const reasonId = useId();
-  const [unitSize, maxUnits, options, offeredPayment, payment, note] = useWatch(
-    {
+  const [unitSize, maxUnits, trades, options, offeredPayment, payment, note] =
+    useWatch({
       control: form.control,
       name: [
         "unitSize",
         "maxUnits",
+        "trades",
         "options",
         "offeredPayment",
         "payment",
         "note",
       ],
-    },
-  );
+    });
+  const most = mostTrades({ offered, unitSize, maxUnits, trades, options });
   // the range rows count their own matches, keyed as the schema reads them; this reads the counts they cached
   const rangeMatches = useQueries({
     queries: options.flat().flatMap((want) => {
@@ -1052,6 +1233,7 @@ function ComposerFooter({
       payment,
       unitSize,
       maxUnits,
+      trades,
       rangeMatches,
       rosters,
       note: note ?? "",
@@ -1083,6 +1265,10 @@ function ComposerFooter({
           payment?.mode,
           currency,
         )}
+        {most !== null &&
+          most > 0 &&
+          totalWanted(options.flat()) > 0 &&
+          ` · ${m.listing_composer_up_to_trades({ count: most })}`}
       </span>
       {reason !== null && (
         <span
@@ -1191,6 +1377,8 @@ function blockedReason(
       return m.listing_composer_reason_choice();
     case "choice_repeated":
       return m.listing_composer_reason_choice_repeated();
+    case "choice_need":
+      return m.listing_composer_reason_choice_need();
     case "ratio":
       return m.listing_composer_reason_ratio(ratio);
     case "note":

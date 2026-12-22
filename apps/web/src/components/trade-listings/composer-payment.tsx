@@ -3,12 +3,11 @@ import { paymentMethodLabel } from "@/lib/client/trade-listings";
 import { cn } from "@/lib/utils";
 import { type PaymentMethod, paymentMethods } from "@apollo/database/web/types";
 import { IconPlus, IconX } from "@tabler/icons-react";
-import { type ComponentProps, useId } from "react";
+import type { ComponentProps } from "react";
 import CurrencySelect from "../misc/currency-select";
 import { Button } from "../ui/button";
-import { Checkbox } from "../ui/checkbox";
-import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
+import ComposerCheckbox from "./composer-checkbox";
 
 type AmountProps = {
   currency: string;
@@ -212,7 +211,6 @@ export function ComposerPaymentStrip({
   onCurrency: (currency: string) => void;
   onMethods: (methods: PaymentMethod[]) => void;
 }) {
-  const offersId = useId();
   return (
     <section
       aria-label={m.listing_detail_kind_payment()}
@@ -229,19 +227,9 @@ export function ComposerPaymentStrip({
           className="h-9 w-28"
         />
         {offers !== null && (
-          <Field orientation="horizontal" className="w-auto gap-2">
-            <Checkbox
-              id={offersId}
-              checked={offers.open}
-              onCheckedChange={offers.onChange}
-            />
-            <FieldLabel
-              htmlFor={offersId}
-              className="min-h-9 font-normal max-sm:min-h-11"
-            >
-              {m.listing_composer_payment_open_to_offers()}
-            </FieldLabel>
-          </Field>
+          <ComposerCheckbox checked={offers.open} onChange={offers.onChange}>
+            {m.listing_composer_payment_open_to_offers()}
+          </ComposerCheckbox>
         )}
       </div>
       <div

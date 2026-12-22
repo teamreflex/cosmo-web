@@ -6,10 +6,11 @@ import {
   pickShown,
 } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import type {
-  CandidateOption,
-  CandidateRow,
-  ListingPick,
+import {
+  type CandidateOption,
+  type CandidateRow,
+  type ListingPick,
+  openChoices,
 } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
 import type { ListingAcceptance, TradeParts } from "@apollo/trades/lifecycle";
@@ -316,7 +317,7 @@ function WantRow({
       ))}
       {/* what the viewer doesn't own: the wanted objekt, or every collection an "any of" row takes */}
       {short > 0 && row.want.kind === "choice"
-        ? row.want.options.map((option) => (
+        ? openChoices(row.want).map((option) => (
             <li key={`short-${option.slug}`} className={slotClass}>
               <MissingCard collection={option.collection} />
             </li>

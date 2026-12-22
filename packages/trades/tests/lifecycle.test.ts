@@ -1289,9 +1289,29 @@ describe("listingClosing", () => {
         live,
         completed,
         completedUnits: 0,
+        satisfied: false,
       }),
     ).toBe(expected);
   });
+
+  test.each([
+    ["fills with its pool left", false, "fill"],
+    ["stays open while a trade is live", true, null],
+  ] satisfies [string, boolean, "fill" | null][])(
+    "a listing whose poster has everything it asks for %s",
+    (_, live, expected) => {
+      expect(
+        listingClosing({
+          units: { kind: "pool", unitSize: 1 },
+          pool: 4,
+          live,
+          completed: true,
+          completedUnits: 0,
+          satisfied: true,
+        }),
+      ).toBe(expected);
+    },
+  );
 
   // a buy listing of three units, which has no pool
   test.each([
@@ -1310,6 +1330,7 @@ describe("listingClosing", () => {
           live,
           completed: completedUnits > 0,
           completedUnits,
+          satisfied: false,
         }),
       ).toBe(expected);
     },

@@ -1,4 +1,3 @@
-import { m } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { IconMinus, IconPlus } from "@tabler/icons-react";
 import { useId } from "react";
@@ -8,11 +7,11 @@ type Props = {
   value: number;
   canDecrement: boolean;
   canIncrement: boolean;
-  onStep: (delta: number) => void;
-  /** "lg" is the Ratio control's, whose number is the strip's headline */
+  onStep: (delta: 1 | -1) => void;
+  /** "lg" is the Ratio control's, whose numbers are the strip's headline */
   size?: keyof typeof sizes;
-  /** what the group and its buttons are called, a want row's count when left out */
-  labels?: { group: string; fewer: string; more: string };
+  /** what the group and its buttons are called */
+  labels: { group: string; fewer: string; more: string };
   className?: string;
   valueClassName?: string;
 };
@@ -34,7 +33,7 @@ const sizes = {
 
 /**
  * A number between two buttons: how many objekts a want row asks for, or
- * the poster's side of the ratio. The caps disable the buttons rather than
+ * a side of the ratio. The caps disable the buttons rather than
  * the number moving past them.
  */
 export default function ComposerStepper({
@@ -61,13 +60,13 @@ export default function ComposerStepper({
       )}
     >
       <span id={labelId} className="sr-only">
-        {labels?.group ?? m.listing_composer_count()}
+        {labels.group}
       </span>
       <Button
         type="button"
         variant="ghost"
         size={variant.button}
-        aria-label={labels?.fewer ?? m.listing_composer_fewer()}
+        aria-label={labels.fewer}
         disabled={!canDecrement}
         onClick={() => onStep(-1)}
         className={variant.buttonClassName}
@@ -88,7 +87,7 @@ export default function ComposerStepper({
         type="button"
         variant="ghost"
         size={variant.button}
-        aria-label={labels?.more ?? m.listing_composer_more()}
+        aria-label={labels.more}
         disabled={!canIncrement}
         onClick={() => onStep(1)}
         className={variant.buttonClassName}

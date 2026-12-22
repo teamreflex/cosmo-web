@@ -733,7 +733,7 @@ export function offerTransition(event: OfferEvent) {
 }
 
 export type ListingEvent =
-  // the pool ran short of a unit after one of its trades completed
+  // the poster has all they asked for, or the pool ran short after one of its trades completed
   | "fill"
   | "withdraw"
   // the pool ran short of a unit with none of its trades completed
@@ -769,13 +769,14 @@ export function listingTransition(event: ListingEvent): {
 /**
  * How an open listing closes, or null while it stays open. Nothing closes
  * while one of its trades is live, since that trade's outcome decides how
- * it ends. A pool listing closes once its pool can't make a unit: filled
- * when any of its trades completed, else broken. A live trade's objekts
- * count toward the pool until it completes, and one that left the poster on
- * its way to the claimer has already been dropped. A buy listing has no
- * pool, so it never breaks, and fills once its completed trades' units
- * reach its most units. Applied after a trade ends and after the drain
- * drops departed objekts.
+ * it ends. A pool listing fills once the poster has everything it asks for
+ * (`satisfied`), however much of its pool is left, and closes once its pool
+ * can't make a unit: filled when any of its trades completed, else broken.
+ * A live trade's objekts count toward the pool until it completes, and one
+ * that left the poster on its way to the claimer has already been dropped.
+ * A buy listing has no pool, so it never breaks, and fills once its
+ * completed trades' units reach its most units. Applied after a trade ends
+ * and after the drain drops departed objekts.
  */
 export function listingClosing(listing: {
   units: ListingUnits;
@@ -783,11 +784,13 @@ export function listingClosing(listing: {
   live: boolean;
   completed: boolean;
   completedUnits: number;
+  satisfied: boolean;
 }): Extract<ListingEvent, "fill" | "break"> | null {
   if (listing.live) return null;
   if (listing.units.kind === "buy") {
     return listing.completedUnits >= listing.units.maxUnits ? "fill" : null;
   }
+  if (listing.satisfied) return "fill";
   if (listing.pool >= listing.units.unitSize) return null;
   return listing.completed ? "fill" : "break";
 }

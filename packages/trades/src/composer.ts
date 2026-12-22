@@ -92,6 +92,80 @@ export function canStep(
   return stepCount(wants, index, delta) !== wants[index]?.count;
 }
 
+/**
+ * An option's rows with what each trade asks for (`count`), and how many trades fill the option,
+ * so a row takes its count times `trades` in all.
+ */
+export type SplitOption<TWant> = { wants: TWant[]; trades: number };
+
+function withCounts<TWant extends CountedWant>(
+  wants: readonly TWant[],
+  count: (count: number) => number,
+) {
+  return wants.map((want) =>
+    want.count === undefined ? want : { ...want, count: count(want.count) },
+  );
+}
+
+/**
+ * The option's rows with what each takes across all of its trades as its count, which the composer
+ * steps.
+ */
+export function optionTotals<TWant extends CountedWant>({
+  wants,
+  trades,
+}: SplitOption<TWant>) {
+  return withCounts(wants, (count) => count * trades);
+}
+
+// the other way round: rows holding their totals, split into `trades` trades
+function splitInto<TWant extends CountedWant>(
+  totals: readonly TWant[],
+  trades: number,
+): SplitOption<TWant> {
+  return { wants: withCounts(totals, (count) => count / trades), trades };
+}
+
+// every number of trades that splits each row's total evenly, fewest first
+function tradeSplits(totals: readonly CountedWant[]) {
+  const counts = totals.flatMap(({ count }) => count ?? []);
+  return Array.from(
+    { length: Math.min(...counts, MAX_PER_ROW) },
+    (_, index) => index + 1,
+  ).filter((trades) => counts.every((count) => count % trades === 0));
+}
+
+/**
+ * Splits rows holding their totals into trades of at most `perTrade` objekts, so raising a total
+ * never makes each trade ask for more. Totals that don't split that far take as many trades as they
+ * can.
+ */
+export function splitTotals<TWant extends CountedWant>(
+  totals: readonly TWant[],
+  perTrade: number,
+): SplitOption<TWant> {
+  const splits = tradeSplits(totals);
+  const total = totalWanted(totals);
+  const trades =
+    splits.find((split) => total / split <= perTrade) ?? splits.at(-1) ?? 1;
+  return splitInto(totals, trades);
+}
+
+/**
+ * The option with each trade asking for the next amount up (`delta` 1) or down (-1) that splits its
+ * totals evenly, or null when there is none.
+ */
+export function stepPerTrade<TWant extends CountedWant>(
+  option: SplitOption<TWant>,
+  delta: 1 | -1,
+): SplitOption<TWant> | null {
+  const totals = optionTotals(option);
+  const splits = tradeSplits(totals);
+  // fewer trades ask for more in each
+  const trades = splits[splits.indexOf(option.trades) - delta];
+  return trades === undefined ? null : splitInto(totals, trades);
+}
+
 type ArtistColumn = "member" | "season" | "class";
 
 /**

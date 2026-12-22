@@ -22,6 +22,7 @@ import {
   type ListingFeedPage,
   listingSize,
   type MyListingsPage,
+  stillWanted,
 } from "@/lib/universal/trade-listings";
 import { tradeOffers } from "@apollo/database/web/schema";
 import { listingTakenUnits, listingTradeCount } from "@apollo/database/web/sql";
@@ -132,7 +133,7 @@ export const $fetchListingFeed = createServerFn({ method: "GET" })
         cosmoUsername: listing.fromCosmo?.username ?? null,
         rep: listing.fromUser && toFeedbackRep(reps.get(listing.fromUser.id)),
         items: listing.items,
-        options: listing.options,
+        options: stillWanted(listing.options),
         units: listingSize(listing),
         posted: listing.posted,
       })),
@@ -186,7 +187,7 @@ export const $fetchMyListings = createServerFn({ method: "GET" })
         id: listing.id,
         bumpedAt: listing.bumpedAt,
         items: listing.items,
-        options: listing.options,
+        options: stillWanted(listing.options),
         units: listingSize(listing),
         posted: listing.posted,
         account: listing.fromCosmo?.username ?? null,

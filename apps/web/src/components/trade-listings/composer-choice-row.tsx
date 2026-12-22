@@ -14,6 +14,8 @@ type Props = {
   position: number;
   count: number;
   slugs: readonly string[];
+  /** the row takes each collection once, on a listing that closes when it has them */
+  once: boolean;
   collections: ReadonlyMap<string, ComposerShown>;
   stepper: ReactNode;
   onChange: (slugs: string[]) => void;
@@ -22,16 +24,18 @@ type Props = {
 };
 
 /**
- * A want row for any mix of a few named collections, copies included: the
- * collections as cards, each removable, and a slot that opens the
- * collection search. A new row starts with the search open. The search
- * stays open as collections are picked, picking one the row names takes it
- * out again, and it closes once the row names MAX_CHOICE_OPTIONS.
+ * A want row for any mix of a few named collections, copies included unless
+ * it takes each `once`: the collections as cards, each removable, and a slot
+ * that opens the collection search. A new row starts with the search open.
+ * The search stays open as collections are picked, picking one the row
+ * names takes it out again, and it closes once the row names
+ * MAX_CHOICE_OPTIONS.
  */
 export default function ComposerChoiceRow({
   position,
   count,
   slugs,
+  once,
   collections,
   stepper,
   onChange,
@@ -58,7 +62,9 @@ export default function ComposerChoiceRow({
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <Badge variant="outline">{m.listing_detail_kind_choice()}</Badge>
         <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {m.listing_composer_choice_help()}
+          {once
+            ? m.listing_composer_choice_help_each()
+            : m.listing_composer_choice_help()}
         </span>
         <span className="shrink-0 max-sm:order-last max-sm:basis-full">
           {stepper}

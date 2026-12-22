@@ -2660,7 +2660,6 @@
   "listing_composer_add_exact": "Objekt précis",
   "listing_composer_add_range": "Plage",
   "listing_composer_wants_full": "Cette annonce demande déjà autant d'objekts que possible.",
-  "listing_composer_count": "Combien",
   "listing_composer_fewer": "Moins",
   "listing_composer_more": "Plus",
   "listing_composer_remove_row": "Supprimer la ligne {position} : {row}",
@@ -2776,6 +2775,74 @@
   "listing_composer_ratio_label": "Vos objekts dans chaque échange",
   "listing_composer_ratio_fewer": "Proposer moins dans chaque échange",
   "listing_composer_ratio_more": "Proposer plus dans chaque échange",
+  "listing_composer_ratio_get_label": "Ce que vous recevez dans chaque échange",
+  "listing_composer_ratio_get_fewer": "Demander moins dans chaque échange",
+  "listing_composer_ratio_get_more": "Demander plus dans chaque échange",
+  "listing_composer_need": "Besoin de",
+  "listing_composer_per_trade": "Par échange",
+  "listing_composer_each_trade": "Chaque échange",
+  "listing_composer_close_when_done": "Fermer dès que j'ai tout ce que je recherche",
+  "listing_composer_up_to_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "1 échange",
+        "countPlural=other": "jusqu'à {count} échanges"
+      }
+    }
+  ],
+  "listing_composer_ratio_done_one": "Après 1 échange, vous avez celui qu'il vous faut. Les gens choisissent lesquels de vos {offered} ils reçoivent.",
+  "listing_composer_ratio_done": [
+    {
+      "declarations": [
+        "input count",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Après 1 échange, vous avez les {needed} qu'il vous faut. Les gens choisissent lesquels de vos {offered} ils reçoivent.",
+        "countPlural=other": "Après {count} échanges, vous avez les {needed} qu'il vous faut. Les gens choisissent lesquels de vos {offered} ils reçoivent."
+      }
+    }
+  ],
+  "listing_composer_ratio_short": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Vos {offered} ne permettent qu'un échange, soit {get} sur les {needed} qu'il vous faut.",
+        "countPlural=other": "Vos {offered} ne permettent que {count} échanges, soit {get} sur les {needed} qu'il vous faut."
+      }
+    }
+  ],
+  "listing_composer_ratio_open": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Les gens peuvent échanger une fois, en choisissant lesquels de vos {offered} ils reçoivent. Vous pourriez en recevoir {get}.",
+        "countPlural=other": "Les gens peuvent échanger jusqu'à {count} fois, en choisissant lesquels de vos {offered} ils reçoivent. Vous pourriez en recevoir {get}."
+      }
+    }
+  ],
+  "listing_composer_ratio_rows": "Chaque échange les demande tous ensemble.",
+  "listing_composer_ratio_options": "Une option disparaît dès que vous avez tout ce qu'elle demande.",
+  "listing_composer_choice_help_each": "un de chaque, dans l'ordre où ils arrivent",
+  "listing_composer_reason_choice_need": "Chaque ligne « Au choix » peut demander au plus un de chaque collection.",
   "listing_composer_ratio_each": "Chaque échange, c'est {#b}{give}{/b} des objekts que vous proposez contre {#b}{get}{/b} de ce que vous recherchez.",
   "listing_composer_ratio_times": [
     {
@@ -2792,7 +2859,7 @@
       }
     }
   ],
-  "listing_composer_ratio_bundle": "Les gens échangent les {offered} d'un coup. Baissez-le pour qu'ils en échangent quelques-uns à la fois, en choisissant lesquels des vôtres ils reçoivent.",
+  "listing_composer_ratio_bundle": "Les gens échangent les {offered} d'un coup, puis l'annonce se ferme. Baissez-le pour qu'ils en échangent quelques-uns à la fois, en choisissant lesquels des vôtres ils reçoivent.",
   "listing_composer_ratio_held": "Chaque échange prend les {offered} pour l'instant. Augmentez-le encore une fois pour qu'il les prenne toutes à mesure que vous en ajoutez.",
   "listing_detail_you_give_total": "Vous donnez · {count}",
   "listing_detail_poster_blocked_title": "Personne ne peut accepter cette annonce pour le moment.",
@@ -3084,6 +3151,8 @@
   "listing_poster_busy_body": "Personne ne peut prendre cette annonce avant la fin de l'un de ces échanges.",
   "listing_detail_busy_title_buying": "Tout ce que cette annonce achète est dans un échange en ce moment",
   "listing_poster_busy_title_buying": "Tout ce que vous achetez est dans un échange en ce moment",
+  "listing_detail_busy_title_wants": "Tout ce que cette annonce recherche est dans un échange en ce moment",
+  "listing_poster_busy_title_wants": "Tout ce que vous recherchez est dans un échange en ce moment",
   "listing_detail_offerer_expired": "{poster} n'a pas répondu à temps, elle va donc se fermer. Vous pourrez en envoyer une autre dans une minute.",
   "listing_poster_pill_sent": "Envoyé",
   "listing_poster_note_sent_to": "Envoyé à {name}",
@@ -3145,6 +3214,11 @@
   "market_listings_buying_up_to": "Jusqu'à {count}",
   "market_listings_buying_left": "{left} sur {max} restants",
   "market_listings_buying_all_bought": "Tout acheté",
+  "listing_want_needed": "{count} recherchés",
+  "listing_want_left": "{left} sur {needed} restants",
+  "listing_want_received": "Reçu",
+  "listing_want_received_count": "{received} sur {needed} reçus",
+  "listing_want_open": "Toujours recherché",
   "payment_method_paypal_ff": "PayPal F&F",
   "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",

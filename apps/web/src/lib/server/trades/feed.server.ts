@@ -7,6 +7,7 @@ import {
   tradeOfferItems,
   tradeOffers,
 } from "@apollo/database/web/schema";
+import { choiceGiven, optionMet, wantGiven } from "@apollo/database/web/sql";
 import type {
   ListingOfferMode,
   PaymentMethod,
@@ -15,6 +16,10 @@ import type {
   TradeListingWantRange,
   TradeOfferItem,
   TradeSide,
+} from "@apollo/database/web/types";
+import {
+  liveTradeStatuses,
+  takenTradeStatuses,
 } from "@apollo/database/web/types";
 import type { TokenFlags } from "@apollo/trades/holdings";
 import type { TradeParts } from "@apollo/trades/lifecycle";
@@ -33,6 +38,7 @@ import {
   not,
   notExists,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
@@ -42,6 +48,7 @@ import {
   type ListingFeedInput,
 } from "../../universal/schema/listing-feed";
 import {
+  type ChoiceGiven,
   type ListingFeedItem,
   type ListingFeedWant,
   type ListingOption,
@@ -216,15 +223,19 @@ function rangeOfArtists(artists: string[], rosters: Rosters) {
   );
 }
 
+// a want row of an option the poster doesn't have all of yet
+const stillOpen = not(optionMet(tradeListingWants));
+
 /**
- * Looking for: some single want row holds every narrowed value. Exact rows
- * match on their copied values; a range row matches when one of its ranges
- * holds them all, where a column holds a value when it's empty (any value)
- * or shares one, and the range belongs to the narrowed artists and the
- * narrowed members' artists (rangeOfArtists()); a choice row matches when
- * one of its collections holds them all. So the season of one range or
- * collection and the member of another don't add up. The payment row
- * never matches.
+ * Looking for: some single want row the poster still needs holds every
+ * narrowed value. Exact rows match on their copied values; a range row
+ * matches when one of its ranges holds them all, where a column holds a
+ * value when it's empty (any value) or shares one, and the range belongs to
+ * the narrowed artists and the narrowed members' artists
+ * (rangeOfArtists()); a choice row matches when one of its collections the
+ * poster hasn't received holds them all. So the
+ * season of one range or collection and the member of another don't add up.
+ * The payment row never matches.
  */
 function lookingForConditions(side: FeedSide, rosters: Rosters) {
   const columns = narrowed(side);
@@ -267,6 +278,7 @@ function lookingForConditions(side: FeedSide, rosters: Rosters) {
         .where(
           and(
             eq(tradeListingWantOptions.wantId, tradeListingWants.id),
+            not(choiceGiven(tradeListingWantOptions, ["completed"])),
             ...columns.map(({ column, values }) =>
               column === "member"
                 ? arrayOverlaps(wantColumns.member.option, values)
@@ -286,6 +298,7 @@ function lookingForConditions(side: FeedSide, rosters: Rosters) {
           and(
             eq(tradeListingWants.listingId, tradeOffers.id),
             or(exact, range, choice),
+            stillOpen,
           ),
         ),
     ),
@@ -294,8 +307,8 @@ function lookingForConditions(side: FeedSide, rosters: Rosters) {
 
 const paymentWant = alias(tradeListingWants, "payment_want");
 
-// an objekt row of the listing, in the option `option` when given
-function objektWant(option?: AnyColumn) {
+// an objekt row of the listing that meets `condition`
+function objektWant(condition: SQL) {
   return qb
     .select({ id: tradeListingWants.id })
     .from(tradeListingWants)
@@ -303,7 +316,7 @@ function objektWant(option?: AnyColumn) {
       and(
         eq(tradeListingWants.listingId, tradeOffers.id),
         ne(tradeListingWants.kind, "payment"),
-        ...(option === undefined ? [] : [eq(tradeListingWants.option, option)]),
+        condition,
       ),
     );
 }
@@ -319,7 +332,9 @@ const sale = and(
         and(
           eq(paymentWant.listingId, tradeOffers.id),
           eq(paymentWant.kind, "payment"),
-          notExists(objektWant(paymentWant.option)),
+          notExists(
+            objektWant(eq(tradeListingWants.option, paymentWant.option)),
+          ),
         ),
       ),
   ),
@@ -332,8 +347,8 @@ const buy = isNotNull(tradeOffers.maxUnits);
  * Each listing type as SQL, as listingTypesOf() decides it, so a listing
  * matches every type one of its options makes it: a sale when an option
  * asks for nothing but the claimer's payment, a buy when the poster sends
- * nothing but theirs, and a trade when an option asks for objekts, a
- * payment beside them or not.
+ * nothing but theirs, and a trade when an option asks for objekts the
+ * poster still needs, a payment beside them or not.
  */
 function typeConditions(type: ListingFeedInput["type"]) {
   switch (type) {
@@ -342,7 +357,7 @@ function typeConditions(type: ListingFeedInput["type"]) {
     case "trade":
       return [
         or(isNull(tradeOffers.paymentSide), not(buy)),
-        exists(objektWant()),
+        exists(objektWant(stillOpen)),
       ];
     case "sell":
       return [sale];
@@ -612,13 +627,26 @@ export const storedItemColumns = {
 
 /**
  * A listing's want rows as listingOptions() reads them, for a relational
- * query: in posted (id) order, each choice row with its collections and
+ * query: in posted (id) order, with what the listing's trades have given
+ * each, each choice row with its collections and how each was given, and
  * each range row with its ranges.
  */
 export const storedWants = {
   orderBy: { id: "asc" },
+  extras: {
+    received: (t: { id: AnyColumn; needed: AnyColumn }) =>
+      wantGiven(t, ["completed"]),
+    taken: (t: { id: AnyColumn; needed: AnyColumn }) =>
+      wantGiven(t, takenTradeStatuses),
+  },
   with: {
-    options: { orderBy: { slug: "asc" } },
+    options: {
+      orderBy: { slug: "asc" },
+      extras: {
+        given: (t: { wantId: AnyColumn; slug: AnyColumn }) =>
+          sql<ChoiceGiven>`case when ${choiceGiven(t, ["completed"])} then 'received' when ${choiceGiven(t, liveTradeStatuses)} then 'in_trade' end`,
+      },
+    },
     ranges: { orderBy: { position: "asc" } },
   },
 } as const;
@@ -633,7 +661,9 @@ type StoredParts = {
   offers: ListingOfferMode | null;
   items: Pick<TradeOfferItem, keyof typeof storedItemColumns>[];
   wants: (TradeListingWant & {
-    options: TradeListingWantOption[];
+    received: number;
+    taken: number;
+    options: (TradeListingWantOption & { given: ChoiceGiven })[];
     ranges: TradeListingWantRange[];
   })[];
 };

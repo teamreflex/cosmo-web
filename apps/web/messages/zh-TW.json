@@ -2601,7 +2601,6 @@
   "listing_composer_add_exact": "指定 Objekt",
   "listing_composer_add_range": "範圍",
   "listing_composer_wants_full": "這則刊登徵求的 Objekt 數量已達上限。",
-  "listing_composer_count": "數量",
   "listing_composer_fewer": "減少",
   "listing_composer_more": "增加",
   "listing_composer_remove_row": "移除第 {position} 列：{row}",
@@ -2712,6 +2711,70 @@
   "listing_composer_ratio_label": "每次交換中你提供的 Objekt",
   "listing_composer_ratio_fewer": "每次交換少提供一張",
   "listing_composer_ratio_more": "每次交換多提供一張",
+  "listing_composer_ratio_get_label": "每次交換中你得到的 Objekt",
+  "listing_composer_ratio_get_fewer": "每次交換少要一些",
+  "listing_composer_ratio_get_more": "每次交換多要一些",
+  "listing_composer_need": "需要",
+  "listing_composer_per_trade": "每次",
+  "listing_composer_each_trade": "每次交換",
+  "listing_composer_close_when_done": "收齊我徵求的全部後關閉",
+  "listing_composer_up_to_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "最多交換 {count} 次"
+      }
+    }
+  ],
+  "listing_composer_ratio_done_one": "交換 1 次後，你就有了需要的那一張。對方自選要拿你 {offered} 張中的哪幾張。",
+  "listing_composer_ratio_done": [
+    {
+      "declarations": [
+        "input count",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "交換 {count} 次後，你需要的 {needed} 張就齊了。對方自選要拿你 {offered} 張中的哪幾張。"
+      }
+    }
+  ],
+  "listing_composer_ratio_short": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "你的 {offered} 張只夠交換 {count} 次，只能得到所需 {needed} 張中的 {get} 張。"
+      }
+    }
+  ],
+  "listing_composer_ratio_open": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "對方最多可交換 {count} 次，並自選要拿你 {offered} 張中的哪幾張。你最多可能得到 {get} 張。"
+      }
+    }
+  ],
+  "listing_composer_ratio_rows": "每次交換都需要同時給齊這些。",
+  "listing_composer_ratio_options": "某個選項收齊後就會消失。",
+  "listing_composer_choice_help_each": "每款一張，先到先得",
+  "listing_composer_reason_choice_need": "每個「任選」列對每個卡款最多只能需要一張。",
   "listing_composer_ratio_each": "每次交換是你提供的 Objekt 中的 {#b}{give}{/b} 張，換你想要的 {#b}{get}{/b} 張。",
   "listing_composer_ratio_times": [
     {
@@ -2727,7 +2790,7 @@
       }
     }
   ],
-  "listing_composer_ratio_bundle": "對方一次換走全部 {offered} 張。調低後，對方可以每次換幾張，並自選要拿你的哪幾張。",
+  "listing_composer_ratio_bundle": "對方一次換走全部 {offered} 張，隨後刊登關閉。調低後，對方可以每次換幾張，並自選要拿你的哪幾張。",
   "listing_composer_ratio_held": "目前每次交換會換走全部 {offered} 張。再調高一次，之後新增的也會一併換走。",
   "listing_detail_you_give_total": "你給出 · {count}",
   "listing_detail_poster_blocked_title": "目前沒有人能接受這則刊登。",
@@ -3009,6 +3072,8 @@
   "listing_poster_busy_body": "在其中一筆交換結束前，沒有人能接這則刊登。",
   "listing_detail_busy_title_buying": "此刊登要買的都在交易中",
   "listing_poster_busy_title_buying": "你要買的都在交易中",
+  "listing_detail_busy_title_wants": "此刊登徵求的目前都在交換中",
+  "listing_poster_busy_title_wants": "你徵求的目前都在交換中",
   "listing_detail_offerer_expired": "{poster} 未在期限內回覆，報價即將關閉。大約一分鐘後你可以再送出一份。",
   "listing_poster_pill_sent": "已送出",
   "listing_poster_note_sent_to": "已送給 {name}",
@@ -3059,6 +3124,11 @@
   "market_listings_buying_up_to": "最多 {count}",
   "market_listings_buying_left": "剩餘 {left}/{max}",
   "market_listings_buying_all_bought": "已全部買入",
+  "listing_want_needed": "需要 {count} 張",
+  "listing_want_left": "還需 {left}/{needed}",
+  "listing_want_received": "已收到",
+  "listing_want_received_count": "已收到 {received}/{needed}",
+  "listing_want_open": "仍在徵求",
   "payment_method_paypal_ff": "PayPal F&F",
   "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",

@@ -54,6 +54,22 @@ function attributesOf(...objekts: readonly InventoryObjekt[]) {
 const ids = (...objekts: readonly InventoryObjekt[]) =>
   objekts.map(({ tokenId }) => tokenId);
 
+test("a choice row that takes each collection once refuses a second copy", () => {
+  const copies = [1, 2].map(() =>
+    objekt({ season: "Atom02", member: "HeeJin" }),
+  );
+  const want: TradeWant = {
+    kind: "choice",
+    count: 2,
+    slugs: ["atom02-heejin-101z", "atom02-kimlip-101z"],
+  };
+  const fits = (row: TradeWant) =>
+    validateAssignment([row], [ids(...copies)], attributesOf(...copies));
+
+  expect(fits(want)).toBe(true);
+  expect(fits({ ...want, left: { count: 2, given: [] } })).toBe(false);
+});
+
 // 1× Atom02 KimLip 201Z + 5× Atom02 · ARTMS · First
 const kimlip = objekt({
   season: "Atom02",

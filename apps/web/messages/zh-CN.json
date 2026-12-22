@@ -2601,7 +2601,6 @@
   "listing_composer_add_exact": "指定 Objekt",
   "listing_composer_add_range": "范围",
   "listing_composer_wants_full": "此挂单寻找的 Objekt 数量已达上限。",
-  "listing_composer_count": "数量",
   "listing_composer_fewer": "减少",
   "listing_composer_more": "增加",
   "listing_composer_remove_row": "移除第 {position} 行：{row}",
@@ -2712,6 +2711,70 @@
   "listing_composer_ratio_label": "每次交换中你提供的 Objekt",
   "listing_composer_ratio_fewer": "每次交换少提供一张",
   "listing_composer_ratio_more": "每次交换多提供一张",
+  "listing_composer_ratio_get_label": "每次交换中你得到的 Objekt",
+  "listing_composer_ratio_get_fewer": "每次交换少要一些",
+  "listing_composer_ratio_get_more": "每次交换多要一些",
+  "listing_composer_need": "需要",
+  "listing_composer_per_trade": "每次",
+  "listing_composer_each_trade": "每次交换",
+  "listing_composer_close_when_done": "收齐我寻找的全部后关闭",
+  "listing_composer_up_to_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "最多交换 {count} 次"
+      }
+    }
+  ],
+  "listing_composer_ratio_done_one": "交换 1 次后，你就有了需要的那一张。对方自选要拿你 {offered} 张中的哪几张。",
+  "listing_composer_ratio_done": [
+    {
+      "declarations": [
+        "input count",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "交换 {count} 次后，你需要的 {needed} 张就齐了。对方自选要拿你 {offered} 张中的哪几张。"
+      }
+    }
+  ],
+  "listing_composer_ratio_short": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "你的 {offered} 张只够交换 {count} 次，只能得到所需 {needed} 张中的 {get} 张。"
+      }
+    }
+  ],
+  "listing_composer_ratio_open": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "对方最多可交换 {count} 次，并自选要拿你 {offered} 张中的哪几张。你最多可能得到 {get} 张。"
+      }
+    }
+  ],
+  "listing_composer_ratio_rows": "每次交换都需要同时给齐这些。",
+  "listing_composer_ratio_options": "某个选项收齐后就会消失。",
+  "listing_composer_choice_help_each": "每款一张，先到先得",
+  "listing_composer_reason_choice_need": "每个“任选”行对每个卡款最多只能需要一张。",
   "listing_composer_ratio_each": "每次交换是你提供的 Objekt 中的 {#b}{give}{/b} 张，换你想要的 {#b}{get}{/b} 张。",
   "listing_composer_ratio_times": [
     {
@@ -2727,7 +2790,7 @@
       }
     }
   ],
-  "listing_composer_ratio_bundle": "对方一次换走全部 {offered} 张。调低后，对方可以每次换几张，并自选要拿你的哪几张。",
+  "listing_composer_ratio_bundle": "对方一次换走全部 {offered} 张，随后挂单关闭。调低后，对方可以每次换几张，并自选要拿你的哪几张。",
   "listing_composer_ratio_held": "目前每次交换会换走全部 {offered} 张。再调高一次，之后添加的也会一并换走。",
   "listing_detail_you_give_total": "你给出 · {count}",
   "listing_detail_poster_blocked_title": "目前没有人能接受此挂单。",
@@ -3009,6 +3072,8 @@
   "listing_poster_busy_body": "在其中一笔交换结束前，没人能接这条挂单。",
   "listing_detail_busy_title_buying": "此挂单要买的都在交易中",
   "listing_poster_busy_title_buying": "你要买的都在交易中",
+  "listing_detail_busy_title_wants": "此挂单寻找的目前都在交换中",
+  "listing_poster_busy_title_wants": "你寻找的目前都在交换中",
   "listing_detail_offerer_expired": "{poster} 未在期限内回复，报价即将关闭。大约一分钟后你可以再发出一份。",
   "listing_poster_pill_sent": "已发送",
   "listing_poster_note_sent_to": "已发送给 {name}",
@@ -3059,6 +3124,11 @@
   "market_listings_buying_up_to": "最多 {count}",
   "market_listings_buying_left": "剩余 {left}/{max}",
   "market_listings_buying_all_bought": "已全部买入",
+  "listing_want_needed": "需要 {count} 张",
+  "listing_want_left": "还需 {left}/{needed}",
+  "listing_want_received": "已收到",
+  "listing_want_received_count": "已收到 {received}/{needed}",
+  "listing_want_open": "仍在寻找",
   "payment_method_paypal_ff": "PayPal F&F",
   "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",

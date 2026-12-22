@@ -951,6 +951,15 @@ export const tradeOfferItems = pgTable(
      * the listing's history, and every read of the pool skips it.
      */
     leftAt: tradeTimestamp("left_at"),
+    /**
+     * The want row a claimer's token fills, on a trade from a listing that closes once it has what
+     * it asks for (`needed` on the row). Null on every other item, and once an edit replaces the
+     * row. What a row still needs is read from the trades that hold these.
+     */
+    wantId: bigint("want_id", { mode: "number" }).references(
+      (): AnyPgColumn => tradeListingWants.id,
+      { onDelete: "set null" },
+    ),
   },
   (t) => [
     // one live trade per token, which also reserves a listing's picked tokens
@@ -961,6 +970,10 @@ export const tradeOfferItems = pgTable(
     index("trade_offer_items_token_idx").on(t.tokenId),
     index("trade_offer_items_offer_idx").on(t.offerId),
     index("trade_offer_items_listing_idx").on(t.listingId),
+    // what each want row was given, and the rows an edit's delete sets null
+    index("trade_offer_items_want_idx")
+      .on(t.wantId)
+      .where(sql`${t.wantId} IS NOT NULL`),
     // one transfer settles at most one item as an accepted copy
     uniqueIndex("trade_offer_items_substitute_idx")
       .on(t.substituteTokenId, t.txHash)
@@ -982,6 +995,10 @@ export const tradeOfferItems = pgTable(
       "trade_offer_items_left_chk",
       sql`${t.leftAt} IS NULL OR (${t.listingId} IS NULL AND NOT ${t.live})`,
     ),
+    check(
+      "trade_offer_items_want_chk",
+      sql`${t.wantId} IS NULL OR (${t.kind} = 'objekt' AND ${t.sender} = 'to')`,
+    ),
   ],
 );
 
@@ -998,6 +1015,11 @@ export const tradeOfferItems = pgTable(
  * option. A listing's wants are inserted together and replaced together on
  * edit, so id order is the posted order. Any change to them updates the
  * listing row in the same transaction.
+ *
+ * `needed` is how many objekts a row takes across all of the listing's
+ * trades, a whole number of its `count`, on a listing that closes once it
+ * has them all. A choice row that has it takes each of its collections
+ * once. Null takes them for as long as the pool lasts.
  */
 export const tradeListingWants = pgTable(
   "trade_listing_wants",
@@ -1010,6 +1032,8 @@ export const tradeListingWants = pgTable(
     // the option the row belongs to, 0 for a listing with one
     option: smallint("option").notNull().default(0),
     count: smallint("count"),
+    // the objekts the row takes in all, null while it takes them without end
+    needed: smallint("needed"),
     slug: varchar("slug", { length: 255 }),
     artist: varchar("artist", { length: 32 }),
     member: varchar("member", { length: 32 }),
@@ -1030,6 +1054,10 @@ export const tradeListingWants = pgTable(
       .on(t.listingId, t.option)
       .where(sql`${t.kind} = 'payment'`),
     check("trade_listing_wants_option_chk", sql`${t.option} >= 0`),
+    check(
+      "trade_listing_wants_needed_chk",
+      sql`${t.needed} IS NULL OR (${t.kind} <> 'payment' AND ${t.needed} > 0 AND ${t.needed} % ${t.count} = 0)`,
+    ),
     check(
       "trade_listing_wants_shape_chk",
       sql`CASE ${t.kind}

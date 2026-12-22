@@ -1,6 +1,7 @@
 import { m } from "@/i18n/messages";
 import {
   askingPriceText,
+  choiceStandingText,
   formatAmount,
   joinOptions,
   objektName,
@@ -9,12 +10,14 @@ import {
   paymentMethodsText,
   wantKindsSummary,
   wantLabel,
+  wantProgressText,
 } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import type {
-  ListingFeedWant,
-  ListingOption,
-  WantsHeading,
+import {
+  type ListingFeedWant,
+  type ListingOption,
+  wantMet,
+  type WantsHeading,
 } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
 import { totalWanted } from "@apollo/trades/composer";
@@ -251,7 +254,9 @@ export function OrDivider() {
 /**
  * One option's rows: ranges and the payment the claimer sends as rows in a
  * panel, and exact and "any of" rows below them as objekt cards, an "any
- * of" row's under its count.
+ * of" row's under its count. On a listing that closes once it has
+ * everything it asks for, each says how far it has got
+ * (wantProgressText()), and what the poster has is dimmed.
  */
 function WantRows({
   wants,
@@ -273,8 +278,16 @@ function WantRows({
       {ranges.length > 0 && (
         <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border bg-card text-sm">
           {ranges.map((want, index) => (
-            <li key={index} className="px-4 py-3">
-              <RangeBadges count={want.count} ranges={want.ranges} />
+            <li
+              key={index}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3"
+            >
+              <div
+                className={cn("min-w-0 flex-1", wantMet(want) && "opacity-40")}
+              >
+                <RangeBadges count={want.count} ranges={want.ranges} />
+              </div>
+              <WantProgress want={want} closed={closed} />
             </li>
           ))}
         </ul>
@@ -287,7 +300,9 @@ function WantRows({
                 collection={want.collection}
                 attributes={want.objekt}
                 count={want.count}
+                dimmed={wantMet(want)}
               />
+              <WantProgress want={want} closed={closed} />
             </li>
           ))}
         </CardGrid>
@@ -297,6 +312,7 @@ function WantRows({
           <span className="text-sm">
             <WantCount count={want.count} />
             <span className="font-semibold">{wantLabel(want)}</span>
+            <WantProgress want={want} closed={closed} className="ms-2" />
           </span>
           <CardGrid>
             {want.options.map((option) => (
@@ -304,7 +320,11 @@ function WantRows({
                 <CollectionCard
                   collection={option.collection}
                   attributes={option}
+                  dimmed={option.given === "received" || wantMet(want)}
                 />
+                <Standing open={option.given === null}>
+                  {choiceStandingText(want, option.given, closed)}
+                </Standing>
               </li>
             ))}
           </CardGrid>
@@ -313,6 +333,52 @@ function WantRows({
       {/* the payment comes last, as the composer keeps it */}
       {payment !== null && <PaymentBox payment={payment} closed={closed} />}
     </>
+  );
+}
+
+/**
+ * How far a want row has got (wantProgressText()), amber while the poster still needs some.
+ */
+function WantProgress({
+  want,
+  closed,
+  className,
+}: {
+  want: ListingFeedWant;
+  closed: boolean;
+  className?: string;
+}) {
+  return (
+    <Standing open={!closed && !wantMet(want)} className={className}>
+      {wantProgressText(want, closed)}
+    </Standing>
+  );
+}
+
+// where a want stands, amber while it is `open`, or nothing without a line to say
+function Standing({
+  open,
+  className,
+  children,
+}: {
+  open: boolean;
+  className?: string;
+  children: string | null;
+}) {
+  return (
+    children !== null && (
+      <span
+        className={cn(
+          "text-xs tabular-nums",
+          open
+            ? "font-medium text-amber-700 dark:text-amber-500"
+            : "text-muted-foreground",
+          className,
+        )}
+      >
+        {children}
+      </span>
+    )
   );
 }
 
@@ -333,23 +399,28 @@ function CollectionCard({
   collection,
   attributes,
   count,
+  dimmed,
 }: {
   collection: Objekt.Collection | null;
   attributes: ObjektAttributes;
   count?: number;
+  /** the poster has it already */
+  dimmed: boolean;
 }) {
   return (
     <>
-      {collection === null ? (
-        <div className="@container">
-          <div className="aspect-photocard rounded-photocard bg-muted" />
-        </div>
-      ) : (
-        <ExpandableObjekt collection={collection}>
-          <ObjektSidebar collection={collection} />
-          {count !== undefined && <ObjektCount count={count} />}
-        </ExpandableObjekt>
-      )}
+      <div className={cn(dimmed && "opacity-40")}>
+        {collection === null ? (
+          <div className="@container">
+            <div className="aspect-photocard rounded-photocard bg-muted" />
+          </div>
+        ) : (
+          <ExpandableObjekt collection={collection}>
+            <ObjektSidebar collection={collection} />
+            {count !== undefined && <ObjektCount count={count} />}
+          </ExpandableObjekt>
+        )}
+      </div>
       <span className="flex min-w-0 flex-col gap-0.5 text-sm">
         <span dir="auto" className="font-semibold break-words">
           {objektName(collection, attributes)}
