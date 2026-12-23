@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchListingCard,
-  renderListingCard,
-} from "@/lib/server/listing-card.server";
+import { fetchListingCard, renderListingCard } from "@/lib/server/listing-card.server";
 import { sanitizeUuid } from "@/lib/universal/parsers";
 import { createFileRoute } from "@tanstack/react-router";
 

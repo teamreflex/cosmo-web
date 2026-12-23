@@ -1,7 +1,4 @@
-import {
-  OverlayIcon,
-  OverlayIconButton,
-} from "@/components/objekt/overlay/corner-overlay";
+import { OverlayIcon, OverlayIconButton } from "@/components/objekt/overlay/corner-overlay";
 import { m } from "@/i18n/messages";
 import { $removeObjektFromList } from "@/lib/functions/lists";
 import { objektListQueryFilter } from "@/lib/queries/objekt-queries";

@@ -15,11 +15,7 @@ import {
 } from "@/lib/server/objekts/filter-data.server";
 import { getRequestSignal } from "@/lib/server/request.server";
 import type { CurrentUser } from "@/lib/universal/auth";
-import type {
-  FullAccount,
-  LinkedCosmo,
-  PublicCosmo,
-} from "@/lib/universal/cosmo-accounts";
+import type { FullAccount, LinkedCosmo, PublicCosmo } from "@/lib/universal/cosmo-accounts";
 import { selectedArtistsSchema } from "@/lib/universal/schema/cosmo";
 import type { Role } from "@apollo/auth";
 import { validArtists } from "@apollo/cosmo/types/common";
@@ -113,11 +109,9 @@ export const $fetchTargetAccount = createServerFn({ method: "GET" })
 /**
  * Fetch the selected artists.
  */
-export const $fetchSelectedArtists = createServerFn({ method: "GET" }).handler(
-  () => {
-    return fetchCookie("artists", selectedArtistsSchema) ?? [];
-  },
-);
+export const $fetchSelectedArtists = createServerFn({ method: "GET" }).handler(() => {
+  return fetchCookie("artists", selectedArtistsSchema) ?? [];
+});
 
 /**
  * Set the selected artists in a cookie.

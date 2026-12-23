@@ -44,11 +44,7 @@ function objekt(sender: "from" | "to", transferred = false): TradeItemState {
   return { kind: "objekt", sender, transferred };
 }
 
-function payment(
-  sender: "from" | "to",
-  confirmed = false,
-  markedPaid = false,
-): TradeItemState {
+function payment(sender: "from" | "to", confirmed = false, markedPaid = false): TradeItemState {
   return {
     kind: "payment",
     sender,
@@ -118,15 +114,10 @@ const allowed: [TradeEvent, TradeStatus[], TradeStatus][] = [
 describe("transition: status checks", () => {
   for (const [event, from, to] of allowed) {
     describe(event.type, () => {
-      test.each(["pending", "accepted", "disputed", "completed"] as const)(
-        "from %s",
-        (status) => {
-          const expected = from.includes(status) ? to : "wrong_status";
-          expect(statusAfter(trade(status, sixObjekts()), event)).toBe(
-            expected,
-          );
-        },
-      );
+      test.each(["pending", "accepted", "disputed", "completed"] as const)("from %s", (status) => {
+        const expected = from.includes(status) ? to : "wrong_status";
+        expect(statusAfter(trade(status, sixObjekts()), event)).toBe(expected);
+      });
     });
   }
 });
@@ -185,9 +176,7 @@ describe("transition: parties", () => {
   test("staff cancel ends a trade once items were sent (LIFE-15)", () => {
     const items = [objekt("from", true), objekt("to")];
     for (const status of ["accepted", "disputed"] as const) {
-      expect(
-        transition(trade(status, items), { type: "staff_cancel" }),
-      ).toEqual({
+      expect(transition(trade(status, items), { type: "staff_cancel" })).toEqual({
         ok: true,
         trade: { status: "cancelled", cancelledBy: "staff", items },
       });
@@ -199,10 +188,10 @@ describe("transition: cancelling", () => {
   test("a dispute is still possible once part of one side arrived (LIFE-02, UNIT-04)", () => {
     for (const by of ["from", "to"] as const) {
       expect(
-        statusAfter(
-          trade("accepted", sixObjekts().with(0, objekt("from", true))),
-          { type: "dispute", by },
-        ),
+        statusAfter(trade("accepted", sixObjekts().with(0, objekt("from", true))), {
+          type: "dispute",
+          by,
+        }),
       ).toBe("disputed");
     }
   });
@@ -223,42 +212,30 @@ describe("partyAction", () => {
   test.each(["cancel", "dispute"] as const)(
     "%s: a trade that moved on is refused before its deadline (UNIT-06)",
     (type) => {
-      expect(reason(trade("disputed", sixObjekts()), type, due)).toBe(
-        "wrong_status",
-      );
+      expect(reason(trade("disputed", sixObjekts()), type, due)).toBe("wrong_status");
     },
   );
 
   test.each(["cancel", "dispute"] as const)(
     "%s: a due trade is refused before anything else",
     (type) => {
-      expect(
-        reason(
-          trade("accepted", [objekt("from", true), objekt("to")]),
-          type,
-          due,
-        ),
-      ).toBe("deadline_passed");
+      expect(reason(trade("accepted", [objekt("from", true), objekt("to")]), type, due)).toBe(
+        "deadline_passed",
+      );
     },
   );
 
   test("cancel: refused once a token arrived, recorded or not", () => {
-    expect(
-      reason(
-        trade("accepted", [objekt("from", true), objekt("to")]),
-        "cancel",
-        open,
-      ),
-    ).toBe("already_started");
+    expect(reason(trade("accepted", [objekt("from", true), objekt("to")]), "cancel", open)).toBe(
+      "already_started",
+    );
     expect(
       reason(trade("accepted", sixObjekts()), "cancel", {
         deadlinePassed: false,
         arrived: true,
       }),
     ).toBe("already_started");
-    expect(reason(trade("accepted", sixObjekts()), "cancel", open)).toBe(
-      "cancelled",
-    );
+    expect(reason(trade("accepted", sixObjekts()), "cancel", open)).toBe("cancelled");
   });
 
   test("confirm_payment: refused past the deadline, recorded before it", () => {
@@ -290,11 +267,10 @@ describe("partyAction", () => {
   test("accept_substitute: refused past the deadline, recorded before it", () => {
     const accept = { type: "accept_substitute", item: 0, by: "to" } as const;
     const settle = (deadlinePassed: boolean) => {
-      const result = partyAction(
-        trade("accepted", [objekt("from"), objekt("to", true)]),
-        accept,
-        { deadlinePassed, arrived: false },
-      );
+      const result = partyAction(trade("accepted", [objekt("from"), objekt("to", true)]), accept, {
+        deadlinePassed,
+        arrived: false,
+      });
       return result.ok ? result.trade.status : result.reason;
     };
     expect(settle(true)).toBe("deadline_passed");
@@ -336,9 +312,10 @@ describe("asking to cancel", () => {
     ).toEqual({ ok: true, trade: asked("accepted", "from") });
     // once something was sent, either side asks
     const sent = [objekt("from", true), objekt("to")];
-    expect(
-      transition(trade("accepted", sent), { type: "request_cancel", by: "to" }),
-    ).toEqual({ ok: true, trade: asked("accepted", "to", sent) });
+    expect(transition(trade("accepted", sent), { type: "request_cancel", by: "to" })).toEqual({
+      ok: true,
+      trade: asked("accepted", "to", sent),
+    });
     // a disputed trade can only be ended by asking
     expect(
       transition(trade("disputed", sale()), {
@@ -350,9 +327,9 @@ describe("asking to cancel", () => {
 
   test("one request waits at a time", () => {
     for (const by of ["from", "to"] as const) {
-      expect(
-        statusAfter(asked("accepted", "from"), { type: "request_cancel", by }),
-      ).toBe("cancel_requested");
+      expect(statusAfter(asked("accepted", "from"), { type: "request_cancel", by })).toBe(
+        "cancel_requested",
+      );
     }
   });
 
@@ -362,15 +339,9 @@ describe("asking to cancel", () => {
       ok: true,
       trade: trade("accepted", sale()),
     });
-    expect(statusAfter(state, { type: "withdraw_cancel", by: "to" })).toBe(
-      "wrong_party",
-    );
-    expect(statusAfter(state, { type: "decline_cancel", by: "from" })).toBe(
-      "wrong_party",
-    );
-    expect(statusAfter(state, { type: "agree_cancel", by: "from" })).toBe(
-      "wrong_party",
-    );
+    expect(statusAfter(state, { type: "withdraw_cancel", by: "to" })).toBe("wrong_party");
+    expect(statusAfter(state, { type: "decline_cancel", by: "from" })).toBe("wrong_party");
+    expect(statusAfter(state, { type: "agree_cancel", by: "from" })).toBe("wrong_party");
     expect(transition(state, { type: "decline_cancel", by: "to" })).toEqual({
       ok: true,
       trade: trade("accepted", sale()),
@@ -382,14 +353,8 @@ describe("asking to cancel", () => {
   });
 
   test("answering needs a request", () => {
-    for (const type of [
-      "withdraw_cancel",
-      "decline_cancel",
-      "agree_cancel",
-    ] as const) {
-      expect(statusAfter(trade("accepted", sale()), { type, by: "to" })).toBe(
-        "no_cancel_request",
-      );
+    for (const type of ["withdraw_cancel", "decline_cancel", "agree_cancel"] as const) {
+      expect(statusAfter(trade("accepted", sale()), { type, by: "to" })).toBe("no_cancel_request");
     }
   });
 
@@ -435,9 +400,10 @@ describe("asking to cancel", () => {
         by: "from",
       }),
     ).toEqual({ ok: true, trade: asked("disputed", "to", sent) });
-    expect(
-      transition(asked("accepted", "to", sent), { type: "time_out" }),
-    ).toEqual({ ok: true, trade: asked("disputed", "to", sent) });
+    expect(transition(asked("accepted", "to", sent), { type: "time_out" })).toEqual({
+      ok: true,
+      trade: asked("disputed", "to", sent),
+    });
     expect(
       transition(asked("accepted", "to", sent), {
         type: "dispute",
@@ -458,37 +424,21 @@ describe("asking to cancel", () => {
   test("asking and agreeing wait for an arrival the drain hasn't recorded", () => {
     const arrived = { deadlinePassed: false, arrived: true };
     expect(
-      partyAction(
-        trade("accepted", sale()),
-        { type: "request_cancel", by: "from" },
-        arrived,
-      ),
+      partyAction(trade("accepted", sale()), { type: "request_cancel", by: "from" }, arrived),
     ).toEqual({ ok: false, reason: "transfer_pending" });
     expect(
-      partyAction(
-        asked("accepted", "from"),
-        { type: "agree_cancel", by: "to" },
-        arrived,
-      ),
+      partyAction(asked("accepted", "from"), { type: "agree_cancel", by: "to" }, arrived),
     ).toEqual({ ok: false, reason: "transfer_pending" });
     // taking a request back or keeping the trade never waits
     expect(
-      partyAction(
-        asked("accepted", "from"),
-        { type: "decline_cancel", by: "to" },
-        arrived,
-      ).ok,
+      partyAction(asked("accepted", "from"), { type: "decline_cancel", by: "to" }, arrived).ok,
     ).toBe(true);
   });
 
   test("nothing is asked or agreed past the deadline", () => {
     const passed = { deadlinePassed: true, arrived: false };
     expect(
-      partyAction(
-        asked("accepted", "from"),
-        { type: "agree_cancel", by: "to" },
-        passed,
-      ),
+      partyAction(asked("accepted", "from"), { type: "agree_cancel", by: "to" }, passed),
     ).toEqual({ ok: false, reason: "deadline_passed" });
   });
 
@@ -621,18 +571,15 @@ describe("transition: accepting another copy", () => {
     ).toBe("disputed");
   });
 
-  test.each(["pending", "completed"] as const)(
-    "refused on a %s trade",
-    (status) => {
-      expect(
-        statusAfter(trade(status, [objekt("from"), objekt("to", true)]), {
-          type: "accept_substitute",
-          item: 0,
-          by: "to",
-        }),
-      ).toBe("wrong_status");
-    },
-  );
+  test.each(["pending", "completed"] as const)("refused on a %s trade", (status) => {
+    expect(
+      statusAfter(trade(status, [objekt("from"), objekt("to", true)]), {
+        type: "accept_substitute",
+        item: 0,
+        by: "to",
+      }),
+    ).toBe("wrong_status");
+  });
 });
 
 describe("transition: timing out", () => {
@@ -640,9 +587,7 @@ describe("transition: timing out", () => {
     // B sent 3 of 6, @Kairu sent theirs
     const items = [
       objekt("from", true),
-      ...[true, true, true, false, false, false].map((sent) =>
-        objekt("to", sent),
-      ),
+      ...[true, true, true, false, false, false].map((sent) => objekt("to", sent)),
     ];
     expect(transition(trade("accepted", items), { type: "time_out" })).toEqual({
       ok: true,
@@ -662,12 +607,10 @@ describe("transition: timing out", () => {
 describe("transition: payments", () => {
   test("only the payment's recipient confirms it", () => {
     const accepted = trade("accepted", sale());
-    expect(
-      statusAfter(accepted, { type: "confirm_payment", item: 1, by: "to" }),
-    ).toBe("wrong_party");
-    expect(
-      transition(accepted, { type: "confirm_payment", item: 1, by: "from" }),
-    ).toEqual({
+    expect(statusAfter(accepted, { type: "confirm_payment", item: 1, by: "to" })).toBe(
+      "wrong_party",
+    );
+    expect(transition(accepted, { type: "confirm_payment", item: 1, by: "from" })).toEqual({
       ok: true,
       trade: {
         status: "accepted",
@@ -704,9 +647,9 @@ describe("transition: payments", () => {
         by: "from",
       }),
     ).toBe("already_done");
-    expect(
-      statusAfter(trade("accepted", sale()), { type: "transfer", item: 1 }),
-    ).toBe("no_such_item");
+    expect(statusAfter(trade("accepted", sale()), { type: "transfer", item: 1 })).toBe(
+      "no_such_item",
+    );
     expect(
       statusAfter(trade("accepted", sale()), {
         type: "confirm_payment",
@@ -733,23 +676,17 @@ describe("transition: payments", () => {
         by: "to",
       }),
     ).toBe("already_started");
-    expect(
-      statusAfter(trade("accepted", sale()), { type: "cancel", by: "to" }),
-    ).toBe("cancelled");
+    expect(statusAfter(trade("accepted", sale()), { type: "cancel", by: "to" })).toBe("cancelled");
   });
 
   test("the recipient of an unconfirmed payment can't cancel", () => {
-    expect(
-      statusAfter(trade("accepted", sale()), { type: "cancel", by: "from" }),
-    ).toBe("payment_due");
+    expect(statusAfter(trade("accepted", sale()), { type: "cancel", by: "from" })).toBe(
+      "payment_due",
+    );
     // the poster paying on top is the payer, so the claimer is the recipient
     const onTop = [objekt("from"), payment("from"), objekt("to")];
-    expect(
-      statusAfter(trade("accepted", onTop), { type: "cancel", by: "to" }),
-    ).toBe("payment_due");
-    expect(
-      statusAfter(trade("accepted", onTop), { type: "cancel", by: "from" }),
-    ).toBe("cancelled");
+    expect(statusAfter(trade("accepted", onTop), { type: "cancel", by: "to" })).toBe("payment_due");
+    expect(statusAfter(trade("accepted", onTop), { type: "cancel", by: "from" })).toBe("cancelled");
   });
 
   test("a swap without a payment cancels as before", () => {
@@ -762,9 +699,7 @@ describe("transition: payments", () => {
   });
 
   test("times out when the payment was never confirmed and nothing was sent", () => {
-    expect(statusAfter(trade("accepted", sale()), { type: "time_out" })).toBe(
-      "timed_out",
-    );
+    expect(statusAfter(trade("accepted", sale()), { type: "time_out" })).toBe("timed_out");
   });
 
   test.each([
@@ -773,9 +708,7 @@ describe("transition: payments", () => {
   ] satisfies [string, TradeItemState[], TradeSide][])(
     "disputes at the deadline when %s, reported by the waiting side",
     (_, items, waiting) => {
-      expect(statusAfter(trade("accepted", items), { type: "time_out" })).toBe(
-        "disputed",
-      );
+      expect(statusAfter(trade("accepted", items), { type: "time_out" })).toBe("disputed");
       expect(waitingSide(items)).toBe(waiting);
     },
   );
@@ -783,9 +716,7 @@ describe("transition: payments", () => {
   test("the poster's payment on top is owed by the poster", () => {
     const items = [objekt("from", true), payment("from"), objekt("to", true)];
     expect(waitingSide(items)).toBe("to");
-    expect(statusAfter(trade("accepted", items), { type: "time_out" })).toBe(
-      "disputed",
-    );
+    expect(statusAfter(trade("accepted", items), { type: "time_out" })).toBe("disputed");
   });
 });
 
@@ -795,13 +726,10 @@ describe("transition: payments", () => {
  * done their part.
  */
 describe("transition: marking paid", () => {
-  const markPaid = (by: TradeSide) =>
-    ({ type: "mark_paid", item: 1, by }) satisfies TradeEvent;
+  const markPaid = (by: TradeSide) => ({ type: "mark_paid", item: 1, by }) satisfies TradeEvent;
 
   test("only the payer marks it, and the trade stays where it was", () => {
-    expect(statusAfter(trade("accepted", sale()), markPaid("from"))).toBe(
-      "wrong_party",
-    );
+    expect(statusAfter(trade("accepted", sale()), markPaid("from"))).toBe("wrong_party");
     expect(transition(trade("accepted", sale(true)), markPaid("to"))).toEqual({
       ok: true,
       trade: {
@@ -810,17 +738,11 @@ describe("transition: marking paid", () => {
         items: sale(true, false, true),
       },
     });
-    expect(statusAfter(trade("disputed", sale()), markPaid("to"))).toBe(
-      "disputed",
-    );
+    expect(statusAfter(trade("disputed", sale()), markPaid("to"))).toBe("disputed");
   });
 
   test.each([
-    [
-      "already marked",
-      trade("accepted", sale(false, false, true)),
-      "already_done",
-    ],
+    ["already marked", trade("accepted", sale(false, false, true)), "already_done"],
     ["already confirmed", trade("accepted", sale(false, true)), "already_done"],
     ["ended", trade("timed_out", sale()), "wrong_status"],
     ["still an offer", proposedByTo(sale()), "wrong_status"],
@@ -843,12 +765,8 @@ describe("transition: marking paid", () => {
 
   test("never completes a trade; the recipient's confirmation does", () => {
     const marked = trade("accepted", sale(true, false, true));
-    expect(statusAfter(marked, { type: "transfer", item: 0 })).toBe(
-      "already_done",
-    );
-    expect(
-      statusAfter(marked, { type: "confirm_payment", item: 1, by: "from" }),
-    ).toBe("completed");
+    expect(statusAfter(marked, { type: "transfer", item: 0 })).toBe("already_done");
+    expect(statusAfter(marked, { type: "confirm_payment", item: 1, by: "from" })).toBe("completed");
     expect(
       statusAfter(trade("accepted", sale(false, true, true)), {
         type: "transfer",
@@ -859,22 +777,13 @@ describe("transition: marking paid", () => {
 
   test("stops the payer cancelling, and the recipient still can't", () => {
     const marked = trade("accepted", sale(false, false, true));
-    expect(statusAfter(marked, { type: "cancel", by: "to" })).toBe(
-      "already_started",
-    );
-    expect(statusAfter(marked, { type: "cancel", by: "from" })).toBe(
-      "payment_due",
-    );
+    expect(statusAfter(marked, { type: "cancel", by: "to" })).toBe("already_started");
+    expect(statusAfter(marked, { type: "cancel", by: "from" })).toBe("payment_due");
   });
 
   test.each([
     ["nothing was done", sale(), "timed_out", null],
-    [
-      "only the payment was marked paid",
-      sale(false, false, true),
-      "disputed",
-      "to",
-    ],
+    ["only the payment was marked paid", sale(false, false, true), "disputed", "to"],
     [
       "the payment was marked paid and the objekt arrived",
       sale(true, false, true),
@@ -884,9 +793,7 @@ describe("transition: marking paid", () => {
   ] satisfies [string, TradeItemState[], TradeStatus, TradeSide | null][])(
     "at the deadline, when %s, it is %s",
     (_, items, status, waiting) => {
-      expect(statusAfter(trade("accepted", items), { type: "time_out" })).toBe(
-        status,
-      );
+      expect(statusAfter(trade("accepted", items), { type: "time_out" })).toBe(status);
       expect(waitingSide(items)).toBe(waiting);
     },
   );
@@ -894,9 +801,7 @@ describe("transition: marking paid", () => {
 
 describe("transition: staff extend", () => {
   test("completes a disputed trade whose items all arrived (LIFE-25)", () => {
-    expect(
-      transition(trade("disputed", sixObjekts(true)), { type: "staff_extend" }),
-    ).toEqual({
+    expect(transition(trade("disputed", sixObjekts(true)), { type: "staff_extend" })).toEqual({
       ok: true,
       trade: { status: "completed", items: sixObjekts(true) },
     });
@@ -920,12 +825,9 @@ describe("waitingSide", () => {
       [objekt("from", true), objekt("from"), objekt("to"), objekt("to", true)],
       null,
     ],
-  ] satisfies [string, TradeItemState[], TradeSide | null][])(
-    "%s",
-    (_, items, expected) => {
-      expect(waitingSide(items)).toBe(expected);
-    },
-  );
+  ] satisfies [string, TradeItemState[], TradeSide | null][])("%s", (_, items, expected) => {
+    expect(waitingSide(items)).toBe(expected);
+  });
 });
 
 describe("proposerId", () => {
@@ -945,9 +847,7 @@ describe("tradeListingId", () => {
   const listingId = "8c1f0d0e-6b8e-4a59-9a43-3f0c2a1e5d10";
 
   test("names the listing any item came from", () => {
-    expect(
-      tradeListingId([{ listingId: null }, { listingId }, { listingId }]),
-    ).toBe(listingId);
+    expect(tradeListingId([{ listingId: null }, { listingId }, { listingId }])).toBe(listingId);
   });
 });
 
@@ -996,13 +896,7 @@ describe("nextStep (UNIT-05)", () => {
           ["unpaid", false, false, { kind: "mark_paid" }, { kind: "confirm" }],
           ["marked paid", false, true, null, { kind: "confirm" }],
           ["confirmed", true, true, null, null],
-        ] satisfies [
-          string,
-          boolean,
-          boolean,
-          NextStep | null,
-          NextStep | null,
-        ][]
+        ] satisfies [string, boolean, boolean, NextStep | null, NextStep | null][]
       ).map(
         ([stage, confirmed, markedPaid, payerStep, recipientStep]) =>
           [
@@ -1017,14 +911,11 @@ describe("nextStep (UNIT-05)", () => {
           ] as const,
       ),
     ),
-  )(
-    "%s: the payer's step and the recipient's",
-    (_, items, payer, payerStep, recipientStep) => {
-      const state = trade("accepted", items);
-      expect(nextStep(state, payer, running)).toEqual(payerStep);
-      expect(nextStep(state, otherSide(payer), running)).toEqual(recipientStep);
-    },
-  );
+  )("%s: the payer's step and the recipient's", (_, items, payer, payerStep, recipientStep) => {
+    const state = trade("accepted", items);
+    expect(nextStep(state, payer, running)).toEqual(payerStep);
+    expect(nextStep(state, otherSide(payer), running)).toEqual(recipientStep);
+  });
 
   test.each(payingTrades)(
     "%s: a side still owing an objekt sends it before its payment step",
@@ -1050,15 +941,14 @@ describe("nextStep (UNIT-05)", () => {
   });
 
   test("a payment's recipient still owing an objekt is asked to send it", () => {
-    expect(
-      nextStep(trade("accepted", sale(false, true)), "from", running),
-    ).toEqual({ kind: "send", count: 1 });
+    expect(nextStep(trade("accepted", sale(false, true)), "from", running)).toEqual({
+      kind: "send",
+      count: 1,
+    });
   });
 
   test("a disputed trade never asks anyone (UNIT-06)", () => {
-    expect(
-      nextStep(trade("disputed", sixObjekts()), "from", running),
-    ).toBeNull();
+    expect(nextStep(trade("disputed", sixObjekts()), "from", running)).toBeNull();
   });
 });
 
@@ -1068,16 +958,8 @@ describe("nextStep (UNIT-05)", () => {
  */
 describe("owedAtDeadline", () => {
   test.each([
-    [
-      "a swap with one side unsent",
-      [objekt("from", true), objekt("to")],
-      "objekts",
-    ],
-    [
-      "a swap with everything arrived",
-      [objekt("from", true), objekt("to", true)],
-      "objekts",
-    ],
+    ["a swap with one side unsent", [objekt("from", true), objekt("to")], "objekts"],
+    ["a swap with everything arrived", [objekt("from", true), objekt("to", true)], "objekts"],
     ["a sale with the objekt sent", sale(true), "payment"],
     ["a sale with the payment marked paid", sale(true, false, true), "payment"],
     ["a sale with the payment confirmed", sale(false, true), "objekts"],
@@ -1097,12 +979,9 @@ describe("owedAtDeadline", () => {
       [objekt("from", true), objekt("to"), payment("from", true)],
       "objekts",
     ],
-  ] satisfies [string, TradeItemState[], DeadlineOwed][])(
-    "%s",
-    (_, items, expected) => {
-      expect(owedAtDeadline(items)).toBe(expected);
-    },
-  );
+  ] satisfies [string, TradeItemState[], DeadlineOwed][])("%s", (_, items, expected) => {
+    expect(owedAtDeadline(items)).toBe(expected);
+  });
 });
 
 describe("tradeItemState", () => {
@@ -1116,17 +995,9 @@ describe("tradeItemState", () => {
 
   test.each([
     ["an objekt not yet arrived", { kind: "objekt" }, objekt("to")],
-    [
-      "an objekt arrived",
-      { kind: "objekt", transferredAt: at },
-      objekt("to", true),
-    ],
+    ["an objekt arrived", { kind: "objekt", transferredAt: at }, objekt("to", true)],
     ["an unpaid payment", { kind: "payment" }, payment("to")],
-    [
-      "a payment marked paid",
-      { kind: "payment", markedPaidAt: at },
-      payment("to", false, true),
-    ],
+    ["a payment marked paid", { kind: "payment", markedPaidAt: at }, payment("to", false, true)],
     [
       "a payment confirmed after a mark",
       { kind: "payment", markedPaidAt: at, confirmedAt: at },
@@ -1205,13 +1076,7 @@ describe("tradeParts", () => {
 
 describe("listingParts", () => {
   test.each([
-    [
-      "a pool listing for objekts",
-      "pool",
-      null,
-      1,
-      { from: "send", to: "send" },
-    ],
+    ["a pool listing for objekts", "pool", null, 1, { from: "send", to: "send" }],
     ["a sale", "pool", "to", 0, { from: "send", to: "pay" }],
     [
       "objekts and the claimer's payment",
@@ -1234,15 +1099,12 @@ describe("listingParts", () => {
       },
     ],
     ["a buy listing", "buy", "from", 1, { from: "pay", to: "send" }],
-  ] satisfies [
-    string,
-    ListingUnits["kind"],
-    TradeSide | null,
-    number,
-    TradeParts,
-  ][])("%s", (_, units, paymentSide, objektWants, parts) => {
-    expect(listingParts({ units, paymentSide, objektWants })).toEqual(parts);
-  });
+  ] satisfies [string, ListingUnits["kind"], TradeSide | null, number, TradeParts][])(
+    "%s",
+    (_, units, paymentSide, objektWants, parts) => {
+      expect(listingParts({ units, paymentSide, objektWants })).toEqual(parts);
+    },
+  );
 });
 
 describe("listingClosing", () => {
@@ -1250,22 +1112,8 @@ describe("listingClosing", () => {
     ["a pool of exactly one unit stays open", 2, 2, false, false, null],
     ["a pool of several units stays open", 5, 2, false, true, null],
     ["a pool short of a unit closes broken", 1, 2, false, false, "break"],
-    [
-      "a pool short of a unit after a completion closes filled",
-      1,
-      2,
-      false,
-      true,
-      "fill",
-    ],
-    [
-      "a pool short of a unit stays open while a trade is live",
-      0,
-      3,
-      true,
-      false,
-      null,
-    ],
+    ["a pool short of a unit after a completion closes filled", 1, 2, false, true, "fill"],
+    ["a pool short of a unit stays open while a trade is live", 0, 3, true, false, null],
     [
       "a pool short of a unit after a completion stays open while another trade is live",
       0,
@@ -1274,25 +1122,21 @@ describe("listingClosing", () => {
       true,
       null,
     ],
-  ] satisfies [
-    string,
-    number,
-    number,
-    boolean,
-    boolean,
-    "fill" | "break" | null,
-  ][])("%s", (_, pool, unitSize, live, completed, expected) => {
-    expect(
-      listingClosing({
-        units: { kind: "pool", unitSize },
-        pool,
-        live,
-        completed,
-        completedUnits: 0,
-        satisfied: false,
-      }),
-    ).toBe(expected);
-  });
+  ] satisfies [string, number, number, boolean, boolean, "fill" | "break" | null][])(
+    "%s",
+    (_, pool, unitSize, live, completed, expected) => {
+      expect(
+        listingClosing({
+          units: { kind: "pool", unitSize },
+          pool,
+          live,
+          completed,
+          completedUnits: 0,
+          satisfied: false,
+        }),
+      ).toBe(expected);
+    },
+  );
 
   test.each([
     ["fills with its pool left", false, "fill"],
@@ -1355,12 +1199,9 @@ describe("listingUnits", () => {
   test.each([
     ["neither, as a trade has", null, null],
     ["both", 2, 3],
-  ] satisfies [string, number | null, number | null][])(
-    "throws on %s",
-    (_, unitSize, maxUnits) => {
-      expect(() => listingUnits({ id: "l", unitSize, maxUnits })).toThrow();
-    },
-  );
+  ] satisfies [string, number | null, number | null][])("throws on %s", (_, unitSize, maxUnits) => {
+    expect(() => listingUnits({ id: "l", unitSize, maxUnits })).toThrow();
+  });
 });
 
 describe("tradeListings", () => {
@@ -1404,48 +1245,28 @@ describe("leavingPicks", () => {
   });
 
   test("a pick stays when its accepted copy was one of the same pool's rows", () => {
-    expect(
-      leavingPicks([pick(1, 9), pick(2)], [{ offerId: "a", tokenId: 9 }]),
-    ).toEqual([["a", [2]]]);
+    expect(leavingPicks([pick(1, 9), pick(2)], [{ offerId: "a", tokenId: 9 }])).toEqual([
+      ["a", [2]],
+    ]);
   });
 
   test("a copy pooled in another listing doesn't keep the pick", () => {
-    expect(leavingPicks([pick(1, 9)], [{ offerId: "b", tokenId: 9 }])).toEqual([
-      ["a", [1]],
-    ]);
+    expect(leavingPicks([pick(1, 9)], [{ offerId: "b", tokenId: 9 }])).toEqual([["a", [1]]]);
   });
 
   test("a buy listing takes no picks", () => {
     expect(
-      leavingPicks(
-        [{ listingId: "buy", tokenId: null, substituteTokenId: null }],
-        [],
-      ),
+      leavingPicks([{ listingId: "buy", tokenId: null, substituteTokenId: null }], []),
     ).toEqual([]);
   });
 });
 
 describe("listingAcceptance", () => {
   test.each([
-    [
-      'exact and "any of" rows together are claimed',
-      ["exact", "choice"],
-      null,
-      "claim",
-    ],
-    [
-      "a range row among others takes offers",
-      ["exact", "range", "choice"],
-      null,
-      "offer",
-    ],
+    ['exact and "any of" rows together are claimed', ["exact", "choice"], null, "claim"],
+    ["a range row among others takes offers", ["exact", "range", "choice"], null, "offer"],
     ["a fixed price is claimed", [], "price_only", "claim"],
-    [
-      "a price open to offers takes either",
-      ["exact"],
-      "price_or_offer",
-      "either",
-    ],
+    ["a price open to offers takes either", ["exact"], "price_or_offer", "either"],
     ["a payment with no asking price takes offers", [], "offer_only", "offer"],
     [
       "a range row beside a price open to offers takes offers",
@@ -1453,30 +1274,23 @@ describe("listingAcceptance", () => {
       "price_or_offer",
       "offer",
     ],
-  ] satisfies [
-    string,
-    TradeWantKind[],
-    ListingOfferMode | null,
-    ListingAcceptance,
-  ][])("%s", (_, kinds, mode, expected) => {
-    const wants = kinds.map((kind) => ({ kind }));
-    expect(listingAcceptance(wants, mode)).toBe(expected);
-  });
+  ] satisfies [string, TradeWantKind[], ListingOfferMode | null, ListingAcceptance][])(
+    "%s",
+    (_, kinds, mode, expected) => {
+      const wants = kinds.map((kind) => ({ kind }));
+      expect(listingAcceptance(wants, mode)).toBe(expected);
+    },
+  );
 });
 
 describe("claimTerms", () => {
-  const price = (
-    mode: Exclude<ListingOfferMode, "offer_only">,
-  ): PaymentPrice => ({ mode, amount: 300 });
+  const price = (mode: Exclude<ListingOfferMode, "offer_only">): PaymentPrice => ({
+    mode,
+    amount: 300,
+  });
 
   test.each([
-    [
-      "no payment, no amount: a claim",
-      [],
-      null,
-      undefined,
-      { kind: "claim", amount: null },
-    ],
+    ["no payment, no amount: a claim", [], null, undefined, { kind: "claim", amount: null }],
     ["no payment with an amount is refused", [], null, 250, null],
     [
       "a fixed price claims at it",
@@ -1485,20 +1299,8 @@ describe("claimTerms", () => {
       undefined,
       { kind: "claim", amount: 300 },
     ],
-    [
-      "a fixed price refuses another amount",
-      [],
-      price("price_only"),
-      250,
-      null,
-    ],
-    [
-      "a fixed price refuses its own amount sent as an offer",
-      [],
-      price("price_only"),
-      300,
-      null,
-    ],
+    ["a fixed price refuses another amount", [], price("price_only"), 250, null],
+    ["a fixed price refuses its own amount sent as an offer", [], price("price_only"), 300, null],
     [
       "open to offers claims at the asking price",
       [],
@@ -1520,13 +1322,7 @@ describe("claimTerms", () => {
       300,
       { kind: "claim", amount: 300 },
     ],
-    [
-      "offer only needs an amount",
-      [],
-      { mode: "offer_only", amount: null },
-      undefined,
-      null,
-    ],
+    ["offer only needs an amount", [], { mode: "offer_only", amount: null }, undefined, null],
     [
       "offer only takes an amount as an offer",
       [],
@@ -1568,9 +1364,7 @@ describe("claimTerms", () => {
         {
           wants: kinds.map((kind) => ({ kind })),
           payment:
-            price === null
-              ? null
-              : { side: "to", currency: "USD", methods: ["wise"], ...price },
+            price === null ? null : { side: "to", currency: "USD", methods: ["wise"], ...price },
         },
         proposed,
       ),
@@ -1748,9 +1542,7 @@ describe("editUnitsRefusal", () => {
     ["a completed trade", { completed: true, taken: 1, completedUnits: 1 }],
   ])("%s keeps the listing's kind", (_, trades) => {
     expect(editUnitsRefusal(pool, { ...held, ...trades })).toBe("kind_fixed");
-    expect(editUnitsRefusal(buy(2), { ...held, ...trades, units: pool })).toBe(
-      "kind_fixed",
-    );
+    expect(editUnitsRefusal(buy(2), { ...held, ...trades, units: pool })).toBe("kind_fixed");
   });
 
   test.each([

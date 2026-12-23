@@ -28,13 +28,7 @@ const BAND_MASK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
  * Price band along the bottom of an objekt card. The band lets clicks through
  * to the card, apart from the price when it has an action.
  */
-export default function PriceOverlay({
-  collection,
-  badges,
-  label,
-  price,
-  action,
-}: Props) {
+export default function PriceOverlay({ collection, badges, label, price, action }: Props) {
   const contentId = useId();
   const ribbon = getVariantRibbon(collection);
   const tint =
@@ -66,12 +60,7 @@ export default function PriceOverlay({
           aria-describedby={contentId}
           className="pointer-events-auto -mx-1.5 -mb-1 flex max-w-full min-w-0 cursor-pointer rounded-md px-1.5 py-1 text-left transition-colors outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-current"
         >
-          <PriceContent
-            id={contentId}
-            badges={badges}
-            label={label}
-            price={price}
-          />
+          <PriceContent id={contentId} badges={badges} label={label} price={price} />
         </button>
       ) : (
         <PriceContent badges={badges} label={label} price={price} />
@@ -88,12 +77,8 @@ function PriceContent({ id, badges, label, price }: PriceContentProps) {
   return (
     <span id={id} className="flex min-w-0 flex-col">
       {badges && <span className="mb-1 flex min-w-0 gap-1">{badges}</span>}
-      {label && (
-        <span className="truncate text-xxs leading-3 opacity-70">{label}</span>
-      )}
-      <span className="truncate text-xs font-bold tabular-nums @[180px]:text-base">
-        {price}
-      </span>
+      {label && <span className="truncate text-xxs leading-3 opacity-70">{label}</span>}
+      <span className="truncate text-xs font-bold tabular-nums @[180px]:text-base">{price}</span>
     </span>
   );
 }

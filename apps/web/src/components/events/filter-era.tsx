@@ -1,8 +1,5 @@
 import { useArtists } from "@/hooks/use-artists";
-import type {
-  EventsFilters,
-  SetEventsFilters,
-} from "@/hooks/use-events-filters";
+import type { EventsFilters, SetEventsFilters } from "@/hooks/use-events-filters";
 import { m } from "@/i18n/messages";
 import { erasForFilterQuery } from "@/lib/queries/events";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -22,16 +19,13 @@ export default function EventsEraFilter({ era, artist, onChange }: Props) {
   const groupedEras = useMemo(() => {
     const filtered = eras.filter((e) => {
       if (artist) return e.artist === artist;
-      if (selectedIds.length > 0)
-        return selectedIds.some((id) => id === e.artist);
+      if (selectedIds.length > 0) return selectedIds.some((id) => id === e.artist);
       return true;
     });
 
     return artistList.flatMap((artistData) => {
       const artistEras = filtered.filter((e) => e.artist === artistData.id);
-      return artistEras.length > 0
-        ? [{ artist: artistData, eras: artistEras }]
-        : [];
+      return artistEras.length > 0 ? [{ artist: artistData, eras: artistEras }] : [];
     });
   }, [eras, artist, selectedIds, artistList]);
 
@@ -71,16 +65,10 @@ export default function EventsEraFilter({ era, artist, onChange }: Props) {
                     className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-accent"
                   >
                     {imageSrc && (
-                      <img
-                        src={imageSrc}
-                        alt={e.name}
-                        className="size-4 shrink-0 rounded-xs"
-                      />
+                      <img src={imageSrc} alt={e.name} className="size-4 shrink-0 rounded-xs" />
                     )}
                     <span className="min-w-0 flex-1 truncate">{e.name}</span>
-                    {selected && (
-                      <span className="font-mono text-xs text-cosmo">●</span>
-                    )}
+                    {selected && <span className="font-mono text-xs text-cosmo">●</span>}
                   </button>
                 );
               })}

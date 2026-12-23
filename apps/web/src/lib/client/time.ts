@@ -18,26 +18,17 @@ export function formatDay(date: string) {
  * ("il y a 18 min"). Japanese reads narrow in both styles, since its long
  * style puts a space between the number and the unit ("4 時間前").
  */
-export function formatRelative(
-  date: Date,
-  style: "long" | "narrow",
-  locale = getLocale(),
-) {
+export function formatRelative(date: Date, style: "long" | "narrow", locale = getLocale()) {
   const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000);
   const [value, unit] = relativeUnit(diffSeconds);
   const format = (as: Intl.RelativeTimeFormatStyle) =>
-    new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: as }).format(
-      value,
-      unit,
-    );
+    new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: as }).format(value, unit);
 
   const text = format(locale === "ja" ? "narrow" : style);
   return /^[+\-\u2212]/.test(text) ? format("short") : text;
 }
 
-function relativeUnit(
-  diffSeconds: number,
-): [number, Intl.RelativeTimeFormatUnit] {
+function relativeUnit(diffSeconds: number): [number, Intl.RelativeTimeFormatUnit] {
   const abs = Math.abs(diffSeconds);
   if (abs < 60) return [diffSeconds, "second"];
   if (abs < 3600) return [Math.round(diffSeconds / 60), "minute"];
@@ -50,9 +41,6 @@ function relativeUnit(
  * one so it only reads zero once the deadline has passed.
  */
 export function timeLeft(now: Date, deadline: Date) {
-  const minutes = Math.max(
-    0,
-    Math.ceil((deadline.getTime() - now.getTime()) / 60_000),
-  );
+  const minutes = Math.max(0, Math.ceil((deadline.getTime() - now.getTime()) / 60_000));
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }

@@ -21,9 +21,7 @@ export type RevealBatch = {
 /**
  * COMO per candidate id, indexed by candidate id. Ids with no reveals hold 0.
  */
-export function sumComoPerCandidate(
-  reveals: Pick<Reveal, "candidateId" | "amount">[],
-): number[] {
+export function sumComoPerCandidate(reveals: Pick<Reveal, "candidateId" | "amount">[]): number[] {
   const como: number[] = [];
   for (const reveal of reveals) {
     como[reveal.candidateId] = (como[reveal.candidateId] ?? 0) + reveal.amount;

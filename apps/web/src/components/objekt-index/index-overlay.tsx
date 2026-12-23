@@ -14,10 +14,7 @@ import {
 } from "@/components/objekt/overlay/overlay-sheet";
 import SelectToggleButton from "@/components/objekt/overlay/select-toggle-button";
 import type { ListPick } from "@/hooks/use-add-collection-to-list";
-import {
-  collectionKey,
-  useObjektSelection,
-} from "@/hooks/use-objekt-selection";
+import { collectionKey, useObjektSelection } from "@/hooks/use-objekt-selection";
 import { useOverlaySheet } from "@/hooks/use-overlay-sheet";
 import { useShareLink } from "@/hooks/use-share-link";
 import { m } from "@/i18n/messages";
@@ -65,17 +62,8 @@ export function TopOverlay({ collection, objektLists }: TopOverlayProps) {
           <SheetSwap
             className="min-w-0 flex-1 transition-opacity group-data-[state=closed]/sheet:opacity-0"
             swapped={copied}
-            first={
-              <SheetTitle
-                wide={m.objekt_overlay_add_to_list()}
-                narrow={m.list_lists()}
-              />
-            }
-            second={
-              <SheetStatus
-                text={copied ? m.objekt_overlay_link_copied() : undefined}
-              />
-            }
+            first={<SheetTitle wide={m.objekt_overlay_add_to_list()} narrow={m.list_lists()} />}
+            second={<SheetStatus text={copied ? m.objekt_overlay_link_copied() : undefined} />}
           />
           <SheetCellButton
             {...sheet.handleProps}
@@ -122,11 +110,7 @@ export function TopOverlay({ collection, objektLists }: TopOverlayProps) {
         )}
       </OverlaySheet>
 
-      <ListSerialPicker
-        pick={pick}
-        collection={collection}
-        onClose={() => setPick(undefined)}
-      />
+      <ListSerialPicker pick={pick} collection={collection} onClose={() => setPick(undefined)} />
     </>
   );
 }
@@ -135,11 +119,7 @@ export function TopOverlay({ collection, objektLists }: TopOverlayProps) {
  * The corner for someone signed out, who can't select or list a collection but can still copy
  * its link.
  */
-export function ShareOverlay({
-  collection,
-}: {
-  collection: Objekt.Collection;
-}) {
+export function ShareOverlay({ collection }: { collection: Objekt.Collection }) {
   const { copied, share, shareRef } = useShareLink(collection.slug);
 
   return (

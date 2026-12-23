@@ -63,19 +63,13 @@ export default function ComposerOptions(props: Props) {
     name: "options",
     compute: (options) => options.length,
   });
-  const [keys, setKeys] = useState(() =>
-    Array.from({ length: count }, (_, index) => index),
-  );
+  const [keys, setKeys] = useState(() => Array.from({ length: count }, (_, index) => index));
   const next = useRef(count);
   const canAdd = count < MAX_LISTING_OPTIONS;
   const several = count > 1;
 
   function addOption() {
-    form.setValue(
-      "options",
-      [...form.getValues("options"), []],
-      dirtyOptions(form),
-    );
+    form.setValue("options", [...form.getValues("options"), []], dirtyOptions(form));
     const trades = form.getValues("trades");
     if (trades !== undefined) {
       form.setValue("trades", [...trades, 1], dirtyOptions(form));
@@ -145,9 +139,7 @@ export default function ComposerOptions(props: Props) {
         </Button>
       )}
 
-      <FieldError
-        errors={[formState.errors.options?.root, formState.errors.options]}
-      />
+      <FieldError errors={[formState.errors.options?.root, formState.errors.options]} />
     </section>
   );
 }
@@ -212,10 +204,7 @@ function OptionRows({
    * to hold, or a goal to reach, each trade asks for the whole of it.
    */
   function split(next: ListingFormWant[]) {
-    return splitTotals(
-      next,
-      closing === undefined ? Infinity : Math.max(totalWanted(wants), 1),
-    );
+    return splitTotals(next, closing === undefined ? Infinity : Math.max(totalWanted(wants), 1));
   }
 
   // objekt rows go above the payment row, which stays last
@@ -319,8 +308,7 @@ function OptionRows({
               canIncrement={
                 canStep(totals, index, 1) &&
                 // an "any of" row takes one of each while the listing counts what the poster has
-                (closing === undefined ||
-                  !choiceRepeats({ ...want, count: count + 1 }, 1))
+                (closing === undefined || !choiceRepeats({ ...want, count: count + 1 }, 1))
               }
               labels={{
                 group: countLabel,
@@ -364,17 +352,12 @@ function OptionRows({
                 count={count}
                 ranges={want.ranges}
                 error={
-                  form.getFieldState(
-                    `options.${option}.${index}.ranges`,
-                    formState,
-                  ).error?.message
+                  form.getFieldState(`options.${option}.${index}.ranges`, formState).error?.message
                 }
                 rangeErrors={want.ranges.map(
                   (_, range) =>
-                    form.getFieldState(
-                      `options.${option}.${index}.ranges.${range}`,
-                      formState,
-                    ).error?.message,
+                    form.getFieldState(`options.${option}.${index}.ranges.${range}`, formState)
+                      .error?.message,
                 )}
                 stepper={stepper}
                 offersNote={index === firstRange}
@@ -401,10 +384,7 @@ function OptionRows({
       })}
 
       {searching && (
-        <ComposerExactSearch
-          onPick={pickCollection}
-          onClose={() => setSearching(false)}
-        />
+        <ComposerExactSearch onPick={pickCollection} onClose={() => setSearching(false)} />
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -455,9 +435,7 @@ function OptionRows({
         </Button>
       </div>
       {!roomForRow && (
-        <p className="text-xs text-muted-foreground">
-          {m.listing_composer_wants_full()}
-        </p>
+        <p className="text-xs text-muted-foreground">{m.listing_composer_wants_full()}</p>
       )}
       {onRemoveOption !== undefined &&
         closing !== undefined &&
@@ -466,13 +444,7 @@ function OptionRows({
           <OptionRatio
             unitSize={unitSize}
             trades={trades}
-            stepper={
-              <PerTradeStepper
-                form={form}
-                option={option}
-                split={{ wants, trades }}
-              />
-            }
+            stepper={<PerTradeStepper form={form} option={option} split={{ wants, trades }} />}
           />
         )}
     </div>

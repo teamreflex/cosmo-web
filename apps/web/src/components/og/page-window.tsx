@@ -78,8 +78,7 @@ export function PageWindow({ page, backdrop, children }: WindowProps) {
                 alignItems: "center",
                 fontSize: 30,
                 fontWeight: 500,
-                color:
-                  link.page === page ? WINDOW_COLORS.text : WINDOW_COLORS.muted,
+                color: link.page === page ? WINDOW_COLORS.text : WINDOW_COLORS.muted,
               }}
             >
               {link.label().toLowerCase()}
@@ -117,10 +116,7 @@ export function PageWindow({ page, backdrop, children }: WindowProps) {
 /**
  * The bordered list a page's rows sit in, under the navbar.
  */
-export function WindowList(props: {
-  background?: string;
-  children: ReactNode;
-}) {
+export function WindowList(props: { background?: string; children: ReactNode }) {
   return (
     <div
       style={{
@@ -216,11 +212,7 @@ export function WindowRow({ image, title, dates, last, children }: RowProps) {
 /**
  * A square-cornered tag in the site's badge shape, such as an event's type or a listing's.
  */
-export function WindowTag(props: {
-  color: string;
-  background: string;
-  children: ReactNode;
-}) {
+export function WindowTag(props: { color: string; background: string; children: ReactNode }) {
   return (
     <div
       style={{

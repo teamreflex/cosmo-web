@@ -1,9 +1,5 @@
 import { useInvalidateListing } from "@/hooks/use-invalidate-listing";
-import {
-  type PickerRow,
-  type Picks,
-  useListingPicks,
-} from "@/hooks/use-listing-picks";
+import { type PickerRow, type Picks, useListingPicks } from "@/hooks/use-listing-picks";
 import { useLinksSeveral } from "@/hooks/use-user-state";
 import { m } from "@/i18n/messages";
 import { claimFailure, offerTokenRefusal } from "@/lib/client/errors/trades";
@@ -126,11 +122,7 @@ export default function ListingCounterSheet({
                     ? formatCounterError(error, [], counter)
                     : m.error_unknown()}
                 </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={resetErrorBoundary}
-                >
+                <Button variant="outline" size="sm" onClick={resetErrorBoundary}>
                   <IconRefresh /> {m.common_retry()}
                 </Button>
               </div>
@@ -239,13 +231,11 @@ function CounterForm({
     want,
     trade: toTradeWant(want),
   }));
-  const picks = useListingPicks(
-    listing,
-    claimer.option,
-    rows,
-    acceptanceOf(listing),
-    { units: offer.units, offered: offer.offered, picked: offer.picked },
-  );
+  const picks = useListingPicks(listing, claimer.option, rows, acceptanceOf(listing), {
+    units: offer.units,
+    offered: offer.offered,
+    picked: offer.picked,
+  });
   const terms = useCounterAmount(listing, by, offer.amount);
 
   // every objekt the sheet shows, which a refusal or the change summary names
@@ -278,11 +268,7 @@ function CounterForm({
           : undefined;
       toast.error(
         taken === undefined
-          ? formatCounterError(
-              error,
-              [...known.values()].map(namedItem),
-              counter,
-            )
+          ? formatCounterError(error, [...known.values()].map(namedItem), counter)
           : m.listing_confirm_pick_title({
               objekt: objektName(taken.collection, taken.attributes),
               serial: taken.serial === null ? "" : formatSerial(taken.serial),
@@ -350,12 +336,7 @@ function CounterForm({
           />
         )}
         {picks.ratio !== null && (
-          <ListingUnits
-            ratio={picks.ratio}
-            picks={picks}
-            poster={poster}
-            amount={terms.amount}
-          />
+          <ListingUnits ratio={picks.ratio} picks={picks} poster={poster} amount={terms.amount} />
         )}
         <div className="grid gap-6 md:grid-cols-2">
           <PoolSide
@@ -403,9 +384,7 @@ function CounterForm({
             disabled={send.isPending}
             onClick={onClose}
           >
-            {(counter
-              ? m.trade_page_counter_back_counter
-              : m.trade_page_counter_back)()}
+            {(counter ? m.trade_page_counter_back_counter : m.trade_page_counter_back)()}
           </Button>
           <Button
             variant="cosmo"
@@ -421,9 +400,7 @@ function CounterForm({
                   seen: listing.updatedAt,
                   units: picks.units,
                   picked: picks.offered,
-                  rows: picks.picked.map((row) =>
-                    row.map((pick) => pick.tokenId),
-                  ),
+                  rows: picks.picked.map((row) => row.map((pick) => pick.tokenId)),
                   amount: terms.sent,
                 },
               });
@@ -444,19 +421,11 @@ function CounterForm({
  * payment), the amount sent, whether it can be sent, and the payment `sender` sends
  * (ProposedPayment).
  */
-function useCounterAmount(
-  listing: ListingAt,
-  viewer: TradeSide,
-  seeded: number | null,
-) {
-  const [amount, setAmount] = useState(
-    seeded === null ? "" : toNumeric(seeded),
-  );
+function useCounterAmount(listing: ListingAt, viewer: TradeSide, seeded: number | null) {
+  const [amount, setAmount] = useState(seeded === null ? "" : toNumeric(seeded));
   const typed = amount.trim() === "" ? null : amountSchema.safeParse(amount);
-  const proposed =
-    takesAmount(listing) && typed?.success === true ? typed.data : undefined;
-  const resolved =
-    typed?.success === false ? null : claimTerms(listing, proposed);
+  const proposed = takesAmount(listing) && typed?.success === true ? typed.data : undefined;
+  const resolved = typed?.success === false ? null : claimTerms(listing, proposed);
   return {
     amount: resolved?.payment?.amount ?? null,
     sent: proposed === undefined ? undefined : amount.trim(),
@@ -477,12 +446,7 @@ function useCounterAmount(
 }
 
 // why Send waits, which the bar says under the counts, or null once the counter can go
-function counterHelp(
-  picks: Picks,
-  blocked: boolean,
-  ready: boolean,
-  diff: CounterDiff | null,
-) {
+function counterHelp(picks: Picks, blocked: boolean, ready: boolean, diff: CounterDiff | null) {
   if (picks.offered.length < picks.offeredCount) {
     return m.listing_detail_incomplete_offered({ count: picks.offeredCount });
   }
@@ -516,9 +480,9 @@ function PoolSide({
         tone={poster ? "have" : "want"}
         title={
           pooled
-            ? (poster
-                ? m.listing_detail_you_give_total
-                : m.listing_detail_you_get)({ count: picks.offeredCount })
+            ? (poster ? m.listing_detail_you_give_total : m.listing_detail_you_get)({
+                count: picks.offeredCount,
+              })
             : poster
               ? m.listing_detail_you_pay()
               : m.listing_detail_you_get_payment()
@@ -535,9 +499,7 @@ function PoolSide({
       {pooled &&
         (picks.ratio === null ? (
           <ObjektStrip
-            items={listing.items.filter((item) =>
-              picks.offered.includes(item.tokenId),
-            )}
+            items={listing.items.filter((item) => picks.offered.includes(item.tokenId))}
             captions
           />
         ) : (
@@ -582,9 +544,9 @@ function RowsSide({
             ? poster
               ? m.listing_detail_you_get_payment()
               : m.listing_detail_you_pay()
-            : (poster
-                ? m.listing_detail_you_get
-                : m.listing_detail_you_give_total)({ count: picks.giveTotal })
+            : (poster ? m.listing_detail_you_get : m.listing_detail_you_give_total)({
+                count: picks.giveTotal,
+              })
         }
       />
       <WantRows
@@ -612,11 +574,7 @@ function ChangeSummary({
   name: (tokenId: number) => string;
   currency: string | null;
 }) {
-  const { added, removed, units, amount } = describeCounterDiff(
-    diff,
-    name,
-    currency,
-  );
+  const { added, removed, units, amount } = describeCounterDiff(diff, name, currency);
   const lines = [
     added !== "" && removed !== ""
       ? m.trade_page_counter_swapped({ removed, added })

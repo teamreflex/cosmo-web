@@ -19,8 +19,9 @@ type Props = {
 };
 
 export default function ReportQueue({ filters }: Props) {
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useSuspenseInfiniteQuery(reportQueueQuery(filters));
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
+    reportQueueQuery(filters),
+  );
   const rows = data.pages.flatMap((page) => page.rows);
 
   return (

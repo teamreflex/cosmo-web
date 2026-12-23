@@ -14,10 +14,7 @@ import { useInvalidateLinks } from "@/hooks/use-invalidate-links";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { env } from "@/lib/env/client";
-import {
-  $generateVerificationCode,
-  $verifyCosmoBio,
-} from "@/lib/functions/auth";
+import { $generateVerificationCode, $verifyCosmoBio } from "@/lib/functions/auth";
 import { artistsQuery } from "@/lib/queries/core";
 import type { SearchedCosmoUser } from "@/lib/universal/cosmo-accounts";
 import { isAccountErrorCode } from "@/lib/universal/errors/accounts";
@@ -69,11 +66,7 @@ export default function LinkCosmo({ trigger, label, disabled }: Props) {
           render={<Button variant="cosmo" className="max-sm:h-11" />}
           disabled={disabled}
         >
-          <img
-            src="/cosmo.webp"
-            alt=""
-            className="aspect-square size-5 rounded-full"
-          />
+          <img src="/cosmo.webp" alt="" className="aspect-square size-5 rounded-full" />
           <span>{label ?? m.link_cosmo_title()}</span>
         </DialogTrigger>
       ) : (
@@ -108,19 +101,13 @@ function LinkCosmoWizard({ onClose }: LinkCosmoWizardProps) {
     onClose();
   }
 
-  function getProfileImage(
-    user: SearchedCosmoUser,
-    artistId: ValidArtist,
-  ): string | undefined {
-    return user.userProfiles.find((p) => p.artistId === artistId)?.image
-      .thumbnail;
+  function getProfileImage(user: SearchedCosmoUser, artistId: ValidArtist): string | undefined {
+    return user.userProfiles.find((p) => p.artistId === artistId)?.image.thumbnail;
   }
 
   return (
     <div className="flex flex-col items-center justify-center">
-      {state.step === "info" && (
-        <InfoStep onContinue={() => setState({ step: "artist" })} />
-      )}
+      {state.step === "info" && <InfoStep onContinue={() => setState({ step: "artist" })} />}
 
       {state.step === "artist" && (
         <Suspense
@@ -136,9 +123,7 @@ function LinkCosmoWizard({ onClose }: LinkCosmoWizardProps) {
             </div>
           }
         >
-          <ArtistStep
-            onContinue={(artistId) => setState({ step: "search", artistId })}
-          />
+          <ArtistStep onContinue={(artistId) => setState({ step: "search", artistId })} />
         </Suspense>
       )}
 
@@ -208,9 +193,7 @@ function ArtistStep({ onContinue }: ArtistStepProps) {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <p className="text-center text-sm text-muted-foreground">
-        {m.link_cosmo_select_artist()}
-      </p>
+      <p className="text-center text-sm text-muted-foreground">{m.link_cosmo_select_artist()}</p>
 
       <div className="flex flex-col gap-2">
         {artistList.map((artist) => {
@@ -279,9 +262,7 @@ function SearchStep({ artistId, onContinue }: SearchStepProps) {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <p className="text-center text-sm text-muted-foreground">
-        {m.link_cosmo_search_account()}
-      </p>
+      <p className="text-center text-sm text-muted-foreground">{m.link_cosmo_search_account()}</p>
 
       <Field data-invalid={error !== null}>
         <CosmoUserCombobox
@@ -296,11 +277,7 @@ function SearchStep({ artistId, onContinue }: SearchStepProps) {
         {error !== null && <FieldError>{formatError(error)}</FieldError>}
       </Field>
 
-      <Button
-        className="mx-auto w-fit"
-        onClick={handleSelect}
-        disabled={!selected || isPending}
-      >
+      <Button className="mx-auto w-fit" onClick={handleSelect} disabled={!selected || isPending}>
         {isPending && <IconLoader2 className="size-4 animate-spin" />}
         <span>{m.link_cosmo_select_account()}</span>
       </Button>
@@ -349,9 +326,7 @@ function CodeStep({ code, onSuccess, onBack }: CodeStepProps) {
     return (
       <div className="flex w-full flex-col items-center gap-4">
         <IconLoader2 className="size-8 animate-spin" />
-        <p className="text-sm text-muted-foreground">
-          {m.link_cosmo_checking()}
-        </p>
+        <p className="text-sm text-muted-foreground">{m.link_cosmo_checking()}</p>
       </div>
     );
   }
@@ -362,12 +337,7 @@ function CodeStep({ code, onSuccess, onBack }: CodeStepProps) {
         <span className="rounded-md bg-muted px-4 py-2 font-mono text-2xl font-bold tracking-widest">
           {code}
         </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={handleCopy}
-          aria-label={m.aria_copy_code()}
-        >
+        <Button variant="ghost" size="icon" onClick={handleCopy} aria-label={m.aria_copy_code()}>
           {copied ? (
             <IconCheck className="size-4" />
           ) : (
@@ -381,9 +351,7 @@ function CodeStep({ code, onSuccess, onBack }: CodeStepProps) {
       </p>
 
       {isNotFound && (
-        <p className="text-center text-sm text-destructive">
-          {m.link_cosmo_error_not_found()}
-        </p>
+        <p className="text-center text-sm text-destructive">{m.link_cosmo_error_not_found()}</p>
       )}
 
       {error !== null && !isNotFound && (
@@ -420,9 +388,7 @@ function SuccessStep({ nickname, profileImage, onClose }: SuccessStepProps) {
       <div className="flex items-center gap-4">
         <Avatar className="size-16">
           <AvatarImage src={profileImage} alt={nickname} />
-          <AvatarFallback className="text-xl">
-            {nickname.charAt(0).toUpperCase()}
-          </AvatarFallback>
+          <AvatarFallback className="text-xl">{nickname.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
 
         <div className="flex flex-col">
@@ -432,9 +398,7 @@ function SuccessStep({ nickname, profileImage, onClose }: SuccessStepProps) {
 
       <Button onClick={onClose}>{m.common_close()}</Button>
 
-      <p className="text-xs text-muted-foreground">
-        {m.link_cosmo_remove_code()}
-      </p>
+      <p className="text-xs text-muted-foreground">{m.link_cosmo_remove_code()}</p>
     </div>
   );
 }

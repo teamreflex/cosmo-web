@@ -68,12 +68,7 @@ function TradeSlipSkeleton({ tab }: { tab: MyTradesTab }) {
             </>
           }
           time={
-            <span
-              className={cn(
-                "flex items-center",
-                tab === "active" ? "h-5" : "h-4",
-              )}
-            >
+            <span className={cn("flex items-center", tab === "active" ? "h-5" : "h-4")}>
               <Skeleton className="h-3 w-12" />
             </span>
           }

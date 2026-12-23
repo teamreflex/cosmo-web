@@ -111,9 +111,7 @@ const rows = [
  * Lists `resource:action` pairs. The rows' union type marks the resources a
  * row leaves out as optional, hence the `undefined`.
  */
-function flatten(permissions: {
-  readonly [resource: string]: readonly string[] | undefined;
-}) {
+function flatten(permissions: { readonly [resource: string]: readonly string[] | undefined }) {
   return Object.entries(permissions).flatMap(([resource, actions = []]) =>
     actions.map((action) => `${resource}:${action}`),
   );

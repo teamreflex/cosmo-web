@@ -1,13 +1,6 @@
 import { m } from "@/i18n/messages";
-import type {
-  AdminReportDetail,
-  AdminReportRowTarget,
-  BanLength,
-} from "@/lib/universal/reports";
-import type {
-  ReportStatus,
-  StoredReportReason,
-} from "@apollo/database/web/types";
+import type { AdminReportDetail, AdminReportRowTarget, BanLength } from "@/lib/universal/reports";
+import type { ReportStatus, StoredReportReason } from "@apollo/database/web/types";
 import { type DeadlineOwed, owedAtDeadline } from "@apollo/trades/lifecycle";
 
 const reasonLabels = {
@@ -45,10 +38,7 @@ export function reportOwed(report: AdminReportDetail) {
  * A report's label in the staff queue and detail: a deadline dispute says
  * what the trade still owes, objekts, a payment or both.
  */
-export function reportTitle(
-  reason: StoredReportReason,
-  owed: DeadlineOwed | null,
-) {
+export function reportTitle(reason: StoredReportReason, owed: DeadlineOwed | null) {
   if (reason !== "deadline_passed" || owed === null) {
     return reportReasonLabel(reason);
   }

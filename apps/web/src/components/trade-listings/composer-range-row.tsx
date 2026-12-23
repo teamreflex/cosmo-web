@@ -17,26 +17,11 @@ import {
 } from "@/lib/universal/trade-listing-form";
 import { cn } from "@/lib/utils";
 import { type ArtistValues, wantSummaryParts } from "@apollo/trades/composer";
-import {
-  MAX_RANGE_CLAUSES,
-  MAX_RANGE_VALUES,
-  type RangeFilter,
-} from "@apollo/trades/range";
+import { MAX_RANGE_CLAUSES, MAX_RANGE_VALUES, type RangeFilter } from "@apollo/trades/range";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import {
-  IconChevronDown,
-  IconInfoCircle,
-  IconPlus,
-  IconX,
-} from "@tabler/icons-react";
+import { IconChevronDown, IconInfoCircle, IconPlus, IconX } from "@tabler/icons-react";
 import { useQueries, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  type ReactNode,
-  Suspense,
-  useDeferredValue,
-  useId,
-  useState,
-} from "react";
+import { type ReactNode, Suspense, useDeferredValue, useId, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useDebounceValue } from "usehooks-ts";
 import type { ArtistValueToggle } from "../collection/artist-value-toggle";
@@ -149,16 +134,12 @@ export default function ComposerRangeRow({
               aria-expanded={expanded}
               aria-controls={chipsId}
               aria-label={
-                expanded
-                  ? m.listing_composer_range_collapse()
-                  : m.listing_composer_range_edit()
+                expanded ? m.listing_composer_range_collapse() : m.listing_composer_range_edit()
               }
               onClick={() => setExpanded((open) => !open)}
               className="text-muted-foreground"
             >
-              <IconChevronDown
-                className={cn("transition-transform", expanded && "rotate-180")}
-              />
+              <IconChevronDown className={cn("transition-transform", expanded && "rotate-180")} />
             </Button>
             <Button
               type="button"
@@ -180,17 +161,11 @@ export default function ComposerRangeRow({
           {expanded ? (
             <ErrorBoundary fallback={<ChipsSkeleton ranges={ranges.length} />}>
               <Suspense fallback={<ChipsSkeleton ranges={ranges.length} />}>
-                <RangeEditors
-                  ranges={ranges}
-                  clause={clause}
-                  onChange={onChange}
-                />
+                <RangeEditors ranges={ranges} clause={clause} onChange={onChange} />
               </Suspense>
             </ErrorBoundary>
           ) : (
-            ranges.map((filter, index) =>
-              clause(index, <NarrowedBadges filter={filter} />),
-            )
+            ranges.map((filter, index) => clause(index, <NarrowedBadges filter={filter} />))
           )}
           {expanded && (
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -220,8 +195,7 @@ export default function ComposerRangeRow({
         <span className="min-w-0 text-sm break-words">
           {summary.label.length > 0 && (
             <span dir="auto" className="font-semibold">
-              <span className="font-mono tabular-nums">{summary.count}</span>{" "}
-              {summary.label}
+              <span className="font-mono tabular-nums">{summary.count}</span> {summary.label}
             </span>
           )}
           <MatchCount
@@ -250,9 +224,7 @@ export default function ComposerRangeRow({
               message={m.listing_composer_range_offers}
               markup={{
                 b: ({ children }) => (
-                  <strong className="font-semibold text-foreground">
-                    {children}
-                  </strong>
+                  <strong className="font-semibold text-foreground">{children}</strong>
                 ),
               }}
             />
@@ -354,9 +326,7 @@ function RangeEditors({
       <RangeChips
         filter={filter}
         values={values}
-        onChange={(next) =>
-          onChange(ranges.map((range, i) => (i === index ? next : range)))
-        }
+        onChange={(next) => onChange(ranges.map((range, i) => (i === index ? next : range)))}
       />,
     ),
   );
@@ -379,8 +349,7 @@ function RangeChips({
   const chips = rangeToChipFilters(filter);
   const update = (change: Partial<RangeChipFilters>) =>
     onChange(applyChipUpdate(filter, change, values));
-  const setColumns: SetCosmoFilters = (input) =>
-    update(resolveUpdate(input, chips));
+  const setColumns: SetCosmoFilters = (input) => update(resolveUpdate(input, chips));
   // a season or class picked under an artist the range hasn't picked adds that artist
   const adding = ({ artist, value, values }: ArtistValueToggle) =>
     values.includes(value) && !chips.artists.includes(artist)
@@ -389,10 +358,7 @@ function RangeChips({
 
   return (
     <>
-      <RangeArtistChip
-        artists={chips.artists}
-        onChange={(artists) => update({ artists })}
-      />
+      <RangeArtistChip artists={chips.artists} onChange={(artists) => update({ artists })} />
       <FilterMemberChip
         members={chips.member}
         artists={chips.artists}
@@ -410,9 +376,7 @@ function RangeChips({
         seasons={chips.season}
         artists={chips.artists}
         scoped
-        onToggle={(change) =>
-          update({ season: change.values, ...adding(change) })
-        }
+        onToggle={(change) => update({ season: change.values, ...adding(change) })}
         onClear={() => update({ season: [] })}
         allArtists
         unsetLabel={m.filter_value_any()}
@@ -421,9 +385,7 @@ function RangeChips({
         classes={chips.class}
         artists={chips.artists}
         scoped
-        onToggle={(change) =>
-          update({ class: change.values, ...adding(change) })
-        }
+        onToggle={(change) => update({ class: change.values, ...adding(change) })}
         onClear={() => update({ class: [] })}
         allArtists
         unsetLabel={m.filter_value_any()}
@@ -482,13 +444,7 @@ function MatchCount({
   );
 }
 
-function SettledCount({
-  ranges,
-  separated,
-}: {
-  ranges: RangeFilter[];
-  separated: boolean;
-}) {
+function SettledCount({ ranges, separated }: { ranges: RangeFilter[]; separated: boolean }) {
   const { data } = useSuspenseQuery(rangeMatchCountQuery(ranges));
 
   return data.total === 0 ? (

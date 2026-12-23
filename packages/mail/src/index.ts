@@ -2,12 +2,7 @@ import { SendEmailCommand, SESClient } from "@aws-sdk/client-ses";
 import type { SESClientConfig } from "@aws-sdk/client-ses";
 import { render, toPlainText } from "react-email";
 import type { Mail } from "./content";
-export type {
-  Mail,
-  MailObjekt,
-  MailTradeSide,
-  NotificationItem,
-} from "./content";
+export type { Mail, MailObjekt, MailTradeSide, NotificationItem } from "./content";
 export type { RenderConfig } from "./emails/_components/layout";
 export { default as AccountDeletionEmail } from "./emails/account-deletion";
 export { default as EmailChangeEmail } from "./emails/email-change";

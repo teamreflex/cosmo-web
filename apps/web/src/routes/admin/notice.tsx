@@ -8,14 +8,12 @@ import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/admin/notice")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ site: ["manage"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ site: ["manage"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
     await context.queryClient.query({ ...noticeQuery, staleTime: "static" });
   },
-  head: () =>
-    defineHead({ title: m.admin_notice_title(), canonical: "/admin/notice" }),
+  head: () => defineHead({ title: m.admin_notice_title(), canonical: "/admin/notice" }),
   component: RouteComponent,
 });
 

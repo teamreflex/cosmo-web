@@ -1,10 +1,7 @@
 import { useProfileTarget } from "@/hooks/use-profile";
 import { m } from "@/i18n/messages";
 import { formatCount } from "@/lib/client/number";
-import {
-  progressLeaderboardQuery,
-  progressRankQuery,
-} from "@/lib/queries/progress";
+import { progressLeaderboardQuery, progressRankQuery } from "@/lib/queries/progress";
 import type { LeaderboardItem } from "@/lib/universal/progress";
 import { cn } from "@/lib/utils";
 import type { ValidOnlineType } from "@apollo/cosmo/types/common";
@@ -26,12 +23,7 @@ export default function ProgressLeaderboardContent(props: Props) {
   const [{ data }, { data: rank }] = useSuspenseQueries({
     queries: [
       progressLeaderboardQuery(props.member, props.onlineType, props.season),
-      progressRankQuery(
-        props.address,
-        props.member,
-        props.onlineType,
-        props.season,
-      ),
+      progressRankQuery(props.address, props.member, props.onlineType, props.season),
     ],
   });
 
@@ -42,9 +34,7 @@ export default function ProgressLeaderboardContent(props: Props) {
     <div className="flex flex-col gap-5 p-5">
       <div className="flex items-center gap-4 rounded-xl border border-cosmo/45 bg-cosmo/14 px-4 py-3.5">
         {rank === null ? (
-          <p className="text-sm text-muted-foreground">
-            {m.progress_unranked()}
-          </p>
+          <p className="text-sm text-muted-foreground">{m.progress_unranked()}</p>
         ) : (
           <>
             <span className="text-3xl leading-none font-bold tabular-nums">
@@ -74,20 +64,11 @@ export default function ProgressLeaderboardContent(props: Props) {
               key={item.address}
               className={cn(
                 "grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-lg px-3 py-2 text-sm transition-colors sm:grid-cols-[1.25rem_minmax(0,1fr)_6rem_2.75rem] sm:py-0",
-                isTarget
-                  ? "bg-cosmo/14 ring-1 ring-cosmo/45 ring-inset"
-                  : "hover:bg-accent/40",
+                isTarget ? "bg-cosmo/14 ring-1 ring-cosmo/45 ring-inset" : "hover:bg-accent/40",
               )}
             >
-              <RankNumber
-                rank={item.rank}
-                className="text-right font-semibold"
-              />
-              <ProfileLink
-                item={item}
-                member={props.member}
-                className="truncate font-semibold"
-              />
+              <RankNumber rank={item.rank} className="text-right font-semibold" />
+              <ProfileLink item={item} member={props.member} className="truncate font-semibold" />
               <span className="text-right font-bold tabular-nums sm:col-start-4 sm:row-start-1">
                 {value}%
               </span>

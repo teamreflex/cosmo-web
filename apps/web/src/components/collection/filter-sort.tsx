@@ -5,9 +5,7 @@ import { supportedSort } from "@/lib/universal/sorts";
 import type { ValidSort } from "@apollo/cosmo/types/common";
 import type { CollectionDataSource } from "@apollo/util";
 import FilterChip from "./filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "./single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "./single-select-list";
 
 type Props = {
   sort: CosmoFilters["sort"];
@@ -58,12 +56,7 @@ export default function SortFilter(props: Props) {
       width={240}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

@@ -1,9 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import {
-  $fetchListShelf,
-  $fetchObjektList,
-  $getObjektListWithUser,
-} from "../functions/lists";
+import { $fetchListShelf, $fetchObjektList, $getObjektListWithUser } from "../functions/lists";
 
 /**
  * Fetch a user's lists for the profile shelf. Keyed by user id so list
@@ -35,8 +31,7 @@ const LIST_DETAIL_STALE_TIME = 30_000;
 export const objektListDetailQuery = (userId: string, slug: string) =>
   queryOptions({
     queryKey: [...objektListDetailKey, "slug", userId, slug],
-    queryFn: ({ signal }) =>
-      $fetchObjektList({ signal, data: { userId, slug } }),
+    queryFn: ({ signal }) => $fetchObjektList({ signal, data: { userId, slug } }),
     staleTime: LIST_DETAIL_STALE_TIME,
   });
 

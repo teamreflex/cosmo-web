@@ -11,9 +11,7 @@ const SEND_TIMEOUT = "30 seconds";
 export class Mailer extends Context.Service<Mailer>()("app/Mailer", {
   make: Effect.gen(function* () {
     // the kill switch for send-notification-emails
-    const enabled = yield* Config.Boolean("NOTIFICATION_EMAILS").pipe(
-      Config.withDefault(false),
-    );
+    const enabled = yield* Config.Boolean("NOTIFICATION_EMAILS").pipe(Config.withDefault(false));
     if (!enabled) return { enabled };
 
     const endpoint = yield* Config.option(Config.URL("MAIL_SES_ENDPOINT"));
@@ -30,12 +28,8 @@ export class Mailer extends Context.Service<Mailer>()("app/Mailer", {
       appName,
       from: yield* Config.NonEmptyString("MAIL_SES_FROM"),
       region: yield* Config.NonEmptyString("MAIL_SES_REGION"),
-      accessKeyId: Redacted.value(
-        yield* Config.Redacted("MAIL_SES_ACCESS_KEY"),
-      ),
-      secretAccessKey: Redacted.value(
-        yield* Config.Redacted("MAIL_SES_SECRET_KEY"),
-      ),
+      accessKeyId: Redacted.value(yield* Config.Redacted("MAIL_SES_ACCESS_KEY")),
+      secretAccessKey: Redacted.value(yield* Config.Redacted("MAIL_SES_SECRET_KEY")),
       endpoint: Option.getOrUndefined(Option.map(endpoint, (url) => url.href)),
     });
 

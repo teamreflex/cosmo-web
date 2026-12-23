@@ -45,11 +45,7 @@ export function objektImageKey(ref: ObjektImageRef, name: ObjektImageName) {
 /**
  * Public URL of a WebP rendition, served by the CDN in front of the bucket.
  */
-export function objektImageUrl(
-  cdnUrl: string,
-  ref: ObjektImageRef,
-  name: ObjektImageName,
-) {
+export function objektImageUrl(cdnUrl: string, ref: ObjektImageRef, name: ObjektImageName) {
   return `${cdnUrl}/${objektImageKey(ref, name)}`;
 }
 
@@ -143,10 +139,7 @@ export function objektImageSrcSet(
   sizes: readonly ObjektImageSize[],
 ) {
   return sizes
-    .map(
-      (size) =>
-        `${objektImageUrl(cdnUrl, ref, size)} ${OBJEKT_IMAGE_WIDTHS[size]}w`,
-    )
+    .map((size) => `${objektImageUrl(cdnUrl, ref, size)} ${OBJEKT_IMAGE_WIDTHS[size]}w`)
     .join(", ");
 }
 
@@ -193,23 +186,14 @@ export type AvatarCrop = {
  * put a crop that touches an edge a pixel past it, so the square is held
  * inside the image.
  */
-export function avatarCropRect(
-  crop: AvatarCrop,
-  image: { width: number; height: number },
-) {
+export function avatarCropRect(crop: AvatarCrop, image: { width: number; height: number }) {
   const side = Math.max(
     1,
     Math.min(Math.round(crop.size * image.width), image.width, image.height),
   );
   return {
-    left: Math.min(
-      Math.max(Math.round(crop.x * image.width), 0),
-      image.width - side,
-    ),
-    top: Math.min(
-      Math.max(Math.round(crop.y * image.height), 0),
-      image.height - side,
-    ),
+    left: Math.min(Math.max(Math.round(crop.x * image.width), 0), image.width - side),
+    top: Math.min(Math.max(Math.round(crop.y * image.height), 0), image.height - side),
     width: side,
     height: side,
   };

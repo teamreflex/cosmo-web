@@ -1,9 +1,6 @@
 import type { RangeFilter } from "@apollo/trades/range";
 import { describe, expect, test } from "bun:test";
-import {
-  parseObjektSearch,
-  type SearchVocabulary,
-} from "../src/lib/universal/objekt-search";
+import { parseObjektSearch, type SearchVocabulary } from "../src/lib/universal/objekt-search";
 
 const vocabulary: SearchVocabulary = {
   members: [
@@ -56,11 +53,7 @@ describe("parseObjektSearch", () => {
     ["a name without its diacritics", "mobius club", ["Möbius Club"]],
     ["an alias", "s1", ["SeoYeon"]],
     ["a unit", "oec", ["KimLip", "JinSoul", "Choerry"]],
-    [
-      "a unit of several words",
-      "odd eye circle",
-      ["KimLip", "JinSoul", "Choerry"],
-    ],
+    ["a unit of several words", "odd eye circle", ["KimLip", "JinSoul", "Choerry"]],
     ["a pairing label", "s1 x s3", ["S1 X S3"]],
     [
       "a unit and the member spelled the same",
@@ -73,9 +66,7 @@ describe("parseObjektSearch", () => {
 
   test("an alias names only the members the vocabulary holds", () => {
     // the kre unit also lists SooMin, who has no collection here
-    expect(ranges("kre")).toEqual([
-      range({ member: ["SeoYeon", "JiWoo", "ChaeYeon"] }),
-    ]);
+    expect(ranges("kre")).toEqual([range({ member: ["SeoYeon", "JiWoo", "ChaeYeon"] })]);
   });
 
   test("a class alias names its class", () => {
@@ -122,9 +113,7 @@ describe("parseObjektSearch", () => {
   });
 
   test("a repeated short code is one range", () => {
-    expect(ranges("b201 b201z")).toEqual([
-      range({ season: ["Binary01"], collectionNo: ["201Z"] }),
-    ]);
+    expect(ranges("b201 b201z")).toEqual([range({ season: ["Binary01"], collectionNo: ["201Z"] })]);
   });
 
   test("a short code another term rules out matches nothing", () => {
@@ -135,11 +124,7 @@ describe("parseObjektSearch", () => {
     ["a member before a class", "do", range({ member: ["DoHun"] })],
     ["a season before a class", "sp", range({ season: ["Spring25"] })],
     ["a class once nothing else fits", "spe", range({ class: ["Special"] })],
-    [
-      "every name it starts",
-      "chae",
-      range({ member: ["ChaeYeon", "ChaeWon"] }),
-    ],
+    ["every name it starts", "chae", range({ member: ["ChaeYeon", "ChaeWon"] })],
   ])("a prefix names %s", (_, query, expected) => {
     expect(ranges(query)).toEqual([expected]);
   });
@@ -148,17 +133,10 @@ describe("parseObjektSearch", () => {
     ["swapped letters", "seoyoen", range({ member: ["SeoYeon"] })],
     ["a missing letter", "nakyung", range({ member: ["NaKyoung"] })],
     ["an extra letter", "firstt", range({ class: ["First"] })],
-    [
-      "a wrong letter in a four-letter term",
-      "zer0",
-      range({ class: ["Zero"] }),
-    ],
-  ])(
-    "a misspelling with %s names what it is one edit from",
-    (_, query, expected) => {
-      expect(ranges(query)).toEqual([expected]);
-    },
-  );
+    ["a wrong letter in a four-letter term", "zer0", range({ class: ["Zero"] })],
+  ])("a misspelling with %s names what it is one edit from", (_, query, expected) => {
+    expect(ranges(query)).toEqual([expected]);
+  });
 
   test.each([
     ["two edits from a name", "seoyone kimlip", ["seoyone"]],

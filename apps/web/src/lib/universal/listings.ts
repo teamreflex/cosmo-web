@@ -35,9 +35,7 @@ export type ListingStats = {
   maxUsd: number;
 };
 
-export function listingStats(
-  listings: CollectionListing[],
-): ListingStats | null {
+export function listingStats(listings: CollectionListing[]): ListingStats | null {
   const prices = listings
     .flatMap((l) => (l.priceUsd === null ? [] : [l.priceUsd]))
     .sort((a, b) => a - b);

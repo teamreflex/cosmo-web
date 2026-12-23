@@ -2,17 +2,9 @@ import { LogoSVG } from "@/components/logo";
 import { IdnttWordmark } from "@/components/objekt/artist-logo";
 import { getVariantBack } from "@/components/objekt/variant-gradients";
 import { luminance, withAlpha } from "@/lib/universal/colour";
-import {
-  objektNameSize,
-  PANEL_WIDTH,
-  seasonParts,
-} from "@/lib/universal/objekt-card";
+import { objektNameSize, PANEL_WIDTH, seasonParts } from "@/lib/universal/objekt-card";
 import type { ObjektCard, ObjektCardBack } from "@/lib/universal/objekt-card";
-import {
-  OBJEKT_ASPECT,
-  OBJEKT_RADIUS,
-  OG_CARD_FONTS,
-} from "@/lib/universal/og-card";
+import { OBJEKT_ASPECT, OBJEKT_RADIUS, OG_CARD_FONTS } from "@/lib/universal/og-card";
 import { hasTrebleClef } from "@/lib/universal/seasons";
 import { toUiArtist } from "@apollo/cosmo/types/common";
 import type { CSSProperties, ReactNode } from "react";
@@ -21,8 +13,7 @@ import triplesClef from "../../../public/objekt-back/triples-clef.png?inline";
 import triplesCube from "../../../public/objekt-back/triples-cube.png?inline";
 
 const BACKGROUND = "#141519";
-const CARD_SHADOW =
-  "0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4)";
+const CARD_SHADOW = "0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4)";
 
 const OBJEKT_WIDTH = 349;
 const OBJEKT_HEIGHT = Math.round(OBJEKT_WIDTH * OBJEKT_ASPECT);
@@ -136,16 +127,9 @@ export default function ObjektCardImage({ card }: Props) {
           }}
         >
           {card.back.image === null ? (
-            <RecreatedBack
-              back={card.back}
-              background={card.background}
-              ink={card.ink}
-            />
+            <RecreatedBack back={card.back} background={card.background} ink={card.ink} />
           ) : (
-            <img
-              src={card.back.image}
-              style={{ width: "100%", height: "100%" }}
-            />
+            <img src={card.back.image} style={{ width: "100%", height: "100%" }} />
           )}
         </div>
       </div>
@@ -227,9 +211,7 @@ export default function ObjektCardImage({ card }: Props) {
               }}
             />
           )}
-          <div style={{ fontSize: 30, fontWeight: 700 }}>
-            {card.artist.name}
-          </div>
+          <div style={{ fontSize: 30, fontWeight: 700 }}>{card.artist.name}</div>
         </div>
         <div style={{ width: 100, height: 60, display: "flex" }}>
           <LogoSVG colors={{ ink: card.ink, eyes: card.background }} />
@@ -404,11 +386,7 @@ function RecreatedBack({
     maskSize: "contain",
     maskRepeat: "no-repeat",
   });
-  const place = (
-    top: number,
-    left: number,
-    style: CSSProperties = {},
-  ): CSSProperties => ({
+  const place = (top: number, left: number, style: CSSProperties = {}): CSSProperties => ({
     position: "absolute",
     top: unit(top),
     left: unit(left),
@@ -428,9 +406,7 @@ function RecreatedBack({
     <div style={place(top, 5.078, { fontSize: unit(3.832) })}>{text}</div>
   );
   const value = (top: number, content: ReactNode) => (
-    <div style={place(top, 4.524, { fontSize: unit(11.357), fontWeight: 500 })}>
-      {content}
-    </div>
+    <div style={place(top, 4.524, { fontSize: unit(11.357), fontWeight: 500 })}>{content}</div>
   );
   // down the right edge, reading top to bottom
   const edge = (top: number, left: number, style: CSSProperties) =>
@@ -502,10 +478,7 @@ function RecreatedBack({
       )}
 
       {rule(32.964)}
-      {label(
-        33.846,
-        artist === "idntt" && back.class === "Unit" ? "UNIT" : "NAME",
-      )}
+      {label(33.846, artist === "idntt" && back.class === "Unit" ? "UNIT" : "NAME")}
       {value(39.215, back.member)}
 
       {rule(53.324)}
@@ -561,9 +534,7 @@ function RecreatedBack({
         ℗&amp;© MODHAUS. All Rights Reserved.
       </div>
 
-      <div
-        style={edge(13.481, 88.004, { fontSize: unit(5.079), fontWeight: 700 })}
-      >
+      <div style={edge(13.481, 88.004, { fontSize: unit(5.079), fontWeight: 700 })}>
         {back.member}
       </div>
       {artist === "tripleS" && (

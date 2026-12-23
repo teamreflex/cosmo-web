@@ -20,8 +20,7 @@ export const $fetchSystemStatus = createServerFn().handler(async () => {
   }
 
   const age = differenceInMinutes(new Date(), timestamp);
-  const status: SystemStatus =
-    age < 30 ? "normal" : age < 60 ? "degraded" : "down";
+  const status: SystemStatus = age < 30 ? "normal" : age < 60 ? "degraded" : "down";
 
   return {
     processor: {

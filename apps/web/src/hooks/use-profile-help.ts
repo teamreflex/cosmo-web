@@ -14,9 +14,7 @@ export type ProfileHelpContextValue = {
   register: (help: ProfileHelp) => () => void;
 };
 
-export const ProfileHelpContext = createContext<ProfileHelpContextValue | null>(
-  null,
-);
+export const ProfileHelpContext = createContext<ProfileHelpContextValue | null>(null);
 
 /**
  * The profile header's actions menu reads the current tab's help from here,

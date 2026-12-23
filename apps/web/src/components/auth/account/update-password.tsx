@@ -49,18 +49,13 @@ export default function UpdatePassword() {
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex w-full flex-col gap-2"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex w-full flex-col gap-2">
       <Controller
         control={form.control}
         name="currentPassword"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="currentPassword">
-              {m.auth_current_password()}
-            </FieldLabel>
+            <FieldLabel htmlFor="currentPassword">{m.auth_current_password()}</FieldLabel>
             <Input
               id="currentPassword"
               type="password"
@@ -78,9 +73,7 @@ export default function UpdatePassword() {
         name="newPassword"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="newPassword">
-              {m.auth_new_password()}
-            </FieldLabel>
+            <FieldLabel htmlFor="newPassword">{m.auth_new_password()}</FieldLabel>
             <Input
               id="newPassword"
               type="password"
@@ -94,13 +87,8 @@ export default function UpdatePassword() {
       />
 
       <div className="flex justify-end">
-        <Button
-          type="submit"
-          disabled={mutation.isPending || form.formState.isDirty === false}
-        >
-          {mutation.isPending && (
-            <IconLoader2 className="h-4 w-4 animate-spin" />
-          )}
+        <Button type="submit" disabled={mutation.isPending || form.formState.isDirty === false}>
+          {mutation.isPending && <IconLoader2 className="h-4 w-4 animate-spin" />}
           <span>{m.common_update()}</span>
         </Button>
       </div>

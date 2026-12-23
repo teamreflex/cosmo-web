@@ -1,7 +1,4 @@
-import type {
-  ObjektSummariesResponseSchema,
-  ObjektSummarySchema,
-} from "../schema/collection";
+import type { ObjektSummariesResponseSchema, ObjektSummarySchema } from "../schema/collection";
 
 export type ObjektSummariesResponse = typeof ObjektSummariesResponseSchema.Type;
 

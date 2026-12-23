@@ -29,17 +29,10 @@ export const offerTones = {
     bg: "bg-amber-500/10",
     text: "text-amber-700 dark:text-amber-500",
   },
-} as const satisfies Record<
-  OfferSide,
-  Record<"border" | "bg" | "text", string>
->;
+} as const satisfies Record<OfferSide, Record<"border" | "bg" | "text", string>>;
 
 // the picks with the card's copy added, or its collection's pick taken out
-export function togglePick<T extends OfferPicks>(
-  picks: T,
-  side: OfferSide,
-  card: OfferCard,
-): T {
+export function togglePick<T extends OfferPicks>(picks: T, side: OfferSide, card: OfferCard): T {
   const picked = new Map(picks[side]);
   if (!picked.delete(card.slug)) picked.set(card.slug, card);
   return { ...picks, [side]: picked };

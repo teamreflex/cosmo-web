@@ -1,17 +1,9 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError } from "@/components/ui/field";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { m } from "@/i18n/messages";
-import {
-  $fetchQrTicket,
-  $queryQrTicket,
-  $scrapeCollectionMedia,
-} from "@/lib/functions/share-data";
+import { $fetchQrTicket, $queryQrTicket, $scrapeCollectionMedia } from "@/lib/functions/share-data";
 import { isRateLimitErrorCode } from "@/lib/universal/errors/rate-limit";
 import { verifyCosmoSchema } from "@/lib/universal/schema/cosmo";
 import type { ScrapeSelection } from "@/lib/universal/schema/share-data";
@@ -20,11 +12,7 @@ import type { AuthTicket, TicketUser } from "@apollo/cosmo/types/qr-auth";
 import { generateQrCode } from "@apollo/cosmo/types/qr-auth";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import {
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconLoader2,
-} from "@tabler/icons-react";
+import { IconAlertTriangle, IconCircleCheck, IconLoader2 } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { QRCodeSVG } from "qrcode.react";
@@ -44,11 +32,7 @@ type GetRecaptchaProps = {
  * The ticket queries are dropped as soon as nothing observes them, so
  * cancelling or finishing starts the next attempt with a fresh ticket.
  */
-export default function GetRecaptcha({
-  selection,
-  onSuccess,
-  onCancel,
-}: GetRecaptchaProps) {
+export default function GetRecaptcha({ selection, onSuccess, onCancel }: GetRecaptchaProps) {
   const { data, error, status, isFetching, refetch } = useQuery({
     queryKey: ["qr-auth", "code"],
     queryFn: () => $fetchQrTicket(),
@@ -70,9 +54,7 @@ export default function GetRecaptcha({
         <IconLoader2 className="size-8 animate-spin text-muted-foreground" />
         <div className="flex flex-col gap-0.5">
           <p className="text-sm font-medium">{m.share_data_qr_loading()}</p>
-          <p className="text-xs text-muted-foreground">
-            {m.share_data_qr_loading_hint()}
-          </p>
+          <p className="text-xs text-muted-foreground">{m.share_data_qr_loading_hint()}</p>
         </div>
         {cancel}
       </div>
@@ -119,26 +101,16 @@ type RenderTicketProps = {
  * Polls the ticket until COSMO reports the user approved it. Polling stops at
  * `expireAt`, because COSMO answers an expired ticket with an error.
  */
-function RenderTicket({
-  ticket,
-  selection,
-  retry,
-  cancel,
-  onSuccess,
-}: RenderTicketProps) {
+function RenderTicket({ ticket, selection, retry, cancel, onSuccess }: RenderTicketProps) {
   const [now, setNow] = useState(() => Date.now());
-  const secondsLeft = Math.max(
-    0,
-    Math.floor((new Date(ticket.expireAt).getTime() - now) / 1000),
-  );
+  const secondsLeft = Math.max(0, Math.floor((new Date(ticket.expireAt).getTime() - now) / 1000));
 
   const { data, status, refetch } = useQuery({
     queryKey: ["qr-auth", "ticket", ticket.ticket],
     queryFn: () => $queryQrTicket({ data: { ticket: ticket.ticket } }),
     gcTime: 0,
     refetchInterval: 2500,
-    enabled: (query) =>
-      secondsLeft > 0 && query.state.data?.status !== "wait_for_certify",
+    enabled: (query) => secondsLeft > 0 && query.state.data?.status !== "wait_for_certify",
   });
 
   useInterval(
@@ -147,23 +119,14 @@ function RenderTicket({
   );
 
   if (data?.status === "wait_for_certify") {
-    return (
-      <OTP
-        ticket={ticket}
-        user={data.user}
-        selection={selection}
-        onSuccess={onSuccess}
-      />
-    );
+    return <OTP ticket={ticket} user={data.user} selection={selection} onSuccess={onSuccess} />;
   }
 
   if (secondsLeft === 0 || data?.status === "invalid") {
     return (
       <div className="flex flex-col items-center gap-2 text-center">
         <p className="text-sm font-semibold">
-          {secondsLeft === 0
-            ? m.link_cosmo_qr_expired()
-            : m.link_cosmo_expired()}
+          {secondsLeft === 0 ? m.link_cosmo_qr_expired() : m.link_cosmo_expired()}
         </p>
         <Button variant="cosmo" size="sm" onClick={retry}>
           {m.common_try_again()}
@@ -176,9 +139,7 @@ function RenderTicket({
   if (status === "error") {
     return (
       <div className="flex flex-col items-center gap-2 text-center">
-        <p className="text-sm font-semibold">
-          {m.link_cosmo_error_otp_status()}
-        </p>
+        <p className="text-sm font-semibold">{m.link_cosmo_error_otp_status()}</p>
         <Button variant="secondary" size="sm" onClick={() => refetch()}>
           {m.common_try_again()}
         </Button>
@@ -188,9 +149,7 @@ function RenderTicket({
   }
 
   if (data === undefined || data.status === "wait_for_user_action") {
-    return (
-      <RenderQRCode ticket={ticket} secondsLeft={secondsLeft} cancel={cancel} />
-    );
+    return <RenderQRCode ticket={ticket} secondsLeft={secondsLeft} cancel={cancel} />;
   }
 
   return (
@@ -239,9 +198,7 @@ function RenderQRCode({ ticket, secondsLeft, cancel }: RenderQRCodeProps) {
   if (!isTouch) {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
-        <p className="max-w-64 text-sm text-muted-foreground">
-          {m.share_data_qr_scan()}
-        </p>
+        <p className="max-w-64 text-sm text-muted-foreground">{m.share_data_qr_scan()}</p>
         {code}
         <div className="flex flex-col items-center gap-2">
           {expiry}
@@ -253,30 +210,16 @@ function RenderQRCode({ ticket, secondsLeft, cancel }: RenderQRCodeProps) {
 
   return (
     <div className="flex w-full flex-col items-center gap-3 text-center">
-      <a
-        href={qr}
-        className={cn(
-          buttonVariants({ variant: "cosmo", size: "lg" }),
-          "w-full",
-        )}
-      >
-        <img
-          src="/cosmo.webp"
-          alt=""
-          className="aspect-square size-5 rounded-full"
-        />
+      <a href={qr} className={cn(buttonVariants({ variant: "cosmo", size: "lg" }), "w-full")}>
+        <img src="/cosmo.webp" alt="" className="aspect-square size-5 rounded-full" />
         <span>{m.share_data_qr_open_app()}</span>
       </a>
-      <p className="text-sm text-muted-foreground">
-        {m.share_data_qr_open_hint()}
-      </p>
+      <p className="text-sm text-muted-foreground">{m.share_data_qr_open_hint()}</p>
       {expiry}
 
       {showQr ? (
         <div className="mt-2 flex flex-col items-center gap-2">
-          <p className="text-sm text-muted-foreground">
-            {m.share_data_qr_scan_other()}
-          </p>
+          <p className="text-sm text-muted-foreground">{m.share_data_qr_scan_other()}</p>
           {code}
         </div>
       ) : (
@@ -343,25 +286,18 @@ function OTP({ ticket, user, selection, onSuccess }: OTPProps) {
     return (
       <div className="flex flex-col items-center gap-2">
         <IconLoader2 className="h-8 w-8 animate-spin" />
-        <p className="text-sm text-muted-foreground">
-          {m.share_data_uploading()}
-        </p>
+        <p className="text-sm text-muted-foreground">{m.share_data_uploading()}</p>
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex flex-col items-center gap-4"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col items-center gap-4">
       <div className="flex flex-col items-center justify-center gap-4">
         <div className="flex flex-col items-center gap-2">
           <Avatar className="size-12">
             <AvatarImage src={avatar?.profileImageUrl} alt={user.nickname} />
-            <AvatarFallback>
-              {user.nickname.charAt(0).toUpperCase()}
-            </AvatarFallback>
+            <AvatarFallback>{user.nickname.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <p className="text-sm font-semibold">
             {m.link_cosmo_signing_in_as({ nickname: user.nickname })}

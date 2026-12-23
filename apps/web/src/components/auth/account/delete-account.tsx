@@ -13,10 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { env } from "@/lib/env/client";
-import {
-  $deleteAccount,
-  $requestAccountDeletion,
-} from "@/lib/functions/account";
+import { $deleteAccount, $requestAccountDeletion } from "@/lib/functions/account";
 import { accountDeletionQuery } from "@/lib/queries/account";
 import { currentAccountQuery, removeViewerQueries } from "@/lib/queries/core";
 import {
@@ -46,11 +43,7 @@ export default function DeleteAccount() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button variant="destructive" className="self-start max-sm:h-10" />
-        }
-      >
+      <DialogTrigger render={<Button variant="destructive" className="self-start max-sm:h-10" />}>
         <IconTrash className="size-4" />
         <span>{m.delete_account_title()}</span>
       </DialogTrigger>
@@ -166,10 +159,7 @@ function DeleteNow() {
 }
 
 function isSessionStale(error: Error | null) {
-  return (
-    error?.message ===
-    ("account_deletion_session_stale" satisfies AccountErrorCode)
-  );
+  return error?.message === ("account_deletion_session_stale" satisfies AccountErrorCode);
 }
 
 function SignInAgain() {
@@ -194,9 +184,7 @@ function Pending() {
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="sr-only">
-          {m.delete_account_title()}
-        </DialogTitle>
+        <DialogTitle className="sr-only">{m.delete_account_title()}</DialogTitle>
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-2/3" />
@@ -216,9 +204,7 @@ function CheckFailed({ error }: { error: unknown }) {
       </DialogHeader>
       {/* a genuine failure's message is for Sentry, not the viewer */}
       <p className="text-sm text-destructive">
-        {isExpectedError(error)
-          ? formatError(error)
-          : m.delete_account_check_failed()}
+        {isExpectedError(error) ? formatError(error) : m.delete_account_check_failed()}
       </p>
       <DialogFooter>
         <CloseButton />
@@ -260,9 +246,7 @@ function Confirm({ action, note, pending, onConfirm }: ConfirmProps) {
     <>
       <DialogHeader>
         <DialogTitle>{m.delete_account_confirm_title()}</DialogTitle>
-        <DialogDescription>
-          {m.delete_account_confirm_description()}
-        </DialogDescription>
+        <DialogDescription>{m.delete_account_confirm_description()}</DialogDescription>
         {account?.cosmo !== undefined && (
           <p className="text-sm text-muted-foreground">
             {m.delete_account_confirm_cosmo({
@@ -274,9 +258,7 @@ function Confirm({ action, note, pending, onConfirm }: ConfirmProps) {
         {note && <p className="text-sm text-muted-foreground">{note}</p>}
       </DialogHeader>
       <DialogFooter>
-        <DialogClose
-          render={<Button variant="secondary" className="max-sm:h-11" />}
-        >
+        <DialogClose render={<Button variant="secondary" className="max-sm:h-11" />}>
           {m.common_cancel()}
         </DialogClose>
         <Button
@@ -297,12 +279,8 @@ function Sent() {
   return (
     <div className="flex flex-col items-center justify-center gap-1 text-center">
       <IconMailCheck className="mb-1 size-10" />
-      <DialogTitle className="text-sm leading-snug">
-        {m.delete_account_success_title()}
-      </DialogTitle>
-      <DialogDescription>
-        {m.delete_account_success_description()}
-      </DialogDescription>
+      <DialogTitle className="text-sm leading-snug">{m.delete_account_success_title()}</DialogTitle>
+      <DialogDescription>{m.delete_account_success_description()}</DialogDescription>
 
       <DialogFooter className="mt-4 w-full sm:w-auto">
         <CloseButton />

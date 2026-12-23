@@ -75,12 +75,7 @@ describe("pool availability", () => {
 
   test("a row that left the pool is traded, whatever the token does now", () => {
     expect(
-      poolAvailability(
-        { tokenId: 1, leftAt: new Date(5) },
-        held(1, poster),
-        poster,
-        noFlags,
-      ),
+      poolAvailability({ tokenId: 1, leftAt: new Date(5) }, held(1, poster), poster, noFlags),
     ).toEqual({ kind: "traded", at: new Date(5) });
   });
 
@@ -98,18 +93,17 @@ describe("pool availability", () => {
   });
 
   test("a token the poster can't give is blocked with why", () => {
-    const blocked = (
-      state: ReturnType<typeof held> | undefined,
-      flags = noFlags,
-    ) => poolAvailability({ tokenId: 1, leftAt: null }, state, poster, flags);
+    const blocked = (state: ReturnType<typeof held> | undefined, flags = noFlags) =>
+      poolAvailability({ tokenId: 1, leftAt: null }, state, poster, flags);
     expect(blocked(held(1, claimer))).toEqual({
       kind: "blocked",
       reason: "moved",
     });
     expect(blocked(undefined)).toEqual({ kind: "blocked", reason: "moved" });
-    expect(
-      blocked(held(1, poster), { locked: new Set([1]), live: new Set() }),
-    ).toEqual({ kind: "blocked", reason: "locked" });
+    expect(blocked(held(1, poster), { locked: new Set([1]), live: new Set() })).toEqual({
+      kind: "blocked",
+      reason: "locked",
+    });
   });
 });
 
@@ -136,8 +130,7 @@ describe("picking from the pool", () => {
         item(4, { kind: "blocked", reason: "locked" }),
       ],
     };
-    const picks = (...tokenIds: number[]) =>
-      tokenIds.map((tokenId) => ({ tokenId }));
+    const picks = (...tokenIds: number[]) => tokenIds.map((tokenId) => ({ tokenId }));
 
     expect(takenPick(picks(1, 4), listing)).toBeNull();
     expect(takenPick(picks(1, 2), listing)).toEqual({ tokenId: 2 });
@@ -146,9 +139,7 @@ describe("picking from the pool", () => {
 });
 
 describe("whether an offer on a listing can be accepted", () => {
-  const wants: TradeWant[] = [
-    { kind: "exact", count: 1, slug: "atom02-kimlip-101z" },
-  ];
+  const wants: TradeWant[] = [{ kind: "exact", count: 1, slug: "atom02-kimlip-101z" }];
   const now = new Date("2026-10-26T00:00:00Z");
   const states = new Map([
     [1, held(1, poster, "atom02-heejin-101z")],
@@ -218,9 +209,7 @@ describe("whether an offer on a listing can be accepted", () => {
 
   describe("on a buy listing", () => {
     test("fits while the listing has its units left", () => {
-      expect(
-        posterJudge({ offer: buyOffer, listing: buyListing(2) }),
-      ).toBeNull();
+      expect(posterJudge({ offer: buyOffer, listing: buyListing(2) })).toBeNull();
     });
 
     test("is refused once other trades hold the units it takes", () => {
@@ -237,10 +226,7 @@ describe("whether an offer on a listing can be accepted", () => {
             payment: { sender: "from", amount: 600, currency: "USD" },
           },
           tokens: {
-            states: new Map([
-              ...states,
-              [11, held(11, claimer, "atom02-kimlip-101z")],
-            ]),
+            states: new Map([...states, [11, held(11, claimer, "atom02-kimlip-101z")]]),
           },
           listing: buyListing(2),
         }),
@@ -252,9 +238,7 @@ describe("whether an offer on a listing can be accepted", () => {
     const needs = (left: TradeWant["left"]) =>
       posterJudge({
         listing: {
-          options: [
-            { wants: wants.map((want) => ({ ...want, left })), payment: null },
-          ],
+          options: [{ wants: wants.map((want) => ({ ...want, left })), payment: null }],
         },
       });
     expect(needs({ count: 1, given: [] })).toBeNull();
@@ -425,16 +409,12 @@ describe("whether an offer on a listing can be accepted", () => {
   test("a sale's offer gives no objekts and is judged on its amount", () => {
     const listing = { options: [sale] };
     expect(posterJudge({ offer: offered(250), listing })).toBeNull();
-    expect(posterJudge({ offer: offered(250, "KRW"), listing })).toEqual(
-      updated,
-    );
+    expect(posterJudge({ offer: offered(250, "KRW"), listing })).toEqual(updated);
     expect(
       posterJudge({
         offer: offered(250),
         listing: {
-          options: [
-            { ...sale, payment: { ...sale.payment, mode: "price_only" } },
-          ],
+          options: [{ ...sale, payment: { ...sale.payment, mode: "price_only" } }],
         },
       }),
     ).toEqual(updated);
@@ -444,13 +424,9 @@ describe("whether an offer on a listing can be accepted", () => {
   test("an offer is judged against the option it gives", () => {
     // "the objekt or $3": the offer of $2.50 gives the payment option
     const listing = { options: [{ wants, payment: null }, sale] };
-    expect(
-      posterJudge({ offer: { ...offered(250), option: 1 }, listing }),
-    ).toBeNull();
+    expect(posterJudge({ offer: { ...offered(250), option: 1 }, listing })).toBeNull();
     // the same offer read against the objekt option no longer fits
-    expect(
-      posterJudge({ offer: { ...offered(250), option: 0 }, listing }),
-    ).toEqual(updated);
+    expect(posterJudge({ offer: { ...offered(250), option: 0 }, listing })).toEqual(updated);
     expect(posterJudge({ offer: { option: 1 }, listing })).toEqual(updated);
   });
 
@@ -471,15 +447,17 @@ describe("the error a refused accept throws", () => {
   };
 
   test("a refusal naming nothing carries no data", () => {
-    expect(
-      thrown({ accepter: "from", code: "offer_unavailable", tokenId: null }),
-    ).toEqual({ code: "offer_unavailable", data: undefined });
+    expect(thrown({ accepter: "from", code: "offer_unavailable", tokenId: null })).toEqual({
+      code: "offer_unavailable",
+      data: undefined,
+    });
   });
 
   test("the claimer's token is named without why", () => {
-    expect(
-      thrown({ accepter: "from", code: "offer_unavailable", tokenId: 10 }),
-    ).toEqual({ code: "offer_unavailable", data: { tokenId: 10 } });
+    expect(thrown({ accepter: "from", code: "offer_unavailable", tokenId: 10 })).toEqual({
+      code: "offer_unavailable",
+      data: { tokenId: 10 },
+    });
   });
 
   test("the poster's pick is named, with why unless it's live elsewhere", () => {
@@ -514,9 +492,7 @@ describe("what a counter changes", () => {
 
   test("the same terms change nothing, whatever order the objekts come in", () => {
     expect(counterDiff(offer, offer)).toBeNull();
-    expect(
-      counterDiff(offer, { ...offer, picks: [2, 1], given: [11, 10] }),
-    ).toBeNull();
+    expect(counterDiff(offer, { ...offer, picks: [2, 1], given: [11, 10] })).toBeNull();
   });
 
   test("a swapped objekt is added and removed on its side alone", () => {
@@ -593,12 +569,7 @@ describe("what a listing still asks for", () => {
   });
 
   test("drops the collections the poster has, not the ones on their way", () => {
-    const choice = anyOf(
-      { needed: 3, received: 1, taken: 2 },
-      "received",
-      "in_trade",
-      null,
-    );
+    const choice = anyOf({ needed: 3, received: 1, taken: 2 }, "received", "in_trade", null);
     const options: ListingOption[] = [{ wants: [choice], payment: null }];
     expect(stillWanted(options)).toEqual([
       {
@@ -617,8 +588,7 @@ describe("what a listing still asks for", () => {
 });
 
 describe("what stops every claim", () => {
-  const pool = (...kinds: PoolAvailability[]) =>
-    kinds.map((availability) => ({ availability }));
+  const pool = (...kinds: PoolAvailability[]) => kinds.map((availability) => ({ availability }));
   const free: PoolAvailability = { kind: "free" };
   const busy: PoolAvailability = { kind: "in_trade" };
   const locked: PoolAvailability = { kind: "blocked", reason: "locked" };
@@ -632,37 +602,24 @@ describe("what stops every claim", () => {
   });
 
   test("trades holding the rest of the pool make it busy, not blocked", () => {
-    expect(listingStop(pool(free, busy, locked), unit(2), endless, false)).toBe(
-      "busy",
-    );
+    expect(listingStop(pool(free, busy, locked), unit(2), endless, false)).toBe("busy");
   });
 
   test("objekts the poster can't give, or their account, block it", () => {
-    expect(listingStop(pool(free, locked), unit(2), endless, false)).toBe(
-      "blocked",
-    );
-    expect(listingStop(pool(free, free), unit(1), endless, true)).toBe(
-      "blocked",
-    );
+    expect(listingStop(pool(free, locked), unit(2), endless, false)).toBe("blocked");
+    expect(listingStop(pool(free, free), unit(1), endless, true)).toBe("blocked");
   });
 
   test("objekts that left the pool count for nothing", () => {
     expect(
-      listingStop(
-        pool(free, { kind: "traded", at: new Date(0) }),
-        unit(2),
-        endless,
-        false,
-      ),
+      listingStop(pool(free, { kind: "traded", at: new Date(0) }), unit(2), endless, false),
     ).toBe("blocked");
   });
 
   test("trades bringing all of one option make it busy, whatever another still needs", () => {
     const part = needing({ needed: 2, received: 1, taken: 1 });
     const all = needing({ needed: 2, received: 1, taken: 2 });
-    expect(
-      listingStop(pool(free), unit(1), [part, ...endless], false),
-    ).toBeNull();
+    expect(listingStop(pool(free), unit(1), [part, ...endless], false)).toBeNull();
     expect(listingStop(pool(free), unit(1), [part, all], false)).toBe("busy");
   });
 
@@ -688,15 +645,18 @@ describe("what stops every claim", () => {
 
 describe("a buy listing's units", () => {
   test("parses the most units with what its trades hold", () => {
-    expect(
-      listingSize({ id: "l", unitSize: null, maxUnits: 3, taken: 2 }),
-    ).toEqual({ kind: "buy", maxUnits: 3, taken: 2 });
+    expect(listingSize({ id: "l", unitSize: null, maxUnits: 3, taken: 2 })).toEqual({
+      kind: "buy",
+      maxUnits: 3,
+      taken: 2,
+    });
   });
 
   test("leaves a pool listing as its unit size", () => {
-    expect(
-      listingSize({ id: "l", unitSize: 2, maxUnits: null, taken: 0 }),
-    ).toEqual({ kind: "pool", unitSize: 2 });
+    expect(listingSize({ id: "l", unitSize: 2, maxUnits: null, taken: 0 })).toEqual({
+      kind: "pool",
+      unitSize: 2,
+    });
   });
 });
 
@@ -714,22 +674,16 @@ describe("what a candidate sees", () => {
   const listing = { stop: null };
 
   test("a pool all in trades is busy until one ends", () => {
-    expect(candidatePanel({ ...listing, stop: "busy" }, candidate())).toBe(
-      "busy",
-    );
+    expect(candidatePanel({ ...listing, stop: "busy" }, candidate())).toBe("busy");
   });
 
   test("the poster's side stops it as blocked", () => {
-    expect(candidatePanel({ ...listing, stop: "blocked" }, candidate())).toBe(
-      "blocked",
-    );
+    expect(candidatePanel({ ...listing, stop: "blocked" }, candidate())).toBe("blocked");
   });
 
   test("anything else shows the picker", () => {
     expect(candidatePanel(listing, candidate())).toBe("picker");
-    expect(candidatePanel(listing, candidate({ ownAddress: true }))).toBe(
-      "blocked",
-    );
+    expect(candidatePanel(listing, candidate({ ownAddress: true }))).toBe("blocked");
   });
 });
 
@@ -779,11 +733,8 @@ const trade = (
 };
 
 describe("where the poster's objekts stand", () => {
-  const stand = (
-    availability: PoolAvailability,
-    trades: ListingTrade[],
-    tokenId = 1,
-  ) => poolStanding({ tokenId, availability }, trades);
+  const stand = (availability: PoolAvailability, trades: ListingTrade[], tokenId = 1) =>
+    poolStanding({ tokenId, availability }, trades);
   const left = (at: number): PoolAvailability => ({
     kind: "traded",
     at: new Date(at),
@@ -799,9 +750,10 @@ describe("where the poster's objekts stand", () => {
   });
 
   test("one live in a trade from elsewhere names nobody", () => {
-    expect(
-      stand({ kind: "in_trade" }, [trade("accepted", "minji", [2])]),
-    ).toEqual({ kind: "in_trade", claimer: null });
+    expect(stand({ kind: "in_trade" }, [trade("accepted", "minji", [2])])).toEqual({
+      kind: "in_trade",
+      claimer: null,
+    });
   });
 
   test("a traded objekt names the claimer of the trade that took it", () => {
@@ -814,25 +766,22 @@ describe("where the poster's objekts stand", () => {
   });
 
   test("one sent in a live trade names its claimer, not gone", () => {
-    expect(
-      stand(left(50), [trade("accepted", "minji", [1], { acceptedAt: 40 })]),
-    ).toEqual({ kind: "sent", claimer: counterparty("minji") });
+    expect(stand(left(50), [trade("accepted", "minji", [1], { acceptedAt: 40 })])).toEqual({
+      kind: "sent",
+      claimer: counterparty("minji"),
+    });
   });
 
   test("traded, offered again in an edit, then moved, is gone", () => {
     // the row left when the poster moved it, after soo's trade had ended
     expect(
-      stand(left(90), [
-        trade("completed", "soo", [1], { acceptedAt: 10, endedAt: 20 }),
-      ]),
+      stand(left(90), [trade("completed", "soo", [1], { acceptedAt: 10, endedAt: 20 })]),
     ).toEqual({ kind: "gone" });
   });
 
   test("one that left the pool in no completed or live trade is gone", () => {
     expect(
-      stand(left(50), [
-        trade("timed_out", "yves", [1], { acceptedAt: 40, endedAt: 60 }),
-      ]),
+      stand(left(50), [trade("timed_out", "yves", [1], { acceptedAt: 40, endedAt: 60 })]),
     ).toEqual({ kind: "gone" });
   });
 });
@@ -848,47 +797,37 @@ describe("the objekt a refused offer names", () => {
 
   test("a refusal over the poster's side names one of their picks", () => {
     expect(
-      refusedOfferToken(
-        { accepter: "from", code: "listing_pick_unavailable", tokenId: 1 },
-        offer,
-      ),
+      refusedOfferToken({ accepter: "from", code: "listing_pick_unavailable", tokenId: 1 }, offer),
     ).toEqual({ ...item(1, 21), serial: 21 });
   });
 
   test("offer_unavailable names the claimer's objekt", () => {
     expect(
-      refusedOfferToken(
-        { accepter: "from", code: "offer_unavailable", tokenId: 10 },
-        offer,
-      ),
+      refusedOfferToken({ accepter: "from", code: "offer_unavailable", tokenId: 10 }, offer),
     ).toEqual({ ...item(10, 7), serial: 7 });
   });
 
   test("claim_token_unavailable names the accepter's own objekt", () => {
     const own = { code: "claim_token_unavailable", reason: "locked" } as const;
-    expect(
-      refusedOfferToken({ ...own, accepter: "from", tokenId: 1 }, offer),
-    ).toEqual({ ...item(1, 21), serial: 21 });
-    expect(
-      refusedOfferToken({ ...own, accepter: "to", tokenId: 10 }, offer),
-    ).toEqual({ ...item(10, 7), serial: 7 });
+    expect(refusedOfferToken({ ...own, accepter: "from", tokenId: 1 }, offer)).toEqual({
+      ...item(1, 21),
+      serial: 21,
+    });
+    expect(refusedOfferToken({ ...own, accepter: "to", tokenId: 10 }, offer)).toEqual({
+      ...item(10, 7),
+      serial: 7,
+    });
   });
 
   test("an objekt without a known serial names none", () => {
     expect(
-      refusedOfferToken(
-        { accepter: "from", code: "listing_pick_unavailable", tokenId: 2 },
-        offer,
-      ),
+      refusedOfferToken({ accepter: "from", code: "listing_pick_unavailable", tokenId: 2 }, offer),
     ).toBeNull();
   });
 });
 
 describe("the poster's tabs", () => {
-  const pending = (
-    tradeId: string,
-    proposedBy: "to" | "from",
-  ): ListingOfferSummary => {
+  const pending = (tradeId: string, proposedBy: "to" | "from"): ListingOfferSummary => {
     const offer = {
       tradeId,
       claimer: counterparty("x"),
@@ -911,11 +850,7 @@ describe("the poster's tabs", () => {
       posterTabCounts(
         { takesOffers: true },
         {
-          offers: [
-            pending("a", "to"),
-            pending("b", "from"),
-            pending("c", "to"),
-          ],
+          offers: [pending("a", "to"), pending("b", "from"), pending("c", "to")],
           trades: [
             trade("accepted", "a", [1]),
             trade("disputed", "b", [2]),
@@ -941,10 +876,7 @@ describe("the poster's tabs", () => {
   });
 
   test("the page opens on the tab the URL asks for while the listing has it", () => {
-    const tabs = posterTabCounts(
-      { takesOffers: false },
-      { offers: [], trades: [] },
-    );
+    const tabs = posterTabCounts({ takesOffers: false }, { offers: [], trades: [] });
     expect(shownPosterTab("trades", tabs)).toBe("trades");
     expect(shownPosterTab("offers", tabs)).toBe("listing");
   });
@@ -955,9 +887,7 @@ describe("the claimer's standing on a listing", () => {
     ["the poster's counter waits on them", "from"],
     ["their own offer or counter waits on the poster", "to"],
   ] as const)("a pending offer: %s", (_, proposedBy) => {
-    expect(
-      claimerStanding({ status: "pending", proposedBy, parentId: null }),
-    ).toEqual({
+    expect(claimerStanding({ status: "pending", proposedBy, parentId: null })).toEqual({
       role: "offerer",
       proposedBy,
     });
@@ -1024,11 +954,7 @@ describe("how an offer ended for its claimer", () => {
       { status: "stale", proposedBy: "from", parentId: "parent" },
       { proposedBy: "from", status: "stale" },
     ],
-    [
-      "their offer was countered",
-      { status: "countered", proposedBy: "to", parentId: null },
-      null,
-    ],
+    ["their offer was countered", { status: "countered", proposedBy: "to", parentId: null }, null],
     [
       "a claim that ended was no offer",
       { status: "cancelled", proposedBy: null, parentId: null },
@@ -1064,12 +990,7 @@ describe("an offer's stored terms", () => {
       storedOfferTerms(
         {
           units: null,
-          items: [
-            item(1, "from", 1),
-            item(2, "from", 2),
-            item(3, "to", 10),
-            payment,
-          ],
+          items: [item(1, "from", 1), item(2, "from", 2), item(3, "to", 10), payment],
         },
         { kind: "pool", unitSize: 1 },
       ),
@@ -1163,12 +1084,7 @@ describe("a listing's options", () => {
   });
 
   test("rows group by option in order, each with its own price", () => {
-    const options = listingOptions(paid, [
-      special(0),
-      exact(2, "c"),
-      pay(1),
-      pay(2, "1.00"),
-    ]);
+    const options = listingOptions(paid, [special(0), exact(2, "c"), pay(1), pay(2, "1.00")]);
     expect(options.map((option) => option.wants.length)).toEqual([1, 0, 1]);
     expect(options.map((option) => option.payment)).toEqual([
       null,
@@ -1191,23 +1107,15 @@ describe("a listing's options", () => {
 
   test("rows the post and edit paths never write throw", () => {
     // a gap in the options
-    expect(() =>
-      listingOptions(listing, [exact(0, "a"), exact(2, "b")]),
-    ).toThrow();
+    expect(() => listingOptions(listing, [exact(0, "a"), exact(2, "b")])).toThrow();
     // a payment row without the listing's payment columns, and the reverse
     expect(() => listingOptions(listing, [exact(0, "a"), pay(1)])).toThrow();
     expect(() => listingOptions(paid, [exact(0, "a")])).toThrow();
     // the poster's payment outside option 0
     expect(() =>
-      listingOptions({ ...paid, paymentSide: "from" }, [
-        exact(0, "a"),
-        exact(1, "b"),
-        pay(1),
-      ]),
+      listingOptions({ ...paid, paymentSide: "from" }, [exact(0, "a"), exact(1, "b"), pay(1)]),
     ).toThrow();
     // a price on a listing that only takes offers
-    expect(() =>
-      listingOptions({ ...paid, offers: "offer_only" }, [pay(0)]),
-    ).toThrow();
+    expect(() => listingOptions({ ...paid, offers: "offer_only" }, [pay(0)])).toThrow();
   });
 });

@@ -73,10 +73,7 @@ export type TransferDecision =
  * What one outbox row means for each item holding its token, in the same
  * order. Addresses compare case-insensitively.
  */
-function decideTransfer(
-  row: ChainRow,
-  items: readonly ExpectedItem[],
-): TransferDecision[] {
+function decideTransfer(row: ChainRow, items: readonly ExpectedItem[]): TransferDecision[] {
   return items.map((item) => decideItem(row, item));
 }
 
@@ -145,9 +142,7 @@ export function foldTransfers(
 
   for (const row of rows) {
     const items = (expected.get(row.tokenId) ?? []).map((item) =>
-      item.kind === "live" && arrived.has(item.itemId)
-        ? { ...item, transferred: true }
-        : item,
+      item.kind === "live" && arrived.has(item.itemId) ? { ...item, transferred: true } : item,
     );
     for (const decision of decideTransfer(row, items)) {
       switch (decision.type) {
@@ -190,9 +185,7 @@ export function foldTransfers(
   return {
     trades,
     breaks,
-    departed: new Map(
-      [...departed].map(([offerId, tokens]) => [offerId, [...tokens]]),
-    ),
+    departed: new Map([...departed].map(([offerId, tokens]) => [offerId, [...tokens]])),
   };
 }
 
@@ -367,13 +360,7 @@ export function recordChainEvents(
  * `not_sent`.
  */
 export type TradeItemStatus =
-  | "sent"
-  | "arrived"
-  | "waiting"
-  | "not_started"
-  | "moved"
-  | "untransferable"
-  | "not_sent";
+  "sent" | "arrived" | "waiting" | "not_started" | "moved" | "untransferable" | "not_sent";
 
 /**
  * An item's status: recorded first, then, while the trade is pending or
@@ -408,13 +395,9 @@ export function itemStatus(
  * `not_confirmed` once the trade ended without either. Apollo never sees
  * the money move, so it only knows what the parties say.
  */
-export type PaymentStatus =
-  "confirmed" | "paid" | "waiting" | "not_started" | "not_confirmed";
+export type PaymentStatus = "confirmed" | "paid" | "waiting" | "not_started" | "not_confirmed";
 
-export function paymentStatus(
-  stage: PaymentStage,
-  status: TradeStatus,
-): PaymentStatus {
+export function paymentStatus(stage: PaymentStage, status: TradeStatus): PaymentStatus {
   if (stage === "confirmed") return "confirmed";
   if (stage === "marked") return "paid";
   if (!isOpenTrade(status)) return "not_confirmed";

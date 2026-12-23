@@ -17,12 +17,7 @@ export const env = createEnv({
     // comma-separated email domains; accounts with a verified email on one can't be banned, unbanned or re-roled
     PROTECTED_EMAIL_DOMAINS: z.string().optional().transform(parseEmailDomains),
     // lifetime of the chat tokens /api/auth/token issues, in seconds
-    CHAT_TOKEN_LIFETIME_SECONDS: z.coerce
-      .number()
-      .int()
-      .min(30)
-      .max(900)
-      .default(300),
+    CHAT_TOKEN_LIFETIME_SECONDS: z.coerce.number().int().min(30).max(900).default(300),
     // discord oauth
     DISCORD_CLIENT_ID: z.string().min(1),
     DISCORD_CLIENT_SECRET: z.string().min(1),

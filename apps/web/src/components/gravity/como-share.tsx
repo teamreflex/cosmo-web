@@ -31,9 +31,7 @@ export default function ComoShare(props: Props) {
   return (
     <span className="inline-flex items-baseline gap-1">
       <ComoAmount como={props.como} />
-      <span className="text-muted-foreground">
-        ({(props.share * 100).toFixed(1)}%)
-      </span>
+      <span className="text-muted-foreground">({(props.share * 100).toFixed(1)}%)</span>
     </span>
   );
 }

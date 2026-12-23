@@ -26,10 +26,7 @@ type Props = {
    * One objekt's card. `priority` marks the first screenful, whose images
    * load first.
    */
-  renderCard: (
-    objekt: Objekt.Objekt,
-    options: { priority: boolean },
-  ) => ReactNode;
+  renderCard: (objekt: Objekt.Objekt, options: { priority: boolean }) => ReactNode;
 };
 
 /**
@@ -37,27 +34,21 @@ type Props = {
  * instead of the window. Each cell holds whatever card the picker's owner
  * renders, so memoized cards only re-render when their own props change.
  */
-export default function PickerGrid({
-  objekts,
-  scrollElement,
-  renderCard,
-}: Props) {
+export default function PickerGrid({ objekts, scrollElement, renderCard }: Props) {
   const [containerRef, { width }] = useElementSize({ axis: "width" });
   const columns = columnsFor(width);
   const laneWidth = Math.max(0, (width - GAP * (columns - 1)) / columns);
   // rounded so it stays exact as the virtualizer accumulates it down the list
   const itemHeight = Math.round(laneWidth * ASPECT_RATIO);
 
-  const { items, totalSize, scrollMargin, measure } = useGridElementVirtualizer(
-    {
-      count: objekts.length,
-      lanes: columns,
-      gap: GAP,
-      itemHeight,
-      container: containerRef,
-      scrollElement,
-    },
-  );
+  const { items, totalSize, scrollMargin, measure } = useGridElementVirtualizer({
+    count: objekts.length,
+    lanes: columns,
+    gap: GAP,
+    itemHeight,
+    container: containerRef,
+    scrollElement,
+  });
 
   /**
    * Every card is the same known height, so cells aren't measured from the
@@ -69,11 +60,7 @@ export default function PickerGrid({
   }, [itemHeight, measure]);
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full"
-      style={{ height: `${totalSize}px` }}
-    >
+    <div ref={containerRef} className="relative w-full" style={{ height: `${totalSize}px` }}>
       {/* until the width is known every row is ~0px tall, which would mount every cell */}
       {laneWidth > 0 &&
         items.map((item) => {

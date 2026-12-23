@@ -25,12 +25,7 @@ export default function ContactChip({ contact }: { contact: Contact }) {
 
   if (contact.href) {
     return (
-      <a
-        href={contact.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={className}
-      >
+      <a href={contact.href} target="_blank" rel="noopener noreferrer" className={className}>
         {content}
       </a>
     );

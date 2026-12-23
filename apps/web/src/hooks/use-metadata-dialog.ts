@@ -1,11 +1,7 @@
 import { createContext, useContext } from "react";
 import * as z from "zod";
 
-export const objektMetadataTabSchema = z.enum([
-  "metadata",
-  "serials",
-  "pricing",
-]);
+export const objektMetadataTabSchema = z.enum(["metadata", "serials", "pricing"]);
 export type ObjektMetadataTab = z.infer<typeof objektMetadataTabSchema>;
 
 /**
@@ -22,8 +18,7 @@ export type MetadataDialogContextValue = {
   preload: () => void;
 };
 
-export const MetadataDialogContext =
-  createContext<MetadataDialogContextValue | null>(null);
+export const MetadataDialogContext = createContext<MetadataDialogContextValue | null>(null);
 
 /**
  * Imperative handle for the shared metadata Sheet. `open(slug)` opens the
@@ -33,9 +28,7 @@ export const MetadataDialogContext =
 export function useMetadataDialog() {
   const ctx = useContext(MetadataDialogContext);
   if (!ctx) {
-    throw new Error(
-      "useMetadataDialog must be used within MetadataDialogProvider",
-    );
+    throw new Error("useMetadataDialog must be used within MetadataDialogProvider");
   }
   return ctx;
 }

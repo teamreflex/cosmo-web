@@ -64,8 +64,7 @@ export function generateCollectionMediaKey(
   slug: string,
   objektClass: string,
 ): string {
-  const prefix =
-    objektClass === "Motion" ? "mco" : objektClass === "Double" ? "dco" : null;
+  const prefix = objektClass === "Motion" ? "mco" : objektClass === "Double" ? "dco" : null;
   if (prefix === null) {
     throw new Error(`Invalid media class: ${objektClass}`);
   }
@@ -87,10 +86,7 @@ export async function uploadCollectionMedia(
   }
 
   const contentType = response.headers.get("content-type");
-  if (
-    !contentType?.startsWith("video/") &&
-    contentType !== "application/octet-stream"
-  ) {
+  if (!contentType?.startsWith("video/") && contentType !== "application/octet-stream") {
     throw new Error(`Invalid content type: ${contentType}`);
   }
 

@@ -21,10 +21,7 @@ import { m } from "@/i18n/messages";
 import { reportReasonLabel } from "@/lib/client/reports";
 import { env } from "@/lib/env/client";
 import { reportNoteSchema } from "@/lib/universal/schema/reports";
-import {
-  reportReasons,
-  type StoredReportReason,
-} from "@apollo/database/web/types";
+import { reportReasons, type StoredReportReason } from "@apollo/database/web/types";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconLoader2 } from "@tabler/icons-react";
 import { type ReactNode, useId, useState } from "react";
@@ -74,13 +71,7 @@ export default function ReportDialog({ target, open, onOpenChange }: Props) {
 /**
  * What is being reported, quoted above the report form under who wrote it.
  */
-export function ReportQuote({
-  by,
-  children,
-}: {
-  by: ReactNode;
-  children: ReactNode;
-}) {
+export function ReportQuote({ by, children }: { by: ReactNode; children: ReactNode }) {
   return (
     <blockquote className="flex flex-col gap-1 rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">
       <span className="text-xs text-muted-foreground">{by}</span>
@@ -164,10 +155,7 @@ export function ReportFormDialog<Reason extends StoredReportReason>({
                 if (value !== null) setReason(value);
               }}
             >
-              <SelectTrigger
-                id={reasonId}
-                className="w-full max-sm:data-[size=default]:h-10"
-              >
+              <SelectTrigger id={reasonId} className="w-full max-sm:data-[size=default]:h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -205,22 +193,11 @@ export function ReportFormDialog<Reason extends StoredReportReason>({
           />
           <DialogFooter className="mt-2">
             <DialogClose
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="max-sm:h-11"
-                />
-              }
+              render={<Button type="button" variant="outline" className="max-sm:h-11" />}
             >
               {m.common_cancel()}
             </DialogClose>
-            <Button
-              type="submit"
-              variant="destructive"
-              className="max-sm:h-11"
-              disabled={pending}
-            >
+            <Button type="submit" variant="destructive" className="max-sm:h-11" disabled={pending}>
               <span>{submitLabel ?? m.report_send()}</span>
               {pending && <IconLoader2 className="animate-spin" />}
             </Button>

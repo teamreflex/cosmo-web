@@ -1,8 +1,5 @@
 import { db } from "@/lib/server/db";
-import {
-  apolloUsername,
-  namedUserColumns,
-} from "@/lib/server/staff-users.server";
+import { apolloUsername, namedUserColumns } from "@/lib/server/staff-users.server";
 import { prefixPattern } from "@/lib/server/util.server";
 import type { CosmoLinkHistoryEntry } from "@/lib/universal/cosmo-link-history";
 import type { CosmoLinkHistoryQueryInput } from "@/lib/universal/schema/cosmo-link-history";
@@ -69,9 +66,7 @@ export async function fetchCosmoLinkHistory(input: CosmoLinkHistoryQueryInput) {
     input.cursor === undefined
       ? await db.$count(
           cosmoLinkAudit,
-          search === undefined
-            ? undefined
-            : matchesSearch(cosmoLinkAudit, search),
+          search === undefined ? undefined : matchesSearch(cosmoLinkAudit, search),
         )
       : undefined;
 

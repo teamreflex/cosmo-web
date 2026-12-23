@@ -1,9 +1,4 @@
-import {
-  PageWindow,
-  WindowList,
-  WindowRow,
-  WindowTag,
-} from "@/components/og/page-window";
+import { PageWindow, WindowList, WindowRow, WindowTag } from "@/components/og/page-window";
 import { m } from "@/i18n/messages";
 import { GRAVITY_TYPE_COLORS } from "@/lib/universal/gravity-card";
 import type { GravityPageCard } from "@/lib/universal/gravity-page-card";
@@ -30,9 +25,7 @@ export default function GravityPageCardImage({ card }: Props) {
             last={index === card.gravities.length - 1}
           >
             <WindowTag {...GRAVITY_TYPE_COLORS[gravity.type]}>
-              {gravity.type === "grand-gravity"
-                ? m.gravity_badge_grand()
-                : m.gravity_badge_event()}
+              {gravity.type === "grand-gravity" ? m.gravity_badge_grand() : m.gravity_badge_event()}
             </WindowTag>
             <div
               style={{

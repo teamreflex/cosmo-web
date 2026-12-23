@@ -2,11 +2,7 @@ import { MAX_PER_ROW, MAX_TOTAL_WANTED } from "./caps";
 import { totalWanted } from "./composer";
 import type { ListingUnits } from "./lifecycle";
 import type { ListingPayment, TradePayment } from "./payment";
-import {
-  matchesRanges,
-  type ObjektAttributes,
-  type RangeFilter,
-} from "./range";
+import { matchesRanges, type ObjektAttributes, type RangeFilter } from "./range";
 
 /**
  * What a want row can still take on a listing that closes once it has everything it asks for:
@@ -41,10 +37,7 @@ export function fitsWant(want: TradeWant, objekt: ObjektAttributes) {
     case "range":
       return matchesRanges(want.ranges, objekt);
     case "choice":
-      return (
-        want.slugs.includes(objekt.slug) &&
-        want.left?.given.includes(objekt.slug) !== true
-      );
+      return want.slugs.includes(objekt.slug) && want.left?.given.includes(objekt.slug) !== true;
   }
 }
 
@@ -62,9 +55,7 @@ export function takesEachOnce(want: TradeWant) {
  */
 export function postedWants(wants: readonly TradeWant[]): TradeWant[] {
   return wants.map((want) =>
-    want.left === undefined
-      ? want
-      : { ...want, left: { ...want.left, given: [] } },
+    want.left === undefined ? want : { ...want, left: { ...want.left, given: [] } },
   );
 }
 
@@ -85,10 +76,7 @@ export function optionUnitsLeft(wants: readonly TradeWant[]) {
  * needs, but none once trades bring all of any option, since the listing closes with the first one
  * the poster has all of.
  */
-export function listingUnitsLeft(
-  options: readonly (readonly TradeWant[])[],
-  option: number,
-) {
+export function listingUnitsLeft(options: readonly (readonly TradeWant[])[], option: number) {
   return options.some((wants) => optionUnitsLeft(wants) === 0)
     ? 0
     : optionUnitsLeft(options[option] ?? []);
@@ -117,9 +105,7 @@ export function allocate(
   const rows = wants.map((want) => ({
     want,
     // inventory indexes this want could take, in inventory order
-    candidates: inventory.flatMap((objekt, index) =>
-      fitsWant(want, objekt) ? [index] : [],
-    ),
+    candidates: inventory.flatMap((objekt, index) => (fitsWant(want, objekt) ? [index] : [])),
     picks: new Set<number>(),
   }));
   type Row = (typeof rows)[number];
@@ -129,9 +115,7 @@ export function allocate(
   const holdsCopy = (row: Row, candidate: number, releasing?: number) =>
     takesEachOnce(row.want) &&
     [...row.picks].some(
-      (pick) =>
-        pick !== releasing &&
-        inventory[pick]?.slug === inventory[candidate]?.slug,
+      (pick) => pick !== releasing && inventory[pick]?.slug === inventory[candidate]?.slug,
     );
 
   const isExact = (row: Row) => row.want.kind === "exact";
@@ -154,11 +138,7 @@ export function allocate(
    * row that can take a different token in its place. `releasing` is the
    * token the row gives up for it.
    */
-  function augment(
-    row: Row,
-    visited: Set<number>,
-    releasing?: number,
-  ): boolean {
+  function augment(row: Row, visited: Set<number>, releasing?: number): boolean {
     for (const candidate of row.candidates) {
       if (
         visited.has(candidate) ||
@@ -247,9 +227,7 @@ export function allocateUnits(
   const cap = Math.min(
     unitsLeft(room),
     optionUnitsLeft(wants),
-    Math.floor(
-      MAX_TOTAL_WANTED / wants.reduce((sum, want) => sum + want.count, 0),
-    ),
+    Math.floor(MAX_TOTAL_WANTED / wants.reduce((sum, want) => sum + want.count, 0)),
     ...wants.map((want) => Math.floor(MAX_PER_ROW / want.count)),
   );
   for (let size = cap; size > 1; size--) {
@@ -294,10 +272,7 @@ export function unitsOf(picked: number, unitSize: number) {
  * so only no tokens fill it. Accepting an offer on a listing allocates its
  * tokens afresh, whichever rows they were sent for.
  */
-export function fillsExactly(
-  wants: readonly TradeWant[],
-  tokens: readonly InventoryObjekt[],
-) {
+export function fillsExactly(wants: readonly TradeWant[], tokens: readonly InventoryObjekt[]) {
   return (
     new Set(tokens.map((token) => token.tokenId)).size === tokens.length &&
     wants.reduce((sum, want) => sum + want.count, 0) === tokens.length &&
@@ -336,9 +311,7 @@ export function creditTokens(
       return allocate(
         scaleWants(open, Math.ceil(trade.tokens.length / total)),
         trade.tokens,
-      ).flatMap(({ tokenIds }, row) =>
-        tokenIds.map((tokenId) => ({ tokenId, option, row })),
-      );
+      ).flatMap(({ tokenIds }, row) => tokenIds.map((tokenId) => ({ tokenId, option, row })));
     });
     const own = trade.option === null ? undefined : fits[trade.option];
     const best = fits.reduce(
@@ -398,10 +371,7 @@ export function listingOfferRefusal(
     wants: readonly TradeWant[];
     payment: ListingPayment | null;
   },
-):
-  | { reason: "terms_changed" }
-  | { reason: "token_missing"; tokenId: number }
-  | null {
+): { reason: "terms_changed" } | { reason: "token_missing"; tokenId: number } | null {
   const units = offerUnits(offer, listing.units);
   if (
     units === null ||

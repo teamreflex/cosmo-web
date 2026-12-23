@@ -6,10 +6,7 @@ import type { AuthErrorCode } from "../../universal/errors/auth";
 /**
  * The one of the user's links that holds the address, else undefined.
  */
-export function heldLink<T extends { address: string }>(
-  links: readonly T[],
-  address: string,
-) {
+export function heldLink<T extends { address: string }>(links: readonly T[], address: string) {
   return links.find((link) => isEqual(link.address, address));
 }
 
@@ -17,10 +14,7 @@ export function heldLink<T extends { address: string }>(
  * The address as stored when one of the user's links holds it, else
  * undefined.
  */
-export function heldAddress(
-  links: readonly { address: string }[],
-  address: string,
-) {
+export function heldAddress(links: readonly { address: string }[], address: string) {
   return heldLink(links, address)?.address;
 }
 
@@ -60,9 +54,7 @@ export function posterBlocked(
   now = new Date(),
 ) {
   return (
-    poster === null ||
-    isBanActive(poster, now) ||
-    !holdsAddress(poster.cosmoAccounts, fromAddress)
+    poster === null || isBanActive(poster, now) || !holdsAddress(poster.cosmoAccounts, fromAddress)
   );
 }
 
@@ -70,11 +62,6 @@ export function posterBlocked(
  * The refusal $acceptOffer gives a poster whose account stops their listing
  * (posterBlocked()), as unheldRefusal() names it, or null when it doesn't.
  */
-export function posterRefusal(
-  poster: Parameters<typeof posterBlocked>[0],
-  fromAddress: string,
-) {
-  return posterBlocked(poster, fromAddress)
-    ? unheldRefusal(poster?.cosmoAccounts ?? [])
-    : null;
+export function posterRefusal(poster: Parameters<typeof posterBlocked>[0], fromAddress: string) {
+  return posterBlocked(poster, fromAddress) ? unheldRefusal(poster?.cosmoAccounts ?? []) : null;
 }

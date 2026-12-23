@@ -1,12 +1,5 @@
-import {
-  $fetchReport,
-  $fetchReportCounts,
-  $fetchReportQueue,
-} from "@/lib/functions/reports";
-import type {
-  ReportCountsInput,
-  ReportQueueFilters,
-} from "@/lib/universal/schema/reports";
+import { $fetchReport, $fetchReportCounts, $fetchReportQueue } from "@/lib/functions/reports";
+import type { ReportCountsInput, ReportQueueFilters } from "@/lib/universal/schema/reports";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 /**
@@ -29,8 +22,7 @@ export function reportCountsQuery(filters: ReportCountsInput) {
 export function reportQueueQuery(filters: ReportQueueFilters) {
   return infiniteQueryOptions({
     queryKey: [...adminReportsQueryFilter.queryKey, "queue", filters],
-    queryFn: ({ pageParam }) =>
-      $fetchReportQueue({ data: { ...filters, cursor: pageParam } }),
+    queryFn: ({ pageParam }) => $fetchReportQueue({ data: { ...filters, cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });

@@ -1,7 +1,4 @@
-import {
-  getVariantGradient,
-  getVariantRibbon,
-} from "@/components/objekt/variant-gradients";
+import { getVariantGradient, getVariantRibbon } from "@/components/objekt/variant-gradients";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/i18n/messages";
@@ -42,9 +39,7 @@ export default function LatestCollections({ selectedSlug, onSelect }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">
-          {m.admin_latest_collections()}
-        </h2>
+        <h2 className="text-sm font-semibold">{m.admin_latest_collections()}</h2>
 
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
@@ -64,10 +59,7 @@ export default function LatestCollections({ selectedSlug, onSelect }: Props) {
             variant="outline"
             size="icon-sm"
             aria-label={m.admin_latest_next()}
-            disabled={
-              isFetchingNextPage ||
-              (pageIndex === data.pages.length - 1 && !hasNextPage)
-            }
+            disabled={isFetchingNextPage || (pageIndex === data.pages.length - 1 && !hasNextPage)}
             onClick={handleNext}
           >
             <IconChevronRight />

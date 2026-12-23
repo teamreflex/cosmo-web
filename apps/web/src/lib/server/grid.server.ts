@@ -18,18 +18,14 @@ import { and, eq, inArray, sql } from "drizzle-orm";
  * tripleS Unit collections are a different mechanic and never fetched.
  */
 function gridClasses(artist: ValidArtist) {
-  return artist === "idntt"
-    ? ["Basic", "Special", "Unit"]
-    : ["First", "Special"];
+  return artist === "idntt" ? ["Basic", "Special", "Unit"] : ["First", "Special"];
 }
 
 /**
  * Fetch the grid-relevant collection catalog for an artist.
  * User-independent, so cached for an hour.
  */
-export async function fetchGridCatalog(
-  artist: ValidArtist,
-): Promise<GridCatalogRow[]> {
+export async function fetchGridCatalog(artist: ValidArtist): Promise<GridCatalogRow[]> {
   return remember(`grid-catalog:v3:${artist}`, 60 * 60, () =>
     indexer
       .select({
@@ -59,9 +55,7 @@ function inScope(scope: GridScope | undefined) {
     ? undefined
     : and(
         eq(collections.member, scope.member),
-        scope.season === undefined
-          ? undefined
-          : eq(collections.season, scope.season),
+        scope.season === undefined ? undefined : eq(collections.season, scope.season),
       );
 }
 
@@ -150,13 +144,8 @@ export async function fetchGridSourceTokens(
  * Fetch the collections pooled into an edition's numbers, by slug, as a listing drafted from the
  * grid shows them on its cards.
  */
-export async function fetchGridCollections(
-  slugs: string[],
-): Promise<Objekt.Collection[]> {
-  const rows = await indexer
-    .select()
-    .from(collections)
-    .where(inArray(collections.slug, slugs));
+export async function fetchGridCollections(slugs: string[]): Promise<Objekt.Collection[]> {
+  const rows = await indexer.select().from(collections).where(inArray(collections.slug, slugs));
   return rows.map(Objekt.fromIndexer);
 }
 
@@ -164,9 +153,7 @@ export async function fetchGridCollections(
  * Fetch the canonical member references for an artist (sort order and the
  * alias used in idntt unit pair strings). Cached alongside the catalog.
  */
-export async function fetchGridMembers(
-  artist: ValidArtist,
-): Promise<GridMemberRef[]> {
+export async function fetchGridMembers(artist: ValidArtist): Promise<GridMemberRef[]> {
   return remember(`grid-members:${artist}`, 60 * 60, () =>
     indexer
       .select({

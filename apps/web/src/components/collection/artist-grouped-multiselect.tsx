@@ -45,10 +45,7 @@ export default function ArtistGroupedMultiSelect({
         )}
       >
         {groups.map((group) => (
-          <div
-            key={group.artist.id}
-            className="border-r border-border last:border-r-0"
-          >
+          <div key={group.artist.id} className="border-r border-border last:border-r-0">
             <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1.5">
               <img
                 src={group.artist.logoImageUrl}
@@ -62,17 +59,14 @@ export default function ArtistGroupedMultiSelect({
             <div className="flex flex-col px-1 pb-2">
               {group.items.map((item) => {
                 const on =
-                  (checkedUnder.length === 0 ||
-                    checkedUnder.includes(group.artist.id)) &&
+                  (checkedUnder.length === 0 || checkedUnder.includes(group.artist.id)) &&
                   selected.includes(item);
                 return (
                   <CheckRow
                     key={item}
                     checked={on}
                     onClick={() => {
-                      const artist = validArtists.find(
-                        (id) => id === group.artist.id,
-                      );
+                      const artist = validArtists.find((id) => id === group.artist.id);
                       if (artist === undefined) return;
                       onToggle({
                         artist,

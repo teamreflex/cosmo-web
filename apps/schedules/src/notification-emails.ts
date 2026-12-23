@@ -37,10 +37,7 @@ type MailableNotification = ClaimedNotification & {
  * them only for these rows.
  * A moderator's reminder is mailed read or unread, because the email is what they asked for.
  */
-export function isEmailable(
-  row: ClaimedNotification,
-  now: Date,
-): row is MailableNotification {
+export function isEmailable(row: ClaimedNotification, now: Date): row is MailableNotification {
   return (
     isEmailNotificationType(row.type) &&
     (row.readAt === null || row.type === "trade_reminder") &&
@@ -50,12 +47,7 @@ export function isEmailable(
 
 type Recipient = Pick<
   typeof user.$inferSelect,
-  | "id"
-  | "email"
-  | "emailVerified"
-  | "banned"
-  | "banExpires"
-  | "emailNotifications"
+  "id" | "email" | "emailVerified" | "banned" | "banExpires" | "emailNotifications"
 >;
 
 /**
@@ -257,9 +249,7 @@ function isCurrent(row: MailableNotification, offer: NotifiedOffer) {
   const live = offer.status === "accepted" || offer.status === "disputed";
   switch (row.type) {
     case "trade_cancel_requested":
-      return (
-        live && offer.cancelRequestedBy === otherSide(recipientSide(row, offer))
-      );
+      return live && offer.cancelRequestedBy === otherSide(recipientSide(row, offer));
     case "trade_reminder":
       return live;
     default:
@@ -296,8 +286,7 @@ export function planEmails(input: PlanInput) {
       // most urgent first, newest first within a type
       const sorted = rows.toSorted(
         (a, b) =>
-          URGENCY[a.type] - URGENCY[b.type] ||
-          b.createdAt.getTime() - a.createdAt.getTime(),
+          URGENCY[a.type] - URGENCY[b.type] || b.createdAt.getTime() - a.createdAt.getTime(),
       );
       const [first, ...rest] = sorted;
       if (first === undefined) return [];
@@ -306,10 +295,7 @@ export function planEmails(input: PlanInput) {
           userId,
           rowIds: sorted.map((row) => row.id),
           to: first.recipient.email,
-          items: [
-            toItem(first, input),
-            ...rest.map((row) => toItem(row, input)),
-          ],
+          items: [toItem(first, input), ...rest.map((row) => toItem(row, input))],
         },
       ];
     },

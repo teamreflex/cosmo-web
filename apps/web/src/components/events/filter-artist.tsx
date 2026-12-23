@@ -1,14 +1,9 @@
 import { useArtists } from "@/hooks/use-artists";
-import type {
-  EventsFilters,
-  SetEventsFilters,
-} from "@/hooks/use-events-filters";
+import type { EventsFilters, SetEventsFilters } from "@/hooks/use-events-filters";
 import { m } from "@/i18n/messages";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
 import FilterChip from "../collection/filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "../collection/single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "../collection/single-select-list";
 
 type ArtistValue = "all" | ValidArtist;
 
@@ -38,9 +33,7 @@ export default function EventsArtistFilter({ artist, onChange }: Props) {
     });
   }
 
-  const selectedArtist = artist
-    ? artistList.find((a) => a.id === artist)
-    : undefined;
+  const selectedArtist = artist ? artistList.find((a) => a.id === artist) : undefined;
   const valueLabel =
     value === "all"
       ? m.filter_value_all()
@@ -54,12 +47,7 @@ export default function EventsArtistFilter({ artist, onChange }: Props) {
       width={220}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

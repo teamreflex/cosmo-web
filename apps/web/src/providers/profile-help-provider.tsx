@@ -16,9 +16,5 @@ export function ProfileHelpProvider({ children }: PropsWithChildren) {
     return () => setHelp((current) => (current === next ? undefined : current));
   }
 
-  return (
-    <ProfileHelpContext value={{ help, register }}>
-      {children}
-    </ProfileHelpContext>
-  );
+  return <ProfileHelpContext value={{ help, register }}>{children}</ProfileHelpContext>;
 }

@@ -7,18 +7,11 @@ import Overlay from "@/components/misc/overlay";
 import ScrollToTop from "@/components/misc/overlay/scroll-to-top";
 import SkeletonGradient from "@/components/skeleton/skeleton-overlay";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  type EventsFilters,
-  useEventsFilters,
-} from "@/hooks/use-events-filters";
+import { type EventsFilters, useEventsFilters } from "@/hooks/use-events-filters";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { selectedArtistsQuery } from "@/lib/queries/core";
-import {
-  activeEventsQuery,
-  erasForFilterQuery,
-  paginatedEventsQuery,
-} from "@/lib/queries/events";
+import { activeEventsQuery, erasForFilterQuery, paginatedEventsQuery } from "@/lib/queries/events";
 import { eventsPageCardPath } from "@/lib/universal/events-page-card";
 import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { castToArray } from "@/lib/universal/parsers";
@@ -52,9 +45,7 @@ export const Route = createFileRoute("/events/")({
     const filteredArtists = search.artist ? [search.artist] : globalSelectedIds;
 
     void context.queryClient
-      .infiniteQuery(
-        paginatedEventsQuery({ artists: filteredArtists, filters: search }),
-      )
+      .infiniteQuery(paginatedEventsQuery({ artists: filteredArtists, filters: search }))
       .catch(noop);
 
     const activeEvents = await context.queryClient.query({
@@ -85,9 +76,7 @@ function RouteComponent() {
   const { filters, setFilters } = useEventsFilters();
 
   const [hoveredEvent, setHoveredEvent] = useState<EventWithEra | null>(null);
-  const [bgEvent, setBgEvent] = useState<EventWithEra | null>(
-    () => activeEvents[0] ?? null,
-  );
+  const [bgEvent, setBgEvent] = useState<EventWithEra | null>(() => activeEvents[0] ?? null);
 
   const handleActiveChange = useCallback((event: EventWithEra | null) => {
     setBgEvent(event);
@@ -139,9 +128,7 @@ type EventsListWithFiltersProps = {
   selectedArtists: string[] | undefined;
   filters: EventsFilters;
   setFilters: (
-    input:
-      | Partial<EventsFilters>
-      | ((prev: EventsFilters) => Partial<EventsFilters>),
+    input: Partial<EventsFilters> | ((prev: EventsFilters) => Partial<EventsFilters>),
   ) => void;
   onHoverChange: (event: EventWithEra | null) => void;
 };

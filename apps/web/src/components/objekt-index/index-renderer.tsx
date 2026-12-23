@@ -34,11 +34,7 @@ export default function IndexRenderer(props: Props) {
   return (
     <div className="flex flex-col">
       {/* tighter on phones, where the lists button would otherwise push the header past the screen */}
-      <TitleHeader
-        title={m.objekts_header()}
-        total={<ObjektTotalSlot />}
-        className="max-sm:gap-2"
-      >
+      <TitleHeader title={m.objekts_header()} total={<ObjektTotalSlot />} className="max-sm:gap-2">
         <div className="ml-auto md:pointer-events-none md:absolute md:inset-0 md:ml-0 md:flex md:items-center md:justify-center">
           <div className="md:pointer-events-auto">
             <CosmoMemberFilter />
@@ -49,12 +45,7 @@ export default function IndexRenderer(props: Props) {
           <div className="ml-auto hidden items-center gap-2 sm:flex">
             <Suspense
               fallback={
-                <Button
-                  className="animate-pulse"
-                  variant="outline"
-                  size="profile"
-                  data-profile
-                >
+                <Button className="animate-pulse" variant="outline" size="profile" data-profile>
                   <IconList className="h-5 w-5" />
                   <span className="hidden sm:block">{m.list_lists()}</span>
                 </Button>

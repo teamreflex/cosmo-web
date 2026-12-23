@@ -36,7 +36,6 @@ export function useToggleObjektLock(tokenId: number, isLocked: boolean) {
 
   return {
     isPending: mutation.isPending,
-    toggle: () =>
-      mutation.mutate({ data: { address, tokenId, lock: !isLocked } }),
+    toggle: () => mutation.mutate({ data: { address, tokenId, lock: !isLocked } }),
   };
 }

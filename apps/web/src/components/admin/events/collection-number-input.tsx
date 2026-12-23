@@ -56,11 +56,7 @@ export default function CollectionNumberInput({ value, onChange }: Props) {
         className="w-24"
       />
       {value.map((number) => (
-        <Badge
-          key={number}
-          className="cursor-pointer gap-1"
-          onClick={() => removeNumber(number)}
-        >
+        <Badge key={number} className="cursor-pointer gap-1" onClick={() => removeNumber(number)}>
           {number.toUpperCase()}
           <IconX className="size-3" />
         </Badge>

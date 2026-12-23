@@ -1,9 +1,6 @@
 import { env } from "@/lib/env/server";
 import { redis } from "@/lib/server/cache.server";
-import type {
-  SpotifyAlbum,
-  SpotifySearchResponse,
-} from "@/lib/universal/events";
+import type { SpotifyAlbum, SpotifySearchResponse } from "@/lib/universal/events";
 import { ofetch } from "ofetch";
 
 const SPOTIFY_API_URL = "https://api.spotify.com/v1";
@@ -25,23 +22,20 @@ export async function getAccessToken(): Promise<string> {
     return cached;
   }
 
-  const credentials = Buffer.from(
-    `${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`,
-  ).toString("base64");
-
-  const data = await ofetch<SpotifyToken>(
-    "https://accounts.spotify.com/api/token",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${credentials}`,
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: new URLSearchParams({
-        grant_type: "client_credentials",
-      }),
-    },
+  const credentials = Buffer.from(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`).toString(
+    "base64",
   );
+
+  const data = await ofetch<SpotifyToken>("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${credentials}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+    }),
+  });
 
   // Cache the token in Redis with a 5-minute buffer before expiry
   const ttl = data.expires_in - 60 * 5;
@@ -53,24 +47,18 @@ export async function getAccessToken(): Promise<string> {
 /**
  * Searches for albums on Spotify.
  */
-export async function searchSpotifyAlbums(
-  query: string,
-  limit = 10,
-): Promise<SpotifyAlbum[]> {
+export async function searchSpotifyAlbums(query: string, limit = 10): Promise<SpotifyAlbum[]> {
   const token = await getAccessToken();
-  const data = await ofetch<SpotifySearchResponse>(
-    `${SPOTIFY_API_URL}/search`,
-    {
-      query: {
-        q: query,
-        type: "album",
-        limit: limit.toString(),
-      },
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+  const data = await ofetch<SpotifySearchResponse>(`${SPOTIFY_API_URL}/search`, {
+    query: {
+      q: query,
+      type: "album",
+      limit: limit.toString(),
     },
-  );
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
 
   return data.albums.items;
 }
@@ -78,9 +66,7 @@ export async function searchSpotifyAlbums(
 /**
  * Gets a Spotify album.
  */
-export async function fetchSpotifyAlbum(
-  albumId: string,
-): Promise<SpotifyAlbum | null> {
+export async function fetchSpotifyAlbum(albumId: string): Promise<SpotifyAlbum | null> {
   const token = await getAccessToken();
   try {
     return await ofetch<SpotifyAlbum>(`${SPOTIFY_API_URL}/albums/${albumId}`, {

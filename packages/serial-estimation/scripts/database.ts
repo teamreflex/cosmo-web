@@ -47,16 +47,14 @@ const tokenId = sql`${objekts.id}::int4`.mapWith(Number);
  * them, so tables of 20M+ rows never sit in memory as text.
  */
 export async function* copyRows(query: string): AsyncGenerator<string[]> {
-  const psql = Bun.spawn(
-    ["psql", INDEXER_DATABASE_URL, "-c", `\\copy (${query}) to stdout`],
-    { stdout: "pipe", stderr: "inherit" },
-  );
+  const psql = Bun.spawn(["psql", INDEXER_DATABASE_URL, "-c", `\\copy (${query}) to stdout`], {
+    stdout: "pipe",
+    stderr: "inherit",
+  });
   let pending = "";
   const decoder = new TextDecoder();
   for await (const bytes of psql.stdout) {
-    const lines = (pending + decoder.decode(bytes, { stream: true })).split(
-      "\n",
-    );
+    const lines = (pending + decoder.decode(bytes, { stream: true })).split("\n");
     pending = lines.pop() ?? "";
     for (const line of lines) {
       yield line.split("\t");
@@ -137,9 +135,7 @@ async function loadReservations(
           : await db
               .select({ tokenId })
               .from(objekts)
-              .where(
-                and(ne(objekts.collectionId, collectionId), or(...outside)),
-              )
+              .where(and(ne(objekts.collectionId, collectionId), or(...outside)))
               .limit(1);
       return toReservation(span, between, witness !== undefined, []);
     }),
@@ -160,9 +156,7 @@ export async function loadCollection(
       .select({
         tokenId,
         serial: objekts.serial,
-        mintedAt: sql`extract(epoch from ${objekts.mintedAt}) * 1000`.mapWith(
-          Number,
-        ),
+        mintedAt: sql`extract(epoch from ${objekts.mintedAt}) * 1000`.mapWith(Number),
       })
       .from(objekts)
       .where(eq(objekts.collectionId, collection.id))
@@ -212,9 +206,7 @@ export async function findCollection(slug: string): Promise<CollectionRef> {
  * Collections with an objekt minted after `cutoff`, the only ones holding
  * estimates.
  */
-export async function collectionsMintedSince(
-  cutoff: number,
-): Promise<CollectionRef[]> {
+export async function collectionsMintedSince(cutoff: number): Promise<CollectionRef[]> {
   const minted = db
     .selectDistinct({ collectionId: objekts.collectionId })
     .from(objekts)
@@ -235,10 +227,7 @@ export async function writeSerials(updates: readonly SerialUpdate[]) {
     .update(objekts)
     .set({
       serial: sql`case ${objekts.id} ${sql.join(
-        updates.map(
-          (update) =>
-            sql`when ${String(update.tokenId)} then ${update.serial}::int4`,
-        ),
+        updates.map((update) => sql`when ${String(update.tokenId)} then ${update.serial}::int4`),
         sql` `,
       )} end`,
     })

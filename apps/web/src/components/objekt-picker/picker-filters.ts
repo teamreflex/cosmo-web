@@ -2,11 +2,7 @@ import { m } from "@/i18n/messages";
 import type { NeighbourSuggestion } from "@/lib/universal/binders";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import type { userCollectionFrontendSchema } from "@/lib/universal/parsers";
-import type {
-  ValidArtist,
-  ValidOnlineType,
-  ValidSort,
-} from "@apollo/cosmo/types/common";
+import type { ValidArtist, ValidOnlineType, ValidSort } from "@apollo/cosmo/types/common";
 import { formatSerial } from "@apollo/util";
 import type { z } from "zod";
 
@@ -138,14 +134,9 @@ export function activeFilterCount(filters: PickerFilters) {
 /**
  * Whether the filters already match a suggestion, which hides its chip.
  */
-export function isSuggestionApplied(
-  filters: PickerFilters,
-  suggestion: NeighbourSuggestion,
-) {
+export function isSuggestionApplied(filters: PickerFilters, suggestion: NeighbourSuggestion) {
   const matches = (values: string[], value: string | null) =>
-    value === null
-      ? values.length === 0
-      : values.length === 1 && values[0] === value;
+    value === null ? values.length === 0 : values.length === 1 && values[0] === value;
 
   return (
     filters.artist === suggestion.artist &&
@@ -170,8 +161,7 @@ export function hasClientFilters(filters: PickerFilters) {
 export function toCollectionFilters(
   filters: PickerFilters,
 ): z.infer<typeof userCollectionFrontendSchema> {
-  const list = <T>(values: readonly T[]) =>
-    values.length > 0 ? [...values] : undefined;
+  const list = <T>(values: readonly T[]) => (values.length > 0 ? [...values] : undefined);
 
   return {
     artist: filters.artist ?? undefined,
@@ -187,10 +177,7 @@ export function toCollectionFilters(
 /**
  * A suggestion as one line, such as "ARTMS · Choerry · Atom02 · First".
  */
-export function suggestionSummary(
-  suggestion: NeighbourSuggestion,
-  artistTitle: string,
-) {
+export function suggestionSummary(suggestion: NeighbourSuggestion, artistTitle: string) {
   return [artistTitle, suggestion.member, suggestion.season, suggestion.class]
     .filter((part) => part !== null)
     .join(" · ");

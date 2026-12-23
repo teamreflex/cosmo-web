@@ -22,9 +22,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/events/$slug")({
   loader: async ({ context, params }) => {
-    void context.queryClient
-      .infiniteQuery(eventObjektsQuery(params.slug))
-      .catch(noop);
+    void context.queryClient.infiniteQuery(eventObjektsQuery(params.slug)).catch(noop);
 
     const [, event] = await Promise.all([
       context.queryClient.query({
@@ -89,11 +87,7 @@ function EventRenderer(props: EventRendererProps) {
     query: eventObjektsQuery(props.slug),
     calculateTotal: (data) => {
       const total = data.pages[0]?.total ?? 0;
-      return (
-        <p className="font-semibold">
-          {m.events_collections_count({ count: total })}
-        </p>
-      );
+      return <p className="font-semibold">{m.events_collections_count({ count: total })}</p>;
     },
     getItems: (data) => data.pages.flatMap((page) => page.objekts),
   });

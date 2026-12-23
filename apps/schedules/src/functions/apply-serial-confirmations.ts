@@ -1,9 +1,5 @@
 import { DatabaseIndexer } from "@/db-indexer";
-import {
-  collections,
-  objekts,
-  serialConfirmations,
-} from "@apollo/database/indexer/schema";
+import { collections, objekts, serialConfirmations } from "@apollo/database/indexer/schema";
 import { eq, ne } from "drizzle-orm";
 import { Effect } from "effect";
 import type { ScheduledTask } from "../task";

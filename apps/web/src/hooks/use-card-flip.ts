@@ -74,34 +74,16 @@ export function useCardFlip(): CardFlip {
 
     const currentRotation = rotation.get();
     const currentTilt = tilt.get();
-    const frontMatrix = getFaceMatrix(
-      currentRotation,
-      currentTilt,
-      PERSPECTIVE,
-      0,
-    );
-    const backMatrix = getFaceMatrix(
-      currentRotation,
-      currentTilt,
-      PERSPECTIVE,
-      180,
-    );
+    const frontMatrix = getFaceMatrix(currentRotation, currentTilt, PERSPECTIVE, 0);
+    const backMatrix = getFaceMatrix(currentRotation, currentTilt, PERSPECTIVE, 180);
 
     front.style.transform = `matrix3d(${frontMatrix.join(",")})`;
     back.style.transform = `matrix3d(${backMatrix.join(",")})`;
 
-    front.style.visibility = isFaceVisible(currentRotation, 0)
-      ? "visible"
-      : "hidden";
-    back.style.visibility = isFaceVisible(currentRotation, 180)
-      ? "visible"
-      : "hidden";
+    front.style.visibility = isFaceVisible(currentRotation, 0) ? "visible" : "hidden";
+    back.style.visibility = isFaceVisible(currentRotation, 180) ? "visible" : "hidden";
 
-    const body = getSilhouette(
-      frontMatrix,
-      backMatrix,
-      sizeRef.current.outline,
-    );
+    const body = getSilhouette(frontMatrix, backMatrix, sizeRef.current.outline);
     bodyRef.current = body;
     edge.setAttribute(
       "d",
@@ -113,10 +95,7 @@ export function useCardFlip(): CardFlip {
   }, [rotation, tilt]);
 
   useEffect(() => {
-    const unsubscribes = [
-      rotation.on("change", render),
-      tilt.on("change", render),
-    ];
+    const unsubscribes = [rotation.on("change", render), tilt.on("change", render)];
     return () => {
       for (const unsubscribe of unsubscribes) unsubscribe();
     };
@@ -137,18 +116,14 @@ export function useCardFlip(): CardFlip {
       const width = scene.offsetWidth;
       const height = scene.offsetHeight;
       // the photocard radius is container-relative, so read it back in pixels
-      const radius =
-        Number.parseFloat(getComputedStyle(front).borderTopLeftRadius) || 0;
+      const radius = Number.parseFloat(getComputedStyle(front).borderTopLeftRadius) || 0;
       sizeRef.current = {
         width,
         height,
         outline: getCardOutline(width, height, radius),
       };
       // one unit per pixel, with the origin at the card's centre
-      svg.setAttribute(
-        "viewBox",
-        `${-width / 2} ${-height / 2} ${width} ${height}`,
-      );
+      svg.setAttribute("viewBox", `${-width / 2} ${-height / 2} ${width} ${height}`);
       render();
     };
 
@@ -178,16 +153,12 @@ export function useCardFlip(): CardFlip {
         return;
       }
       // let overlaid controls (the audio toggle, links) keep their own gestures
-      if (
-        event.target instanceof Element &&
-        event.target.closest("button, a")
-      ) {
+      if (event.target instanceof Element && event.target.closest("button, a")) {
         return;
       }
 
       const rect = scene.getBoundingClientRect();
-      const scale =
-        rect.width > 0 ? rect.width / (sizeRef.current.width || rect.width) : 1;
+      const scale = rect.width > 0 ? rect.width / (sizeRef.current.width || rect.width) : 1;
       const x = (event.clientX - (rect.left + rect.width / 2)) / scale;
       const y = (event.clientY - (rect.top + rect.height / 2)) / scale;
       // the gesture only starts inside the card's projected silhouette
@@ -231,8 +202,7 @@ export function useCardFlip(): CardFlip {
 
       const elapsed = event.timeStamp - drag.lastTime;
       if (elapsed > 0) {
-        drag.velocityX =
-          ((event.clientX - drag.lastX) / drag.scale / elapsed) * 1000;
+        drag.velocityX = ((event.clientX - drag.lastX) / drag.scale / elapsed) * 1000;
       }
       drag.lastX = event.clientX;
       drag.lastTime = event.timeStamp;
@@ -256,11 +226,7 @@ export function useCardFlip(): CardFlip {
       }
 
       if (!drag.moved) {
-        settle(
-          released
-            ? getTappedFace(rotation.get())
-            : Math.round(rotation.get() / 180),
-        );
+        settle(released ? getTappedFace(rotation.get()) : Math.round(rotation.get() / 180));
         return;
       }
 
@@ -496,11 +462,7 @@ function sideOfEdge(from: Point, to: Point, point: Point): number {
 }
 
 /** Traces the card's rounded rectangle, centred on the origin. */
-export function getCardOutline(
-  width: number,
-  height: number,
-  radius: number,
-): Point[] {
+export function getCardOutline(width: number, height: number, radius: number): Point[] {
   const corner = Math.min(radius, Math.min(width, height) / 2);
   const insetX = width / 2 - corner;
   const insetY = height / 2 - corner;
@@ -517,10 +479,7 @@ export function getCardOutline(
   return arcs.flatMap((arc) =>
     Array.from({ length: CORNER_SAMPLES }, (_, step): Point => {
       const angle = arc.from + (step / (CORNER_SAMPLES - 1)) * quarterTurn;
-      return [
-        arc.x + corner * Math.cos(angle),
-        arc.y + corner * Math.sin(angle),
-      ];
+      return [arc.x + corner * Math.cos(angle), arc.y + corner * Math.sin(angle)];
     }),
   );
 }
@@ -539,9 +498,7 @@ function convexHull(points: readonly Point[]): Point[] {
         const last = chain[chain.length - 1];
         const previous = chain[chain.length - 2];
         const turns =
-          last === undefined ||
-          previous === undefined ||
-          sideOfEdge(previous, last, point) > 0;
+          last === undefined || previous === undefined || sideOfEdge(previous, last, point) > 0;
         if (turns) break;
         chain.pop();
       }
@@ -575,11 +532,7 @@ export function getSilhouette(
 }
 
 /** The silhouette is convex and wound one way, so inside means left of every edge. */
-export function containsPoint(
-  outline: readonly Point[],
-  x: number,
-  y: number,
-): boolean {
+export function containsPoint(outline: readonly Point[], x: number, y: number): boolean {
   if (outline.length < 3) return false;
   return outline.every((from, index) => {
     const to = outline[(index + 1) % outline.length];
@@ -622,11 +575,7 @@ export function getDragRotation(
   return startRotation + clamp(turn, -TURN_PER_WIDTH, TURN_PER_WIDTH);
 }
 
-export function getDragTilt(
-  startTilt: number,
-  translationY: number,
-  height: number,
-): number {
+export function getDragTilt(startTilt: number, translationY: number, height: number): number {
   if (height <= 0) return startTilt;
   // dragging up leans the top of the card toward the viewer, hence the sign
   const pull = -translationY * (TILT_PER_HEIGHT / height) * DRAG_SENSITIVITY;
@@ -647,8 +596,7 @@ export function getReleasedFace(
   width: number,
 ): number {
   const origin = Math.round(startRotation / 180);
-  const coastTo =
-    rotation + velocityX * degreesPerPixel(width) * FLICK_PROJECTION;
+  const coastTo = rotation + velocityX * degreesPerPixel(width) * FLICK_PROJECTION;
   return clamp(Math.round(coastTo / 180), origin - 1, origin + 1);
 }
 

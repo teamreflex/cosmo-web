@@ -93,9 +93,7 @@ function Toolbar({ title, heading = true, children }: ToolbarProps) {
       >
         {title}
       </Title>
-      <div className="flex items-center gap-2 md:pointer-events-auto">
-        {children}
-      </div>
+      <div className="flex items-center gap-2 md:pointer-events-auto">{children}</div>
     </>
   );
 }

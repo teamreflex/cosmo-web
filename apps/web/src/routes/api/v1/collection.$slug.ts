@@ -10,19 +10,13 @@ export const Route = createFileRoute("/api/v1/collection/$slug")({
        */
       GET: async ({ request, params }) => {
         if (!(await verifyRequestApiKey(request))) {
-          return Response.json(
-            { error: "invalid authorization" },
-            { status: 401 },
-          );
+          return Response.json({ error: "invalid authorization" }, { status: 401 });
         }
 
         // slugs are stored in lowercase
         const collection = await getCollection(params.slug.toLowerCase());
         if (!collection) {
-          return Response.json(
-            { error: "collection not found" },
-            { status: 404 },
-          );
+          return Response.json({ error: "collection not found" }, { status: 404 });
         }
 
         return Response.json(collection);

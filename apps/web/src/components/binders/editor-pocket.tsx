@@ -132,9 +132,7 @@ const EditorPocket = memo(function EditorPocket({
           <PocketAction
             label={m.binder_editor_use_as_cover()}
             pressed={isCover}
-            onClick={() =>
-              onSetCover(isCover ? null : entry.objekt.objekt.tokenId)
-            }
+            onClick={() => onSetCover(isCover ? null : entry.objekt.objekt.tokenId)}
           >
             <IconPhotoStar className="size-3.5" />
           </PocketAction>
@@ -152,11 +150,7 @@ const EditorPocket = memo(function EditorPocket({
 
 export default EditorPocket;
 
-function pocketLabel(
-  pocket: number,
-  entry: BinderPocketEntry | undefined,
-  isCover: boolean,
-) {
+function pocketLabel(pocket: number, entry: BinderPocketEntry | undefined, isCover: boolean) {
   if (entry === undefined) return m.binder_editor_pocket_empty({ pocket });
   const objekt = pocketObjektName(entry.objekt.collection);
   return isCover
@@ -171,12 +165,7 @@ type PocketActionProps = {
   children: ReactNode;
 };
 
-function PocketAction({
-  label,
-  pressed,
-  onClick,
-  children,
-}: PocketActionProps) {
+function PocketAction({ label, pressed, onClick, children }: PocketActionProps) {
   return (
     <button
       type="button"

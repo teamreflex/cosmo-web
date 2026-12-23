@@ -108,10 +108,7 @@ export function isChunked(range: ReservedRange): boolean {
  * The token ids between a span's lowest and highest that the collection doesn't hold, in
  * ascending order, given the token ids it holds.
  */
-export function spanGaps(
-  span: ReservationSpan,
-  held: ReadonlySet<number>,
-): number[] {
+export function spanGaps(span: ReservationSpan, held: ReadonlySet<number>): number[] {
   const gaps: number[] = [];
   for (let tokenId = span.min + 1; tokenId < span.max; tokenId++) {
     if (!held.has(tokenId)) {

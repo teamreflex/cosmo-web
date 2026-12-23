@@ -1,31 +1,18 @@
 import { m } from "@/i18n/messages";
 import { env } from "@/lib/env/client";
-import type {
-  NonTransferableReason,
-  Objekt,
-} from "@/lib/universal/objekt-conversion";
+import type { NonTransferableReason, Objekt } from "@/lib/universal/objekt-conversion";
 import { baseUrl } from "@/lib/utils";
 import type { ValidSort } from "@apollo/cosmo/types/common";
-import {
-  objektBackImageUrl,
-  objektFrontImageUrl,
-  type ObjektImageName,
-} from "@apollo/image";
+import { objektBackImageUrl, objektFrontImageUrl, type ObjektImageName } from "@apollo/image";
 
-type BackImageSource = Pick<
-  Objekt.Collection,
-  "slug" | "backImage" | "backImageVersion"
->;
+type BackImageSource = Pick<Objekt.Collection, "slug" | "backImage" | "backImageVersion">;
 
 /**
  * Front image URL at the given size, from our CDN once mirrored and from COSMO
  * until then.
  */
 export function getObjektFrontImageUrl(
-  collection: Pick<
-    Objekt.Collection,
-    "slug" | "frontImage" | "frontImageVersion"
-  >,
+  collection: Pick<Objekt.Collection, "slug" | "frontImage" | "frontImageVersion">,
   name: ObjektImageName,
 ) {
   return objektFrontImageUrl(env.VITE_CDN_URL, collection, name);

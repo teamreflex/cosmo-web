@@ -9,12 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -29,10 +24,7 @@ import { banLengthLabel, reportOwed, reportTitle } from "@/lib/client/reports";
 import { $banUser } from "@/lib/functions/staff-users";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
 import { banLengthOptions } from "@/lib/universal/reports";
-import type {
-  AdminReportDetail,
-  ReportTargetUser,
-} from "@/lib/universal/reports";
+import type { AdminReportDetail, ReportTargetUser } from "@/lib/universal/reports";
 import { type BanUser, banUserSchema } from "@/lib/universal/schema/reports";
 import { staffUserText } from "@/lib/universal/staff-users";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
@@ -54,12 +46,7 @@ type Props = {
  * Bans a reported user. The ban carries the report's id, so the server links
  * it to this report and resolves every open report on the user.
  */
-export default function BanUserDialog({
-  open,
-  onOpenChange,
-  report,
-  user,
-}: Props) {
+export default function BanUserDialog({ open, onOpenChange, report, user }: Props) {
   const reasonId = useId();
   const lengthId = useId();
   const queryClient = useQueryClient();
@@ -76,8 +63,7 @@ export default function BanUserDialog({
           userId: user.id,
           reason: data.reason,
           expiresIn:
-            banLengthOptions.find((option) => option.value === data.length)
-              ?.seconds ?? null,
+            banLengthOptions.find((option) => option.value === data.length)?.seconds ?? null,
           reportId: report.id,
         },
       }),
@@ -144,18 +130,13 @@ export default function BanUserDialog({
                 })}
           </DialogDescription>
         </DialogHeader>
-        <form
-          onSubmit={form.handleSubmit(handleSubmit)}
-          className="flex flex-col gap-4"
-        >
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
           <Controller
             control={form.control}
             name="reason"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={reasonId}>
-                  {m.admin_ban_reason()}
-                </FieldLabel>
+                <FieldLabel htmlFor={reasonId}>{m.admin_ban_reason()}</FieldLabel>
                 <Textarea
                   id={reasonId}
                   rows={2}
@@ -174,9 +155,7 @@ export default function BanUserDialog({
             name="length"
             render={({ field }) => (
               <Field>
-                <FieldLabel htmlFor={lengthId}>
-                  {m.admin_ban_length()}
-                </FieldLabel>
+                <FieldLabel htmlFor={lengthId}>{m.admin_ban_length()}</FieldLabel>
                 <Select
                   items={lengthItems}
                   value={field.value}
@@ -184,10 +163,7 @@ export default function BanUserDialog({
                     if (value !== null) field.onChange(value);
                   }}
                 >
-                  <SelectTrigger
-                    id={lengthId}
-                    className="w-full max-sm:data-[size=default]:h-10"
-                  >
+                  <SelectTrigger id={lengthId} className="w-full max-sm:data-[size=default]:h-10">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -216,13 +192,7 @@ export default function BanUserDialog({
           </div>
           <DialogFooter className="mt-2">
             <DialogClose
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="max-sm:h-11"
-                />
-              }
+              render={<Button type="button" variant="outline" className="max-sm:h-11" />}
             >
               {m.common_cancel()}
             </DialogClose>

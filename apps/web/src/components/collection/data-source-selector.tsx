@@ -1,12 +1,6 @@
 import { m } from "@/i18n/messages";
 import type { CollectionDataSource } from "@apollo/util";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { getSources } from "./data-sources";
 
 type Props = {
@@ -49,11 +43,7 @@ export function DataSourceSelector(props: Props) {
         {sources
           .filter((source) => source.isAvailable(props.targetCosmo))
           .map((source) => (
-            <SelectItem
-              key={source.value}
-              value={source.value}
-              className="**:data-icon:size-8"
-            >
+            <SelectItem key={source.value} value={source.value} className="**:data-icon:size-8">
               <div className="flex flex-row items-center gap-2">
                 {source.icon}
                 <div className="flex flex-col">

@@ -23,12 +23,7 @@ type Props = {
  * The owner's binders as the items of an overlay sheet's pane. Picking one drops the objekt into
  * its first empty pocket, and the binders load when the pane first shows.
  */
-export default function BinderSheetItems({
-  collectionName,
-  tokenId,
-  onDone,
-  onLeave,
-}: Props) {
+export default function BinderSheetItems({ collectionName, tokenId, onDone, onLeave }: Props) {
   const [createOpen, setCreateOpen] = useState(false);
   const username = useParams({
     strict: false,
@@ -39,9 +34,7 @@ export default function BinderSheetItems({
   return (
     <>
       <ErrorBoundary fallback={<SheetNote>{m.binder_shelf_error()}</SheetNote>}>
-        <Suspense
-          fallback={<SheetNote loading>{m.common_loading()}</SheetNote>}
-        >
+        <Suspense fallback={<SheetNote loading>{m.common_loading()}</SheetNote>}>
           <BinderItems
             tokenId={tokenId}
             pendingId={add.isPending ? add.variables.id : undefined}
@@ -79,13 +72,7 @@ type BinderItemsProps = {
   onCreate: (() => void) | undefined;
 };
 
-function BinderItems({
-  tokenId,
-  pendingId,
-  doneId,
-  onAdd,
-  onCreate,
-}: BinderItemsProps) {
+function BinderItems({ tokenId, pendingId, doneId, onAdd, onCreate }: BinderItemsProps) {
   const { data: binders } = useSuspenseQuery(binderMenuQuery(tokenId));
 
   // with no binders yet, the objekt goes into the one made here
@@ -109,11 +96,7 @@ function BinderItems({
     <SheetItem
       key={binder.id}
       label={binder.name}
-      aria-label={
-        binder.holding === null
-          ? m.binder_add_named({ name: binder.name })
-          : undefined
-      }
+      aria-label={binder.holding === null ? m.binder_add_named({ name: binder.name }) : undefined}
       lead={
         <span
           aria-hidden

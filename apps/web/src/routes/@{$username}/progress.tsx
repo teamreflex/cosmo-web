@@ -1,7 +1,5 @@
 import HelpDialog from "@/components/progress/help-dialog";
-import ProgressOverview, {
-  ProgressOverviewError,
-} from "@/components/progress/progress-overview";
+import ProgressOverview, { ProgressOverviewError } from "@/components/progress/progress-overview";
 import ProgressOverviewSkeleton from "@/components/progress/progress-overview-skeleton";
 import ProgressRenderer from "@/components/progress/progress-renderer";
 import { m } from "@/i18n/messages";
@@ -51,12 +49,8 @@ export const Route = createFileRoute("/@{$username}/progress")({
       return { target };
     }
 
-    void context.queryClient
-      .query(artistStatsQuery(target.cosmo.address))
-      .catch(noop);
-    void context.queryClient
-      .query(memberCompletionQuery(target.cosmo.address))
-      .catch(noop);
+    void context.queryClient.query(artistStatsQuery(target.cosmo.address)).catch(noop);
+    void context.queryClient.query(memberCompletionQuery(target.cosmo.address)).catch(noop);
 
     // a member filter swaps the overview out for the member's breakdown
     if (deps.member) {
@@ -66,14 +60,7 @@ export const Route = createFileRoute("/@{$username}/progress")({
         .catch(noop);
       // the rank card ignores the leaderboard's season filter
       void context.queryClient
-        .query(
-          progressRankQuery(
-            target.cosmo.address,
-            deps.member,
-            onlineType,
-            undefined,
-          ),
-        )
+        .query(progressRankQuery(target.cosmo.address, deps.member, onlineType, undefined))
         .catch(noop);
 
       // the leaderboard sheet opens via search param
@@ -83,14 +70,7 @@ export const Route = createFileRoute("/@{$username}/progress")({
           .query(progressLeaderboardQuery(deps.member, onlineType, season))
           .catch(noop);
         void context.queryClient
-          .query(
-            progressRankQuery(
-              target.cosmo.address,
-              deps.member,
-              onlineType,
-              season,
-            ),
-          )
+          .query(progressRankQuery(target.cosmo.address, deps.member, onlineType, season))
           .catch(noop);
       }
     }
@@ -104,13 +84,10 @@ export const Route = createFileRoute("/@{$username}/progress")({
             username: loaderData.target.cosmo.username,
           })
         : m.progress_title(),
-      canonical:
-        loaderData &&
-        `/@${profileIdentifier(loaderData.target.cosmo)}/progress`,
+      canonical: loaderData && `/@${profileIdentifier(loaderData.target.cosmo)}/progress`,
       // spin has no card, as its progress isn't supported
       embed:
-        loaderData === undefined ||
-        isEqual(loaderData.target.cosmo.address, Addresses.SPIN)
+        loaderData === undefined || isEqual(loaderData.target.cosmo.address, Addresses.SPIN)
           ? undefined
           : {
               thumbnail: progressCardPath(

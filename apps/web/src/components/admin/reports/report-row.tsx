@@ -32,9 +32,7 @@ export default function ReportRow({ row }: Props) {
         <span className="truncate text-sm font-semibold">
           {reportTitle(
             row.reason,
-            row.target.type === "trade"
-              ? (row.target.trade?.owed ?? null)
-              : null,
+            row.target.type === "trade" ? (row.target.trade?.owed ?? null) : null,
           )}
         </span>
         <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
@@ -155,7 +153,4 @@ const feedbackSummaries = {
   positive: m.admin_reports_row_feedback_positive,
   neutral: m.admin_reports_row_feedback_neutral,
   negative: m.admin_reports_row_feedback_negative,
-} satisfies Record<
-  FeedbackRating,
-  typeof m.admin_reports_row_feedback_positive
->;
+} satisfies Record<FeedbackRating, typeof m.admin_reports_row_feedback_positive>;

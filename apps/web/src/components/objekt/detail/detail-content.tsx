@@ -19,11 +19,7 @@ export default function DetailContent({ collection, tokens }: Props) {
 
   const pinSet = useMemo(
     () =>
-      new Set(
-        pins.flatMap((pin) =>
-          pin.kind === "objekt" ? [pin.objekt.objekt.tokenId] : [],
-        ),
-      ),
+      new Set(pins.flatMap((pin) => (pin.kind === "objekt" ? [pin.objekt.objekt.tokenId] : []))),
     [pins],
   );
   const lockedSet = useMemo(() => new Set(lockedObjekts), [lockedObjekts]);

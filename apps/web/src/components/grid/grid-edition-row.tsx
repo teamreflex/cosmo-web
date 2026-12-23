@@ -14,13 +14,7 @@ import {
   lockedCountFor,
 } from "@/lib/universal/grid";
 import { cn } from "@/lib/utils";
-import {
-  IconArrowRight,
-  IconLock,
-  IconLockOpen,
-  IconMinus,
-  IconPlus,
-} from "@tabler/icons-react";
+import { IconArrowRight, IconLock, IconLockOpen, IconMinus, IconPlus } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 
 type Props = {
@@ -44,9 +38,7 @@ const editionLabels = {
 export default function GridEditionRow(props: Props) {
   const [includeOpen, setIncludeOpen] = useState(false);
   // the overrides: non-transferable copies counted as usable, view-local and reset with the season
-  const [includedTokenIds, setIncludedTokenIds] = useState<Set<string>>(
-    new Set(),
-  );
+  const [includedTokenIds, setIncludedTokenIds] = useState<Set<string>>(new Set());
   // extra grids planned beyond the next one, view-local like overrides
   const [extraGrids, setExtraGrids] = useState(0);
   // hold back locked copies from the count, view-local like overrides
@@ -57,9 +49,7 @@ export default function GridEditionRow(props: Props) {
   const lockedCandidates = lockedCountFor(props.edition, lockedSet);
 
   const overridden = applyGridOverrides(props.edition, includedTokenIds);
-  const edition = excludeLocked
-    ? excludeLockedTokens(overridden, lockedSet)
-    : overridden;
+  const edition = excludeLocked ? excludeLockedTokens(overridden, lockedSet) : overridden;
 
   const target = edition.completable + 1 + extraGrids;
   const deficits = deficitsFor(edition.numbers, target);
@@ -73,10 +63,7 @@ export default function GridEditionRow(props: Props) {
           target: target.toString(),
         });
 
-  const candidates = edition.numbers.reduce(
-    (acc, pool) => acc + pool.nonTransferable.length,
-    0,
-  );
+  const candidates = edition.numbers.reduce((acc, pool) => acc + pool.nonTransferable.length, 0);
 
   /**
    * Eight columns from tablets up, whether the edition takes eight numbers or four, so a card
@@ -107,9 +94,7 @@ export default function GridEditionRow(props: Props) {
   return (
     <div className="flex flex-col gap-4 border-t border-border py-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h4 className="text-lg font-semibold">
-          {editionLabels[edition.edition]()}
-        </h4>
+        <h4 className="text-lg font-semibold">{editionLabels[edition.edition]()}</h4>
         <Badge
           variant={edition.completable > 0 ? "default" : "secondary"}
           className="tabular-nums max-sm:ml-auto"
@@ -129,12 +114,7 @@ export default function GridEditionRow(props: Props) {
       </div>
 
       <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
-        <div
-          className={cn(
-            "grid min-w-0 grid-cols-4 gap-x-2 gap-y-3 sm:gap-3 xl:flex-1",
-            columns,
-          )}
-        >
+        <div className={cn("grid min-w-0 grid-cols-4 gap-x-2 gap-y-3 sm:gap-3 xl:flex-1", columns)}>
           {edition.numbers.map((pool) => (
             <GridCard
               key={pool.collectionNo}
@@ -142,9 +122,7 @@ export default function GridEditionRow(props: Props) {
               image={getObjektFrontImageUrl(pool, "xs")}
               alt={`${props.season} ${props.member} ${pool.collectionNo}`}
               count={pool.usable}
-              needed={
-                extraGrids > 0 ? (neededByNo.get(pool.collectionNo) ?? 0) : 0
-              }
+              needed={extraGrids > 0 ? (neededByNo.get(pool.collectionNo) ?? 0) : 0}
               title={`${pool.usable}/${pool.total}`}
             />
           ))}
@@ -175,15 +153,9 @@ export default function GridEditionRow(props: Props) {
                 reward
               />
             ))}
-            <TargetStepper
-              {...stepper}
-              large
-              className="col-span-2 flex-col items-end sm:hidden"
-            />
+            <TargetStepper {...stepper} large className="col-span-2 flex-col items-end sm:hidden" />
           </div>
-          <span className="text-xs text-muted-foreground">
-            {m.grid_reward_note()}
-          </span>
+          <span className="text-xs text-muted-foreground">{m.grid_reward_note()}</span>
         </div>
       </div>
 
@@ -217,10 +189,8 @@ export default function GridEditionRow(props: Props) {
                   onClick={() => setExcludeLocked((v) => !v)}
                 >
                   {excludeLocked ? <IconLock /> : <IconLockOpen />}
-                  {excludeLocked
-                    ? m.grid_excluding_locked()
-                    : m.grid_including_locked()}{" "}
-                  ({lockedCandidates})
+                  {excludeLocked ? m.grid_excluding_locked() : m.grid_including_locked()} (
+                  {lockedCandidates})
                 </Button>
               )}
             </div>
@@ -309,10 +279,7 @@ function GridCard(props: {
   return (
     <div
       // the card's corner radius is measured against this box
-      className={cn(
-        "@container flex min-w-0 flex-col gap-1.5",
-        props.className,
-      )}
+      className={cn("@container flex min-w-0 flex-col gap-1.5", props.className)}
       title={props.title}
     >
       <div
@@ -327,10 +294,7 @@ function GridCard(props: {
             src={props.image}
             alt={props.alt}
             loading="lazy"
-            className={cn(
-              "size-full object-cover",
-              dim && "opacity-35 grayscale",
-            )}
+            className={cn("size-full object-cover", dim && "opacity-35 grayscale")}
           />
         )}
       </div>
@@ -338,9 +302,7 @@ function GridCard(props: {
       <div className="flex flex-wrap items-baseline justify-between gap-x-1">
         <span className="font-mono text-sm font-semibold">{props.label}</span>
         {missing ? (
-          <span className="text-xs font-semibold text-destructive">
-            {m.progress_missing()}
-          </span>
+          <span className="text-xs font-semibold text-destructive">{m.progress_missing()}</span>
         ) : (
           <span
             className={cn(

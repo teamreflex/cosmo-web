@@ -14,12 +14,7 @@ import {
   IconSend,
 } from "@tabler/icons-react";
 import { noop, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  getRouteApi,
-  Link,
-  useLocation,
-  useMatch,
-} from "@tanstack/react-router";
+import { getRouteApi, Link, useLocation, useMatch } from "@tanstack/react-router";
 import { type ComponentProps, type KeyboardEvent, useState } from "react";
 import { Collapse } from "../ui/collapse";
 import ProfileToolbar from "./profile-toolbar";
@@ -48,8 +43,7 @@ export default function ProfileTabs({ isAuthenticated }: Props) {
   const queryClient = useQueryClient();
   const pathname = useLocation({ select: (location) => location.pathname });
   // grid is reached from the progress page, so it keeps Progress highlighted
-  const onGrid =
-    useMatch({ from: "/@{$username}/grid", shouldThrow: false }) !== undefined;
+  const onGrid = useMatch({ from: "/@{$username}/grid", shouldThrow: false }) !== undefined;
   // lowercase like the stored slugs, since urls match them case-insensitively
   const binderSlug = useMatch({
     from: "/@{$username}/binder/$slug",
@@ -140,9 +134,7 @@ export default function ProfileTabs({ isAuthenticated }: Props) {
           to="/@{$username}/progress"
           params={{ username }}
           activeOptions={{ includeSearch: false }}
-          inactiveProps={
-            onGrid ? { "data-status": "active", "aria-current": "page" } : {}
-          }
+          inactiveProps={onGrid ? { "data-status": "active", "aria-current": "page" } : {}}
           className={tabClassName}
         >
           <IconChartPie className="size-5 md:hidden" />

@@ -58,9 +58,7 @@ export function useArtists() {
    * Get the selected artists (or all if no selection)
    */
   const selected =
-    selectedIds.length > 0
-      ? artistList.filter((a) => selectedIds.includes(a.id))
-      : artistList;
+    selectedIds.length > 0 ? artistList.filter((a) => selectedIds.includes(a.id)) : artistList;
 
   return {
     artists,

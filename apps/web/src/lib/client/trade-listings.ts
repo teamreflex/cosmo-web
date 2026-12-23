@@ -22,35 +22,21 @@ import {
   wantMet,
 } from "@/lib/universal/trade-listings";
 import type { TradeNamedItem, TradePartyName } from "@/lib/universal/trades";
-import {
-  toUiArtist,
-  type ValidArtist,
-  validOnlineTypes,
-} from "@apollo/cosmo/types/common";
-import {
-  type PaymentMethod,
-  paymentMethods,
-  type TradeSide,
-} from "@apollo/database/web/types";
+import { toUiArtist, type ValidArtist, validOnlineTypes } from "@apollo/cosmo/types/common";
+import { type PaymentMethod, paymentMethods, type TradeSide } from "@apollo/database/web/types";
 import { rangeSummaryColumns, totalWanted } from "@apollo/trades/composer";
 import { heldTokenRefusal, type TokenFlags } from "@apollo/trades/holdings";
 import type { ListingUnits } from "@apollo/trades/lifecycle";
 import { type ListingType, listingTypesOf } from "@apollo/trades/listing";
 import { formatPayment, type ListingPayment } from "@apollo/trades/payment";
-import {
-  hasBidiControl,
-  type ObjektAttributes,
-  type RangeFilter,
-} from "@apollo/trades/range";
+import { hasBidiControl, type ObjektAttributes, type RangeFilter } from "@apollo/trades/range";
 import { accountName } from "@apollo/util";
 
 /**
  * The poster as the listing page names them: their COSMO username, else
  * their Apollo username, else "Deleted user".
  */
-export function posterName(
-  listing: Pick<TradeListing, "poster" | "cosmoUsername">,
-) {
+export function posterName(listing: Pick<TradeListing, "poster" | "cosmoUsername">) {
   const name = listing.cosmoUsername ?? listing.poster?.username;
   return name === undefined ? m.common_deleted_user() : `@${accountName(name)}`;
 }
@@ -91,10 +77,7 @@ export function describeCounterDiff(
     removed: changed("removed"),
     units: diff?.units ?? null,
     amount:
-      amount === null ||
-      amount.before === null ||
-      amount.after === null ||
-      currency === null
+      amount === null || amount.before === null || amount.after === null || currency === null
         ? null
         : {
             before: formatAmount(amount.before, currency),
@@ -114,9 +97,7 @@ export function askingPriceText(
   closed = false,
 ) {
   if (payment.amount === null) {
-    return closed
-      ? m.listing_payment_no_asking_price()
-      : m.listing_payment_offer_only();
+    return closed ? m.listing_payment_no_asking_price() : m.listing_payment_offer_only();
   }
   const price = formatAmount(payment.amount, payment.currency);
   return payment.mode === "price_or_offer" && !closed
@@ -128,10 +109,7 @@ export function askingPriceText(
  * One side of an offer's terms: its objekt count, "$2.50" for a payment
  * alone, or "1 + $2.50".
  */
-export function offerSideText(
-  count: number,
-  payment: { amount: number; currency: string } | null,
-) {
+export function offerSideText(count: number, payment: { amount: number; currency: string } | null) {
   if (payment === null) return m.offer_terms_count({ count });
   const amount = formatAmount(payment.amount, payment.currency);
   return count === 0 ? amount : m.offer_terms_with_payment({ count, amount });
@@ -172,9 +150,7 @@ export function paymentMethodsText(methods: readonly PaymentMethod[]) {
 }
 
 // whether an offer names its amount: the listing takes offers on its payment, the claimer's or a buy listing's
-export function takesAmount(listing: {
-  payment: Pick<ListingPayment, "mode"> | null;
-}) {
+export function takesAmount(listing: { payment: Pick<ListingPayment, "mode"> | null }) {
   return listing.payment !== null && listing.payment.mode !== "price_only";
 }
 
@@ -197,20 +173,14 @@ export function namedItem(item: {
  * An objekt's short name, "Atom02 HeeJin 201Z". Without its collection the
  * number comes from the copied slug.
  */
-export function objektName(
-  collection: Objekt.Collection | null,
-  attributes: ObjektAttributes,
-) {
+export function objektName(collection: Objekt.Collection | null, attributes: ObjektAttributes) {
   return `${attributes.season} ${attributes.member} ${collectionNumber(collection, attributes)}`;
 }
 
 /**
  * An objekt's name on a chip, member first, "HeeJin Atom02 201Z".
  */
-export function chipObjektName(
-  collection: Objekt.Collection | null,
-  attributes: ObjektAttributes,
-) {
+export function chipObjektName(collection: Objekt.Collection | null, attributes: ObjektAttributes) {
   return `${attributes.member} ${attributes.season} ${collectionNumber(collection, attributes)}`;
 }
 
@@ -222,11 +192,7 @@ export function collectionNumber(
   collection: Objekt.Collection | null,
   attributes: ObjektAttributes,
 ) {
-  return (
-    collection?.collectionNo ??
-    attributes.slug.split("-").at(-1)?.toUpperCase() ??
-    ""
-  );
+  return collection?.collectionNo ?? attributes.slug.split("-").at(-1)?.toUpperCase() ?? "";
 }
 
 /**
@@ -245,9 +211,7 @@ export function offeredNames(
     const numbers = groups.get(prefix) ?? new Set();
     groups.set(prefix, numbers.add(collectionNumber(collection, attributes)));
   }
-  return [...groups]
-    .map(([prefix, numbers]) => `${prefix} ${[...numbers].join(", ")}`)
-    .join(", ");
+  return [...groups].map(([prefix, numbers]) => `${prefix} ${[...numbers].join(", ")}`).join(", ");
 }
 
 /**
@@ -284,11 +248,7 @@ function joinColumns(columns: readonly (readonly string[])[]) {
   return columns
     .filter((values) => values.length > 0)
     .map((values) =>
-      values
-        .map((value) =>
-          hasBidiControl(value) ? `\u2068${value}\u2069` : value,
-        )
-        .join(" / "),
+      values.map((value) => (hasBidiControl(value) ? `\u2068${value}\u2069` : value)).join(" / "),
     )
     .join("\u00a0· ");
 }
@@ -297,9 +257,7 @@ function joinColumns(columns: readonly (readonly string[])[]) {
  * A stored on/offline value as the filters name it.
  */
 export function onOfflineLabel(value: string) {
-  return value === "online"
-    ? m.filter_online_digital()
-    : m.filter_online_physical();
+  return value === "online" ? m.filter_online_digital() : m.filter_online_physical();
 }
 
 /**
@@ -331,10 +289,7 @@ function wantText(want: ListingFeedWant) {
  * hold the rest, or how many the poster received once they have them or the listing is `closed`.
  * Null while there is nothing to say, as on a row without a goal.
  */
-export function wantProgressText(
-  want: Pick<ListingFeedWant, "count" | "goal">,
-  closed: boolean,
-) {
+export function wantProgressText(want: Pick<ListingFeedWant, "count" | "goal">, closed: boolean) {
   if (want.goal === null) return null;
   const { needed, received, taken } = want.goal;
   if (closed || wantMet(want)) {
@@ -364,9 +319,7 @@ export function choiceStandingText(
     case "in_trade":
       return m.listing_composer_pill_live();
     case null:
-      return closed ||
-        wantMet(want) ||
-        want.options.every((option) => option.given === null)
+      return closed || wantMet(want) || want.options.every((option) => option.given === null)
         ? null
         : m.listing_want_open();
   }
@@ -400,18 +353,12 @@ function priceBeside(payment: ListingPayment | null, closed: boolean) {
  */
 export function optionTitle(option: OptionShown, closed = false) {
   if (option.wants.length === 0) {
-    return option.payment?.side === "to"
-      ? askingPriceText(option.payment, closed)
-      : "";
+    return option.payment?.side === "to" ? askingPriceText(option.payment, closed) : "";
   }
   return withPriceBeside(askingTitle(option.wants), option.payment, closed);
 }
 
-function withPriceBeside(
-  rows: string,
-  payment: ListingPayment | null,
-  closed: boolean,
-) {
+function withPriceBeside(rows: string, payment: ListingPayment | null, closed: boolean) {
   const price = priceBeside(payment, closed);
   return price === null ? rows : withPayment(rows, price);
 }
@@ -430,8 +377,7 @@ export function optionTitles(options: readonly OptionShown[], closed = false) {
   const titles = options.map((option) => optionTitle(option, closed));
   return options.map((option, index) => {
     const title = titles[index] ?? "";
-    return titles.indexOf(title) === titles.lastIndexOf(title) ||
-      option.wants.length === 0
+    return titles.indexOf(title) === titles.lastIndexOf(title) || option.wants.length === 0
       ? title
       : withPriceBeside(wantsSummary(option.wants), option.payment, closed);
   });
@@ -489,13 +435,9 @@ export function wantKindsSummary(
  * shows: every range names that artist alone. Null when a range takes any
  * artist or several, or two ranges name different ones.
  */
-export function rangeArtist(
-  ranges: readonly RangeFilter[],
-): ValidArtist | null {
+export function rangeArtist(ranges: readonly RangeFilter[]): ValidArtist | null {
   const [only, ...others] = rangesColumn(ranges, (filter) => filter.artist);
-  return only === undefined || others.length > 0
-    ? null
-    : (toUiArtist(only) ?? null);
+  return only === undefined || others.length > 0 ? null : (toUiArtist(only) ?? null);
 }
 
 /**
@@ -589,10 +531,7 @@ export function draftComposerDisplay(draft: ListingDraft): ComposerDisplay {
       ]),
     ),
     collections: new Map(
-      draft.collections.map((collection) => [
-        collection.slug,
-        collectionShown(collection),
-      ]),
+      draft.collections.map((collection) => [collection.slug, collectionShown(collection)]),
     ),
   };
 }
@@ -704,9 +643,7 @@ export function buyingText(units: Extract<ListingSize, { kind: "buy" }>) {
     return m.market_listings_buying_up_to({ count: units.maxUnits });
   }
   const left = units.maxUnits - units.taken;
-  return left > 0
-    ? m.market_listings_buying_left({ left, max: units.maxUnits })
-    : undefined;
+  return left > 0 ? m.market_listings_buying_left({ left, max: units.maxUnits }) : undefined;
 }
 
 /**
@@ -801,13 +738,10 @@ function rangesColumn<TValue extends string>(
  */
 export function wantScope(want: ListingFeedWant): PickerScope {
   if (want.kind === "range") {
-    const values = <TValue extends string>(
-      pick: (filter: RangeFilter) => readonly TValue[],
-    ) => rangesColumn(want.ranges, pick);
+    const values = <TValue extends string>(pick: (filter: RangeFilter) => readonly TValue[]) =>
+      rangesColumn(want.ranges, pick);
     return {
-      artist: values((filter) => filter.artist).flatMap(
-        (artist) => toUiArtist(artist) ?? [],
-      ),
+      artist: values((filter) => filter.artist).flatMap((artist) => toUiArtist(artist) ?? []),
       member: values((filter) => filter.member),
       season: values((filter) => filter.season),
       class: values((filter) => filter.class),
@@ -816,13 +750,9 @@ export function wantScope(want: ListingFeedWant): PickerScope {
   }
   if (want.kind === "choice") {
     const open = openChoices(want);
-    const values = (pick: (option: ObjektAttributes) => string) => [
-      ...new Set(open.map(pick)),
-    ];
+    const values = (pick: (option: ObjektAttributes) => string) => [...new Set(open.map(pick))];
     return {
-      artist: values((option) => option.artist).flatMap(
-        (artist) => toUiArtist(artist) ?? [],
-      ),
+      artist: values((option) => option.artist).flatMap((artist) => toUiArtist(artist) ?? []),
       member: values((option) => option.member),
       season: values((option) => option.season),
       class: values((option) => option.class),
@@ -865,10 +795,7 @@ export function wantMatch(want: ListingFeedWant): WantMatch {
  * An objekt from the viewer's collection as a pick for a want row, with the
  * indexer values the picks are checked against.
  */
-export function listingPick({
-  collection,
-  objekt: token,
-}: Objekt.Objekt): ListingPick {
+export function listingPick({ collection, objekt: token }: Objekt.Objekt): ListingPick {
   return {
     tokenId: token.tokenId,
     serial: token.serial,
@@ -887,9 +814,7 @@ export function listingPick({
 }
 
 // a pick as a card shows it, with its token id
-export function pickShown(
-  pick: ListingPick,
-): ComposerShown & { tokenId: number } {
+export function pickShown(pick: ListingPick): ComposerShown & { tokenId: number } {
   return {
     tokenId: pick.tokenId,
     name: objektName(pick.collection, pick.attributes),
@@ -954,9 +879,7 @@ export function standingNote(standing: PoolStanding) {
  * what none are. The poster reads their standings (PoolStanding), anyone
  * else the pool's availability, whose kinds are among them.
  */
-export function standingsSummary(
-  standings: readonly { kind: PoolStanding["kind"] }[],
-) {
+export function standingsSummary(standings: readonly { kind: PoolStanding["kind"] }[]) {
   const parts = [
     { kind: "free", message: m.market_listings_available },
     { kind: "in_trade", message: m.listing_poster_pool_in_trades },
@@ -970,9 +893,7 @@ export function standingsSummary(
   }[];
   return parts
     .flatMap(({ kind, message }) => {
-      const count = standings.filter(
-        (standing) => standing.kind === kind,
-      ).length;
+      const count = standings.filter((standing) => standing.kind === kind).length;
       return count > 0 ? [message({ count })] : [];
     })
     .join(" · ");

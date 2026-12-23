@@ -34,17 +34,14 @@ export default function BlockchainGroups(props: Props) {
   const { selectedIds } = useArtists();
   const gridColumns = useGridColumns();
 
-  const usingFilters =
-    filtersAreDirty(filters) || !props.showLocked || Boolean(search);
+  const usingFilters = filtersAreDirty(filters) || !props.showLocked || Boolean(search);
 
   /**
    * Determine if the group should be rendered
    */
   const shouldRender = useCallback(
     (group: Objekt.Group) => {
-      const allLocked = group.objekts.every((objekt) =>
-        lockedObjekts.includes(objekt.tokenId),
-      );
+      const allLocked = group.objekts.every((objekt) => lockedObjekts.includes(objekt.tokenId));
 
       // hide collection when all objekts are locked
       return props.showLocked ? true : !allLocked;

@@ -7,12 +7,7 @@ import {
   optionParts,
   toggleOffered,
 } from "@/lib/universal/trade-listings";
-import {
-  fitsWant,
-  scaleWants,
-  takesEachOnce,
-  type TradeWant,
-} from "@apollo/trades/allocate";
+import { fitsWant, scaleWants, takesEachOnce, type TradeWant } from "@apollo/trades/allocate";
 import { validateAssignment } from "@apollo/trades/assignment";
 import { totalWanted } from "@apollo/trades/composer";
 import type { ListingAcceptance } from "@apollo/trades/lifecycle";
@@ -85,9 +80,7 @@ export function useListingPicks(
   const fitting = (rowPicks: readonly ListingPick[][]) =>
     rowPicks.map((picks, index) => {
       const want = wants[index];
-      return want === undefined
-        ? picks
-        : picks.filter((pick) => fitsWant(want, pick.attributes));
+      return want === undefined ? picks : picks.filter((pick) => fitsWant(want, pick.attributes));
     });
   const picked = fitting(state.picked);
   const ratio = listingRatio(listing, listing.items.length);
@@ -132,8 +125,7 @@ export function useListingPicks(
         new Map(picked.flat().map((pick) => [pick.tokenId, pick.attributes])),
       ),
     giveTotal,
-    pickedCount:
-      offered.length + picked.reduce((total, picks) => total + picks.length, 0),
+    pickedCount: offered.length + picked.reduce((total, picks) => total + picks.length, 0),
     total: offeredCount + giveTotal,
     short: viewer.rows.reduce((total, row) => total + row.missing, 0),
     freeze: (offer: boolean): ConfirmSnapshot => ({
@@ -175,9 +167,7 @@ export function useListingPicks(
     // a copy the server says can't be given, out of whichever row holds it
     dropPicked: (tokenId: number) =>
       update((current) => ({
-        picked: current.picked.map((picks) =>
-          picks.filter((shown) => shown.tokenId !== tokenId),
-        ),
+        picked: current.picked.map((picks) => picks.filter((shown) => shown.tokenId !== tokenId)),
       })),
     /**
      * Takes a copy out of the row, or adds it while the row has room and it
@@ -197,13 +187,9 @@ export function useListingPicks(
             return picks;
           }
           const kept = takesEachOnce(want)
-            ? picks.filter(
-                (shown) => shown.attributes.slug !== pick.attributes.slug,
-              )
+            ? picks.filter((shown) => shown.attributes.slug !== pick.attributes.slug)
             : picks;
-          return kept.length < want.count * current.units
-            ? [...kept, pick]
-            : picks;
+          return kept.length < want.count * current.units ? [...kept, pick] : picks;
         }),
       })),
   };

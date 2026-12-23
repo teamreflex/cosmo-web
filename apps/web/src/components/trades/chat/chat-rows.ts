@@ -17,17 +17,14 @@ export type ChatRow =
       last: boolean;
     };
 
-const dayOf = (date: Date) =>
-  `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+const dayOf = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 
 /**
  * Staff messages run together only from the same named staff member, never
  * with a party's.
  */
 function sameSender(a: ChatMessage["sender"], b: ChatMessage["sender"]) {
-  return isStaffSender(a) && isStaffSender(b)
-    ? a.name !== null && a.name === b.name
-    : a === b;
+  return isStaffSender(a) && isStaffSender(b) ? a.name !== null && a.name === b.name : a === b;
 }
 
 /**
@@ -51,8 +48,7 @@ export function chatRows(items: readonly ChatItem[]): ChatRow[] {
     }
     const previous = rows.at(-1);
     const continues =
-      previous?.kind === "message" &&
-      sameSender(previous.message.sender, item.sender);
+      previous?.kind === "message" && sameSender(previous.message.sender, item.sender);
     if (continues) {
       rows[rows.length - 1] = { ...previous, last: false };
     }
@@ -72,15 +68,9 @@ export function chatRows(items: readonly ChatItem[]): ChatRow[] {
  * How many messages from the other party or staff came after `afterId`.
  * Staff have no side, so nothing is unread for them.
  */
-export function unreadAfter(
-  items: readonly ChatItem[],
-  side: TradeSide | null,
-  afterId: number,
-) {
+export function unreadAfter(items: readonly ChatItem[], side: TradeSide | null, afterId: number) {
   return side === null
     ? 0
-    : items.filter(
-        (item) =>
-          item._tag === "Message" && item.id > afterId && item.sender !== side,
-      ).length;
+    : items.filter((item) => item._tag === "Message" && item.id > afterId && item.sender !== side)
+        .length;
 }

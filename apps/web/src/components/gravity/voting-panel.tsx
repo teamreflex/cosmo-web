@@ -66,10 +66,7 @@ function SealedRow({ index }: { index: number }) {
         </div>
 
         <div className="h-1 w-full overflow-hidden rounded-full bg-secondary">
-          <div
-            className="h-full rounded-full bg-muted"
-            style={{ width: `${100 - index * 14}%` }}
-          />
+          <div className="h-full rounded-full bg-muted" style={{ width: `${100 - index * 14}%` }} />
         </div>
       </div>
     </div>

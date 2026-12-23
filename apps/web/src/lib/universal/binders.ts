@@ -6,11 +6,7 @@ import type { Objekt } from "./objekt-conversion";
 
 export type BinderLayout = Binder["layout"];
 
-export const binderLayouts = [
-  "3x3",
-  "2x2",
-  "4x3",
-] as const satisfies readonly BinderLayout[];
+export const binderLayouts = ["3x3", "2x2", "4x3"] as const satisfies readonly BinderLayout[];
 
 export const MAX_BINDERS = 10;
 export const MAX_BINDER_PAGES = 50;
@@ -64,11 +60,7 @@ export function binderLayoutLabel(layout: BinderLayout) {
 /**
  * Whether a pocket exists in a binder with the given layout and page count.
  */
-export function isPocketInRange(
-  layout: BinderLayout,
-  pageCount: number,
-  pocket: PocketPosition,
-) {
+export function isPocketInRange(layout: BinderLayout, pageCount: number, pocket: PocketPosition) {
   return (
     pocket.page >= 0 &&
     pocket.page < pageCount &&
@@ -111,8 +103,7 @@ export function findEmptyPocket(
  * Where adding an objekt to a binder puts it: the pocket already holding it,
  * or the first empty pocket.
  */
-export type BinderPlacement =
-  { kind: "already"; page: number; slot: number } | EmptyPocket;
+export type BinderPlacement = { kind: "already"; page: number; slot: number } | EmptyPocket;
 
 /**
  * Place an objekt into a binder the way "Add to binder" does. An objekt sits
@@ -134,10 +125,7 @@ export function placeInBinder(
  * One of the viewer's binders in the "Add to binder" menu, with the pocket
  * already holding the objekt, if any.
  */
-export type BinderMenuItem = Pick<
-  Binder,
-  "id" | "userId" | "slug" | "name" | "colour"
-> & {
+export type BinderMenuItem = Pick<Binder, "id" | "userId" | "slug" | "name" | "colour"> & {
   holding: PocketPosition | null;
 };
 
@@ -153,8 +141,7 @@ export type BinderPreviewImage = Pick<
  * collage of the first filled pockets on page 1.
  */
 export type BinderArtwork =
-  | { kind: "cover"; image: BinderPreviewImage }
-  | { kind: "collage"; images: BinderPreviewImage[] };
+  { kind: "cover"; image: BinderPreviewImage } | { kind: "collage"; images: BinderPreviewImage[] };
 
 /**
  * Pick a binder's cover artwork from its entries and the images resolved for
@@ -231,10 +218,7 @@ export function toBinderPreview(
 /**
  * The image a binder cover draws for an objekt.
  */
-export function previewImage({
-  collection,
-  objekt,
-}: BinderObjekt): BinderPreviewImage {
+export function previewImage({ collection, objekt }: BinderObjekt): BinderPreviewImage {
   return {
     tokenId: objekt.tokenId,
     slug: slugifyObjekt(collection.collectionId),
@@ -285,9 +269,7 @@ export function toProfilePins(
   rows: readonly PinRow[],
   objekts: Map<number, Objekt.Objekt>,
 ): ProfilePin[] {
-  const images = new Map(
-    [...objekts].map(([tokenId, objekt]) => [tokenId, previewImage(objekt)]),
-  );
+  const images = new Map([...objekts].map(([tokenId, objekt]) => [tokenId, previewImage(objekt)]));
 
   return rows.flatMap((row): ProfilePin[] => {
     if (row.binder !== null) {
@@ -301,9 +283,7 @@ export function toProfilePins(
     }
 
     const objekt = row.tokenId === null ? undefined : objekts.get(row.tokenId);
-    return objekt === undefined
-      ? []
-      : [{ kind: "objekt", pinId: row.id, objekt }];
+    return objekt === undefined ? [] : [{ kind: "objekt", pinId: row.id, objekt }];
   });
 }
 
@@ -311,8 +291,7 @@ export function toProfilePins(
  * Matches the pin of one binder.
  */
 export function isBinderPin(binderId: string) {
-  return (pin: ProfilePin) =>
-    pin.kind === "binder" && pin.binder.id === binderId;
+  return (pin: ProfilePin) => pin.kind === "binder" && pin.binder.id === binderId;
 }
 
 /**
@@ -369,10 +348,7 @@ export function pocketsByPage(entries: readonly BinderPocketEntry[]) {
  */
 export function binderPreviewFromDetail(binder: BinderDetail): BinderPreview {
   const images = new Map(
-    binder.entries.map(({ objekt }) => [
-      objekt.objekt.tokenId,
-      previewImage(objekt),
-    ]),
+    binder.entries.map(({ objekt }) => [objekt.objekt.tokenId, previewImage(objekt)]),
   );
 
   return {
@@ -427,20 +403,14 @@ export function suggestFromNeighbours(
   pocket: PocketPosition,
 ): NeighbourSuggestion | null {
   const [first, second] = entries
-    .filter(
-      (entry) =>
-        entry.page === pocket.page && Math.abs(entry.slot - pocket.slot) === 1,
-    )
+    .filter((entry) => entry.page === pocket.page && Math.abs(entry.slot - pocket.slot) === 1)
     .toSorted((a, b) => a.slot - b.slot);
 
   if (first === undefined) return null;
   const { collection } = first.objekt;
   const artist = toUiArtist(collection.artist);
   if (artist === undefined) return null;
-  if (
-    second !== undefined &&
-    second.objekt.collection.artist !== collection.artist
-  ) {
+  if (second !== undefined && second.objekt.collection.artist !== collection.artist) {
     return null;
   }
 
@@ -454,10 +424,7 @@ export function suggestFromNeighbours(
     member: agreed("member"),
     season: agreed("season"),
     class: agreed("class"),
-    pockets:
-      second === undefined
-        ? [first.slot + 1]
-        : [first.slot + 1, second.slot + 1],
+    pockets: second === undefined ? [first.slot + 1] : [first.slot + 1, second.slot + 1],
   };
 }
 
@@ -473,9 +440,7 @@ export function nextEmptySlot(
   after: number,
 ): number | null {
   const { pocketsPerPage } = binderGrid(layout);
-  const taken = new Set(
-    filled.filter((p) => p.page === page).map((p) => p.slot),
-  );
+  const taken = new Set(filled.filter((p) => p.page === page).map((p) => p.slot));
 
   for (let step = 1; step <= pocketsPerPage; step++) {
     const slot = (after + step) % pocketsPerPage;
@@ -488,8 +453,7 @@ export function nextEmptySlot(
  * Where an objekt dropped on a page's thumbnail goes: that page's first empty
  * pocket. One already on that page stays where it is.
  */
-export type PageDrop =
-  { kind: "pocket"; slot: number } | { kind: "stays" } | { kind: "full" };
+export type PageDrop = { kind: "pocket"; slot: number } | { kind: "stays" } | { kind: "full" };
 
 export function pageDrop(
   binder: Pick<BinderDetail, "layout" | "entries">,
@@ -497,9 +461,7 @@ export function pageDrop(
   tokenId: number,
 ): PageDrop {
   if (
-    binder.entries.some(
-      (entry) => entry.page === page && entry.objekt.objekt.tokenId === tokenId,
-    )
+    binder.entries.some((entry) => entry.page === page && entry.objekt.objekt.tokenId === tokenId)
   ) {
     return { kind: "stays" };
   }
@@ -507,11 +469,9 @@ export function pageDrop(
   return slot === null ? { kind: "full" } : { kind: "pocket", slot };
 }
 
-const samePocket = (a: PocketPosition, b: PocketPosition) =>
-  a.page === b.page && a.slot === b.slot;
+const samePocket = (a: PocketPosition, b: PocketPosition) => a.page === b.page && a.slot === b.slot;
 
-const byPocket = (a: PocketPosition, b: PocketPosition) =>
-  a.page - b.page || a.slot - b.slot;
+const byPocket = (a: PocketPosition, b: PocketPosition) => a.page - b.page || a.slot - b.slot;
 
 /**
  * A binder with an objekt placed into a pocket, mirroring $placeObjekt: the
@@ -525,21 +485,18 @@ export function withPlacedObjekt(
 ): BinderDetail {
   const { tokenId } = objekt.objekt;
   const replaced = binder.entries.find(
-    (entry) =>
-      samePocket(entry, pocket) && entry.objekt.objekt.tokenId !== tokenId,
+    (entry) => samePocket(entry, pocket) && entry.objekt.objekt.tokenId !== tokenId,
   );
 
   return {
     ...binder,
     coverTokenId:
-      replaced !== undefined &&
-      replaced.objekt.objekt.tokenId === binder.coverTokenId
+      replaced !== undefined && replaced.objekt.objekt.tokenId === binder.coverTokenId
         ? null
         : binder.coverTokenId,
     entries: [
       ...binder.entries.filter(
-        (entry) =>
-          !samePocket(entry, pocket) && entry.objekt.objekt.tokenId !== tokenId,
+        (entry) => !samePocket(entry, pocket) && entry.objekt.objekt.tokenId !== tokenId,
       ),
       { page: pocket.page, slot: pocket.slot, objekt },
     ].toSorted(byPocket),
@@ -549,17 +506,13 @@ export function withPlacedObjekt(
 /**
  * A binder with one pocket emptied, mirroring $clearPocket.
  */
-export function withClearedPocket(
-  binder: BinderDetail,
-  pocket: PocketPosition,
-): BinderDetail {
+export function withClearedPocket(binder: BinderDetail, pocket: PocketPosition): BinderDetail {
   const cleared = binder.entries.find((entry) => samePocket(entry, pocket));
 
   return {
     ...binder,
     coverTokenId:
-      cleared !== undefined &&
-      cleared.objekt.objekt.tokenId === binder.coverTokenId
+      cleared !== undefined && cleared.objekt.objekt.tokenId === binder.coverTokenId
         ? null
         : binder.coverTokenId,
     entries: binder.entries.filter((entry) => !samePocket(entry, pocket)),
@@ -601,9 +554,7 @@ export function withoutLastPage(binder: BinderDetail): BinderDetail {
     ...binder,
     pageCount,
     entries,
-    coverTokenId: entries.some(
-      (entry) => entry.objekt.objekt.tokenId === binder.coverTokenId,
-    )
+    coverTokenId: entries.some((entry) => entry.objekt.objekt.tokenId === binder.coverTokenId)
       ? binder.coverTokenId
       : null,
   };
@@ -623,11 +574,7 @@ export function movedPage(page: number, from: number, to: number) {
 /**
  * A binder with one page moved, mirroring $movePage.
  */
-export function withMovedPage(
-  binder: BinderDetail,
-  from: number,
-  to: number,
-): BinderDetail {
+export function withMovedPage(binder: BinderDetail, from: number, to: number): BinderDetail {
   return {
     ...binder,
     entries: binder.entries
@@ -692,13 +639,9 @@ export function binderColourPresets(
   memberColour: (member: string) => string | undefined,
 ): string[] {
   const backgrounds = mostCommon(
-    entries.map((entry) =>
-      entry.objekt.collection.backgroundColor.toLowerCase(),
-    ),
+    entries.map((entry) => entry.objekt.collection.backgroundColor.toLowerCase()),
   );
-  const members = mostCommon(
-    entries.map((entry) => entry.objekt.collection.member),
-  )
+  const members = mostCommon(entries.map((entry) => entry.objekt.collection.member))
     .flatMap((member) => memberColour(member) ?? [])
     .map((colour) => colour.toLowerCase());
 
@@ -710,8 +653,6 @@ export function binderColourPresets(
 /**
  * How an objekt is named in pocket labels and announcements: "Choerry 112Z".
  */
-export function pocketObjektName(
-  collection: Pick<Objekt.Collection, "member" | "collectionNo">,
-) {
+export function pocketObjektName(collection: Pick<Objekt.Collection, "member" | "collectionNo">) {
   return `${collection.member} ${collection.collectionNo}`;
 }

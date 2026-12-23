@@ -1,8 +1,4 @@
-import type {
-  AuthTicketSchema,
-  QueryTicketSchema,
-  TicketUserSchema,
-} from "../schema/qr-auth";
+import type { AuthTicketSchema, QueryTicketSchema, TicketUserSchema } from "../schema/qr-auth";
 
 export type AuthTicket = typeof AuthTicketSchema.Type;
 

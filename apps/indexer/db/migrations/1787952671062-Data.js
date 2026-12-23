@@ -21,8 +21,6 @@ module.exports = class Data1787952671062 {
     await db.query(
       `CREATE INDEX IF NOT EXISTS "idx_objekt_owner_collection_id" ON "objekt" ("owner", "collection_id");`,
     );
-    await db.query(
-      `DROP INDEX IF EXISTS "idx_objekt_owner_collection_minted";`,
-    );
+    await db.query(`DROP INDEX IF EXISTS "idx_objekt_owner_collection_minted";`);
   }
 };

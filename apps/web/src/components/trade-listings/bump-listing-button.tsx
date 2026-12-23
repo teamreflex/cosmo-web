@@ -24,11 +24,7 @@ type Props = {
  * disabled and counts down; the server and the hydration pass render it
  * disabled, since their clocks differ from the browser's.
  */
-export default function BumpListingButton({
-  listingId,
-  bumpedAt,
-  className,
-}: Props) {
+export default function BumpListingButton({ listingId, bumpedAt, className }: Props) {
   const invalidate = useInvalidateListing();
   const mutation = useMutation({
     mutationFn: () => $bumpListing({ data: { listingId } }),

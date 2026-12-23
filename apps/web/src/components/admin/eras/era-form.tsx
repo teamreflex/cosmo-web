@@ -65,10 +65,7 @@ export default function EraForm(props: Props) {
             onClear={props.onAlbumClear}
           />
         ) : (
-          <SelectSpotifyAlbum
-            onSelect={props.onAlbumSelect}
-            selectedAlbum={props.selectedAlbum}
-          />
+          <SelectSpotifyAlbum onSelect={props.onAlbumSelect} selectedAlbum={props.selectedAlbum} />
         )}
       </Field>
 
@@ -151,11 +148,7 @@ export default function EraForm(props: Props) {
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor="slug">{m.admin_era_slug()}</FieldLabel>
-            <Input
-              id="slug"
-              placeholder={m.admin_era_slug_placeholder()}
-              {...field}
-            />
+            <Input id="slug" placeholder={m.admin_era_slug_placeholder()} {...field} />
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}
@@ -167,9 +160,7 @@ export default function EraForm(props: Props) {
         name="description"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="description">
-              {m.admin_era_description()}
-            </FieldLabel>
+            <FieldLabel htmlFor="description">{m.admin_era_description()}</FieldLabel>
             <Textarea
               id="description"
               placeholder={m.admin_era_description_placeholder()}

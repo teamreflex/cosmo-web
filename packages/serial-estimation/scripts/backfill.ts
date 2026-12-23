@@ -102,18 +102,14 @@ async function onlineTokenIds(): Promise<Float64Array> {
   const sequential = new Set(
     (await db.select(collectionColumns).from(collections))
       .filter(
-        (collection) =>
-          collectionKind(collection.slug, collection.onOffline) ===
-          "sequential",
+        (collection) => collectionKind(collection.slug, collection.onOffline) === "sequential",
       )
       .map((collection) => collection.id),
   );
 
   let tokenIds = new Float64Array(1 << 24);
   let size = 0;
-  for await (const [id, collectionId] of copyRows(
-    "select id, collection_id from objekt",
-  )) {
+  for await (const [id, collectionId] of copyRows("select id, collection_id from objekt")) {
     if (collectionId === undefined || !sequential.has(collectionId)) {
       continue;
     }
@@ -166,14 +162,9 @@ async function backfillSerials() {
     const changed = estimateSerials(objekts, confirmations);
     updates.push(...changed);
 
-    const serials = new Map(
-      changed.map((update) => [update.tokenId, update.serial]),
-    );
+    const serials = new Map(changed.map((update) => [update.tokenId, update.serial]));
     for (const objekt of objekts.objekts) {
-      if (
-        objekt.mintedAt > SERIAL_CUTOFF &&
-        (serials.get(objekt.tokenId) ?? objekt.serial) === 0
-      ) {
+      if (objekt.mintedAt > SERIAL_CUTOFF && (serials.get(objekt.tokenId) ?? objekt.serial) === 0) {
         zeros[objekts.kind]++;
       }
     }
@@ -194,9 +185,7 @@ async function backfillSerials() {
     await writeSerials(batch);
     const written = index + batch.length;
     if (written % (options.batch * 50) === 0 || written === updates.length) {
-      log(
-        `wrote ${written}/${updates.length}, up to token ${batch.at(-1)?.tokenId}`,
-      );
+      log(`wrote ${written}/${updates.length}, up to token ${batch.at(-1)?.tokenId}`);
     }
     if (written < updates.length) {
       await Bun.sleep(options.pause);

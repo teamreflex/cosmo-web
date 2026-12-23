@@ -41,11 +41,7 @@ export default function GridLedgerSkeleton({ detail }: { detail: boolean }) {
  */
 export function GridEditionsSkeleton() {
   return Array.from({ length: 2 }).map((_, i) => (
-    <div
-      key={i}
-      className="flex flex-col gap-4 border-t border-border py-5"
-      aria-hidden
-    >
+    <div key={i} className="flex flex-col gap-4 border-t border-border py-5" aria-hidden>
       <Skeleton className="h-7 w-64" />
       <div className="grid grid-cols-4 gap-x-2 gap-y-3 sm:max-w-229 sm:grid-cols-8 sm:gap-3">
         {Array.from({ length: 8 }).map((_, card) => (

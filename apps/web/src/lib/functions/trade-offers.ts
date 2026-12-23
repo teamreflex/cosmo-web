@@ -1,20 +1,10 @@
 import { requireLinkedAddress } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
-import {
-  authenticatedMiddleware,
-  cosmoMiddleware,
-} from "@/lib/server/middlewares";
+import { authenticatedMiddleware, cosmoMiddleware } from "@/lib/server/middlewares";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
-import {
-  readListingTerms,
-  recheckListingOffer,
-} from "@/lib/server/trades/claim.server";
+import { readListingTerms, recheckListingOffer } from "@/lib/server/trades/claim.server";
 import { readIndexerTokens } from "@/lib/server/trades/holdings.server";
-import {
-  insertOffer,
-  preflightOffer,
-  recheckOffer,
-} from "@/lib/server/trades/offer.server";
+import { insertOffer, preflightOffer, recheckOffer } from "@/lib/server/trades/offer.server";
 import {
   answerOffer,
   endTrade,
@@ -30,17 +20,11 @@ import {
 } from "@/lib/server/trades/trade.server";
 import type { AuthErrorCode } from "@/lib/universal/errors/auth";
 import { ExpectedError } from "@/lib/universal/errors/expected";
-import {
-  endOfferInputSchema,
-  tradeIdInputSchema,
-} from "@/lib/universal/schema/trades";
+import { endOfferInputSchema, tradeIdInputSchema } from "@/lib/universal/schema/trades";
 import { tradeOfferItems } from "@apollo/database/web/schema";
 import type { TradeSide } from "@apollo/database/web/types";
 import { proposerId } from "@apollo/trades/lifecycle";
-import {
-  counterOfferInputSchema,
-  offerInputSchema,
-} from "@apollo/trades/listing";
+import { counterOfferInputSchema, offerInputSchema } from "@apollo/trades/listing";
 import { CLAIM_WINDOW } from "@apollo/trades/timers";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, type SQL, sql } from "drizzle-orm";
@@ -71,11 +55,7 @@ export const $sendOffer = createServerFn({ method: "POST" })
     );
     const tradeId = await db.transaction(async (tx) => {
       // both users, so neither can relink or be banned before commit
-      const users = await lockParties(
-        tx,
-        [actor.userId, data.toUserId],
-        "no key update",
-      );
+      const users = await lockParties(tx, [actor.userId, data.toUserId], "no key update");
       refusePoster(users.find((row) => row.id === actor.userId));
       const checked = await recheckOffer(tx, actor, users, preflight);
       const id = await insertOffer(tx, actor, preflight, checked, null);
@@ -109,14 +89,8 @@ export const $counterOffer = createServerFn({ method: "POST" })
     // the counter goes to the trade's other party, the proposer whenever the counter is allowed
     const [own, other] =
       parties.fromUserId === userId
-        ? [
-            parties.fromAddress,
-            { userId: parties.toUserId, address: parties.toAddress },
-          ]
-        : [
-            parties.toAddress,
-            { userId: parties.fromUserId, address: parties.fromAddress },
-          ];
+        ? [parties.fromAddress, { userId: parties.toUserId, address: parties.toAddress }]
+        : [parties.toAddress, { userId: parties.fromUserId, address: parties.fromAddress }];
     if (own === null || other.userId === null || other.address === null) {
       refuseTrade("offer_unavailable");
     }
@@ -240,16 +214,10 @@ export const $acceptOffer = createServerFn({ method: "POST" })
           goLive(eq(tradeOfferItems.sender, "from")),
           "listing_pick_unavailable",
         );
-        await refuseLiveClash(
-          goLive(eq(tradeOfferItems.sender, "to")),
-          "offer_unavailable",
-        );
+        await refuseLiveClash(goLive(eq(tradeOfferItems.sender, "to")), "offer_unavailable");
       } else {
         // the claimer's tokens, then the poster's picks, as a claim names them
-        await refuseLiveClash(
-          goLive(eq(tradeOfferItems.sender, "to")),
-          "claim_token_unavailable",
-        );
+        await refuseLiveClash(goLive(eq(tradeOfferItems.sender, "to")), "claim_token_unavailable");
         await refuseLiveClash(
           goLive(eq(tradeOfferItems.sender, "from")),
           "listing_pick_unavailable",
@@ -282,12 +250,7 @@ export const $endOffer = createServerFn({ method: "POST" })
     const userId = context.session.user.id;
     const parties = await partyTrade(userId, data.tradeId);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        parties,
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
       const next = answerOffer(trade, { type: data.action, by });
 
       await endTrade(tx, trade, next, users);

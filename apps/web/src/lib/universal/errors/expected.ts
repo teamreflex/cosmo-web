@@ -3,9 +3,7 @@
  * a refusal names. They cross to the client as they are, where each domain
  * parses them before reading them.
  */
-export type ExpectedErrorData = Readonly<
-  Record<string, string | number | boolean | null>
->;
+export type ExpectedErrorData = Readonly<Record<string, string | number | boolean | null>>;
 
 /**
  * A domain error representing an expected, user-facing failure (validation,
@@ -30,7 +28,5 @@ export function isExpectedError(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- boundary predicate; thrown values are genuinely unknown
   value: unknown,
 ): value is Error & { expected: true } {
-  return (
-    value instanceof Error && "expected" in value && value.expected === true
-  );
+  return value instanceof Error && "expected" in value && value.expected === true;
 }

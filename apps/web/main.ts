@@ -14,14 +14,9 @@ import path from "node:path";
 // Configuration
 const parsedPort = Number(process.env.PORT ?? 3000);
 const SERVER_PORT =
-  Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535
-    ? parsedPort
-    : 3000;
+  Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 3000;
 const CLIENT_DIRECTORY = path.join(import.meta.dir, "./dist/client");
-const SERVER_ENTRY_POINT = path.join(
-  import.meta.dir,
-  "./dist/server/server.js",
-);
+const SERVER_ENTRY_POINT = path.join(import.meta.dir, "./dist/server/server.js");
 
 // Logging utilities
 const log = {
@@ -155,10 +150,7 @@ function addSecurityHeaders(headers: Headers, nonce?: string): void {
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  headers.set(
-    "Strict-Transport-Security",
-    "max-age=31536000; includeSubDomains",
-  );
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
 }
 
@@ -167,9 +159,7 @@ function addSecurityHeaders(headers: Headers, nonce?: string): void {
  * File routes (a Response with a BunFile body) get Content-Type, ETag,
  * Last-Modified, 304 and Range handling from Bun; compression is left to Cloudflare.
  */
-async function buildStaticRoutes(
-  clientDirectory: string,
-): Promise<Record<string, Response>> {
+async function buildStaticRoutes(clientDirectory: string): Promise<Record<string, Response>> {
   // Vite's hashed output lives under assets/; everything else (copied from
   // public/) keeps its filename across deploys, so revalidate via ETag/304.
   const immutableHeaders = new Headers({
@@ -194,9 +184,7 @@ async function buildStaticRoutes(
     if (!(await file.exists()) || file.size === 0) continue;
 
     const posixPath = relativePath.split(path.sep).join(path.posix.sep);
-    const headers = posixPath.startsWith("assets/")
-      ? immutableHeaders
-      : publicHeaders;
+    const headers = posixPath.startsWith("assets/") ? immutableHeaders : publicHeaders;
     routes[`/${posixPath}`] = new Response(file, { headers });
     count++;
   }
@@ -271,16 +259,12 @@ async function initializeServer() {
       // Fallback to TanStack Start
       "/*": async (req: Request) => {
         try {
-          const nonce = Buffer.from(
-            crypto.getRandomValues(new Uint8Array(16)),
-          ).toString("base64");
+          const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
           const requestHeaders = new Headers(req.headers);
           requestHeaders.set(CSP_NONCE_HEADER, nonce);
 
           const start = performance.now();
-          const response = await handler.fetch(
-            new Request(req, { headers: requestHeaders }),
-          );
+          const response = await handler.fetch(new Request(req, { headers: requestHeaders }));
           const end = performance.now() - start;
 
           const headers = new Headers(response.headers);

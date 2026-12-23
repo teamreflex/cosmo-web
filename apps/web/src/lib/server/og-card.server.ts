@@ -1,9 +1,5 @@
 import { $fetchArtists } from "@/lib/functions/artists";
-import {
-  OG_CARD_FONTS,
-  OG_CARD_HEIGHT,
-  OG_CARD_WIDTH,
-} from "@/lib/universal/og-card";
+import { OG_CARD_FONTS, OG_CARD_HEIGHT, OG_CARD_WIDTH } from "@/lib/universal/og-card";
 import halvar from "@/styles/fonts/HalvarBreit-Bd.woff2?inline";
 import helveticaBold from "@/styles/fonts/HelveticaNeue-Bd.woff2?inline";
 import helveticaMedium from "@/styles/fonts/HelveticaNeue-Md.woff2?inline";
@@ -45,12 +41,10 @@ function getRenderer() {
       await instance.registerFont({ name: font.name, data });
     }
     const fallbackFonts = await googleFonts([
-      ...[
-        "Noto Sans KR",
-        "Noto Sans JP",
-        "Noto Sans SC",
-        "Noto Sans Symbols",
-      ].map((name) => ({ name, weight: [400, 700] })),
+      ...["Noto Sans KR", "Noto Sans JP", "Noto Sans SC", "Noto Sans Symbols"].map((name) => ({
+        name,
+        weight: [400, 700],
+      })),
       { name: "Noto Sans Math", weight: [400] },
     ]);
     return { instance, fallbackFonts };
@@ -78,10 +72,7 @@ async function download(src: string) {
 }
 
 const KEPT_FOR = 1000 * 60 * 60 * 24;
-const keptImages = new Map<
-  string,
-  { at: number; data: Promise<ArrayBuffer> }
->();
+const keptImages = new Map<string, { at: number; data: Promise<ArrayBuffer> }>();
 
 /**
  * An artist's logo, a member's photo or an era's art, held in memory for a day. There are a few
@@ -127,8 +118,7 @@ export async function fetchCardImages(
 
   return {
     images,
-    shown: (src: string | null) =>
-      src !== null && loaded.has(src) ? src : null,
+    shown: (src: string | null) => (src !== null && loaded.has(src) ? src : null),
   };
 }
 

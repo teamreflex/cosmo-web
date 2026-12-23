@@ -1,9 +1,5 @@
 import type { ChartConfig } from "@/components/ui/chart";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { m } from "@/i18n/messages";
 import type { ChartSegment, LiveStatus } from "@/lib/client/gravity/types";
@@ -11,15 +7,7 @@ import { formatCount } from "@/lib/client/number";
 import { cn } from "@/lib/utils";
 import { addMinutes, format } from "date-fns";
 import { useId, useMemo, useState } from "react";
-import {
-  Bar,
-  ComposedChart,
-  Line,
-  Rectangle,
-  ReferenceDot,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, ComposedChart, Line, Rectangle, ReferenceDot, XAxis, YAxis } from "recharts";
 import { ComoAmount } from "./como-share";
 import GravityStatus from "./gravity-status";
 
@@ -60,10 +48,7 @@ export default function TimelineChart(props: Props) {
       props.chartData.map((segment, index) => ({
         ...segment,
         ...Object.fromEntries(
-          props.lines.map((line, lineIndex) => [
-            lineKey(lineIndex),
-            line.values[index] ?? null,
-          ]),
+          props.lines.map((line, lineIndex) => [lineKey(lineIndex), line.values[index] ?? null]),
         ),
       })),
     [props.chartData, props.lines],
@@ -109,9 +94,7 @@ export default function TimelineChart(props: Props) {
    * while voting, so the frontier is how far the votes themselves have got.
    */
   const frontier =
-    props.liveStatus === "voting"
-      ? lastVotedSegment(props.chartData)
-      : props.frontierSegmentIndex;
+    props.liveStatus === "voting" ? lastVotedSegment(props.chartData) : props.frontierSegmentIndex;
   // counting with nothing revealed yet pulses the first segment: that is the
   // one currently being counted
   const pulsing =
@@ -125,14 +108,9 @@ export default function TimelineChart(props: Props) {
     <div className="flex w-full flex-col gap-2 rounded-md bg-card p-3 pb-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {props.liveStatus === "voting" ? (
-          <p className="text-xs text-muted-foreground">
-            {m.gravity_chart_como_interval()}
-          </p>
+          <p className="text-xs text-muted-foreground">{m.gravity_chart_como_interval()}</p>
         ) : (
-          <GravityStatus
-            liveStatus={props.liveStatus}
-            isRefreshing={props.isRefreshing}
-          />
+          <GravityStatus liveStatus={props.liveStatus} isRefreshing={props.isRefreshing} />
         )}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -213,19 +191,14 @@ export default function TimelineChart(props: Props) {
             fill="var(--color-cosmo)"
             tooltipType="none"
             isAnimationActive={false}
-            className={cn(
-              "transition-opacity duration-300",
-              hovered && "opacity-25",
-            )}
+            className={cn("transition-opacity duration-300", hovered && "opacity-25")}
             // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- recharts' prop name
             shape={(bar) => (
               <Rectangle
                 {...bar}
                 className={
                   // faster than the default, so the counted segment reads live
-                  bar.index === pulsing
-                    ? "animate-pulse [animation-duration:1.4s]"
-                    : undefined
+                  bar.index === pulsing ? "animate-pulse [animation-duration:1.4s]" : undefined
                 }
                 fillOpacity={bar.index > frontier ? 0.22 : 1}
               />
@@ -238,11 +211,7 @@ export default function TimelineChart(props: Props) {
               yAxisId="cumulative"
               type="monotone"
               dataKey={lineKey(index)}
-              stroke={
-                line.gradient === null
-                  ? line.color
-                  : `url(#${gradientId(index)})`
-              }
+              stroke={line.gradient === null ? line.color : `url(#${gradientId(index)})`}
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 3 }}
@@ -282,8 +251,7 @@ function SegmentHeading({ segment }: { segment: ChartSegment }) {
   return (
     <div className="flex flex-col gap-0.5">
       <span className="font-mono text-xxs text-muted-foreground">
-        {format(start, "MMM d, h:mm a")} –{" "}
-        {format(addMinutes(start, 30), "h:mm a")}
+        {format(start, "MMM d, h:mm a")} – {format(addMinutes(start, 30), "h:mm a")}
       </span>
       <span className="font-mono text-cosmo dark:text-cosmo-text">
         {m.gravity_chart_segment_como({

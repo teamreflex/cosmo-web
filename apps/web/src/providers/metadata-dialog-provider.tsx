@@ -1,8 +1,5 @@
 import MetadataSheet from "@/components/objekt/metadata-sheet";
-import {
-  MetadataDialogContext,
-  type MetadataDialogTarget,
-} from "@/hooks/use-metadata-dialog";
+import { MetadataDialogContext, type MetadataDialogTarget } from "@/hooks/use-metadata-dialog";
 import { useObjektSerial } from "@/hooks/use-objekt-serial";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -30,8 +27,7 @@ export function MetadataDialogProvider({ children }: Props) {
   const open = useCallback(
     (slug: string, target?: MetadataDialogTarget) => {
       opener.current =
-        document.activeElement instanceof HTMLElement &&
-        document.activeElement !== document.body
+        document.activeElement instanceof HTMLElement && document.activeElement !== document.body
           ? document.activeElement
           : null;
       if (target?.type === "serial") {
@@ -48,10 +44,7 @@ export function MetadataDialogProvider({ children }: Props) {
   }, [reset]);
 
   // only stable callbacks, so opening the sheet doesn't re-render every consumer
-  const value = useMemo(
-    () => ({ open, close, preload: MetadataSheet.preload }),
-    [open, close],
-  );
+  const value = useMemo(() => ({ open, close, preload: MetadataSheet.preload }), [open, close]);
 
   return (
     <MetadataDialogContext.Provider value={value}>
@@ -66,9 +59,7 @@ export function MetadataDialogProvider({ children }: Props) {
             close();
           }
         }}
-        finalFocus={() =>
-          opener.current?.isConnected === true ? opener.current : true
-        }
+        finalFocus={() => (opener.current?.isConnected === true ? opener.current : true)}
       />
     </MetadataDialogContext.Provider>
   );

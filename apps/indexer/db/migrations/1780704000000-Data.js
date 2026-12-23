@@ -17,9 +17,7 @@ module.exports = class Data1780704000000 {
         CONSTRAINT "PK_member" PRIMARY KEY ("id")
       );
     `);
-    await db.query(
-      `CREATE UNIQUE INDEX IF NOT EXISTS "IDX_member_name" ON "member" ("name");`,
-    );
+    await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS "IDX_member_name" ON "member" ("name");`);
   }
 
   async down(db) {

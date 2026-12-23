@@ -29,9 +29,7 @@ export default function ProgressRankCard(props: Props) {
         <IconTrophy className="size-5 text-cosmo-text" aria-hidden />
       </span>
 
-      <ErrorBoundary
-        fallback={<span className="text-4xl leading-none font-bold">—</span>}
-      >
+      <ErrorBoundary fallback={<span className="text-4xl leading-none font-bold">—</span>}>
         <Suspense
           fallback={
             <div className="flex flex-col gap-2">
@@ -71,11 +69,7 @@ type StandingProps = {
 
 function Standing({ rank, member }: StandingProps) {
   if (rank === null) {
-    return (
-      <span className="text-sm text-muted-foreground">
-        {m.progress_unranked()}
-      </span>
-    );
+    return <span className="text-sm text-muted-foreground">{m.progress_unranked()}</span>;
   }
 
   return (

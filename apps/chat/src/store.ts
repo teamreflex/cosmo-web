@@ -10,23 +10,9 @@ import {
   tradeMessages,
   tradeOffers,
 } from "@apollo/database/web/schema";
-import type {
-  MessageReportReason,
-  TradeEvent,
-} from "@apollo/database/web/types";
+import type { MessageReportReason, TradeEvent } from "@apollo/database/web/types";
 import { DatabaseWeb, type WebTx } from "@apollo/services/database-web";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  exists,
-  gt,
-  inArray,
-  isNull,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { Context, Data, Effect, Layer } from "effect";
 
 /**
@@ -104,19 +90,13 @@ export class ChatStore extends Context.Service<
   {
     readonly session: (sessionId: string) => Store<StoredSession | null>;
     // the trade as `viewerId` stands to it
-    readonly trade: (
-      tradeId: string,
-      viewerId: string,
-    ) => Store<StoredTrade | null>;
+    readonly trade: (tradeId: string, viewerId: string) => Store<StoredTrade | null>;
     /**
      * An open or escalated report on the trade (a dispute) or on one of its
      * messages: what staff read and write the chat under. `preferredId` wins
      * while it's one of them (the report staff act from), else the oldest.
      */
-    readonly openReport: (
-      tradeId: string,
-      preferredId: string | null,
-    ) => Store<string | null>;
+    readonly openReport: (tradeId: string, preferredId: string | null) => Store<string | null>;
     readonly rowsAfter: (
       tradeId: string,
       afterId: number,
@@ -153,9 +133,7 @@ export class ChatStore extends Context.Service<
       const db = yield* DatabaseWeb;
       return makeDrizzleStore(db);
     }),
-  ).pipe(
-    Layer.provide(DatabaseWeb.layer({ applicationName: "Chat", max: 10 })),
-  );
+  ).pipe(Layer.provide(DatabaseWeb.layer({ applicationName: "Chat", max: 10 })));
 }
 
 const openStatuses = ["open", "escalated"] as const;
@@ -167,9 +145,7 @@ const rowColumns = {
   senderId: tradeMessages.senderId,
   byStaff: tradeMessages.byStaff,
   // joined only on a staff message: their COSMO username, else their Apollo one
-  staffName: sql<
-    string | null
-  >`coalesce(${cosmoAccounts.username}, ${user.username})`,
+  staffName: sql<string | null>`coalesce(${cosmoAccounts.username}, ${user.username})`,
   body: tradeMessages.body,
   event: tradeMessages.event,
   removedAt: tradeMessages.removedAt,
@@ -226,19 +202,10 @@ function makeDrizzleStore(db: DatabaseWeb["Service"]): ChatStore["Service"] {
     db
       .select(rowColumns)
       .from(tradeMessages)
-      .leftJoin(
-        user,
-        and(
-          eq(user.id, tradeMessages.senderId),
-          eq(tradeMessages.byStaff, true),
-        ),
-      )
+      .leftJoin(user, and(eq(user.id, tradeMessages.senderId), eq(tradeMessages.byStaff, true)))
       .leftJoin(
         cosmoAccounts,
-        and(
-          eq(cosmoAccounts.userId, user.id),
-          eq(cosmoAccounts.isPrimary, true),
-        ),
+        and(eq(cosmoAccounts.userId, user.id), eq(cosmoAccounts.isPrimary, true)),
       );
 
   return {
@@ -297,10 +264,7 @@ function makeDrizzleStore(db: DatabaseWeb["Service"]): ChatStore["Service"] {
           and(
             inArray(reports.status, openStatuses),
             or(
-              and(
-                eq(reports.targetType, "trade"),
-                eq(reports.targetId, tradeId),
-              ),
+              and(eq(reports.targetType, "trade"), eq(reports.targetId, tradeId)),
               and(
                 eq(reports.targetType, "message"),
                 exists(
@@ -318,10 +282,7 @@ function makeDrizzleStore(db: DatabaseWeb["Service"]): ChatStore["Service"] {
             ),
           ),
         )
-        .orderBy(
-          desc(sql`${reports.id} = ${preferredId}`),
-          asc(reports.createdAt),
-        )
+        .orderBy(desc(sql`${reports.id} = ${preferredId}`), asc(reports.createdAt))
         .limit(1)
         .pipe(
           Effect.map(([row]) => row?.id ?? null),
@@ -330,12 +291,7 @@ function makeDrizzleStore(db: DatabaseWeb["Service"]): ChatStore["Service"] {
 
     rowsAfter: (tradeId, afterId, limit) =>
       selectRows()
-        .where(
-          and(
-            eq(tradeMessages.tradeId, tradeId),
-            gt(tradeMessages.id, afterId),
-          ),
-        )
+        .where(and(eq(tradeMessages.tradeId, tradeId), gt(tradeMessages.id, afterId)))
         .orderBy(asc(tradeMessages.id))
         .limit(limit)
         .pipe(

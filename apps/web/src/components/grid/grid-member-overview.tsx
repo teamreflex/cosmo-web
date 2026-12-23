@@ -20,11 +20,7 @@ export default function GridMemberOverview({ members, onSelect }: Props) {
       className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
     >
       {members.map((summary) => (
-        <MemberTile
-          key={summary.member}
-          summary={summary}
-          onSelect={onSelect}
-        />
+        <MemberTile key={summary.member} summary={summary} onSelect={onSelect} />
       ))}
     </div>
   );
@@ -47,9 +43,7 @@ function MemberTile({
       <GridMemberAvatar member={summary.member} />
 
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-base font-semibold">
-          {summary.member}
-        </span>
+        <span className="truncate text-base font-semibold">{summary.member}</span>
         <span
           className={
             summary.completable > 0

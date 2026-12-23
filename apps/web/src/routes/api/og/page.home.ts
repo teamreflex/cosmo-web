@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchHomePageCard,
-  renderHomePageCard,
-} from "@/lib/server/home-page-card.server";
+import { fetchHomePageCard, renderHomePageCard } from "@/lib/server/home-page-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/page/home")({

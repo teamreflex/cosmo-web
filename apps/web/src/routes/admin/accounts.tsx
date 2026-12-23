@@ -2,10 +2,7 @@ import CosmoLinkHistory from "@/components/admin/accounts/cosmo-link-history";
 import SetRoleCard from "@/components/admin/accounts/set-role-card";
 import AdminNoAccess from "@/components/admin/no-access";
 import { ADMIN_ACCOUNTS_PERMISSIONS } from "@/components/admin/permissions";
-import {
-  requirePermission,
-  useHasPermission,
-} from "@/hooks/use-has-permission";
+import { requirePermission, useHasPermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { cosmoLinkHistoryQuery } from "@/lib/queries/cosmo-link-history";
@@ -15,13 +12,10 @@ import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/admin/accounts")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, ADMIN_ACCOUNTS_PERMISSIONS),
+  beforeLoad: ({ context }) => requirePermission(context.role, ADMIN_ACCOUNTS_PERMISSIONS),
   loader: ({ context }) => {
     if (can(context.role, { cosmo: ["history"] })) {
-      void context.queryClient
-        .infiniteQuery(cosmoLinkHistoryQuery(undefined))
-        .catch(noop);
+      void context.queryClient.infiniteQuery(cosmoLinkHistoryQuery(undefined)).catch(noop);
     }
   },
   notFoundComponent: AdminNoAccess,

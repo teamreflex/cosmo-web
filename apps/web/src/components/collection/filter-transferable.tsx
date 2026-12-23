@@ -1,9 +1,7 @@
 import type { CosmoFilters, SetCosmoFilters } from "@/hooks/use-cosmo-filters";
 import { m } from "@/i18n/messages";
 import FilterChip from "./filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "./single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "./single-select-list";
 
 type TransferableValue = "all" | "only";
 
@@ -47,12 +45,7 @@ export default function TransferableFilter({ transferable, onChange }: Props) {
       width={240}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

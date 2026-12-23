@@ -9,10 +9,7 @@ export type Context = {
  * Maps a list error code to a localized message, or null when the code is not
  * a known list error code.
  */
-export function formatListError(
-  code: string,
-  context: Context = {},
-): string | null {
+export function formatListError(code: string, context: Context = {}): string | null {
   if (!isListErrorCode(code)) {
     return null;
   }

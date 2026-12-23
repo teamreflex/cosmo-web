@@ -13,8 +13,7 @@ export const refreshV3 = Effect.fn("Cosmo.refreshV3")(function* (
 ) {
   const body = yield* Effect.try({
     try: () => encrypt(JSON.stringify({ refreshToken }), key),
-    catch: (cause) =>
-      new EncryptionError("Error encrypting payload", { cause }),
+    catch: (cause) => new EncryptionError("Error encrypting payload", { cause }),
   });
 
   const client = yield* cosmoClient;

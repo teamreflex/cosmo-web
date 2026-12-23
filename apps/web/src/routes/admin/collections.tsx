@@ -8,10 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
-import {
-  adminCollectionQuery,
-  latestCollectionsQuery,
-} from "@/lib/queries/collections";
+import { adminCollectionQuery, latestCollectionsQuery } from "@/lib/queries/collections";
 import { artistsQuery, filterDataQuery } from "@/lib/queries/core";
 import { noop, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -19,13 +16,10 @@ import { Suspense, useState } from "react";
 
 export const Route = createFileRoute("/admin/collections")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ site: ["manage"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ site: ["manage"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
-    void context.queryClient
-      .infiniteQuery(latestCollectionsQuery())
-      .catch(noop);
+    void context.queryClient.infiniteQuery(latestCollectionsQuery()).catch(noop);
 
     await Promise.all([
       context.queryClient.query({ ...artistsQuery, staleTime: "static" }),
@@ -67,9 +61,7 @@ function LoadedCollection({ slug }: { slug: string }) {
 
   if (!data) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {m.admin_collection_not_found({ slug })}
-      </p>
+      <p className="text-sm text-muted-foreground">{m.admin_collection_not_found({ slug })}</p>
     );
   }
 

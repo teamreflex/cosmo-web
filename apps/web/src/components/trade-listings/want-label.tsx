@@ -81,9 +81,7 @@ export function PaymentLabel({
           {m.listing_detail_kind_payment()}
         </Badge>
         {payment.amount === null ? (
-          <span className="font-semibold">
-            {askingPriceText(payment, closed)}
-          </span>
+          <span className="font-semibold">{askingPriceText(payment, closed)}</span>
         ) : (
           <>
             <span className="font-semibold tabular-nums">
@@ -123,12 +121,7 @@ export function PaymentBox({
   ...label
 }: ComponentProps<typeof PaymentLabel> & { className?: string }) {
   return (
-    <div
-      className={cn(
-        "rounded-lg border border-border bg-card px-4 py-3 text-sm",
-        className,
-      )}
-    >
+    <div className={cn("rounded-lg border border-border bg-card px-4 py-3 text-sm", className)}>
       <PaymentLabel {...label} />
     </div>
   );
@@ -166,9 +159,7 @@ export function WantList({
 }) {
   const [only, ...others] = options;
   const title =
-    heading === "you_look_for"
-      ? m.listing_detail_you_look_for
-      : m.listing_detail_looking_for;
+    heading === "you_look_for" ? m.listing_detail_you_look_for : m.listing_detail_looking_for;
   if (only !== undefined && others.length === 0) {
     const paid = only.payment?.side === "to" ? only.payment : null;
     return (
@@ -269,22 +260,15 @@ function WantRows({
 }) {
   const ranges = wants.flatMap((want) => (want.kind === "range" ? [want] : []));
   const exact = wants.flatMap((want) => (want.kind === "exact" ? [want] : []));
-  const choices = wants.flatMap((want) =>
-    want.kind === "choice" ? [want] : [],
-  );
+  const choices = wants.flatMap((want) => (want.kind === "choice" ? [want] : []));
 
   return (
     <>
       {ranges.length > 0 && (
         <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border bg-card text-sm">
           {ranges.map((want, index) => (
-            <li
-              key={index}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3"
-            >
-              <div
-                className={cn("min-w-0 flex-1", wantMet(want) && "opacity-40")}
-              >
+            <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3">
+              <div className={cn("min-w-0 flex-1", wantMet(want) && "opacity-40")}>
                 <RangeBadges count={want.count} ranges={want.ranges} />
               </div>
               <WantProgress want={want} closed={closed} />
@@ -370,9 +354,7 @@ function Standing({
       <span
         className={cn(
           "text-xs tabular-nums",
-          open
-            ? "font-medium text-amber-700 dark:text-amber-500"
-            : "text-muted-foreground",
+          open ? "font-medium text-amber-700 dark:text-amber-500" : "text-muted-foreground",
           className,
         )}
       >
@@ -426,9 +408,7 @@ function CollectionCard({
           {objektName(collection, attributes)}
         </span>
         {count !== undefined && (
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            ×{count}
-          </span>
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">×{count}</span>
         )}
       </span>
     </>

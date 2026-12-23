@@ -1,8 +1,5 @@
 import { fromHsl } from "@/lib/universal/colour";
-import type {
-  CosmoArtistWithMembersBFF,
-  CosmoMemberBFF,
-} from "@apollo/cosmo/types/artists";
+import type { CosmoArtistWithMembersBFF, CosmoMemberBFF } from "@apollo/cosmo/types/artists";
 import type { CosmoPollChoices } from "@apollo/cosmo/types/gravity";
 import { candidateLabel } from "./slots";
 import type { PollSlot, PollSlotModel } from "./slots";
@@ -13,8 +10,7 @@ import { findMember, pollCandidates } from "./util";
  * list is used. Undefined covers an artist that isn't known, which degrades to
  * hashed colors.
  */
-export type CandidateColorArtist =
-  Pick<CosmoArtistWithMembersBFF, "artistMembers"> | undefined;
+export type CandidateColorArtist = Pick<CosmoArtistWithMembersBFF, "artistMembers"> | undefined;
 
 export type CandidateColors = {
   /** Colors in candidate order, indexed by on-chain candidate id. */
@@ -32,15 +28,12 @@ export function resolveCandidateColors(
   artist: CandidateColorArtist,
   candidateTitles: string[],
 ): CandidateColors {
-  const colors = candidateTitles.map((title, index) =>
-    resolveCandidateColor(artist, title, index),
-  );
+  const colors = candidateTitles.map((title, index) => resolveCandidateColor(artist, title, index));
 
   return {
     colors,
     color: (candidateId) =>
-      colors[candidateId] ??
-      resolveCandidateColor(artist, String(candidateId), candidateId),
+      colors[candidateId] ?? resolveCandidateColor(artist, String(candidateId), candidateId),
   };
 }
 
@@ -58,19 +51,11 @@ export function resolveCandidateColor(
   index: number,
 ): string {
   const members = artist?.artistMembers ?? [];
-  return (
-    memberColor(findMember(members, name)) ??
-    memberColor(members[index]) ??
-    hashedColor(name)
-  );
+  return memberColor(findMember(members, name)) ?? memberColor(members[index]) ?? hashedColor(name);
 }
 
 /** Podium colors, in rank order. Every other rank is left muted. */
-const PODIUM_COLORS = [
-  "hsl(40 90% 60%)",
-  "hsl(222 19% 79%)",
-  "hsl(25 55% 59%)",
-];
+const PODIUM_COLORS = ["hsl(40 90% 60%)", "hsl(222 19% 79%)", "hsl(25 55% 59%)"];
 
 /**
  * Color for a 1-based position, undefined off the podium.
@@ -103,9 +88,7 @@ export function resolveChoiceStyles(
   const styles = new Map<number, ChoiceStyle>();
   // candidate content is in candidate id order: a choice's card for a
   // combination poll, the candidate's own image for a single one
-  const images = pollCandidates(poll).map(
-    (candidate) => candidate.content.imageUrl,
-  );
+  const images = pollCandidates(poll).map((candidate) => candidate.content.imageUrl);
 
   if (model.kind !== "combination") {
     const [slot] = model.slots;

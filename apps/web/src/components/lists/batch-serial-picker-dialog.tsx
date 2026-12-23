@@ -12,14 +12,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAddToList } from "@/hooks/use-add-to-list";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl, reasonLabel } from "@/lib/client/objekt-util";
-import {
-  $addObjektsToHaveList,
-  $addObjektsToSaleList,
-} from "@/lib/functions/lists";
-import {
-  $fetchOwnedSerials,
-  type OwnedSerial,
-} from "@/lib/functions/objekts/owned-serials";
+import { $addObjektsToHaveList, $addObjektsToSaleList } from "@/lib/functions/lists";
+import { $fetchOwnedSerials, type OwnedSerial } from "@/lib/functions/objekts/owned-serials";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import {
   type addObjektsToSaleListSchema,
@@ -34,12 +28,7 @@ import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconCheck, IconLoader2 } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
-import {
-  type Control,
-  useController,
-  useForm,
-  useWatch,
-} from "react-hook-form";
+import { type Control, useController, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 
 type AddObjektsToSaleListInput = z.infer<typeof addObjektsToSaleListSchema>;
@@ -69,12 +58,7 @@ type Props = {
  * serials, so this prompts the user to pick which of the copies they own of
  * each collection to add.
  */
-export default function BatchSerialPickerDialog({
-  open,
-  onOpenChange,
-  title,
-  ...body
-}: Props) {
+export default function BatchSerialPickerDialog({ open, onOpenChange, title, ...body }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
@@ -112,8 +96,7 @@ type BodyProps = {
   PickerSource;
 
 function PickerBody({ list, onClose, ...picker }: BodyProps) {
-  const collections =
-    picker.collection === undefined ? picker.collections : [picker.collection];
+  const collections = picker.collection === undefined ? picker.collections : [picker.collection];
   const collectionName = picker.collection?.collectionId;
 
   const collectionIds = collections.map((c) => c.id);
@@ -130,18 +113,14 @@ function PickerBody({ list, onClose, ...picker }: BodyProps) {
   }));
   const sections = withSerials.map((item, i) => ({
     ...item,
-    startIndex: withSerials
-      .slice(0, i)
-      .reduce((n, prev) => n + prev.serials.length, 0),
+    startIndex: withSerials.slice(0, i).reduce((n, prev) => n + prev.serials.length, 0),
   }));
 
   const totalOwned = sections.reduce((n, s) => n + s.serials.length, 0);
 
   if (totalOwned === 0) {
     return (
-      <p className="py-4 text-center text-sm text-muted-foreground">
-        {m.list_picker_no_copies()}
-      </p>
+      <p className="py-4 text-center text-sm text-muted-foreground">{m.list_picker_no_copies()}</p>
     );
   }
 
@@ -159,12 +138,7 @@ function PickerBody({ list, onClose, ...picker }: BodyProps) {
   }
 
   return (
-    <HaveBody
-      list={list}
-      collectionName={collectionName}
-      sections={sections}
-      onClose={onClose}
-    />
+    <HaveBody list={list} collectionName={collectionName} sections={sections} onClose={onClose} />
   );
 }
 
@@ -241,9 +215,7 @@ function HaveBody({ list, collectionName, sections, onClose }: HaveBodyProps) {
         onClick={() => mutation.mutate()}
         disabled={selected.size === 0 || overLimit || mutation.isPending}
       >
-        <span>
-          {m.list_picker_add_count({ count: selected.size.toString() })}
-        </span>
+        <span>{m.list_picker_add_count({ count: selected.size.toString() })}</span>
         {mutation.isPending && <IconLoader2 className="animate-spin" />}
       </Button>
     </>
@@ -259,14 +231,7 @@ type SaleBodyProps = {
   onClose: () => void;
 };
 
-function SaleBody({
-  list,
-  currency,
-  collectionName,
-  sections,
-  totalRows,
-  onClose,
-}: SaleBodyProps) {
+function SaleBody({ list, currency, collectionName, sections, totalRows, onClose }: SaleBodyProps) {
   const form = useForm({
     resolver: standardSchemaResolver(saleListFormSchema),
     defaultValues: {
@@ -332,13 +297,8 @@ function SaleBody({
         </p>
       )}
 
-      <Button
-        type="submit"
-        disabled={selectedCount === 0 || overLimit || mutation.isPending}
-      >
-        <span>
-          {m.list_picker_add_count({ count: selectedCount.toString() })}
-        </span>
+      <Button type="submit" disabled={selectedCount === 0 || overLimit || mutation.isPending}>
+        <span>{m.list_picker_add_count({ count: selectedCount.toString() })}</span>
         {mutation.isPending && <IconLoader2 className="animate-spin" />}
       </Button>
     </form>
@@ -353,12 +313,7 @@ type CollectionSectionProps = {
   children: React.ReactNode;
 };
 
-function CollectionSection({
-  collection,
-  showHeader,
-  isEmpty,
-  children,
-}: CollectionSectionProps) {
+function CollectionSection({ collection, showHeader, isEmpty, children }: CollectionSectionProps) {
   return (
     <div className="border-b border-border last:border-b-0">
       {showHeader && (
@@ -369,9 +324,7 @@ function CollectionSection({
             className="h-8 w-auto shrink-0 rounded-xs"
             decoding="async"
           />
-          <span className="truncate text-sm font-semibold">
-            {collection.collectionId}
-          </span>
+          <span className="truncate text-sm font-semibold">{collection.collectionId}</span>
         </div>
       )}
 
@@ -393,8 +346,7 @@ type HaveRowProps = {
 };
 
 function HaveRow({ serial, isChecked, onToggle }: HaveRowProps) {
-  const isTradable =
-    serial.transferable && serial.nonTransferableReason === undefined;
+  const isTradable = serial.transferable && serial.nonTransferableReason === undefined;
   const disabled = !serial.transferable || serial.locked;
 
   return (
@@ -414,16 +366,10 @@ function HaveRow({ serial, isChecked, onToggle }: HaveRowProps) {
       </div>
 
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
-        {serial.locked && (
-          <StatusPill tone="muted">{m.common_locked()}</StatusPill>
-        )}
-        {isTradable && (
-          <StatusPill tone="accent">{m.common_tradable()}</StatusPill>
-        )}
+        {serial.locked && <StatusPill tone="muted">{m.common_locked()}</StatusPill>}
+        {isTradable && <StatusPill tone="accent">{m.common_tradable()}</StatusPill>}
         {!isTradable && serial.nonTransferableReason && (
-          <StatusPill tone="muted">
-            {reasonLabel(serial.nonTransferableReason)}
-          </StatusPill>
+          <StatusPill tone="muted">{reasonLabel(serial.nonTransferableReason)}</StatusPill>
         )}
       </div>
 
@@ -458,8 +404,7 @@ function SaleRow({ index, serial, currency, control }: SaleRowProps) {
     name: `rows.${index}.price`,
   });
 
-  const isTradable =
-    serial.transferable && serial.nonTransferableReason === undefined;
+  const isTradable = serial.transferable && serial.nonTransferableReason === undefined;
   const disabled = !serial.transferable || serial.locked;
 
   function toggle() {
@@ -496,16 +441,10 @@ function SaleRow({ index, serial, currency, control }: SaleRowProps) {
       </div>
 
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
-        {serial.locked && (
-          <StatusPill tone="muted">{m.common_locked()}</StatusPill>
-        )}
-        {isTradable && (
-          <StatusPill tone="accent">{m.common_tradable()}</StatusPill>
-        )}
+        {serial.locked && <StatusPill tone="muted">{m.common_locked()}</StatusPill>}
+        {isTradable && <StatusPill tone="accent">{m.common_tradable()}</StatusPill>}
         {!isTradable && serial.nonTransferableReason && (
-          <StatusPill tone="muted">
-            {reasonLabel(serial.nonTransferableReason)}
-          </StatusPill>
+          <StatusPill tone="muted">{reasonLabel(serial.nonTransferableReason)}</StatusPill>
         )}
       </div>
 
@@ -541,9 +480,7 @@ function SaleRow({ index, serial, currency, control }: SaleRowProps) {
           </span>
         </div>
         {fieldState.error && (
-          <p className="mt-1 text-xxs text-destructive">
-            {fieldState.error.message}
-          </p>
+          <p className="mt-1 text-xxs text-destructive">{fieldState.error.message}</p>
         )}
       </div>
 

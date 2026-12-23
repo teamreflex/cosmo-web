@@ -10,16 +10,16 @@ import {
 
 describe("rangeFilterSchema", () => {
   test("takes artists in any casing and stores the indexer's lowercase", () => {
-    expect(
-      rangeFilterSchema.parse({ artist: ["ARTMS", "triples", "tripleS"] })
-        .artist,
-    ).toEqual(["artms", "triples"]);
+    expect(rangeFilterSchema.parse({ artist: ["ARTMS", "triples", "tripleS"] }).artist).toEqual([
+      "artms",
+      "triples",
+    ]);
   });
 
   test("stores collection numbers uppercase, once each", () => {
-    expect(
-      rangeFilterSchema.parse({ collectionNo: ["364z", "364Z"] }).collectionNo,
-    ).toEqual(["364Z"]);
+    expect(rangeFilterSchema.parse({ collectionNo: ["364z", "364Z"] }).collectionNo).toEqual([
+      "364Z",
+    ]);
   });
 
   test.each([
@@ -68,9 +68,7 @@ describe("matchesRange", () => {
     expect(matchesRange(filter, { ...heejin, season: "Cream01" })).toBe(false);
     const numbered = { ...filter, collectionNo: ["202Z"] };
     expect(matchesRange(numbered, heejin)).toBe(false);
-    expect(matchesRange(numbered, { ...heejin, collectionNo: "202Z" })).toBe(
-      true,
-    );
+    expect(matchesRange(numbered, { ...heejin, collectionNo: "202Z" })).toBe(true);
   });
 
   test("compares values verbatim", () => {
@@ -85,8 +83,7 @@ describe("matchesRange", () => {
       members: ["HeeJin", "HeeJin x KimLip", "KimLip"],
       class: "Unit",
     };
-    const wants = (member: string) =>
-      rangeFilterSchema.parse({ member: [member] });
+    const wants = (member: string) => rangeFilterSchema.parse({ member: [member] });
     expect(matchesRange(wants("KimLip"), unit)).toBe(true);
     expect(matchesRange(wants("JinSoul"), unit)).toBe(false);
   });
@@ -125,9 +122,7 @@ describe("matchesRanges", () => {
   });
 
   test("values from different ranges don't add up", () => {
-    expect(matchesRanges([atom, ever], { ...seoyeon, season: "Ever01" })).toBe(
-      false,
-    );
+    expect(matchesRanges([atom, ever], { ...seoyeon, season: "Ever01" })).toBe(false);
   });
 });
 
@@ -137,34 +132,27 @@ describe("collapseWholeGroup", () => {
     ["artms", artms],
     ["triples", ["SeoYeon", "HyeRin", "JiWoo"]],
   ]);
-  const filter = (columns: Partial<RangeFilter>) =>
-    rangeFilterSchema.parse(columns);
+  const filter = (columns: Partial<RangeFilter>) => rangeFilterSchema.parse(columns);
 
   test("stores one artist's whole roster as that artist", () => {
-    expect(
-      collapseWholeGroup(filter({ member: [...artms].reverse() }), rosters),
-    ).toEqual(filter({ artist: ["artms"] }));
+    expect(collapseWholeGroup(filter({ member: [...artms].reverse() }), rosters)).toEqual(
+      filter({ artist: ["artms"] }),
+    );
   });
 
   test("collapses under the artist already chosen, keeping other columns", () => {
     expect(
-      collapseWholeGroup(
-        filter({ artist: ["artms"], member: artms, season: ["Atom01"] }),
-        rosters,
-      ),
+      collapseWholeGroup(filter({ artist: ["artms"], member: artms, season: ["Atom01"] }), rosters),
     ).toEqual(filter({ artist: ["artms"], season: ["Atom01"] }));
   });
 
   test.each([
     ["a whole group plus another's member", [...artms, "SeoYeon"]],
     ["part of a group", artms.slice(1)],
-  ])(
-    "keeps %s as members, which an artist would narrow to nothing",
-    (_, member) => {
-      const kept = filter({ member });
-      expect(collapseWholeGroup(kept, rosters)).toEqual(kept);
-    },
-  );
+  ])("keeps %s as members, which an artist would narrow to nothing", (_, member) => {
+    const kept = filter({ member });
+    expect(collapseWholeGroup(kept, rosters)).toEqual(kept);
+  });
 
   test("never collapses into a different artist than the one chosen", () => {
     const kept = filter({ artist: ["triples"], member: artms });

@@ -146,10 +146,7 @@ export class Contract extends ContractBase {
     return this.eth_call(UPGRADE_INTERFACE_VERSION, {});
   }
 
-  candidates(
-    tokenId: CandidatesParams["tokenId"],
-    pollId: CandidatesParams["pollId"],
-  ) {
+  candidates(tokenId: CandidatesParams["tokenId"], pollId: CandidatesParams["pollId"]) {
     return this.eth_call(candidates, { tokenId, pollId });
   }
 

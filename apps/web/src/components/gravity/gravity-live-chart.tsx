@@ -1,11 +1,7 @@
 import GravityHeader from "@/components/gravity/gravity-header";
 import { m } from "@/i18n/messages";
 import type { ChartLine } from "@/lib/client/gravity/colors";
-import {
-  hashedColor,
-  resolveChartLines,
-  resolveChoiceStyles,
-} from "@/lib/client/gravity/colors";
+import { hashedColor, resolveChartLines, resolveChoiceStyles } from "@/lib/client/gravity/colors";
 import {
   useChartSeries,
   useGravityData,
@@ -51,30 +47,19 @@ export default function GravityLiveChart(props: Props) {
   });
 
   const slots = usePollSlots(poll, props.artist.artistMembers);
-  const rankings = useSlotRankings(
-    slots,
-    reveals.comoPerCandidate,
-    reveals.latestBatch,
-  );
+  const rankings = useSlotRankings(slots, reveals.comoPerCandidate, reveals.latestBatch);
 
   const choices = useMemo(
     () => resolveChoiceStyles(props.artist, slots, poll),
     [props.artist, slots, poll],
   );
 
-  const groups = useMemo(
-    () => resolveChartLines(props.artist, slots),
-    [props.artist, slots],
-  );
+  const groups = useMemo(() => resolveChartLines(props.artist, slots), [props.artist, slots]);
   const series = useChartSeries(slots, groups, reveals);
-  const lines = useMemo(
-    () => buildTrajectoryLines(groups, series),
-    [groups, series],
-  );
+  const lines = useMemo(() => buildTrajectoryLines(groups, series), [groups, series]);
 
   // picks stay sealed until the poll closes, so no candidate has data yet
-  const sealed =
-    reveals.liveStatus === "upcoming" || reveals.liveStatus === "voting";
+  const sealed = reveals.liveStatus === "upcoming" || reveals.liveStatus === "voting";
 
   return (
     <div className="flex w-full flex-col gap-2">
@@ -82,9 +67,7 @@ export default function GravityLiveChart(props: Props) {
         gravity={props.gravity}
         meta={
           reveals.liveStatus === "voting" ? (
-            <span>
-              {m.gravity_votes_so_far({ count: reveals.totalVotesCount })}
-            </span>
+            <span>{m.gravity_votes_so_far({ count: reveals.totalVotesCount })}</span>
           ) : undefined
         }
         status={
@@ -92,9 +75,7 @@ export default function GravityLiveChart(props: Props) {
             liveStatus={reveals.liveStatus}
             poll={poll}
             gravityEndDate={props.gravity.entireEndDate}
-            revealedVotes={
-              reveals.totalVotesCount - reveals.remainingVotesCount
-            }
+            revealedVotes={reveals.totalVotesCount - reveals.remainingVotesCount}
             totalVotes={reveals.totalVotesCount}
           />
         }
@@ -114,11 +95,7 @@ export default function GravityLiveChart(props: Props) {
         {sealed ? (
           <VotingPanel countingStartsAt={poll.endDate} />
         ) : (
-          <CandidateBreakdown
-            model={slots}
-            rankings={rankings}
-            artist={props.artist}
-          />
+          <CandidateBreakdown model={slots} rankings={rankings} artist={props.artist} />
         )}
 
         <GravityRail
@@ -136,10 +113,7 @@ export default function GravityLiveChart(props: Props) {
 /**
  * Name and color each drawn series.
  */
-function buildTrajectoryLines(
-  groups: ChartLine[][],
-  series: ChartSeries,
-): TrajectoryLine[] {
+function buildTrajectoryLines(groups: ChartLine[][], series: ChartSeries): TrajectoryLine[] {
   const byKey = new Map(groups.flat().map((group) => [group.key, group]));
   // a member can race in two slots; hashing the second line's color keeps the
   // two apart rather than drawing one over the other

@@ -9,11 +9,7 @@ import {
   $swapPockets,
   $updateBinder,
 } from "@/lib/functions/binders";
-import {
-  binderMenuKey,
-  binderQuery,
-  binderShelfQuery,
-} from "@/lib/queries/binders";
+import { binderMenuKey, binderQuery, binderShelfQuery } from "@/lib/queries/binders";
 import {
   withClearedPocket,
   withMovedPage,
@@ -27,11 +23,7 @@ import type {
   BinderObjekt,
   PocketPosition,
 } from "@/lib/universal/binders";
-import {
-  useIsMutating,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 type Options = {
@@ -71,8 +63,7 @@ export function useBinderMutations(options: Options) {
 
   const move = useBinderMutation(
     options,
-    ({ from, to }: { from: number; to: number }) =>
-      $movePage({ data: { binderId, from, to } }),
+    ({ from, to }: { from: number; to: number }) => $movePage({ data: { binderId, from, to } }),
     (binder, { from, to }) => withMovedPage(binder, from, to),
   );
 
@@ -90,8 +81,7 @@ export function useBinderMutations(options: Options) {
 
   const setCover = useBinderMutation(
     options,
-    (coverTokenId: number | null) =>
-      $updateBinder({ data: { binderId, coverTokenId } }),
+    (coverTokenId: number | null) => $updateBinder({ data: { binderId, coverTokenId } }),
     (binder, coverTokenId) => ({ ...binder, coverTokenId }),
   );
 
@@ -101,8 +91,7 @@ export function useBinderMutations(options: Options) {
     (binder, layout) => ({ ...binder, layout }),
   );
 
-  const pending =
-    useIsMutating({ mutationKey: binderMutationKey(binderId) }) > 0;
+  const pending = useIsMutating({ mutationKey: binderMutationKey(binderId) }) > 0;
 
   return {
     place: place.mutate,
@@ -141,9 +130,7 @@ function useBinderMutation<TData, TVariables>(
       await queryClient.cancelQueries({ queryKey: binderKey });
       const previous = queryClient.getQueryData(binderKey);
       queryClient.setQueryData(binderKey, (binder) =>
-        binder === undefined || binder === null
-          ? binder
-          : optimistic(binder, variables),
+        binder === undefined || binder === null ? binder : optimistic(binder, variables),
       );
       return { previous };
     },

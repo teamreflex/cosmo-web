@@ -1,8 +1,5 @@
 import { auth } from "@/lib/server/auth.server";
-import {
-  clearBinderPinCache,
-  clearOwnerPinCaches,
-} from "@/lib/server/binders.server";
+import { clearBinderPinCache, clearOwnerPinCaches } from "@/lib/server/binders.server";
 import {
   checkCosmoUnlink,
   getCosmoLinks,
@@ -131,19 +128,14 @@ export const $verifyCosmoBio = createServerFn({ method: "POST" })
 
     // fetch the user's profile from cosmo
     const signal = getRequestSignal();
-    const [{ accessToken }, key] = await Promise.all([
-      getProxiedToken(signal),
-      getCosmoKey(),
-    ]);
+    const [{ accessToken }, key] = await Promise.all([getProxiedToken(signal), getCosmoKey()]);
     const profile = await runCosmo(
       fetchUserProfile(accessToken, key, stored.userId, stored.artistId),
       signal,
     );
 
     // check if the bio contains the verification code
-    if (
-      !profile.statusMessage?.toLowerCase().includes(data.code.toLowerCase())
-    ) {
+    if (!profile.statusMessage?.toLowerCase().includes(data.code.toLowerCase())) {
       throw new ExpectedError("NOT_FOUND");
     }
 
@@ -166,11 +158,7 @@ export const $checkCosmoUnlink = createServerFn({ method: "GET" })
   .middleware([authenticatedMiddleware])
   .validator(cosmoAddressSchema)
   .handler(async ({ data, context }): Promise<UnlinkCheck> => {
-    const { check } = await checkCosmoUnlink(
-      db,
-      context.session.user.id,
-      data.address,
-    );
+    const { check } = await checkCosmoUnlink(db, context.session.user.id, data.address);
     return check;
   });
 

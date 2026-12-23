@@ -1,34 +1,12 @@
 import { sum } from "@/lib/utils";
-import {
-  cosmoAccounts,
-  tradeOfferItems,
-  tradeOffers,
-} from "@apollo/database/web/schema";
+import { cosmoAccounts, tradeOfferItems, tradeOffers } from "@apollo/database/web/schema";
 import { listingTakenUnits } from "@apollo/database/web/sql";
-import type {
-  TradeOfferItem,
-  TradeOfferStatus,
-  TradeSide,
-} from "@apollo/database/web/types";
-import {
-  allocateUnits,
-  fitsWant,
-  offerUnits,
-  type UnitsRoom,
-} from "@apollo/trades/allocate";
+import type { TradeOfferItem, TradeOfferStatus, TradeSide } from "@apollo/database/web/types";
+import { allocateUnits, fitsWant, offerUnits, type UnitsRoom } from "@apollo/trades/allocate";
 import { MAX_TOTAL_WANTED } from "@apollo/trades/caps";
 import type { TokenFlags } from "@apollo/trades/holdings";
 import { nextStep, tradeParts, tradeState } from "@apollo/trades/lifecycle";
-import {
-  and,
-  type AnyColumn,
-  count,
-  desc,
-  EmptyFilter,
-  eq,
-  exists,
-  sql,
-} from "drizzle-orm";
+import { and, type AnyColumn, count, desc, EmptyFilter, eq, exists, sql } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import { holdsAddress } from "../../universal/cosmo-accounts";
 import { toFeedbackRep } from "../../universal/feedback";
@@ -118,10 +96,7 @@ const listingStateExtras = {
     sql<string | null>`case when ${t.status} = 'filled' then (${qb
       .select({ username: cosmoAccounts.username })
       .from(listingTrade)
-      .leftJoin(
-        cosmoAccounts,
-        eq(cosmoAccounts.address, listingTrade.toAddress),
-      )
+      .leftJoin(cosmoAccounts, eq(cosmoAccounts.address, listingTrade.toAddress))
       .where(completedFromListing(t.id))
       .orderBy(desc(listingTrade.endedAt), desc(listingTrade.id))
       .limit(1)}) end`,
@@ -207,9 +182,7 @@ export async function readPublicListing(listingId: string): Promise<{
   const state = toListingState(row);
   const flags = poolFlags(row.items);
   // an objekt that left and was offered again shows once, as its latest row
-  const latest = new Map(
-    listing.items.map((item, index) => [item.tokenId, index]),
-  );
+  const latest = new Map(listing.items.map((item, index) => [item.tokenId, index]));
   const items = listing.items.flatMap((item, index): ListingItem[] =>
     latest.get(item.tokenId) === index
       ? [
@@ -316,10 +289,7 @@ type ListingTradeRow = Awaited<ReturnType<typeof readListingTrades>>[number];
  * can link to it: the viewer's own, or anyone's for its poster
  * (`claimerId` undefined).
  */
-async function readLatestAcceptedTrade(
-  listingId: string,
-  claimerId: string | undefined,
-) {
+async function readLatestAcceptedTrade(listingId: string, claimerId: string | undefined) {
   const trade = await db.query.tradeOffers.findFirst({
     where: {
       kind: "trade",
@@ -365,17 +335,13 @@ function readClaimerTrade(listingId: string, claimerId: string) {
   });
 }
 
-type ClaimerTradeRow = NonNullable<
-  Awaited<ReturnType<typeof readClaimerTrade>>
->;
+type ClaimerTradeRow = NonNullable<Awaited<ReturnType<typeof readClaimerTrade>>>;
 
 // the poster's items and the claimer's on a trade from the listing, in id order
 function tradeSides(row: { items: readonly TradeOfferItem[] }) {
   const side = (sender: "from" | "to") =>
     row.items.flatMap((item) =>
-      item.sender === sender && item.kind === "objekt"
-        ? [storedObjektItemSchema.parse(item)]
-        : [],
+      item.sender === sender && item.kind === "objekt" ? [storedObjektItemSchema.parse(item)] : [],
     );
   return { from: side("from"), to: side("to") };
 }
@@ -463,10 +429,7 @@ async function readOffererSide(
   if (trade.listingOption === null) {
     throw new Error(`offer ${trade.id} has no listing option`);
   }
-  const flagsFor = await readSharedTokenFlags(db, tokenIds, [
-    listing.fromAddress,
-    trade.toAddress,
-  ]);
+  const flagsFor = await readSharedTokenFlags(db, tokenIds, [listing.fromAddress, trade.toAddress]);
   return {
     ...offer,
     proposedBy,
@@ -501,10 +464,7 @@ async function readOffererSide(
 }
 
 // a trade's claimer, rated by their feedback over the accounts they link now
-function claimer(
-  row: ListingTradeRow,
-  reps: ReadonlyMap<string, UserFeedbackTotals>,
-) {
+function claimer(row: ListingTradeRow, reps: ReadonlyMap<string, UserFeedbackTotals>) {
   return toTradeParty(row.toUserId, row.toUser, row.toCosmo, reps);
 }
 
@@ -568,14 +528,7 @@ async function readPosterSide(listing: {
 
   return {
     offers: pending.map(
-      ({
-        row,
-        proposedBy,
-        option,
-        expiresAt,
-        toAddress,
-        sides,
-      }): ListingOfferSummary => {
+      ({ row, proposedBy, option, expiresAt, toAddress, sides }): ListingOfferSummary => {
         const picks = sides.from.map((item) => item.tokenId);
         const given = sides.to.map((item) => item.tokenId);
         const payment = tradePayment(row.items);
@@ -648,11 +601,7 @@ async function readPosterSide(listing: {
               status: row.status,
               deadlineAt: row.deadlineAt,
               nextStep: nextStep(state, "from", {
-                deadlinePassed: deadlinePassed(
-                  state,
-                  row.deadlineAt,
-                  row.watermark,
-                ),
+                deadlinePassed: deadlinePassed(state, row.deadlineAt, row.watermark),
               }),
             },
           ];
@@ -707,18 +656,10 @@ export async function readCandidateSide(
 ): Promise<CandidateOption[]> {
   const claimable = options.map((option) => tradeOption(option).wants);
   // no claim takes more than MAX_TOTAL_WANTED copies, of one collection or all
-  const inventory = await readCandidates(
-    address,
-    claimable.flat(),
-    MAX_TOTAL_WANTED,
-    unusable,
-  );
+  const inventory = await readCandidates(address, claimable.flat(), MAX_TOTAL_WANTED, unusable);
   // one entry per collection: its values and every usable copy, before the cap
   const owned = new Map(
-    inventory.map((copy) => [
-      copy.collectionId,
-      { ...copy.attributes, owned: copy.owned },
-    ]),
+    inventory.map((copy) => [copy.collectionId, { ...copy.attributes, owned: copy.owned }]),
   );
 
   return claimable.map((wants) => {
@@ -731,9 +672,7 @@ export async function readCandidateSide(
       units,
       rows: wants.map((want, index): CandidateRow => ({
         owned: sum(
-          [...owned.values()].filter((collection) =>
-            fitsWant(want, collection),
-          ),
+          [...owned.values()].filter((collection) => fitsWant(want, collection)),
           (collection) => collection.owned,
         ),
         // allocate() answers every want, in order
@@ -778,10 +717,7 @@ export async function readListingViewer(
   if (listing.status !== "open") {
     return {
       role: "closed",
-      tradeId: await readLatestAcceptedTrade(
-        listing.id,
-        own ? undefined : viewerId,
-      ),
+      tradeId: await readLatestAcceptedTrade(listing.id, own ? undefined : viewerId),
     };
   }
   if (own) {
@@ -814,9 +750,7 @@ export async function readListingViewer(
   const [primary] = links;
   if (primary === undefined) return { role: "unlinked" };
   // an account the viewer stopped holding, as from a stale tab, reads as their primary
-  const held =
-    (address === undefined ? undefined : heldAddress(links, address)) ??
-    primary.address;
+  const held = (address === undefined ? undefined : heldAddress(links, address)) ?? primary.address;
   // the listing's `stop` says whether the pool or the poster's account stops a claim
   return {
     role: "candidate",
@@ -824,9 +758,7 @@ export async function readListingViewer(
     options: await readCandidateSide(
       held,
       listing.options,
-      listing.units.kind === "pool"
-        ? { ...listing.units, free: listing.free }
-        : listing.units,
+      listing.units.kind === "pool" ? { ...listing.units, free: listing.free } : listing.units,
     ),
     ownAddress: holdsAddress(links, listing.fromAddress),
     endedOffer: standing.role === "candidate" ? standing.endedOffer : null,

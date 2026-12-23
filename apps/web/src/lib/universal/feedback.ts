@@ -42,11 +42,7 @@ export type FeedbackRep = {
  */
 export function toFeedbackRep(
   stats:
-    | Pick<
-        UserFeedbackStats,
-        "positive" | "neutral" | "negative" | "percentPositive"
-      >
-    | undefined,
+    Pick<UserFeedbackStats, "positive" | "neutral" | "negative" | "percentPositive"> | undefined,
 ): FeedbackRep | null {
   if (stats === undefined) return null;
   const count = stats.positive + stats.neutral + stats.negative;
@@ -59,11 +55,7 @@ export function toFeedbackRep(
  * 999 of 1000 reads "99.9%", or "99%". Rounding to nine places first drops
  * the float error of the division, which could otherwise cut 29% to 28.9%.
  */
-export function formatPercentPositive(
-  percent: number,
-  locale: string,
-  digits: 0 | 1 = 1,
-) {
+export function formatPercentPositive(percent: number, locale: string, digits: 0 | 1 = 1) {
   const permille = Math.floor(Math.round(percent * 1e9) / 1e6);
   const step = digits === 1 ? 1 : 10;
   return new Intl.NumberFormat(locale, {
@@ -154,9 +146,7 @@ export function tradeFeedbackView({
   const opening = feedbackOpening({ state, endedAt, now, counterpartExists });
   if (opening.status === "ineligible") return { state: "ineligible" };
   const mineRow = rows.find((row) => row.raterSide === side);
-  const theirsRow = rows.find(
-    (row) => row.raterSide !== side && row.removedAt === null,
-  );
+  const theirsRow = rows.find((row) => row.raterSide !== side && row.removedAt === null);
   const mine = mineRow === undefined ? null : toFeedbackEntry(mineRow);
   const theirs = theirsRow === undefined ? null : toFeedbackEntry(theirsRow);
 
@@ -238,11 +228,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * the first of them is recent, so a profile that rarely trades stops reading
  * as new once that first rating ages. `firstAt` is null with no rating.
  */
-export function feedbackReadsNew(
-  total: number,
-  firstAt: Date | null,
-  now: Date,
-) {
+export function feedbackReadsNew(total: number, firstAt: Date | null, now: Date) {
   return (
     firstAt !== null &&
     total < FEEDBACK_NEW_RATINGS &&

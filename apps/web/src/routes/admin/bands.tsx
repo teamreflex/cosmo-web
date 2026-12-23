@@ -7,11 +7,9 @@ import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/admin/bands")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ site: ["manage"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ site: ["manage"] }]),
   notFoundComponent: AdminNoAccess,
-  head: () =>
-    defineHead({ title: m.admin_bands_title(), canonical: "/admin/bands" }),
+  head: () => defineHead({ title: m.admin_bands_title(), canonical: "/admin/bands" }),
   component: RouteComponent,
 });
 

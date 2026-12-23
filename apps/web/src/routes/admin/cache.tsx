@@ -10,11 +10,9 @@ import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/admin/cache")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ site: ["manage"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ site: ["manage"] }]),
   notFoundComponent: AdminNoAccess,
-  head: () =>
-    defineHead({ title: m.admin_cache_title(), canonical: "/admin/cache" }),
+  head: () => defineHead({ title: m.admin_cache_title(), canonical: "/admin/cache" }),
   component: RouteComponent,
 });
 

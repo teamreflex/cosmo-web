@@ -18,28 +18,13 @@ import {
   IconRefresh,
   IconX,
 } from "@tabler/icons-react";
-import {
-  QueryErrorResetBoundary,
-  useSuspenseInfiniteQuery,
-} from "@tanstack/react-query";
-import {
-  Suspense,
-  useDeferredValue,
-  useId,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { QueryErrorResetBoundary, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { Suspense, useDeferredValue, useId, useReducer, useRef, useState } from "react";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import SuggestionChip from "../binders/suggestion-chip";
 import PickerFilterPanel from "./picker-filter-panel";
-import type {
-  FlagKey,
-  PickerFilterAction,
-  PickerFilters,
-  PickerScope,
-} from "./picker-filters";
+import type { FlagKey, PickerFilterAction, PickerFilters, PickerScope } from "./picker-filters";
 import {
   activeFilterCount,
   hasClientFilters,
@@ -88,9 +73,7 @@ export type CollectionQuery = (
   filters: ReturnType<typeof toCollectionFilters>,
 ) => ReturnType<typeof userCollectionBlockchainQuery>;
 
-export type PickerCardRenderer = ComponentProps<
-  typeof PickerGrid
->["renderCard"];
+export type PickerCardRenderer = ComponentProps<typeof PickerGrid>["renderCard"];
 
 /**
  * Picks objekts from an address's collection, for a binder or a listing.
@@ -110,15 +93,9 @@ export default function ObjektPicker({
   className,
 }: Props) {
   const listedArtists = useListedArtists(scope);
-  const [filters, dispatch] = useReducer(
-    pickerFiltersReducer,
-    scope,
-    scopedPickerFilters,
-  );
+  const [filters, dispatch] = useReducer(pickerFiltersReducer, scope, scopedPickerFilters);
   const isListed = (artist: ValidArtist) =>
-    listedArtists.some(
-      (listed) => listed.id.toLowerCase() === artist.toLowerCase(),
-    );
+    listedArtists.some((listed) => listed.id.toLowerCase() === artist.toLowerCase());
 
   // only the listed artists can be picked, so one deselected in the navbar falls back to All
   if (filters.artist !== null && !isListed(filters.artist)) {
@@ -132,9 +109,7 @@ export default function ObjektPicker({
   const panelId = useId();
 
   const pendingSuggestion =
-    suggestion !== null &&
-    isListed(suggestion.artist) &&
-    !isSuggestionApplied(filters, suggestion)
+    suggestion !== null && isListed(suggestion.artist) && !isSuggestionApplied(filters, suggestion)
       ? suggestion
       : null;
 
@@ -179,11 +154,7 @@ export default function ObjektPicker({
         </button>
       </div>
 
-      <ChipRow
-        suggestion={pendingSuggestion}
-        chips={activeChips(filters)}
-        onChange={update}
-      />
+      <ChipRow suggestion={pendingSuggestion} chips={activeChips(filters)} onChange={update} />
 
       <QueryErrorResetBoundary>
         {({ reset }) => (
@@ -355,8 +326,7 @@ function PickerCollection({
    * Locked and placed objekts are filtered here rather than by the query, so
    * the count drops as their pages load.
    */
-  const shown =
-    (query.data.pages[0]?.total ?? 0) - (loaded.length - objekts.length);
+  const shown = (query.data.pages[0]?.total ?? 0) - (loaded.length - objekts.length);
 
   return (
     <PickerSection
@@ -412,9 +382,7 @@ function useListedArtists(scope: PickerScope | null) {
   if (scope === null) return selected;
   if (scope.artist.length === 0) return artistList;
   return artistList.filter((artist) =>
-    scope.artist.some(
-      (scoped) => scoped.toLowerCase() === artist.id.toLowerCase(),
-    ),
+    scope.artist.some((scoped) => scoped.toLowerCase() === artist.id.toLowerCase()),
   );
 }
 
@@ -433,11 +401,7 @@ function ArtistSwitch({ artists, value, onChange }: ArtistSwitchProps) {
       aria-label={m.objekt_attribute_artist()}
       value={value ?? ALL_ARTISTS}
       onValueChange={(next) =>
-        onChange(
-          validArtists.find(
-            (artist) => artist.toLowerCase() === next.toLowerCase(),
-          ) ?? null,
-        )
+        onChange(validArtists.find((artist) => artist.toLowerCase() === next.toLowerCase()) ?? null)
       }
       className="flex h-[34px] min-w-0 flex-1 gap-0.5 rounded-md border border-border bg-card p-0.5"
     >
@@ -460,15 +424,7 @@ function ArtistSwitch({ artists, value, onChange }: ArtistSwitchProps) {
  * thread, so the results swap that follows a switch would stall it with both
  * options half filled.
  */
-function ArtistOption({
-  value,
-  label,
-  image,
-}: {
-  value: string;
-  label: string;
-  image?: string;
-}) {
+function ArtistOption({ value, label, image }: { value: string; label: string; image?: string }) {
   return (
     <Radio.Root
       value={value}
@@ -476,9 +432,7 @@ function ArtistOption({
       render={<button type="button" />}
       className="flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-[5px] px-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo data-checked:bg-cosmo data-checked:text-white"
     >
-      {image !== undefined && (
-        <img src={image} alt="" className="size-4 shrink-0 rounded-full" />
-      )}
+      {image !== undefined && <img src={image} alt="" className="size-4 shrink-0 rounded-full" />}
       <span className="truncate">{label}</span>
     </Radio.Root>
   );
@@ -561,9 +515,7 @@ function activeChips(filters: PickerFilters): FilterChip[] {
     chips.push({
       key: "onOffline",
       label:
-        filters.onOffline === "offline"
-          ? m.filter_online_physical()
-          : m.filter_online_digital(),
+        filters.onOffline === "offline" ? m.filter_online_physical() : m.filter_online_digital(),
       remove: { type: "onOffline", value: null },
     });
   }

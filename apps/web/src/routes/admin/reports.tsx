@@ -17,10 +17,7 @@ import { reportStatusLabel, reportTargetTypeLabel } from "@/lib/client/reports";
 import { defineHead } from "@/lib/meta";
 import { reportCountsQuery, reportQueueQuery } from "@/lib/queries/reports";
 import { reportTargetTypeFilters } from "@/lib/universal/reports";
-import type {
-  ReportCountsInput,
-  ReportQueueFilters,
-} from "@/lib/universal/schema/reports";
+import type { ReportCountsInput, ReportQueueFilters } from "@/lib/universal/schema/reports";
 import { cn } from "@/lib/utils";
 import { reportStatuses } from "@apollo/database/web/types";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -43,8 +40,7 @@ export const Route = createFileRoute("/admin/reports")({
     } satisfies ReportQueueFilters,
     countsFilters: { targetType: deps.type } satisfies ReportCountsInput,
   }),
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ report: ["read"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ report: ["read"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
     await Promise.all([
@@ -58,8 +54,7 @@ export const Route = createFileRoute("/admin/reports")({
       }),
     ]);
   },
-  head: () =>
-    defineHead({ title: m.admin_reports_title(), canonical: "/admin/reports" }),
+  head: () => defineHead({ title: m.admin_reports_title(), canonical: "/admin/reports" }),
   pendingComponent: PendingComponent,
   component: RouteComponent,
 });
@@ -126,18 +121,11 @@ function Toolbar() {
               >
                 {reportStatusLabel(status)}
                 {status === "open" && (
-                  <span
-                    className={cn(
-                      "tabular-nums",
-                      counts.open > 0 && "text-destructive",
-                    )}
-                  >
+                  <span className={cn("tabular-nums", counts.open > 0 && "text-destructive")}>
                     {counts.open}
                   </span>
                 )}
-                {status === "escalated" && (
-                  <span className="tabular-nums">{counts.escalated}</span>
-                )}
+                {status === "escalated" && <span className="tabular-nums">{counts.escalated}</span>}
               </TabsTrigger>
             ))}
           </TabsList>

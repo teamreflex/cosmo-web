@@ -40,9 +40,7 @@ export default function MarketFilters() {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[119px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[119px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[119px] border border-transparent dark:border-input" />
@@ -55,26 +53,19 @@ export default function MarketFilters() {
         </Suspense>
       </ErrorBoundary>
 
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[141px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[141px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[141px] border border-transparent dark:border-input" />
           }
         >
-          <CollectionFilter
-            collections={filters.collectionNo}
-            onChange={setFilters}
-          />
+          <CollectionFilter collections={filters.collectionNo} onChange={setFilters} />
         </Suspense>
       </ErrorBoundary>
 
       <OnlineFilter onOffline={filters.on_offline} onChange={setFilters} />
 
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[108px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[108px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[108px] border border-transparent dark:border-input" />

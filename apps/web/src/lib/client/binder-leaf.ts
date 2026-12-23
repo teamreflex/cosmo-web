@@ -82,9 +82,7 @@ export function placeLeaf(
  * transform on the way, such as a shelf tile's hover tilt or the open leaf.
  */
 function faceWidth(element: HTMLElement) {
-  return (
-    element.querySelector<HTMLElement>("[data-cover-face]")?.offsetWidth ?? 0
-  );
+  return element.querySelector<HTMLElement>("[data-cover-face]")?.offsetWidth ?? 0;
 }
 
 /**
@@ -100,10 +98,7 @@ function boxTransform(from: DOMRect, to: DOMRect) {
  * screen at `from`, `in` from that cover or `out` back to it.
  */
 function coverFrames(from: DOMRect, at: DOMRect, direction: "in" | "out") {
-  const frames: Keyframe[] = [
-    { transform: boxTransform(from, at) },
-    { transform: "none" },
-  ];
+  const frames: Keyframe[] = [{ transform: boxTransform(from, at) }, { transform: "none" }];
   return direction === "in" ? frames : frames.toReversed();
 }
 
@@ -117,11 +112,7 @@ function sampleFlight(
   from: DOMRect,
   at: DOMRect,
   direction: "in" | "out",
-  frame: (
-    lerp: (a: number, b: number) => number,
-    scaleX: number,
-    scaleY: number,
-  ) => Keyframe,
+  frame: (lerp: (a: number, b: number) => number, scaleX: number, scaleY: number) => Keyframe,
 ) {
   const steps = 8;
   return Array.from({ length: steps + 1 }, (_, step): Keyframe => {
@@ -155,11 +146,8 @@ function partFrames(
 ) {
   return sampleFlight(from, at, direction, (lerp, scaleX, scaleY) => {
     const x =
-      (lerp(part.left, source.left) - lerp(at.left, from.left)) / scaleX -
-      (part.left - at.left);
-    const y =
-      (lerp(part.top, source.top) - lerp(at.top, from.top)) / scaleY -
-      (part.top - at.top);
+      (lerp(part.left, source.left) - lerp(at.left, from.left)) / scaleX - (part.left - at.left);
+    const y = (lerp(part.top, source.top) - lerp(at.top, from.top)) / scaleY - (part.top - at.top);
     return {
       transform: `translate(${x}px, ${y}px) scale(${lerp(part.width, source.width) / (part.width * scaleX)}, ${lerp(part.height, source.height) / (part.height * scaleY)})`,
     };
@@ -224,11 +212,7 @@ export function playFlight(
   const from = cover.getBoundingClientRect();
   const at = fly.getBoundingClientRect();
   for (const face of fly.querySelectorAll("[data-cover-face]")) {
-    void play(
-      face,
-      partFrames(from, at, from, face.getBoundingClientRect(), direction),
-      options,
-    );
+    void play(face, partFrames(from, at, from, face.getBoundingClientRect(), direction), options);
   }
   const spine = fly.querySelector("[data-cover-spine]");
   const sourceSpine = cover.querySelector("[data-cover-spine]");
@@ -250,13 +234,7 @@ export function playFlight(
   if (board !== null && source !== null) {
     void play(
       board,
-      boardFrames(
-        from,
-        at,
-        getComputedStyle(source),
-        getComputedStyle(board),
-        direction,
-      ),
+      boardFrames(from, at, getComputedStyle(source), getComputedStyle(board), direction),
       options,
     );
   }

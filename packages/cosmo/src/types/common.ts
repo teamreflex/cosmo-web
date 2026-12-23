@@ -9,9 +9,7 @@ export type ValidArtist = (typeof validArtists)[number];
  * such as "tripleS" for "triples".
  */
 export function toUiArtist(artist: string): ValidArtist | undefined {
-  return validArtists.find(
-    (valid) => valid.toLowerCase() === artist.toLowerCase(),
-  );
+  return validArtists.find((valid) => valid.toLowerCase() === artist.toLowerCase());
 }
 
 // sort values

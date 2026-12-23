@@ -1,11 +1,4 @@
-import {
-  Column,
-  Entity,
-  Index,
-  ManyToOne,
-  PrimaryColumn,
-  type Relation,
-} from "typeorm";
+import { Column, Entity, Index, ManyToOne, PrimaryColumn, type Relation } from "typeorm";
 import { Collection } from "./collection.model";
 import { Objekt } from "./objekt.model";
 

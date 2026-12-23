@@ -9,23 +9,11 @@ import {
   withSeason,
 } from "@/lib/server/objekts/filters.server";
 import { fetchLatestFxRate } from "@/lib/server/objekts/fx.server";
-import {
-  fetchMarketStats,
-  isFloorPrice,
-} from "@/lib/server/objekts/market.server";
+import { fetchMarketStats, isFloorPrice } from "@/lib/server/objekts/market.server";
 import { objektListBackendSchema } from "@/lib/universal/parsers";
-import {
-  type IndexSort,
-  indexSorts,
-  supportedSort,
-} from "@/lib/universal/sorts";
+import { type IndexSort, indexSorts, supportedSort } from "@/lib/universal/sorts";
 import { isMemberSort, isMintSort } from "@apollo/cosmo/types/common";
-import {
-  collections,
-  collectionStats,
-  members,
-  objekts,
-} from "@apollo/database/indexer/schema";
+import { collections, collectionStats, members, objekts } from "@apollo/database/indexer/schema";
 import type { Collection } from "@apollo/database/indexer/types";
 import type { ObjektListEntry } from "@apollo/database/web/types";
 import { createServerFn } from "@tanstack/react-start";
@@ -95,9 +83,7 @@ export const $fetchObjektListEntries = createServerFn({ method: "GET" })
     // only sale lists whose currency has a rate can sit at the market floor
     const [rows, rateToUsd] = await Promise.all([
       fetchListPage(list.entries, data, start),
-      list.type === "sale" && list.currency !== null
-        ? fetchLatestFxRate(list.currency)
-        : null,
+      list.type === "sale" && list.currency !== null ? fetchLatestFxRate(list.currency) : null,
     ]);
 
     const entriesById = new Map(list.entries.map((e) => [e.id, e]));
@@ -146,15 +132,11 @@ async function fetchFloors(
   const priced = entries.flatMap((e) =>
     e.tokenId !== null && e.price !== null ? [{ ...e, price: e.price }] : [],
   );
-  const stats = await fetchMarketStats([
-    ...new Set(priced.map((e) => e.collectionId)),
-  ]);
+  const stats = await fetchMarketStats([...new Set(priced.map((e) => e.collectionId))]);
 
   return new Set(
     priced
-      .filter((e) =>
-        isFloorPrice(e.price * rateToUsd, stats.get(e.collectionId)),
-      )
+      .filter((e) => isFloorPrice(e.price * rateToUsd, stats.get(e.collectionId)))
       .map((e) => e.id),
   );
 }
@@ -166,10 +148,7 @@ async function fetchFloors(
  * and pages them, and joins the collection and serial for just the page's rows.
  */
 async function fetchListPage(
-  entries: Pick<
-    ObjektListEntry,
-    "id" | "collectionId" | "tokenId" | "createdAt"
-  >[],
+  entries: Pick<ObjektListEntry, "id" | "collectionId" | "tokenId" | "createdAt">[],
   data: z.infer<typeof objektListBackendSchema>,
   start: number,
 ) {
@@ -217,10 +196,7 @@ async function fetchListPage(
     )
     .$dynamic();
   if (isMemberSort(sort)) {
-    pageQuery = pageQuery.leftJoin(
-      members,
-      eq(members.name, collections.member),
-    );
+    pageQuery = pageQuery.leftJoin(members, eq(members.name, collections.member));
   }
   if (isMintSort(sort)) {
     pageQuery = pageQuery.leftJoin(

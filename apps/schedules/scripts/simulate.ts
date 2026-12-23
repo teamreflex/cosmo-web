@@ -1,26 +1,13 @@
 import { DatabaseIndexer } from "@/db-indexer";
 import { webDatabaseLayer } from "@/services";
-import {
-  collections,
-  listEventOutbox,
-  objekts,
-  transfers,
-} from "@apollo/database/indexer/schema";
+import { collections, listEventOutbox, objekts, transfers } from "@apollo/database/indexer/schema";
 import { listDrainCursor } from "@apollo/database/web/schema";
 import { DatabaseWeb } from "@apollo/services/database-web";
 import { DRAIN_CURSOR_NAME } from "@apollo/trades/timers";
 import { addr } from "@apollo/util";
 import { BunRuntime } from "@effect/platform-bun";
 import { desc, eq, inArray, max, sql } from "drizzle-orm";
-import {
-  bigint,
-  boolean,
-  pgSchema,
-  serial,
-  text,
-  timestamp,
-  varchar,
-} from "drizzle-orm/pg-core";
+import { bigint, boolean, pgSchema, serial, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import { Data, Effect, Layer } from "effect";
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
@@ -115,9 +102,7 @@ const parseCommand = Effect.gen(function* () {
         values.token === undefined ||
         (values.transferable !== "true" && values.transferable !== "false")
       ) {
-        return yield* usage(
-          "transferability needs --token and --transferable true|false",
-        );
+        return yield* usage("transferability needs --token and --transferable true|false");
       }
       return {
         type: "transferability",
@@ -138,9 +123,7 @@ function randomHash() {
   return `0x${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("hex")}`;
 }
 
-type IndexerTx = Parameters<
-  Parameters<typeof DatabaseIndexer.Service.transaction>[0]
->[0];
+type IndexerTx = Parameters<Parameters<typeof DatabaseIndexer.Service.transaction>[0]>[0];
 
 const createJournal = (tx: IndexerTx) =>
   Effect.gen(function* () {
@@ -193,9 +176,7 @@ const simulateTransfer = (command: Extract<Command, { type: "transfer" }>) =>
         yield* createJournal(tx);
         const objekt = yield* lockObjekt(tx, command.tokenId);
         if (!objekt.transferable) {
-          yield* Effect.logWarning(
-            `objekt ${command.tokenId} is untransferable; moving it anyway`,
-          );
+          yield* Effect.logWarning(`objekt ${command.tokenId} is untransferable; moving it anyway`);
         }
 
         yield* tx
@@ -248,9 +229,7 @@ const simulateTransfer = (command: Extract<Command, { type: "transfer" }>) =>
     );
   });
 
-const simulateTransferability = (
-  command: Extract<Command, { type: "transferability" }>,
-) =>
+const simulateTransferability = (command: Extract<Command, { type: "transferability" }>) =>
   Effect.gen(function* () {
     const indexer = yield* DatabaseIndexer;
     const hash = randomHash();
@@ -301,9 +280,7 @@ const init = Effect.gen(function* () {
   const indexer = yield* DatabaseIndexer;
   const web = yield* DatabaseWeb;
 
-  const [outbox] = yield* indexer
-    .select({ maxId: max(listEventOutbox.id) })
-    .from(listEventOutbox);
+  const [outbox] = yield* indexer.select({ maxId: max(listEventOutbox.id) }).from(listEventOutbox);
   const seq = outbox?.maxId ?? 0n;
 
   const previous = yield* web.query.listDrainCursor.findFirst({
@@ -334,10 +311,7 @@ const reset = Effect.gen(function* () {
 
   const count = yield* indexer.transaction((tx) =>
     Effect.gen(function* () {
-      const entries = yield* tx
-        .select()
-        .from(journal)
-        .orderBy(desc(journal.id));
+      const entries = yield* tx.select().from(journal).orderBy(desc(journal.id));
 
       // newest first, so each objekt ends at its state before the first simulation
       for (const entry of entries) {
@@ -351,9 +325,7 @@ const reset = Effect.gen(function* () {
           .where(eq(objekts.id, entry.tokenId));
       }
 
-      const transferIds = entries.flatMap((e) =>
-        e.transferId === null ? [] : [e.transferId],
-      );
+      const transferIds = entries.flatMap((e) => (e.transferId === null ? [] : [e.transferId]));
       if (transferIds.length > 0) {
         yield* tx.delete(transfers).where(inArray(transfers.id, transferIds));
       }
@@ -371,9 +343,7 @@ const reset = Effect.gen(function* () {
     }),
   );
 
-  yield* Effect.logInfo(
-    `reset: reverted ${count} simulated rows and dropped the simulate schema`,
-  );
+  yield* Effect.logInfo(`reset: reverted ${count} simulated rows and dropped the simulate schema`);
 });
 
 const program = Effect.gen(function* () {
@@ -391,7 +361,5 @@ const program = Effect.gen(function* () {
 });
 
 BunRuntime.runMain(
-  program.pipe(
-    Effect.provide(Layer.mergeAll(webDatabaseLayer, DatabaseIndexer.layer)),
-  ),
+  program.pipe(Effect.provide(Layer.mergeAll(webDatabaseLayer, DatabaseIndexer.layer))),
 );

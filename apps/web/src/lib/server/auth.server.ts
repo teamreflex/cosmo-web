@@ -10,11 +10,7 @@ import { apiKey } from "@better-auth/api-key";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { captureException } from "@sentry/bun";
 import type { BetterAuthPlugin } from "better-auth";
-import {
-  APIError,
-  createAuthMiddleware,
-  getSessionFromCtx,
-} from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { admin } from "better-auth/plugins/admin";
 import { jwt } from "better-auth/plugins/jwt";
@@ -22,11 +18,7 @@ import { username } from "better-auth/plugins/username";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { createCipheriv, randomBytes } from "node:crypto";
 import * as z from "zod";
-import {
-  type CurrentUser,
-  EMAIL_REQUIRED_ERROR,
-  type PublicUser,
-} from "../universal/auth";
+import { type CurrentUser, EMAIL_REQUIRED_ERROR, type PublicUser } from "../universal/auth";
 import { isExpectedError } from "../universal/errors/expected";
 import { isRateLimitErrorCode } from "../universal/errors/rate-limit";
 import { settingsSchema, updateUsernameSchema } from "../universal/schema/auth";
@@ -112,9 +104,7 @@ function refuseUndeliverableEmail(email: string) {
  * message. A store failure refuses the request too, and is
  * reported here because Better Auth answers it with a bare 500.
  */
-async function consumeAuthRateLimit(
-  options: Parameters<typeof consumeRateLimit>[0],
-) {
+async function consumeAuthRateLimit(options: Parameters<typeof consumeRateLimit>[0]) {
   try {
     await consumeRateLimit(options);
   } catch (error) {
@@ -330,20 +320,14 @@ export const auth = betterAuth({
 
           const withEncryptedTokens = { ...account };
 
-          if (
-            account.accessToken &&
-            account.accessToken !== existing?.accessToken
-          ) {
+          if (account.accessToken && account.accessToken !== existing?.accessToken) {
             withEncryptedTokens.accessToken = encryptToken(
               account.accessToken,
               serverEnv.env.BETTER_AUTH_SECRET,
             );
           }
 
-          if (
-            account.refreshToken &&
-            account.refreshToken !== existing?.refreshToken
-          ) {
+          if (account.refreshToken && account.refreshToken !== existing?.refreshToken) {
             withEncryptedTokens.refreshToken = encryptToken(
               account.refreshToken,
               serverEnv.env.BETTER_AUTH_SECRET,
@@ -387,8 +371,7 @@ export const auth = betterAuth({
        */
       if (
         ctx.request &&
-        (ctx.path === "/change-email" ||
-          ctx.path === "/send-verification-email")
+        (ctx.path === "/change-email" || ctx.path === "/send-verification-email")
       ) {
         const session = await getSessionFromCtx(ctx);
         if (session) {
@@ -548,9 +531,7 @@ function encryptToken(token: string, key: string) {
   const encryptedToken = Buffer.concat([cipher.update(token), cipher.final()]);
 
   // concatenate the iv, encrypted text and auth tag
-  return Buffer.concat([iv, encryptedToken, cipher.getAuthTag()]).toString(
-    "base64",
-  );
+  return Buffer.concat([iv, encryptedToken, cipher.getAuthTag()]).toString("base64");
 }
 
 // a stored mode outside the enum reads as the column's default
@@ -578,9 +559,7 @@ type PublicUserFields = Pick<ServerUser, keyof typeof publicUserColumns>;
 export function toPublicUser(user: undefined): undefined;
 export function toPublicUser(user: PublicUserFields): PublicUser;
 export function toPublicUser(user?: PublicUserFields): PublicUser | undefined;
-export function toPublicUser(
-  user: PublicUserFields | undefined,
-): PublicUser | undefined {
+export function toPublicUser(user: PublicUserFields | undefined): PublicUser | undefined {
   if (!user) {
     return undefined;
   }

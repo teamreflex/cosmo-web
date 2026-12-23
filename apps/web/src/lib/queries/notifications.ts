@@ -1,7 +1,4 @@
-import {
-  $listNotifications,
-  $unreadNotificationCount,
-} from "@/lib/functions/notifications";
+import { $listNotifications, $unreadNotificationCount } from "@/lib/functions/notifications";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 /**
@@ -19,13 +16,8 @@ export const unreadNotificationsQuery = queryOptions({
  */
 export const notificationsListQuery = infiniteQueryOptions({
   queryKey: ["notifications", "list"],
-  queryFn: ({
-    signal,
-    pageParam,
-  }: {
-    signal: AbortSignal;
-    pageParam: string | undefined;
-  }) => $listNotifications({ signal, data: { cursor: pageParam } }),
+  queryFn: ({ signal, pageParam }: { signal: AbortSignal; pageParam: string | undefined }) =>
+    $listNotifications({ signal, data: { cursor: pageParam } }),
   initialPageParam: undefined,
   getNextPageParam: (lastPage) => lastPage.nextCursor,
   staleTime: 0,

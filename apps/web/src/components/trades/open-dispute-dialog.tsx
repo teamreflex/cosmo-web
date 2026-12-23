@@ -25,13 +25,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "../ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 
 type Props = {
@@ -101,9 +95,7 @@ export default function OpenDisputeDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{m.trade_page_dispute_title()}</DialogTitle>
-          <DialogDescription>
-            {m.trade_page_dispute_description()}
-          </DialogDescription>
+          <DialogDescription>{m.trade_page_dispute_description()}</DialogDescription>
         </DialogHeader>
         <form
           onSubmit={form.handleSubmit((data) => mutation.mutate({ data }))}
@@ -114,9 +106,7 @@ export default function OpenDisputeDialog({
             name="reason"
             render={({ field }) => (
               <Field>
-                <FieldLabel htmlFor={reasonId}>
-                  {m.trade_page_dispute_reason()}
-                </FieldLabel>
+                <FieldLabel htmlFor={reasonId}>{m.trade_page_dispute_reason()}</FieldLabel>
                 <Select
                   items={reasonItems}
                   value={field.value}
@@ -124,10 +114,7 @@ export default function OpenDisputeDialog({
                     if (value !== null) field.onChange(value);
                   }}
                 >
-                  <SelectTrigger
-                    id={reasonId}
-                    className="w-full max-sm:data-[size=default]:h-10"
-                  >
+                  <SelectTrigger id={reasonId} className="w-full max-sm:data-[size=default]:h-10">
                     {/* a long reason ends in an ellipsis on phones */}
                     <SelectValue className="block! min-w-0 truncate" />
                   </SelectTrigger>
@@ -177,10 +164,7 @@ export default function OpenDisputeDialog({
               inputs={{ left: "" }}
               markup={{
                 time: () => (
-                  <Countdown
-                    deadline={deadline}
-                    className="font-semibold text-foreground"
-                  />
+                  <Countdown deadline={deadline} className="font-semibold text-foreground" />
                 ),
               }}
             />
@@ -188,13 +172,7 @@ export default function OpenDisputeDialog({
           <DialogFooter className="mt-2">
             <DialogClose
               disabled={mutation.isPending}
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="max-sm:h-11"
-                />
-              }
+              render={<Button type="button" variant="outline" className="max-sm:h-11" />}
             >
               {m.common_back()}
             </DialogClose>

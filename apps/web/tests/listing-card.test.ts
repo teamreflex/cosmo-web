@@ -34,10 +34,7 @@ const exact = (name: string, count = 1): CardOption["wants"][number] => ({
   objekt: objekt(name),
 });
 
-const listing = (
-  offering: CardOffering,
-  options: CardOption[],
-): ListingCard => ({
+const listing = (offering: CardOffering, options: CardOption[]): ListingCard => ({
   types: [],
   poster: { kind: "deleted", name: "Deleted user" },
   offering,
@@ -81,8 +78,7 @@ describe("askingQualifier", () => {
 });
 
 describe("cardScene", () => {
-  const pills = (card: ListingCard) =>
-    cardScene(card, "any one of").pills.map((pill) => pill.text);
+  const pills = (card: ListingCard) => cardScene(card, "any one of").pills.map((pill) => pill.text);
 
   test("a fan counts the objekts it doesn't draw", () => {
     expect(
@@ -93,9 +89,7 @@ describe("cardScene", () => {
               {
                 kind: "choice",
                 count: 1,
-                objekts: Array.from({ length: 30 }, (_, index) =>
-                  objekt(`${index}`),
-                ),
+                objekts: Array.from({ length: 30 }, (_, index) => objekt(`${index}`)),
               },
             ],
             price: null,
@@ -106,8 +100,9 @@ describe("cardScene", () => {
   });
 
   test("copies of one objekt show their serial and their count", () => {
-    expect(
-      pills(listing(pool(1), [{ wants: [exact("A", 20)], price: null }])),
-    ).toEqual(["#01204", "×20"]);
+    expect(pills(listing(pool(1), [{ wants: [exact("A", 20)], price: null }]))).toEqual([
+      "#01204",
+      "×20",
+    ]);
   });
 });

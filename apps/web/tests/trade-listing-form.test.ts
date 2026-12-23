@@ -1,12 +1,6 @@
-import type {
-  ListingOfferMode,
-  PaymentMethod,
-} from "@apollo/database/web/types";
+import type { ListingOfferMode, PaymentMethod } from "@apollo/database/web/types";
 import type { ArtistValues } from "@apollo/trades/composer";
-import {
-  editListingInputSchema,
-  listingInputSchema,
-} from "@apollo/trades/listing";
+import { editListingInputSchema, listingInputSchema } from "@apollo/trades/listing";
 import type { ListingPayment, PaymentTerms } from "@apollo/trades/payment";
 import { MAX_RANGE_VALUES } from "@apollo/trades/range";
 import { describe, expect, test } from "bun:test";
@@ -25,10 +19,7 @@ import {
   rangeToChipFilters,
   stepUnitSize,
 } from "../src/lib/universal/trade-listing-form";
-import type {
-  ListingSize,
-  TradeListing,
-} from "../src/lib/universal/trade-listings";
+import type { ListingSize, TradeListing } from "../src/lib/universal/trade-listings";
 
 // each artist's members, keyed as ranges store artists
 const rosters = new Map([
@@ -232,9 +223,7 @@ describe("composer prefill (CMP-04)", () => {
     expect(form.offered).toEqual([{ tokenId: 4021 }]);
     expect(form.unitSize).toBe(2);
     expect(block(form)).toBe("ratio");
-    expect(
-      block({ ...form, offered: [...form.offered, { tokenId: 5000 }] }),
-    ).toBeNull();
+    expect(block({ ...form, offered: [...form.offered, { tokenId: 5000 }] })).toBeNull();
   });
 });
 
@@ -308,10 +297,7 @@ describe("range rows on submit", () => {
   });
 
   test("a column past the cap holds Post back before the schema refuses it", () => {
-    const member = Array.from(
-      { length: MAX_RANGE_VALUES + 1 },
-      (_, i) => `m${i}`,
-    );
+    const member = Array.from({ length: MAX_RANGE_VALUES + 1 }, (_, i) => `m${i}`);
     expect(
       composerBlock({
         offered: 1,
@@ -371,18 +357,12 @@ describe("range rows with several artists", () => {
   });
 
   test("the chips' own filters apply back unchanged", () => {
-    expect(applyChipUpdate(filter, rangeToChipFilters(filter), values)).toEqual(
-      filter,
-    );
+    expect(applyChipUpdate(filter, rangeToChipFilters(filter), values)).toEqual(filter);
   });
 
   test("a season picked under an artist that isn't picked adds that artist", () => {
     expect(
-      applyChipUpdate(
-        { class: ["First"] },
-        { season: ["Atom01"], artists: ["tripleS"] },
-        values,
-      ),
+      applyChipUpdate({ class: ["First"] }, { season: ["Atom01"], artists: ["tripleS"] }, values),
     ).toEqual({ artist: ["triples"], season: ["Atom01"], class: ["First"] });
   });
 
@@ -392,9 +372,9 @@ describe("range rows with several artists", () => {
         offered: offered(1),
         options: [[{ kind: "range", count: 1, ranges: [range] }]],
       });
-    expect(
-      blockRange({ artist: ["triples", "artms"], member: ["JinSoul"] }),
-    ).toBe("range_artist_unused");
+    expect(blockRange({ artist: ["triples", "artms"], member: ["JinSoul"] })).toBe(
+      "range_artist_unused",
+    );
     expect(
       blockRange({
         artist: ["triples", "artms"],
@@ -404,8 +384,7 @@ describe("range rows with several artists", () => {
   });
 });
 
-const offered = (count: number) =>
-  Array.from({ length: count }, (_, i) => ({ tokenId: i + 1 }));
+const offered = (count: number) => Array.from({ length: count }, (_, i) => ({ tokenId: i + 1 }));
 
 // why Post is held back for these values, with nothing refused and no range counted
 const block = ({
@@ -416,10 +395,7 @@ const block = ({
   options,
   offeredPayment,
   payment,
-}: Pick<
-  ListingFormValues,
-  "offered" | "unitSize" | "options" | "offeredPayment" | "payment"
-> &
+}: Pick<ListingFormValues, "offered" | "unitSize" | "options" | "offeredPayment" | "payment"> &
   Partial<Pick<ListingFormValues, "maxUnits" | "trades">>) =>
   composerBlock({
     offered: offered.length,
@@ -447,9 +423,8 @@ const fillers = {
 } satisfies Omit<TradeListing, "id" | "items" | "options" | "note" | "units">;
 
 // options of a payment alone as the schema parses them, which no number of trades fills
-const asParsed = (
-  options: readonly { wants: never[]; payment: ListingPayment }[],
-) => options.map((option) => ({ ...option, trades: null }));
+const asParsed = (options: readonly { wants: never[]; payment: ListingPayment }[]) =>
+  options.map((option) => ({ ...option, trades: null }));
 
 describe("a listing that closes once it has everything", () => {
   const goal = (needed: number, received: number) => ({
@@ -517,9 +492,7 @@ describe("a listing that closes once it has everything", () => {
   test("only a ratio that never closed starts unticked", () => {
     const { units, ...rest } = listing;
     expect(listingToFormValues(listing).trades).toBeUndefined();
-    expect(
-      listingToFormValues({ ...rest, units: { ...units, unitSize: 2 } }).trades,
-    ).toEqual([1]);
+    expect(listingToFormValues({ ...rest, units: { ...units, unitSize: 2 } }).trades).toEqual([1]);
   });
 
   test("how many trades fill each option is sent with a ratio, not with a bundle", () => {
@@ -531,11 +504,7 @@ describe("a listing that closes once it has everything", () => {
       options: [[{ kind: "exact", slug: "a", count: 1 }]],
     };
     const submit = (sent: ListingFormValues) =>
-      formValuesToInput(
-        listingInputSchema.parse(sent),
-        { kind: "create" },
-        rosters,
-      ).data.trades;
+      formValuesToInput(listingInputSchema.parse(sent), { kind: "create" }, rosters).data.trades;
     expect(submit(values)).toEqual([2]);
     expect(submit({ ...values, unitSize: undefined })).toBeUndefined();
   });
@@ -565,23 +534,21 @@ describe("a listing that closes once it has everything", () => {
       5,
     ],
     ["its pool while it never closes", undefined, [], 5],
-  ] satisfies [
-    string,
-    number[] | undefined,
-    ListingFormValues["options"],
-    number,
-  ][])("makes as many trades as %s allow", (_, trades, extra, expected) => {
-    const row = { kind: "exact" as const, slug: "a", count: 1 };
-    expect(
-      mostTrades({
-        offered: offered(5),
-        unitSize: 1,
-        maxUnits: undefined,
-        trades,
-        options: [[row], [{ ...row, slug: "b" }], ...extra],
-      }),
-    ).toBe(expected);
-  });
+  ] satisfies [string, number[] | undefined, ListingFormValues["options"], number][])(
+    "makes as many trades as %s allow",
+    (_, trades, extra, expected) => {
+      const row = { kind: "exact" as const, slug: "a", count: 1 };
+      expect(
+        mostTrades({
+          offered: offered(5),
+          unitSize: 1,
+          maxUnits: undefined,
+          trades,
+          options: [[row], [{ ...row, slug: "b" }], ...extra],
+        }),
+      ).toBe(expected);
+    },
+  );
 });
 
 describe("payments in the composer", () => {
@@ -628,13 +595,8 @@ describe("payments in the composer", () => {
   test("a sale that only takes offers keeps no asking price through an edit", () => {
     const offerOnly = {
       ...sale,
-      options: [
-        { wants: [], payment: { ...price, mode: "offer_only", amount: null } },
-      ],
-    } satisfies Pick<
-      TradeListing,
-      "id" | "items" | "options" | "note" | "units"
-    >;
+      options: [{ wants: [], payment: { ...price, mode: "offer_only", amount: null } }],
+    } satisfies Pick<TradeListing, "id" | "items" | "options" | "note" | "units">;
     const values = listingToFormValues(offerOnly);
     expect(values.options).toEqual([[{ kind: "payment" }]]);
     const submission = formValuesToInput(
@@ -652,29 +614,14 @@ describe("payments in the composer", () => {
     ["a fixed price keeps an empty amount", [""], false, [""], "price_only"],
     ["open to offers with a price", ["3"], true, ["3"], "price_or_offer"],
     ["open to offers with no price", [" "], true, [undefined], "offer_only"],
-    [
-      "open to offers with one option's price typed",
-      ["3", ""],
-      true,
-      ["3", ""],
-      "price_or_offer",
-    ],
-    [
-      "open to offers with no option priced",
-      ["", " "],
-      true,
-      [undefined, undefined],
-      "offer_only",
-    ],
-  ] satisfies [
-    string,
-    string[],
-    boolean,
-    (string | undefined)[],
-    ListingOfferMode,
-  ][])("%s", (_, typed, open, amounts, mode) => {
-    expect(paymentPricing(typed, open)).toEqual({ amounts, mode });
-  });
+    ["open to offers with one option's price typed", ["3", ""], true, ["3", ""], "price_or_offer"],
+    ["open to offers with no option priced", ["", " "], true, [undefined, undefined], "offer_only"],
+  ] satisfies [string, string[], boolean, (string | undefined)[], ListingOfferMode][])(
+    "%s",
+    (_, typed, open, amounts, mode) => {
+      expect(paymentPricing(typed, open)).toEqual({ amounts, mode });
+    },
+  );
 
   test("the poster's payment on top prefills as offeredPayment", () => {
     const onTop = { ...price, side: "from" } satisfies ListingPayment;
@@ -689,9 +636,7 @@ describe("payments in the composer", () => {
       ],
     });
     expect(values.offeredPayment).toEqual({ amount: "3.00" });
-    expect(values.options.flat().some((want) => want.kind === "payment")).toBe(
-      false,
-    );
+    expect(values.options.flat().some((want) => want.kind === "payment")).toBe(false);
   });
 
   test("options prefill in order and send back unchanged", () => {
@@ -715,15 +660,9 @@ describe("payments in the composer", () => {
         { wants: [{ ...special, id: 1, goal: null }], payment: null },
         { wants: [], payment: price },
       ],
-    } satisfies Pick<
-      TradeListing,
-      "id" | "items" | "options" | "note" | "units"
-    >;
+    } satisfies Pick<TradeListing, "id" | "items" | "options" | "note" | "units">;
     const values = listingToFormValues(either);
-    expect(values.options).toEqual([
-      [special],
-      [{ kind: "payment", amount: "3.00" }],
-    ]);
+    expect(values.options).toEqual([[special], [{ kind: "payment", amount: "3.00" }]]);
     const submission = formValuesToInput(
       listingInputSchema.parse(values),
       { kind: "edit", listing: { ...either, ...fillers } },
@@ -755,15 +694,11 @@ describe("payments in the composer", () => {
       ]),
     ).toBe("option_repeated");
     expect(two([[exact], [{ kind: "payment", amount: "3" }]])).toBeNull();
-    expect(two([[exact], [{ kind: "payment", amount: "3.001" }]])).toBe(
-      "payment_amount",
-    );
+    expect(two([[exact], [{ kind: "payment", amount: "3.001" }]])).toBe("payment_amount");
     // slugs compare as the schema reads them, and an "any of" row in any order
     expect(two([[exact], [{ ...exact, slug: " A " }]])).toBe("option_repeated");
     const choice = { kind: "choice" as const, slugs: ["a", "b"], count: 1 };
-    expect(two([[choice], [{ ...choice, slugs: ["b", "a"] }]])).toBe(
-      "option_repeated",
-    );
+    expect(two([[choice], [{ ...choice, slugs: ["b", "a"] }]])).toBe("option_repeated");
     expect(two([[choice], [{ ...choice, count: 2 }]])).toBeNull();
     // two rows with no asking price ask for the same offer
     expect(
@@ -866,10 +801,7 @@ describe("buy listings in the composer", () => {
           payment: { ...paying, mode: "offer_only", amount: null },
         },
       ],
-    } satisfies Pick<
-      TradeListing,
-      "id" | "items" | "options" | "note" | "units"
-    >;
+    } satisfies Pick<TradeListing, "id" | "items" | "options" | "note" | "units">;
     const values = listingToFormValues(offers);
     expect(values).toMatchObject({
       maxUnits: 3,
@@ -891,22 +823,10 @@ describe("buy listings in the composer", () => {
   });
 
   test.each([
-    [
-      "a payment with no objekts buys from one",
-      [],
-      { amount: "3" },
-      undefined,
-      1,
-    ],
+    ["a payment with no objekts buys from one", [], { amount: "3" }, undefined, 1],
     ["it keeps the units it had", [], { amount: "3" }, 4, 4],
     ["a payment with no asking price buys too", [], {}, undefined, 1],
-    [
-      "objekts beside the payment buy nothing",
-      [{ tokenId: 1 }],
-      { amount: "3" },
-      4,
-      undefined,
-    ],
+    ["objekts beside the payment buy nothing", [{ tokenId: 1 }], { amount: "3" }, 4, undefined],
     ["no payment buys nothing", [], undefined, 4, undefined],
   ] satisfies [
     string,
@@ -915,9 +835,7 @@ describe("buy listings in the composer", () => {
     number | undefined,
     number | undefined,
   ][])("%s", (_, offeredTokens, offeredPayment, maxUnits, expected) => {
-    expect(
-      followMaxUnits(maxUnits, { offered: offeredTokens, offeredPayment }),
-    ).toBe(expected);
+    expect(followMaxUnits(maxUnits, { offered: offeredTokens, offeredPayment })).toBe(expected);
   });
 
   test("a buy listing posts with no objekts offered", () => {

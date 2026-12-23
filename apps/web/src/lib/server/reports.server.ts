@@ -2,11 +2,7 @@ import { env } from "@/lib/env/server";
 import { db } from "@/lib/server/db";
 import type { DbOrTx } from "@/lib/server/db";
 import { recordStaffAudit } from "@/lib/server/staff-audit.server";
-import {
-  fetchStaffUsers,
-  staffUser,
-  staffUserFields,
-} from "@/lib/server/staff-users.server";
+import { fetchStaffUsers, staffUser, staffUserFields } from "@/lib/server/staff-users.server";
 import type { StaffUserRow } from "@/lib/server/staff-users.server";
 import { tradeParty } from "@/lib/server/trades.server";
 import { readTradeView } from "@/lib/server/trades/trade-view.server";
@@ -20,10 +16,7 @@ import type {
   ReportOutcome,
   ReportTargetUser,
 } from "@/lib/universal/reports";
-import type {
-  ReportCountsInput,
-  ReportQueueInput,
-} from "@/lib/universal/schema/reports";
+import type { ReportCountsInput, ReportQueueInput } from "@/lib/universal/schema/reports";
 import type { Role } from "@apollo/auth";
 import { isBanActive, protectionFor } from "@apollo/auth/guard";
 import {
@@ -42,19 +35,7 @@ import {
   type ReportTargetType,
 } from "@apollo/database/web/types";
 import { owedAtDeadline, tradeItemState } from "@apollo/trades/lifecycle";
-import {
-  and,
-  count,
-  desc,
-  EmptyFilter,
-  eq,
-  exists,
-  inArray,
-  ne,
-  not,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, count, desc, EmptyFilter, eq, exists, inArray, ne, not, or, sql } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 const QUEUE_PAGE_SIZE = 30;
@@ -183,33 +164,19 @@ const closableAsReport = ne(reports.targetType, "trade");
  * The refusal for a report id a staff member may not see: it is about them
  * or their trade, or, for anything else, it doesn't exist.
  */
-async function hiddenReportError(
-  executor: DbOrTx,
-  staffId: string,
-  id: string,
-) {
-  const aboutYou = await executor.$count(
-    reports,
-    and(eq(reports.id, id), aboutStaff(staffId)),
-  );
-  return new ExpectedError(
-    aboutYou > 0 ? "report_about_you" : "report_not_found",
-  );
+async function hiddenReportError(executor: DbOrTx, staffId: string, id: string) {
+  const aboutYou = await executor.$count(reports, and(eq(reports.id, id), aboutStaff(staffId)));
+  return new ExpectedError(aboutYou > 0 ? "report_about_you" : "report_not_found");
 }
 
 /**
  * Open and escalated counts of the reports the staff member may see,
  * optionally of one target type.
  */
-export async function fetchReportCounts(
-  staffId: string,
-  input: ReportCountsInput,
-) {
+export async function fetchReportCounts(staffId: string, input: ReportCountsInput) {
   const [counts] = await db
     .select({
-      open: sql<number>`count(*) filter (where ${eq(reports.status, "open")})::int`.mapWith(
-        Number,
-      ),
+      open: sql<number>`count(*) filter (where ${eq(reports.status, "open")})::int`.mapWith(Number),
       escalated:
         sql<number>`count(*) filter (where ${eq(reports.status, "escalated")})::int`.mapWith(
           Number,
@@ -248,10 +215,7 @@ export async function fetchTradeChatReport(tradeId: string) {
                 .select({ id: reportMessages.reportId })
                 .from(reportMessages)
                 .where(
-                  and(
-                    eq(reportMessages.reportId, reports.id),
-                    eq(reportMessages.tradeId, tradeId),
-                  ),
+                  and(eq(reportMessages.reportId, reports.id), eq(reportMessages.tradeId, tradeId)),
                 ),
             ),
           ),
@@ -270,10 +234,7 @@ export async function fetchTradeChatReport(tradeId: string) {
  * pages still marks the place. The page reads one row past its size to say
  * whether there's more.
  */
-export async function fetchReportQueue(
-  staffId: string,
-  input: ReportQueueInput,
-) {
+export async function fetchReportQueue(staffId: string, input: ReportQueueInput) {
   const { cursor } = input;
   const cursorRow = alias(reports, "cursor_row");
   const pageIds = db
@@ -282,9 +243,7 @@ export async function fetchReportQueue(
     .where(
       and(
         eq(reports.status, input.status),
-        input.targetType === undefined
-          ? undefined
-          : eq(reports.targetType, input.targetType),
+        input.targetType === undefined ? undefined : eq(reports.targetType, input.targetType),
         visibleTo(staffId),
         cursor === undefined
           ? undefined
@@ -312,15 +271,9 @@ export async function fetchReportQueue(
   });
   const rows = found.slice(0, QUEUE_PAGE_SIZE);
 
-  const tradeIds = rows.flatMap((row) =>
-    row.targetType === "trade" ? [row.targetId] : [],
-  );
-  const feedbackIds = rows.flatMap((row) =>
-    row.targetType === "feedback" ? [row.targetId] : [],
-  );
-  const messageReportIds = rows.flatMap((row) =>
-    row.targetType === "message" ? [row.id] : [],
-  );
+  const tradeIds = rows.flatMap((row) => (row.targetType === "trade" ? [row.targetId] : []));
+  const feedbackIds = rows.flatMap((row) => (row.targetType === "feedback" ? [row.targetId] : []));
+  const messageReportIds = rows.flatMap((row) => (row.targetType === "message" ? [row.id] : []));
   const copyRows =
     messageReportIds.length === 0
       ? []
@@ -334,12 +287,8 @@ export async function fetchReportQueue(
           .where(inArray(reportMessages.reportId, messageReportIds));
   const copies = new Map(copyRows.map((copy) => [copy.reportId, copy]));
   const users = await fetchStaffUsers([
-    ...rows
-      .filter((row) => row.targetType === "user")
-      .map((row) => row.targetId),
-    ...copyRows.flatMap((copy) =>
-      copy.senderId === null ? [] : [copy.senderId],
-    ),
+    ...rows.filter((row) => row.targetType === "user").map((row) => row.targetId),
+    ...copyRows.flatMap((copy) => (copy.senderId === null ? [] : [copy.senderId])),
   ]);
   const tradeRows =
     tradeIds.length === 0
@@ -385,11 +334,7 @@ export async function fetchReportQueue(
 }
 
 function toRowTarget(
-  {
-    id,
-    targetType,
-    targetId,
-  }: { id: string; targetType: ReportTargetType; targetId: string },
+  { id, targetType, targetId }: { id: string; targetType: ReportTargetType; targetId: string },
   users: Map<string, StaffUserRow>,
   trades: Map<
     string,
@@ -438,9 +383,7 @@ function toRowTarget(
             : {
                 tradeId: copy.tradeId,
                 sender: staffUser(
-                  copy.senderId === null
-                    ? null
-                    : (users.get(copy.senderId) ?? null),
+                  copy.senderId === null ? null : (users.get(copy.senderId) ?? null),
                 ),
               },
       };
@@ -550,9 +493,7 @@ async function fetchDetailTarget(
       }
 
       const named = (user: typeof trade.fromUser) =>
-        user === null
-          ? null
-          : { ...staffUser(user), banActive: isBanActive(user) };
+        user === null ? null : { ...staffUser(user), banActive: isBanActive(user) };
 
       return {
         type: "trade",
@@ -583,15 +524,10 @@ async function fetchDetailTarget(
       }
 
       const sender =
-        copy.senderId === null
-          ? null
-          : await fetchTargetUser(viewerRole, copy.senderId);
-      const trade =
-        (await readTradeView(copy.tradeId, { kind: "staff" }))?.trade ?? null;
+        copy.senderId === null ? null : await fetchTargetUser(viewerRole, copy.senderId);
+      const trade = (await readTradeView(copy.tradeId, { kind: "staff" }))?.trade ?? null;
       const side = (["from", "to"] as const).find(
-        (party) =>
-          copy.senderId !== null &&
-          trade?.parties[party].user?.id === copy.senderId,
+        (party) => copy.senderId !== null && trade?.parties[party].user?.id === copy.senderId,
       );
       return {
         type: "message",
@@ -634,10 +570,7 @@ async function fetchDetailTarget(
           comment: row.comment,
           createdAt: row.createdAt,
           removed: row.removedAt !== null,
-          author:
-            row.fromUser === null
-              ? null
-              : toTargetUser(viewerRole, row.fromUser),
+          author: row.fromUser === null ? null : toTargetUser(viewerRole, row.fromUser),
           rated: staffUser(row.toUser),
         },
       };
@@ -677,10 +610,7 @@ const targetUserFields = {
  * A reported user, or a reported message's sender, as staff act on them;
  * null once their account is deleted.
  */
-async function fetchTargetUser(
-  viewerRole: Role,
-  userId: string,
-): Promise<ReportTargetUser | null> {
+async function fetchTargetUser(viewerRole: Role, userId: string): Promise<ReportTargetUser | null> {
   const row = await db.query.user.findFirst({
     where: { id: userId },
     ...targetUserFields,
@@ -741,10 +671,7 @@ type ReportTransition = {
  * The statuses an action may leave and the columns it sets. A trade's
  * parties resolve its reports with no staff member, so `staffId` is null.
  */
-function reportTransition(
-  action: ReportAction,
-  staffId: string | null,
-): ReportTransition {
+function reportTransition(action: ReportAction, staffId: string | null): ReportTransition {
   switch (action) {
     case "report:resolve":
     case "report:dismiss":
@@ -787,11 +714,7 @@ export async function resolveReportsAsParties(tx: DbOrTx, tradeId: string) {
  * report on the staff member is refused as it is for reads. A trade report
  * can be escalated, but only settling its trade resolves it.
  */
-export async function transitionReport(
-  staffId: string,
-  id: string,
-  action: ReportAction,
-) {
+export async function transitionReport(staffId: string, id: string, action: ReportAction) {
   const { from, set } = reportTransition(action, staffId);
 
   await db.transaction(async (tx) => {

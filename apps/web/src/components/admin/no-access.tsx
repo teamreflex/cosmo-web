@@ -22,16 +22,11 @@ export default function AdminNoAccess() {
         <EmptyMedia variant="icon">
           <IconLock />
         </EmptyMedia>
-        <EmptyTitle className="text-base">
-          {m.admin_no_access_title()}
-        </EmptyTitle>
+        <EmptyTitle className="text-base">{m.admin_no_access_title()}</EmptyTitle>
         <EmptyDescription>{m.admin_no_access_description()}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Link
-          to="/admin"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
+        <Link to="/admin" className={buttonVariants({ variant: "outline", size: "sm" })}>
           {m.admin_no_access_back()}
         </Link>
       </EmptyContent>

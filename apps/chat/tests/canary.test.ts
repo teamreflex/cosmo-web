@@ -84,11 +84,9 @@ test("a canary appears only where a reader asked for it", async () => {
         from: "alice",
         to: "bob",
       });
-      expect(
-        yield* outcome(
-          alice.Send({ tradeId: TRADE, body: Redacted.make(CANARY) }),
-        ),
-      ).toBe("ChatReadOnly");
+      expect(yield* outcome(alice.Send({ tradeId: TRADE, body: Redacted.make(CANARY) }))).toBe(
+        "ChatReadOnly",
+      );
       addTrade(state, {
         id: TRADE,
         status: "accepted",
@@ -109,14 +107,8 @@ test("a canary appears only where a reader asked for it", async () => {
     capture,
   );
 
-  expect(read).toEqual([
-    `pay me at ${CANARY}`,
-    `pay me at ${CANARY}`,
-    `pay me at ${CANARY}`,
-  ]);
-  expect(logs.some((line) => line.includes("chat message unreadable"))).toBe(
-    true,
-  );
+  expect(read).toEqual([`pay me at ${CANARY}`, `pay me at ${CANARY}`, `pay me at ${CANARY}`]);
+  expect(logs.some((line) => line.includes("chat message unreadable"))).toBe(true);
   const stored = [
     ...logs,
     JSON.stringify(state.notifications),
@@ -127,9 +119,7 @@ test("a canary appears only where a reader asked for it", async () => {
         ? new TextDecoder().decode(row.body ?? new Uint8Array())
         : JSON.stringify(row.event),
     ),
-    ...[...state.copies.values()].map((copy) =>
-      new TextDecoder().decode(copy.body),
-    ),
+    ...[...state.copies.values()].map((copy) => new TextDecoder().decode(copy.body)),
   ];
   expect(stored.filter((text) => text.includes(CANARY))).toEqual([]);
 });

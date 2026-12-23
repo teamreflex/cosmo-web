@@ -10,15 +10,12 @@ import { getCosmoKey } from "./encryption.server";
 /**
  * Get the latest COSMO token from the database, refresh if necessary.
  */
-export async function getProxiedToken(
-  signal?: AbortSignal,
-): Promise<CosmoToken> {
-  const latestToken: CosmoToken | undefined =
-    await db.query.cosmoTokens.findFirst({
-      orderBy: {
-        id: "desc",
-      },
-    });
+export async function getProxiedToken(signal?: AbortSignal): Promise<CosmoToken> {
+  const latestToken: CosmoToken | undefined = await db.query.cosmoTokens.findFirst({
+    orderBy: {
+      id: "desc",
+    },
+  });
 
   if (!latestToken) {
     throw new Error("Token not found");
@@ -36,10 +33,7 @@ export async function getProxiedToken(
 
   const key = await getCosmoKey();
   try {
-    var newTokens = await runCosmo(
-      refreshV3(latestToken.refreshToken, key),
-      signal,
-    );
+    var newTokens = await runCosmo(refreshV3(latestToken.refreshToken, key), signal);
   } catch (err) {
     throw new Error("Error refreshing token", { cause: err });
   }

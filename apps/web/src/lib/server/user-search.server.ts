@@ -1,7 +1,4 @@
-import {
-  cacheAccounts,
-  searchCosmoAccounts,
-} from "@/lib/server/cosmo-accounts.server";
+import { cacheAccounts, searchCosmoAccounts } from "@/lib/server/cosmo-accounts.server";
 import { getProxiedToken } from "@/lib/server/proxied-token.server";
 import { runCosmo } from "@apollo/cosmo/runtime";
 import { search } from "@apollo/cosmo/server/user";

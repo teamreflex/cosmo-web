@@ -1,10 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { m } from "@/i18n/messages";
 import { getLocale } from "@/i18n/runtime";
 import type { LinkedCosmo } from "@/lib/universal/cosmo-accounts";
@@ -35,10 +31,7 @@ type Props = {
 };
 
 const row = "flex min-h-12 items-center gap-3 rounded-sm px-2 md:min-h-10";
-const linkRow = cn(
-  row,
-  "transition-colors outline-none hover:bg-accent focus-visible:bg-accent",
-);
+const linkRow = cn(row, "transition-colors outline-none hover:bg-accent focus-visible:bg-accent");
 
 /**
  * Every mark on a profile, as glyphs in one capsule. A click or tap opens a
@@ -47,13 +40,7 @@ const linkRow = cn(
  * own profile, then their socials. Nothing renders when the profile has no
  * marks.
  */
-export default function ProfileIdentity({
-  modhaus,
-  address,
-  accounts,
-  discord,
-  twitter,
-}: Props) {
+export default function ProfileIdentity({ modhaus, address, accounts, discord, twitter }: Props) {
   const [open, setOpen] = useState(false);
   const verified = accounts.length > 0;
   const socials = discord !== undefined || twitter !== undefined;
@@ -95,9 +82,7 @@ export default function ProfileIdentity({
             alt=""
           />
         )}
-        {discord !== undefined && (
-          <IconBrandDiscordFilled aria-hidden className="size-4" />
-        )}
+        {discord !== undefined && <IconBrandDiscordFilled aria-hidden className="size-4" />}
         {twitter !== undefined && <IconBrandX aria-hidden className="size-4" />}
         <IconChevronDown
           aria-hidden
@@ -118,11 +103,7 @@ export default function ProfileIdentity({
         )}
         {modhaus && verified && <Separator />}
         {verified && (
-          <CosmoAccounts
-            address={address}
-            accounts={accounts}
-            onNavigate={() => setOpen(false)}
-          />
+          <CosmoAccounts address={address} accounts={accounts} onNavigate={() => setOpen(false)} />
         )}
         {(modhaus || verified) && socials && <Separator />}
         <SocialRows discord={discord} twitter={twitter} />
@@ -168,18 +149,9 @@ function SocialRows({ discord, twitter }: Pick<Props, "discord" | "twitter">) {
           rel="noopener noreferrer"
           className={linkRow}
         >
-          <IconBrandX
-            role="img"
-            aria-label={m.aria_twitter()}
-            className="size-4 shrink-0"
-          />
-          <span className="min-w-0 flex-1 truncate font-medium">
-            @{twitter}
-          </span>
-          <IconExternalLink
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground"
-          />
+          <IconBrandX role="img" aria-label={m.aria_twitter()} className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate font-medium">@{twitter}</span>
+          <IconExternalLink aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </a>
       )}
     </>
@@ -198,18 +170,12 @@ function CosmoAccounts({
   const captionId = useId();
   return (
     <div role="group" aria-labelledby={captionId}>
-      <div
-        id={captionId}
-        className="flex h-8 items-center px-2 text-xs text-muted-foreground"
-      >
+      <div id={captionId} className="flex h-8 items-center px-2 text-xs text-muted-foreground">
         {m.profile_cosmo_accounts({ count: accounts.length })}
       </div>
       {accounts.map((account) => {
         const label = (
-          <AccountLabel
-            account={account}
-            pill={account.isPrimary && accounts.length > 1}
-          />
+          <AccountLabel account={account} pill={account.isPrimary && accounts.length > 1} />
         );
         return isEqual(account.address, address) ? (
           <div key={account.address} className={row}>
@@ -224,10 +190,7 @@ function CosmoAccounts({
             onClick={onNavigate}
           >
             {label}
-            <IconChevronRight
-              aria-hidden
-              className="size-4 shrink-0 text-muted-foreground"
-            />
+            <IconChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </Link>
         );
       })}
@@ -236,13 +199,7 @@ function CosmoAccounts({
 }
 
 // a COSMO account's logo and name, with the primary's pill when it has others
-function AccountLabel({
-  account,
-  pill,
-}: {
-  account: LinkedCosmo;
-  pill: boolean;
-}) {
+function AccountLabel({ account, pill }: { account: LinkedCosmo; pill: boolean }) {
   return (
     <>
       <img
@@ -250,9 +207,7 @@ function AccountLabel({
         src="/cosmo.webp"
         alt={m.common_cosmo()}
       />
-      <span className="min-w-0 flex-1 truncate font-medium">
-        {account.username}
-      </span>
+      <span className="min-w-0 flex-1 truncate font-medium">{account.username}</span>
       {pill && <Badge variant="pill">{m.account_cosmo_primary()}</Badge>}
     </>
   );

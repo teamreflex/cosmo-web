@@ -11,11 +11,7 @@ export default function EventCollectionsList({ eventId }: Props) {
   const { data } = useSuspenseQuery(adminEventCollectionsQuery(eventId));
 
   if (data.length === 0) {
-    return (
-      <p className="text-center text-sm text-muted-foreground">
-        {m.admin_no_collections()}
-      </p>
-    );
+    return <p className="text-center text-sm text-muted-foreground">{m.admin_no_collections()}</p>;
   }
 
   return (
@@ -28,13 +24,8 @@ export default function EventCollectionsList({ eventId }: Props) {
             className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 border-b border-accent p-2 last:border-0"
           >
             <span className="font-semibold">{col.collectionId}</span>
-            <span className="text-muted-foreground">
-              {col.description || "-"}
-            </span>
-            <DeleteCollection
-              eventId={eventId}
-              collectionId={col.collectionId}
-            />
+            <span className="text-muted-foreground">{col.description || "-"}</span>
+            <DeleteCollection eventId={eventId} collectionId={col.collectionId} />
           </div>
         ))}
       </div>

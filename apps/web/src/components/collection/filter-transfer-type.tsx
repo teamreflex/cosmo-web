@@ -1,12 +1,7 @@
 import { m } from "@/i18n/messages";
-import {
-  type TransferType,
-  typeHasCounterparty,
-} from "@/lib/universal/transfers";
+import { type TransferType, typeHasCounterparty } from "@/lib/universal/transfers";
 import FilterChip from "./filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "./single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "./single-select-list";
 
 type Props = {
   type: TransferType;
@@ -14,15 +9,8 @@ type Props = {
   hasCounterparty: boolean;
 };
 
-export default function TransferTypeFilter({
-  type,
-  setType,
-  hasCounterparty,
-}: Props) {
-  const option = (
-    value: TransferType,
-    label: string,
-  ): SingleSelectOption<TransferType> => ({
+export default function TransferTypeFilter({ type, setType, hasCounterparty }: Props) {
+  const option = (value: TransferType, label: string): SingleSelectOption<TransferType> => ({
     value,
     label,
     disabled: hasCounterparty && !typeHasCounterparty(value),
@@ -49,12 +37,7 @@ export default function TransferTypeFilter({
       width={200}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={type}
-          onChange={setType}
-          close={close}
-        />
+        <SingleSelectList options={options} value={type} onChange={setType} close={close} />
       )}
     </FilterChip>
   );

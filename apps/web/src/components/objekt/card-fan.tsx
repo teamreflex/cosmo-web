@@ -24,13 +24,7 @@ const fanWidths = ["max-md:w-8", "max-md:w-9.25", "max-md:w-10.5"];
  * A fan of up to three photocard-sized cards, `count` of them. It's
  * decorative, so the text beside it names what it shows.
  */
-export function CardFan({
-  count,
-  children,
-}: {
-  count: number;
-  children: ReactNode;
-}) {
+export function CardFan({ count, children }: { count: number; children: ReactNode }) {
   return (
     <span
       aria-hidden

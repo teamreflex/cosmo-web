@@ -1,18 +1,8 @@
-import {
-  address,
-  array,
-  bool,
-  bytes,
-  bytes32,
-  struct,
-  uint256,
-} from "@subsquid/evm-codec";
+import { address, array, bool, bytes, bytes32, struct, uint256 } from "@subsquid/evm-codec";
 import { event, func, indexed } from "./abi.support.js";
 
 // EntryPoint v0.8, the only one operator accounts on Base mainnet use; same address on every chain
-export const ENTRY_POINTS: readonly string[] = [
-  "0x4337084d9e255ff0702461cf8895ce9e3b5ff108",
-];
+export const ENTRY_POINTS: readonly string[] = ["0x4337084d9e255ff0702461cf8895ce9e3b5ff108"];
 
 /** handleOps((address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)[],address) on EntryPoint v0.8 */
 export const handleOps = func("0x765e827f", {

@@ -34,12 +34,7 @@ type Props = {
 
 export default function SignIn({
   trigger = (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="md:w-auto md:px-3"
-      aria-label={m.auth_sign_in()}
-    >
+    <Button variant="ghost" size="icon" className="md:w-auto md:px-3" aria-label={m.auth_sign_in()}>
       <IconLogin className="size-6 md:hidden" />
       <span className="hidden md:inline">{m.auth_sign_in()}</span>
     </Button>

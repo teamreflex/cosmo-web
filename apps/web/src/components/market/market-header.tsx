@@ -35,9 +35,7 @@ export default function MarketHeader({ total, actions, children }: Props) {
         <div className="order-2">{total}</div>
 
         {actions !== undefined && (
-          <div className="order-3 ml-auto flex items-center gap-2 md:order-4">
-            {actions}
-          </div>
+          <div className="order-3 ml-auto flex items-center gap-2 md:order-4">{actions}</div>
         )}
 
         {children !== undefined && (

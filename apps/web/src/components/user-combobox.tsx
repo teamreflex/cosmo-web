@@ -6,11 +6,7 @@ import { formatRateLimitError } from "@/lib/client/errors/rate-limit";
 import { cn } from "@/lib/utils";
 import { IconLoader2 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import type {
-  DefaultError,
-  QueryKey,
-  UseQueryOptions,
-} from "@tanstack/react-query";
+import type { DefaultError, QueryKey, UseQueryOptions } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useDebounceValue } from "usehooks-ts";
 
@@ -193,13 +189,7 @@ type ItemLabelProps = {
   className?: string;
 };
 
-function ItemLabel({
-  initial,
-  image,
-  label,
-  sublabel,
-  className,
-}: ItemLabelProps) {
+function ItemLabel({ initial, image, label, sublabel, className }: ItemLabelProps) {
   return (
     <>
       <Avatar className="size-8">
@@ -209,9 +199,7 @@ function ItemLabel({
       <div className="flex min-w-0 flex-1 flex-col">
         <span className={cn("truncate text-sm", className)}>{label}</span>
         {sublabel !== null && (
-          <span className="truncate text-xs text-muted-foreground">
-            {sublabel}
-          </span>
+          <span className="truncate text-xs text-muted-foreground">{sublabel}</span>
         )}
       </div>
     </>

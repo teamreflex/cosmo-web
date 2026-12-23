@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchGravityCard,
-  renderGravityCard,
-} from "@/lib/server/gravity-card.server";
+import { fetchGravityCard, renderGravityCard } from "@/lib/server/gravity-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 

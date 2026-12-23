@@ -10,18 +10,10 @@ import type {
   TradeDispute,
 } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
-import {
-  isOpenTrade,
-  type NextStep,
-  type TradePart,
-} from "@apollo/trades/lifecycle";
+import { isOpenTrade, type NextStep, type TradePart } from "@apollo/trades/lifecycle";
 import type { PaymentStage } from "@apollo/trades/payment";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import {
-  IconArrowsExchange,
-  IconArrowsRightLeft,
-  IconArrowsUpDown,
-} from "@tabler/icons-react";
+import { IconArrowsExchange, IconArrowsRightLeft, IconArrowsUpDown } from "@tabler/icons-react";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -128,10 +120,7 @@ function TradeRow({ row }: { row: MyTradeRow }) {
           <SlipLines lines={itemLines(row.send.items, "compact")} />
           <PaymentCaption side={row.send} />
           {/* which of several accounts it runs from, as an unlink of one waits on its trades */}
-          <TradingAs
-            name={row.account}
-            ended={!isOpenTrade(row.state.status)}
-          />
+          <TradingAs name={row.account} ended={!isOpenTrade(row.state.status)} />
         </SlipHalf>
 
         <SlipDivider aria-hidden>
@@ -153,22 +142,14 @@ function TradeRow({ row }: { row: MyTradeRow }) {
         <TradeSlipFooter
           type={
             <Badge variant="outline">
-              {row.listingId === null
-                ? m.my_trades_type_offer()
-                : m.my_trades_type_listing()}
+              {row.listingId === null ? m.my_trades_type_offer() : m.my_trades_type_listing()}
             </Badge>
           }
           status={<Status row={row} />}
           party={
             <>
-              <PartyAvatar
-                party={row.counterparty}
-                className="size-4.5 text-xxs md:size-6"
-              />
-              <span
-                className="truncate font-medium"
-                title={partyName(row.counterparty)}
-              >
+              <PartyAvatar party={row.counterparty} className="size-4.5 text-xxs md:size-6" />
+              <span className="truncate font-medium" title={partyName(row.counterparty)}>
                 {partyName(row.counterparty)}
               </span>
             </>
@@ -223,9 +204,7 @@ function Status({ row }: { row: MyTradeRow }) {
         <Badge className={tones.muted}>{m.my_trades_next_reply()}</Badge>
       );
     case "accepted":
-      return (
-        <NextStepBadge step={row.nextStep} name={partyName(row.counterparty)} />
-      );
+      return <NextStepBadge step={row.nextStep} name={partyName(row.counterparty)} />;
     case "disputed":
       return <DisputeBadge dispute={row.dispute} />;
     case "completed":
@@ -236,11 +215,7 @@ function Status({ row }: { row: MyTradeRow }) {
     case "countered":
     case "expired":
     case "stale":
-      return (
-        <EndedBadge
-          status={row.closer === null ? row.state.status : "closed"}
-        />
-      );
+      return <EndedBadge status={row.closer === null ? row.state.status : "closed"} />;
   }
 }
 
@@ -252,12 +227,7 @@ function Time({ row }: { row: MyTradeRow }) {
   switch (row.state.status) {
     case "pending":
     case "accepted":
-      return (
-        <Countdown
-          deadline={row.dueAt}
-          className="text-sm font-medium text-foreground"
-        />
-      );
+      return <Countdown deadline={row.dueAt} className="text-sm font-medium text-foreground" />;
     case "disputed":
       return <PausedTime deadline={row.dueAt} dispute={row.dispute} />;
     default:
@@ -291,28 +261,17 @@ function stepLabel(step: NextStep) {
  * What a live trade waits on: the viewer's next step (NextStep), or the
  * other party, named.
  */
-export function NextStepBadge({
-  step,
-  name,
-}: {
-  step: NextStep | null;
-  name: string;
-}) {
+export function NextStepBadge({ step, name }: { step: NextStep | null; name: string }) {
   return step !== null ? (
     <Badge className={tones.cosmo}>{stepLabel(step)}</Badge>
   ) : (
     // a long name gives way, so the verb stays
-    <Badge
-      className={cn(tones.muted, "max-w-full")}
-      title={m.my_trades_next_them({ name })}
-    >
+    <Badge className={cn(tones.muted, "max-w-full")} title={m.my_trades_next_them({ name })}>
       <ParaglideMessage
         message={m.my_trades_next_them}
         inputs={{ name }}
         markup={{
-          user: ({ children }) => (
-            <span className="min-w-0 truncate">{children}</span>
-          ),
+          user: ({ children }) => <span className="min-w-0 truncate">{children}</span>,
         }}
       />
     </Badge>
@@ -341,9 +300,7 @@ export function PausedTime({
       message={m.trade_page_paused}
       inputs={{ left: "" }}
       markup={{
-        time: () => (
-          <Countdown deadline={deadline} pausedAt={dispute?.at ?? deadline} />
-        ),
+        time: () => <Countdown deadline={deadline} pausedAt={dispute?.at ?? deadline} />,
       }}
     />
   );
@@ -357,22 +314,15 @@ function MyTradesEmpty({ tab }: { tab: MyTradesTab }) {
           <IconArrowsExchange />
         </EmptyMedia>
         <EmptyTitle className="text-base">
-          {tab === "active"
-            ? m.my_trades_empty_active()
-            : m.my_trades_empty_finished()}
+          {tab === "active" ? m.my_trades_empty_active() : m.my_trades_empty_finished()}
         </EmptyTitle>
         <EmptyDescription>
-          {tab === "active"
-            ? m.my_trades_empty_active_body()
-            : m.my_trades_empty_finished_body()}
+          {tab === "active" ? m.my_trades_empty_active_body() : m.my_trades_empty_finished_body()}
         </EmptyDescription>
       </EmptyHeader>
       {tab === "active" && (
         <EmptyContent>
-          <Link
-            to="/market"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
+          <Link to="/market" className={buttonVariants({ variant: "outline", size: "sm" })}>
             {m.my_trades_browse()}
           </Link>
         </EmptyContent>

@@ -58,9 +58,7 @@ export const collections = pgTable("collection", {
   textColor: varchar("text_color", { length: 8 }).notNull(),
   accentColor: varchar("accent_color", { length: 8 }).notNull(),
   comoAmount: integer("como_amount").notNull(),
-  onOffline: varchar("on_offline", { length: 16 })
-    .notNull()
-    .$type<"online" | "offline">(),
+  onOffline: varchar("on_offline", { length: 16 }).notNull().$type<"online" | "offline">(),
   bandImageUrl: varchar("band_image_url", { length: 255 }),
   frontMedia: varchar("front_media", { length: 255 }),
   hasAudio: boolean("has_audio").notNull().default(false),

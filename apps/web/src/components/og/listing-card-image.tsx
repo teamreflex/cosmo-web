@@ -279,8 +279,7 @@ function Poster({ poster }: { poster: CardPoster }) {
     >
       <div
         style={{
-          fontFamily:
-            poster.kind === "address" ? OG_CARD_FONTS.mono : OG_CARD_FONTS.body,
+          fontFamily: poster.kind === "address" ? OG_CARD_FONTS.mono : OG_CARD_FONTS.body,
           fontSize: posterNameSize(name, rating),
           fontWeight: 700,
           color: poster.kind === "deleted" ? "#9a9caa" : TEXT,
@@ -373,13 +372,7 @@ function MoneyPill({ text }: { text: string }) {
  * One card of a fan: an objekt's front, a dashed range card with its
  * picture, or an empty card where an image failed to download.
  */
-function Card({
-  fan,
-  shown,
-}: {
-  fan: FanCard;
-  shown: (src: string | null) => string | null;
-}) {
+function Card({ fan, shown }: { fan: FanCard; shown: (src: string | null) => string | null }) {
   const box: CSSProperties = {
     position: "absolute",
     left: fan.x,
@@ -439,9 +432,7 @@ function Money({ tile }: { tile: MoneyTile }) {
         gap: 8,
       }}
     >
-      <div style={{ fontSize: 30, fontWeight: 700, color: tile.tone }}>
-        {tile.head}
-      </div>
+      <div style={{ fontSize: 30, fontWeight: 700, color: tile.tone }}>{tile.head}</div>
       <div
         style={{
           maxWidth: "100%",
@@ -482,13 +473,7 @@ function Money({ tile }: { tile: MoneyTile }) {
  * One range of a range row: its picture over its members or artists, its
  * season and its other values.
  */
-function Range({
-  tile,
-  shown,
-}: {
-  tile: RangeTile;
-  shown: (src: string | null) => string | null;
-}) {
+function Range({ tile, shown }: { tile: RangeTile; shown: (src: string | null) => string | null }) {
   const { range } = tile;
   return (
     <div
@@ -515,9 +500,7 @@ function Range({
       ) : (
         <>
           {range.lead !== null && (
-            <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>
-              {range.lead}
-            </div>
+            <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>{range.lead}</div>
           )}
           {range.season === null ? (
             <div
@@ -534,10 +517,7 @@ function Range({
             <SeasonPill season={range.season} />
           )}
           {range.details.map((detail) => (
-            <div
-              key={detail}
-              style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}
-            >
+            <div key={detail} style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>
               {detail}
             </div>
           ))}
@@ -553,11 +533,9 @@ function Range({
  * the rest after it, or "any season" when nothing follows a lead.
  */
 function CompactValues({ range }: { range: CardRange }) {
-  const [first, ...rest] = [
-    range.lead,
-    range.season?.text ?? null,
-    ...range.details,
-  ].flatMap((value) => (value === null ? [] : [value]));
+  const [first, ...rest] = [range.lead, range.season?.text ?? null, ...range.details].flatMap(
+    (value) => (value === null ? [] : [value]),
+  );
   const line: CSSProperties = {
     maxWidth: "100%",
     lineHeight: 1.1,
@@ -567,9 +545,7 @@ function CompactValues({ range }: { range: CardRange }) {
   };
   return (
     <>
-      {first !== undefined && (
-        <div style={{ ...line, fontSize: 30, fontWeight: 700 }}>{first}</div>
-      )}
+      {first !== undefined && <div style={{ ...line, fontSize: 30, fontWeight: 700 }}>{first}</div>}
       <div style={{ ...line, fontSize: 28, fontWeight: 500, color: SOFT }}>
         {rest.length > 0 ? rest.join(" · ") : "any season"}
       </div>
@@ -638,12 +614,7 @@ function Avatar({
       }}
     >
       {picture === null ? (
-        <IconCards
-          size={size / 2}
-          color={SOFT}
-          stroke={1.75}
-          style={{ margin: "auto" }}
-        />
+        <IconCards size={size / 2} color={SOFT} stroke={1.75} style={{ margin: "auto" }} />
       ) : (
         <img
           src={picture}
@@ -685,8 +656,7 @@ function Pill({ pill }: { pill: CardPill }) {
             display: "flex",
             alignItems: "center",
             whiteSpace: "nowrap",
-            fontFamily:
-              pill.tone === "mono" ? OG_CARD_FONTS.mono : OG_CARD_FONTS.body,
+            fontFamily: pill.tone === "mono" ? OG_CARD_FONTS.mono : OG_CARD_FONTS.body,
             fontSize: PILL.size,
             fontWeight: 700,
             color: TEXT,

@@ -35,20 +35,13 @@ type Props = {
  * Rename and recolour a binder. Colour presets come from the binder's own
  * objekts, with a custom hex after them.
  */
-export default function BinderSettingsDialog({
-  binder,
-  open,
-  onOpenChange,
-  onSaved,
-}: Props) {
+export default function BinderSettingsDialog({ binder, open, onOpenChange, onSaved }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{m.binder_editor_edit()}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {m.binder_editor_edit()}
-          </DialogDescription>
+          <DialogDescription className="sr-only">{m.binder_editor_edit()}</DialogDescription>
         </DialogHeader>
         {/* mounted per opening, so the form starts from the saved values */}
         {open && (
@@ -119,9 +112,7 @@ function SettingsForm({ binder, onSaved }: SettingsFormProps) {
         name="colour"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="binder-colour">
-              {m.binder_editor_colour()}
-            </FieldLabel>
+            <FieldLabel htmlFor="binder-colour">{m.binder_editor_colour()}</FieldLabel>
             <BinderColourInput
               id="binder-colour"
               aria-invalid={fieldState.invalid}

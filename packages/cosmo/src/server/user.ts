@@ -7,20 +7,12 @@ import {
 } from "../schema/user";
 import type { ValidArtist } from "../types/common";
 import { decrypt, EncryptionError } from "./encryption";
-import {
-  bearer,
-  cosmoClient,
-  cosmoNoRetryClient,
-  decodeBody,
-  toApiError,
-} from "./http";
+import { bearer, cosmoClient, cosmoNoRetryClient, decodeBody, toApiError } from "./http";
 
 /**
  * Fetch a user from COSMO by nickname. Not retried, since a failed lookup is meaningful to callers.
  */
-export const fetchByNickname = Effect.fn("Cosmo.fetchByNickname")(function* (
-  nickname: string,
-) {
+export const fetchByNickname = Effect.fn("Cosmo.fetchByNickname")(function* (nickname: string) {
   const client = yield* cosmoNoRetryClient;
   return yield* client
     .get(`/bff/v3/users/by-nickname/${encodeURIComponent(nickname)}`)
@@ -30,10 +22,7 @@ export const fetchByNickname = Effect.fn("Cosmo.fetchByNickname")(function* (
 /**
  * Search for the given user.
  */
-export const search = Effect.fn("Cosmo.search")(function* (
-  token: string,
-  term: string,
-) {
+export const search = Effect.fn("Cosmo.search")(function* (token: string, term: string) {
   const client = yield* cosmoClient;
   return yield* client
     .get("/bff/v3/users/search", {
@@ -69,17 +58,15 @@ export const fetchUserProfile = Effect.fn("Cosmo.fetchUserProfile")(function* (
           Effect.flatMap((payload) =>
             Effect.try({
               try: () => decrypt(payload, key),
-              catch: (cause) =>
-                new EncryptionError("Error decrypting payload", { cause }),
+              catch: (cause) => new EncryptionError("Error decrypting payload", { cause }),
             }),
           ),
           Effect.flatMap((plaintext) =>
-            Schema.decodeUnknownEffect(
-              Schema.fromJsonString(CosmoUserProfileSchema),
-            )(plaintext).pipe(
+            Schema.decodeUnknownEffect(Schema.fromJsonString(CosmoUserProfileSchema))(
+              plaintext,
+            ).pipe(
               Effect.mapError(
-                (cause) =>
-                  new CosmoDecodeError({ url: response.request.url, cause }),
+                (cause) => new CosmoDecodeError({ url: response.request.url, cause }),
               ),
             ),
           ),

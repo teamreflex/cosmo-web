@@ -4,11 +4,7 @@ import { IconMaximize } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { Suspense, use, useState } from "react";
 import { browser } from "react-dom";
-import {
-  CornerOverlay,
-  OverlayIcon,
-  OverlayIconButton,
-} from "./corner-overlay";
+import { CornerOverlay, OverlayIcon, OverlayIconButton } from "./corner-overlay";
 
 type Props = {
   collection: Objekt.Collection;

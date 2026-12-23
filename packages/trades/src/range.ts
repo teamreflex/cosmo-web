@@ -65,9 +65,7 @@ export const rangeFilterSchema = z
       z
         .string()
         .transform((value) =>
-          validArtists.find(
-            (artist) => artist.toLowerCase() === value.toLowerCase(),
-          ),
+          validArtists.find((artist) => artist.toLowerCase() === value.toLowerCase()),
         )
         .pipe(z.enum(validArtists))
         .transform((artist) => artist.toLowerCase()),
@@ -114,10 +112,7 @@ export function rangeKey(filter: RangeFilter) {
 export const rangesSchema = z
   .array(rangeFilterSchema)
   .min(1, "A range row needs at least one range")
-  .max(
-    MAX_RANGE_CLAUSES,
-    `A range row can hold at most ${MAX_RANGE_CLAUSES} ranges`,
-  )
+  .max(MAX_RANGE_CLAUSES, `A range row can hold at most ${MAX_RANGE_CLAUSES} ranges`)
   .refine((ranges) => isDistinct(ranges.map(rangeKey)), {
     error: "Each range can only be in a row once",
   });
@@ -137,10 +132,7 @@ export function collapseWholeGroup(
   const members = new Set(filter.member);
   for (const [artist, roster] of rosters) {
     if (filter.artist.length === 1 && filter.artist[0] !== artist) continue;
-    if (
-      roster.length === members.size &&
-      roster.every((name) => members.has(name))
-    ) {
+    if (roster.length === members.size && roster.every((name) => members.has(name))) {
       return { ...filter, artist: [artist], member: [] };
     }
   }
@@ -171,10 +163,7 @@ export type ObjektAttributes = {
  * Whether the objekt is in the range: every narrowed column holds its value,
  * and the member column holds one of the members the objekt's collection names.
  */
-export function matchesRange(
-  filter: RangeFilter,
-  objekt: Omit<ObjektAttributes, "slug">,
-) {
+export function matchesRange(filter: RangeFilter, objekt: Omit<ObjektAttributes, "slug">) {
   const holds = (values: readonly string[], value: string) =>
     values.length === 0 || values.includes(value);
 

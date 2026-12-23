@@ -16,13 +16,8 @@ type Props = {
 };
 
 export default function GravityList({ selectedArtists, artists }: Props) {
-  const {
-    data,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-  } = useSuspenseInfiniteQuery(paginatedGravitiesQuery(selectedArtists));
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
+    useSuspenseInfiniteQuery(paginatedGravitiesQuery(selectedArtists));
 
   const allGravities = data.pages.flatMap((page) => page.gravities);
 
@@ -93,15 +88,9 @@ function GravityRow({ gravity, artist }: GravityRowProps) {
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <IconCalendarEvent className="size-4" />
           <div className="flex gap-1">
-            <Timestamp
-              date={gravity.startDate}
-              format={{ dateStyle: "medium" }}
-            />
+            <Timestamp date={gravity.startDate} format={{ dateStyle: "medium" }} />
             <span>~</span>
-            <Timestamp
-              date={gravity.endDate}
-              format={{ dateStyle: "medium" }}
-            />
+            <Timestamp date={gravity.endDate} format={{ dateStyle: "medium" }} />
           </div>
         </div>
 
@@ -111,11 +100,7 @@ function GravityRow({ gravity, artist }: GravityRowProps) {
 
           {artist && (
             <div className="flex aspect-square shrink-0 items-center rounded-full ring-2 ring-accent">
-              <img
-                src={artist.logoImageUrl}
-                alt={artist.title}
-                className="size-8 rounded-full"
-              />
+              <img src={artist.logoImageUrl} alt={artist.title} className="size-8 rounded-full" />
             </div>
           )}
         </div>

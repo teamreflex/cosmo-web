@@ -33,10 +33,7 @@ export function OpenTradeLink({ tradeId }: { tradeId: string }) {
     <Link
       to="/trade/$id"
       params={{ id: tradeId }}
-      className={cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "ml-auto max-md:h-10",
-      )}
+      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "ml-auto max-md:h-10")}
     >
       {m.admin_reports_open_trade()}
     </Link>

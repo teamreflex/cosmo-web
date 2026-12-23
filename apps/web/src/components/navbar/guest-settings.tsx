@@ -22,13 +22,7 @@ export default function GuestSettings() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={m.settings_language()}
-          />
-        }
+        render={<Button variant="ghost" size="icon" aria-label={m.settings_language()} />}
       >
         <IconLanguage className="size-6" />
       </DropdownMenuTrigger>
@@ -76,10 +70,7 @@ function LanguageSubmenu() {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>{m.settings_language()}</DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
-        <DropdownMenuRadioGroup
-          value={locale}
-          onValueChange={handleLanguageChange}
-        >
+        <DropdownMenuRadioGroup value={locale} onValueChange={handleLanguageChange}>
           {locales.map((value) => (
             <DropdownMenuRadioItem key={value} value={value} closeOnClick>
               <span lang={value}>{localeNames[value]}</span>

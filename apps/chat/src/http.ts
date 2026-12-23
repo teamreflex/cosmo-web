@@ -1,11 +1,6 @@
 import { ChatRpcs } from "@apollo/chat/protocol";
 import { Cause, Effect, Layer } from "effect";
-import {
-  HttpMiddleware,
-  HttpRouter,
-  HttpServerRequest,
-  HttpServerResponse,
-} from "effect/http";
+import { HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import { ChatConfig } from "./config";
 
@@ -29,9 +24,7 @@ const OriginCheck = HttpRouter.middleware(
  */
 const QuietHangUp = HttpRouter.middleware((httpEffect) =>
   Effect.onError(httpEffect, (cause) =>
-    Cause.hasInterruptsOnly(cause)
-      ? HttpMiddleware.withLoggerDisabled(Effect.void)
-      : Effect.void,
+    Cause.hasInterruptsOnly(cause) ? HttpMiddleware.withLoggerDisabled(Effect.void) : Effect.void,
   ),
 ).layer;
 

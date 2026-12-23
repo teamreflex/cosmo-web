@@ -2,11 +2,7 @@ import ContactChip from "@/components/lists/contact-chip";
 import { ObjektRibbon } from "@/components/objekt/common";
 import { ApproxPrice } from "@/components/objekt/price-display";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Timestamp } from "@/components/ui/timestamp";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useMetadataDialog } from "@/hooks/use-metadata-dialog";
@@ -37,12 +33,7 @@ type Props = {
  * metadata at that serial. The viewer's own listing is faded and shows no
  * contacts. A compact row has two lines and a contact button instead of chips.
  */
-export default function ListingRow({
-  collection,
-  listing,
-  viewerId,
-  compact,
-}: Props) {
+export default function ListingRow({ collection, listing, viewerId, compact }: Props) {
   const queryClient = useQueryClient();
   const { open } = useMetadataDialog();
   const own = listing.seller.id === viewerId;
@@ -53,16 +44,11 @@ export default function ListingRow({
     queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
     open(
       collection.slug,
-      listing.serial === null
-        ? undefined
-        : { type: "serial", serial: listing.serial },
+      listing.serial === null ? undefined : { type: "serial", serial: listing.serial },
     );
   }
 
-  const className = cn(
-    "flex w-full items-center border-b border-border",
-    own && "opacity-60",
-  );
+  const className = cn("flex w-full items-center border-b border-border", own && "opacity-60");
 
   if (compact) {
     return (
@@ -84,11 +70,7 @@ export default function ListingRow({
             <span>·</span>
             <Seller listing={listing} own={own} className="shrink-0" />
             <span>·</span>
-            <Timestamp
-              date={new Date(listing.listedAt)}
-              relative="narrow"
-              className="shrink-0"
-            />
+            <Timestamp date={new Date(listing.listedAt)} relative="narrow" className="shrink-0" />
             {/* wraps out of sight with its separator when under 4rem is left, rather than truncating to a letter */}
             <span className="flex min-w-0 grow basis-16 items-center gap-1.5">
               <span>·</span>
@@ -103,10 +85,7 @@ export default function ListingRow({
               aria-label={m.listings_contact_seller({
                 seller: `@${listing.sellerCosmo}`,
               })}
-              className={cn(
-                buttonVariants({ variant: "outline" }),
-                "h-11 min-w-11 px-3 text-xs",
-              )}
+              className={cn(buttonVariants({ variant: "outline" }), "h-11 min-w-11 px-3 text-xs")}
             >
               {m.listings_contact()}
             </PopoverTrigger>
@@ -130,17 +109,11 @@ export default function ListingRow({
       </Cell>
 
       <Cell label={m.detail_sort_serial()} className="w-24">
-        <span className="font-mono text-sm font-bold tabular-nums">
-          {serial}
-        </span>
+        <span className="font-mono text-sm font-bold tabular-nums">{serial}</span>
       </Cell>
 
       <Cell label={m.listings_seller()} className="w-45 min-w-0 shrink">
-        <Seller
-          listing={listing}
-          own={own}
-          className="max-w-full truncate text-sm font-semibold"
-        />
+        <Seller listing={listing} own={own} className="max-w-full truncate text-sm font-semibold" />
         <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
           <IconList className="size-3 shrink-0" />
           <ListName listing={listing} />
@@ -148,11 +121,7 @@ export default function ListingRow({
       </Cell>
 
       <Cell label={m.listings_listed()} className="hidden w-24 lg:flex">
-        <Timestamp
-          date={new Date(listing.listedAt)}
-          relative="long"
-          className="text-xs"
-        />
+        <Timestamp date={new Date(listing.listedAt)} relative="long" className="text-xs" />
       </Cell>
 
       <div className="flex w-44 shrink-0 flex-col items-end gap-1">
@@ -161,9 +130,7 @@ export default function ListingRow({
             {m.listings_contact_hidden()}
           </span>
         ) : (
-          contacts.map((contact) => (
-            <ContactChip key={contact.kind} contact={contact} />
-          ))
+          contacts.map((contact) => <ContactChip key={contact.kind} contact={contact} />)
         )}
       </div>
 
@@ -189,9 +156,7 @@ function Cell({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={cn("flex shrink-0 flex-col items-start gap-0.5", className)}
-    >
+    <div className={cn("flex shrink-0 flex-col items-start gap-0.5", className)}>
       <span className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {label}
       </span>
@@ -218,9 +183,7 @@ function Price({ listing }: { listing: CollectionListing }) {
         )}
       </span>
       {listing.priceUsd !== null && listing.currency !== currency && (
-        <span className="truncate text-xs text-muted-foreground tabular-nums">
-          {listed}
-        </span>
+        <span className="truncate text-xs text-muted-foreground tabular-nums">{listed}</span>
       )}
     </div>
   );

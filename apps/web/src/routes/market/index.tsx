@@ -4,9 +4,7 @@ import MarketHeader from "@/components/market/market-header";
 import MarketNotice from "@/components/market/market-notice";
 import Overlay from "@/components/misc/overlay";
 import ScrollToTop from "@/components/misc/overlay/scroll-to-top";
-import ListingFeed, {
-  ListingFeedCount,
-} from "@/components/trade-listings/listing-feed";
+import ListingFeed, { ListingFeedCount } from "@/components/trade-listings/listing-feed";
 import ListingFeedFilters from "@/components/trade-listings/listing-feed-filters";
 import ListingFeedSkeleton from "@/components/trade-listings/listing-feed-skeleton";
 import NewListingButton from "@/components/trade-listings/new-listing-button";
@@ -17,10 +15,7 @@ import { useListingFeedFilters } from "@/hooks/use-listing-feed-filters";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery, selectedArtistsQuery } from "@/lib/queries/core";
-import {
-  listingFeedQuery,
-  listingFeedTotalQuery,
-} from "@/lib/queries/listing-feed";
+import { listingFeedQuery, listingFeedTotalQuery } from "@/lib/queries/listing-feed";
 import { listingFeedFrontendSchema } from "@/lib/universal/parsers";
 import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -36,10 +31,8 @@ export const Route = createFileRoute("/market/")({
    * the feed's options take them when read.
    */
   context: ({ deps }) => ({
-    listingFeedOptions: (artists: string[]) =>
-      listingFeedQuery(deps.search, artists),
-    listingFeedTotalOptions: (artists: string[]) =>
-      listingFeedTotalQuery(deps.search, artists),
+    listingFeedOptions: (artists: string[]) => listingFeedQuery(deps.search, artists),
+    listingFeedTotalOptions: (artists: string[]) => listingFeedTotalQuery(deps.search, artists),
   }),
   loader: async ({ context }) => {
     const [, selected] = await Promise.all([
@@ -53,19 +46,14 @@ export const Route = createFileRoute("/market/")({
       }),
     ]);
 
-    void context.queryClient
-      .infiniteQuery(context.listingFeedOptions(selected))
-      .catch(noop);
-    void context.queryClient
-      .query(context.listingFeedTotalOptions(selected))
-      .catch(noop);
+    void context.queryClient.infiniteQuery(context.listingFeedOptions(selected)).catch(noop);
+    void context.queryClient.query(context.listingFeedTotalOptions(selected)).catch(noop);
   },
   head: () => defineHead({ title: m.market_header(), canonical: "/market" }),
 });
 
 function RouteComponent() {
-  const { listingFeedOptions, listingFeedTotalOptions } =
-    Route.useRouteContext();
+  const { listingFeedOptions, listingFeedTotalOptions } = Route.useRouteContext();
   const { selectedIds } = useArtists();
   const { count, reset } = useListingFeedFilters();
   const options = listingFeedOptions(selectedIds);
@@ -75,10 +63,7 @@ function RouteComponent() {
     <main className="relative flex w-full flex-col">
       <MarketHeader
         total={
-          <ListingFeedCount
-            options={listingFeedTotalOptions(selectedIds)}
-            filtered={filtered}
-          />
+          <ListingFeedCount options={listingFeedTotalOptions(selectedIds)} filtered={filtered} />
         }
         actions={
           <>

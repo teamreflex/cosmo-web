@@ -50,23 +50,15 @@ export default function EditorPickerPanel({
   const titleId = useId();
   // stable, so a new handler from the editor doesn't re-render every card
   const pick = useEventCallback(onPick);
-  const swipe = useRef<{ pointerId: number; y: number; time: number } | null>(
-    null,
-  );
+  const swipe = useRef<{ pointerId: number; y: number; time: number } | null>(null);
   const { binder, selected } = editor;
-  const selectedEntry =
-    selected === null ? undefined : editor.pockets.get(selected);
-  const selectedTokenId =
-    selectedEntry === undefined ? null : selectedEntry.objekt.objekt.tokenId;
-  const selectedIsCover =
-    selectedTokenId !== null && selectedTokenId === binder.coverTokenId;
+  const selectedEntry = selected === null ? undefined : editor.pockets.get(selected);
+  const selectedTokenId = selectedEntry === undefined ? null : selectedEntry.objekt.objekt.tokenId;
+  const selectedIsCover = selectedTokenId !== null && selectedTokenId === binder.coverTokenId;
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
     // the header's buttons keep their taps
-    if (
-      !event.isPrimary ||
-      (event.target instanceof Element && event.target.closest("button"))
-    ) {
+    if (!event.isPrimary || (event.target instanceof Element && event.target.closest("button"))) {
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -126,12 +118,8 @@ export default function EditorPickerPanel({
       >
         <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-foreground/20" />
         <div className="flex items-center gap-2 px-3 pt-1.5 pb-2">
-          <h2
-            id={titleId}
-            className="min-w-0 flex-1 truncate text-sm font-semibold"
-          >
-            {selected !== null &&
-              m.binder_editor_pick_title({ pocket: selected + 1 })}
+          <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-semibold">
+            {selected !== null && m.binder_editor_pick_title({ pocket: selected + 1 })}
           </h2>
           {selected !== null && selectedTokenId !== null && (
             <>
@@ -154,21 +142,14 @@ export default function EditorPickerPanel({
                 size="icon-sm"
                 aria-label={m.binder_editor_use_as_cover()}
                 aria-pressed={selectedIsCover}
-                onClick={() =>
-                  editor.setCover(selectedIsCover ? null : selectedTokenId)
-                }
+                onClick={() => editor.setCover(selectedIsCover ? null : selectedTokenId)}
                 className="aria-pressed:border-cosmo aria-pressed:bg-cosmo aria-pressed:text-white"
               >
                 <IconPhotoStar />
               </Button>
             </>
           )}
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={m.common_close()}
-            onClick={onClose}
-          >
+          <Button variant="outline" size="icon-sm" aria-label={m.common_close()} onClick={onClose}>
             <IconX />
           </Button>
         </div>

@@ -1,13 +1,7 @@
 import { db } from "@/lib/server/db";
-import {
-  readFeedbackEntries,
-  readFeedbackSummary,
-} from "@/lib/server/feedback-page.server";
+import { readFeedbackEntries, readFeedbackSummary } from "@/lib/server/feedback-page.server";
 import { addFeedbackStats, refuseFeedback } from "@/lib/server/feedback.server";
-import {
-  authenticatedMiddleware,
-  staffMiddleware,
-} from "@/lib/server/middlewares";
+import { authenticatedMiddleware, staffMiddleware } from "@/lib/server/middlewares";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { resolveTargetReports } from "@/lib/server/reports.server";
 import { recordStaffAudit } from "@/lib/server/staff-audit.server";
@@ -26,11 +20,7 @@ import {
   removeFeedbackSchema,
 } from "@/lib/universal/schema/feedback";
 import { tradeFeedback, tradeOffers } from "@apollo/database/web/schema";
-import {
-  feedbackOpening,
-  feedbackRole,
-  feedbackScored,
-} from "@apollo/trades/feedback";
+import { feedbackOpening, feedbackRole, feedbackScored } from "@apollo/trades/feedback";
 import { otherSide } from "@apollo/trades/lifecycle";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -54,15 +44,9 @@ export const $leaveFeedback = createServerFn({ method: "POST" })
 
     const parties = await partyTrade(userId, data.tradeId);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        parties,
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
       const other = otherSide(by);
-      const counterpartId =
-        other === "from" ? trade.fromUserId : trade.toUserId;
+      const counterpartId = other === "from" ? trade.fromUserId : trade.toUserId;
       const opening = feedbackOpening({
         state: trade.state,
         endedAt: trade.endedAt,
@@ -165,12 +149,7 @@ export const $removeFeedback = createServerFn({ method: "POST" })
       const [removed] = await tx
         .update(tradeFeedback)
         .set({ removedAt: sql`now()` })
-        .where(
-          and(
-            eq(tradeFeedback.id, feedbackId),
-            isNull(tradeFeedback.removedAt),
-          ),
-        )
+        .where(and(eq(tradeFeedback.id, feedbackId), isNull(tradeFeedback.removedAt)))
         .returning({
           toAddress: tradeFeedback.toAddress,
           raterSide: tradeFeedback.raterSide,

@@ -36,11 +36,7 @@ import { publicUserColumns, toPublicUser } from "./auth.server";
 import { db, type DbOrTx, type WebTx } from "./db";
 import { indexer } from "./db/indexer";
 import { importObjektLists } from "./objekts/lists.server";
-import {
-  addressParty,
-  closeOpenOffers,
-  liveTradesBlocker,
-} from "./trades.server";
+import { addressParty, closeOpenOffers, liveTradesBlocker } from "./trades.server";
 import { heldLink, unheldRefusal } from "./trades/poster.server";
 import { lockParties } from "./trades/trade.server";
 import { prefixPattern } from "./util.server";
@@ -49,10 +45,7 @@ import { prefixPattern } from "./util.server";
  * The one place to read a user's primary COSMO address. The address keeps its
  * stored case, so compare it against indexer rows with isEqual() or addr().
  */
-export async function getCosmoAddress(
-  executor: DbOrTx,
-  userId: string,
-): Promise<CosmoLink> {
+export async function getCosmoAddress(executor: DbOrTx, userId: string): Promise<CosmoLink> {
   const cosmo = await executor.query.cosmoAccounts.findFirst({
     where: { userId, isPrimary: true },
     columns: { address: true, username: true },
@@ -73,10 +66,7 @@ export const linkedCosmoQuery = {
  * Every COSMO account a user links, primary first. Use it to ask whether the
  * user holds an address; getCosmoAddress() names them.
  */
-export async function getCosmoLinks(
-  executor: DbOrTx,
-  userId: string,
-): Promise<LinkedCosmo[]> {
+export async function getCosmoLinks(executor: DbOrTx, userId: string): Promise<LinkedCosmo[]> {
   return await executor.query.cosmoAccounts.findMany({
     where: { userId },
     ...linkedCosmoQuery,
@@ -95,10 +85,7 @@ export function linkedOwners(links: readonly { address: string }[]) {
  * The one of the user's `links` holding the address an input names,
  * refusing as unheldRefusal() says when none does.
  */
-function requireHeldLink<T extends { address: string }>(
-  links: readonly T[],
-  address: string,
-) {
+function requireHeldLink<T extends { address: string }>(links: readonly T[], address: string) {
   const held = heldLink(links, address);
   if (held === undefined) {
     throw new ExpectedError(unheldRefusal(links));
@@ -110,10 +97,7 @@ function requireHeldLink<T extends { address: string }>(
  * An address an input names as stored, when one of the user's `links` holds
  * it, refusing as requireHeldLink() does when none does.
  */
-export function requireHeldAddress(
-  links: readonly { address: string }[],
-  address: string,
-) {
+export function requireHeldAddress(links: readonly { address: string }[], address: string) {
   return requireHeldLink(links, address).address;
 }
 
@@ -123,11 +107,7 @@ export function requireHeldAddress(
  * hold it. For writes that also need the account's username, as clearing
  * its pin cache does.
  */
-export async function requireLinkedAccount(
-  executor: DbOrTx,
-  userId: string,
-  address: string,
-) {
+export async function requireLinkedAccount(executor: DbOrTx, userId: string, address: string) {
   return requireHeldLink(await getCosmoLinks(executor, userId), address);
 }
 
@@ -136,11 +116,7 @@ export async function requireLinkedAccount(
  * requireLinkedAccount() does. Every write that acts as a chosen account
  * checks its address with it.
  */
-export async function requireLinkedAddress(
-  executor: DbOrTx,
-  userId: string,
-  address: string,
-) {
+export async function requireLinkedAddress(executor: DbOrTx, userId: string, address: string) {
   return (await requireLinkedAccount(executor, userId, address)).address;
 }
 
@@ -278,12 +254,7 @@ export async function linkAccount(
       userId: account.userId,
       isPrimary: account.isPrimary,
     })
-    .where(
-      and(
-        eq(cosmoAccounts.address, account.address),
-        isNull(cosmoAccounts.userId),
-      ),
-    )
+    .where(and(eq(cosmoAccounts.address, account.address), isNull(cosmoAccounts.userId)))
     .returning();
 
   if (!result) {
@@ -471,9 +442,7 @@ export async function checkCosmoUnlink(
   );
   const [first, ...rest] = [
     ...(trades === null ? [] : [trades]),
-    ...(listings > 0
-      ? [{ kind: "open-listings", count: listings } satisfies UnlinkBlocker]
-      : []),
+    ...(listings > 0 ? [{ kind: "open-listings", count: listings } satisfies UnlinkBlocker] : []),
   ];
   return {
     link,
@@ -494,9 +463,7 @@ async function entryTokensAt(userId: string, address: string) {
     .select({ tokenId: objektListEntries.tokenId })
     .from(objektListEntries)
     .innerJoin(objektLists, eq(objektListEntries.objektListId, objektLists.id))
-    .where(
-      and(eq(objektLists.userId, userId), isNotNull(objektListEntries.tokenId)),
-    );
+    .where(and(eq(objektLists.userId, userId), isNotNull(objektListEntries.tokenId)));
   const placed = await db
     .select({ tokenId: binderEntries.tokenId })
     .from(binderEntries)
@@ -513,9 +480,7 @@ async function entryTokensAt(userId: string, address: string) {
   const owned = await indexer
     .select({ id: objekts.id })
     .from(objekts)
-    .where(
-      and(inArray(objekts.id, [...tokenIds]), eq(objekts.owner, addr(address))),
-    );
+    .where(and(inArray(objekts.id, [...tokenIds]), eq(objekts.owner, addr(address))));
   return owned.map((objekt) => objekt.id);
 }
 
@@ -537,10 +502,7 @@ type UnlinkOutcome =
  * caller clears the pin caches of the address and the user's other links
  * after commit.
  */
-export async function unlinkCosmo(
-  userId: string,
-  address: string,
-): Promise<UnlinkOutcome> {
+export async function unlinkCosmo(userId: string, address: string): Promise<UnlinkOutcome> {
   const entryTokens = await entryTokensAt(userId, address);
 
   return await db.transaction(async (tx): Promise<UnlinkOutcome> => {
@@ -560,13 +522,7 @@ export async function unlinkCosmo(
         );
     const users = await lockParties(
       tx,
-      [
-        userId,
-        ...(await pendingOffers()).flatMap((offer) => [
-          offer.fromUserId,
-          offer.toUserId,
-        ]),
-      ],
+      [userId, ...(await pendingOffers()).flatMap((offer) => [offer.fromUserId, offer.toUserId])],
       "no key update",
     );
     const caller = users.find((row) => row.id === userId);
@@ -631,10 +587,7 @@ export async function unlinkCosmo(
             inArray(binderEntries.tokenId, entryTokens.map(Number)),
             inArray(
               binderEntries.binderId,
-              tx
-                .select({ id: binders.id })
-                .from(binders)
-                .where(eq(binders.userId, userId)),
+              tx.select({ id: binders.id }).from(binders).where(eq(binders.userId, userId)),
             ),
           ),
         );
@@ -643,10 +596,7 @@ export async function unlinkCosmo(
         .update(binders)
         .set({ coverTokenId: null })
         .where(
-          and(
-            eq(binders.userId, userId),
-            inArray(binders.coverTokenId, entryTokens.map(Number)),
-          ),
+          and(eq(binders.userId, userId), inArray(binders.coverTokenId, entryTokens.map(Number))),
         );
     }
 
@@ -680,28 +630,15 @@ export async function setPrimaryCosmo(userId: string, address: string) {
     await tx
       .update(cosmoAccounts)
       .set({ isPrimary: false })
-      .where(
-        and(
-          eq(cosmoAccounts.userId, userId),
-          eq(cosmoAccounts.isPrimary, true),
-        ),
-      );
+      .where(and(eq(cosmoAccounts.userId, userId), eq(cosmoAccounts.isPrimary, true)));
     await tx
       .update(cosmoAccounts)
       .set({ isPrimary: true })
-      .where(
-        and(
-          eq(cosmoAccounts.userId, userId),
-          eq(cosmoAccounts.address, target.address),
-        ),
-      );
+      .where(and(eq(cosmoAccounts.userId, userId), eq(cosmoAccounts.address, target.address)));
   });
 }
 
-type PartialAccount = Omit<
-  CosmoAccount,
-  "id" | "cosmoId" | "userId" | "isPrimary"
->;
+type PartialAccount = Omit<CosmoAccount, "id" | "cosmoId" | "userId" | "isPrimary">;
 
 /**
  * Upsert COSMO accounts into the database without linking it to a user.
@@ -727,9 +664,7 @@ export async function cacheAccounts(accounts: PartialAccount[]) {
     })
     .from(cosmoAccounts)
     .where(inArray(cosmoAccounts.address, Array.from(uniqueAccounts.keys())));
-  const usernames = new Map(
-    stored.map((account) => [addr(account.address), account.username]),
-  );
+  const usernames = new Map(stored.map((account) => [addr(account.address), account.username]));
   const changed = Array.from(uniqueAccounts.values()).filter(
     (account) => usernames.get(addr(account.address)) !== account.username,
   );
@@ -755,9 +690,7 @@ export async function cacheAccounts(accounts: PartialAccount[]) {
  * Search the database for accounts with a username starting with the query.
  * Fallback for when the COSMO user search API is unavailable.
  */
-export async function searchCosmoAccounts(
-  query: string,
-): Promise<CosmoSearchResult> {
+export async function searchCosmoAccounts(query: string): Promise<CosmoSearchResult> {
   if (query.length < 2) {
     return { hasNext: false, nextStartAfter: null, results: [] };
   }
@@ -770,12 +703,7 @@ export async function searchCosmoAccounts(
     })
     .from(cosmoAccounts)
     // matches cosmo_account_username_prefix_idx, keeping citext's case-insensitive match
-    .where(
-      like(
-        sql`lower(${cosmoAccounts.username}::text)`,
-        sql`lower(${prefixPattern(query)})`,
-      ),
-    )
+    .where(like(sql`lower(${cosmoAccounts.username}::text)`, sql`lower(${prefixPattern(query)})`))
     .limit(100);
 
   return {
@@ -835,9 +763,7 @@ export async function fetchKnownAddresses(addresses: string[]) {
  * Safely convert a COSMO account object for public use.
  */
 export function toPublicCosmo(cosmo: undefined): undefined;
-export function toPublicCosmo(
-  cosmo: Pick<CosmoAccount, "username" | "address">,
-): PublicCosmo;
+export function toPublicCosmo(cosmo: Pick<CosmoAccount, "username" | "address">): PublicCosmo;
 export function toPublicCosmo(
   cosmo: Pick<CosmoAccount, "username" | "address"> | undefined,
 ): PublicCosmo | undefined {

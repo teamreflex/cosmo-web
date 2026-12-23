@@ -1,10 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-  type OutboxRow,
-  parseOutboxRow,
-  planBatch,
-  type RawOutboxRow,
-} from "../src/outbox";
+import { type OutboxRow, parseOutboxRow, planBatch, type RawOutboxRow } from "../src/outbox";
 
 const ALICE = "0x000000000000000000000000000000000000aaaa";
 const BOB = "0x000000000000000000000000000000000000bbbb";
@@ -124,10 +119,7 @@ describe("planBatch", () => {
   });
 
   it("clears nothing for transferability rows but still moves the cursor and chain time", () => {
-    const plan = planBatch([
-      transferability(20, "100", 5),
-      transferability(21, "200", 6, true),
-    ]);
+    const plan = planBatch([transferability(20, "100", 5), transferability(21, "200", 6, true)]);
     expect(plan).toEqual({
       seq: 21n,
       chainTime: at(6),

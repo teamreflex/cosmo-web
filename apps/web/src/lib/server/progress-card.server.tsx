@@ -31,8 +31,7 @@ export async function fetchProgressCard(
   const lookup = new Map(
     Object.values(artists).flatMap((artist) =>
       artist.artistMembers.map(
-        (member) =>
-          [member.name, { member, artist }] satisfies [string, unknown],
+        (member) => [member.name, { member, artist }] satisfies [string, unknown],
       ),
     ),
   );
@@ -73,41 +72,36 @@ export async function fetchProgressCard(
     };
   }
 
-  const stats = (
-    await $fetchArtistStatsByAddress({ data: { address } })
-  ).flatMap((stat) => stat.members);
+  const stats = (await $fetchArtistStatsByAddress({ data: { address } })).flatMap(
+    (stat) => stat.members,
+  );
   const completion = await $fetchMemberCompletion({ data: { address } });
 
   return {
     kind: "overview",
     profile,
     objekts: stats.reduce((sum, stat) => sum + stat.count, 0),
-    collections: await indexer.$count(
-      collectionOwners,
-      eq(collectionOwners.owner, address),
-    ),
-    members: topMembers(stats, completion, (name) => lookup.has(name)).flatMap(
-      (stat) => {
-        const entry = lookup.get(stat.name);
-        return entry === undefined
-          ? []
-          : [
-              {
-                name: stat.name,
-                color: entry.member.primaryColorHex,
-                photo: entry.member.profileImageUrl,
-                completion:
-                  stat.completion === undefined
-                    ? null
-                    : {
-                        owned: stat.completion.count,
-                        total: stat.completion.total,
-                      },
-                objekts: stat.count,
-              },
-            ];
-      },
-    ),
+    collections: await indexer.$count(collectionOwners, eq(collectionOwners.owner, address)),
+    members: topMembers(stats, completion, (name) => lookup.has(name)).flatMap((stat) => {
+      const entry = lookup.get(stat.name);
+      return entry === undefined
+        ? []
+        : [
+            {
+              name: stat.name,
+              color: entry.member.primaryColorHex,
+              photo: entry.member.profileImageUrl,
+              completion:
+                stat.completion === undefined
+                  ? null
+                  : {
+                      owned: stat.completion.count,
+                      total: stat.completion.total,
+                    },
+              objekts: stat.count,
+            },
+          ];
+    }),
   };
 }
 

@@ -87,10 +87,7 @@ export default function ConfirmActionDialog({
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>
-          <AlertDialogCancel
-            className={buttonClassName}
-            disabled={mutation.isPending}
-          >
+          <AlertDialogCancel className={buttonClassName} disabled={mutation.isPending}>
             {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction

@@ -9,9 +9,7 @@ import { and, eq, ne } from "drizzle-orm";
 export async function validateEraSlug(slug: string, excludeId?: string) {
   const count = await db.$count(
     eras,
-    excludeId
-      ? and(eq(eras.slug, slug), ne(eras.id, excludeId))
-      : eq(eras.slug, slug),
+    excludeId ? and(eq(eras.slug, slug), ne(eras.id, excludeId)) : eq(eras.slug, slug),
   );
 
   if (count > 0) {
@@ -25,9 +23,7 @@ export async function validateEraSlug(slug: string, excludeId?: string) {
 export async function validateEventSlug(slug: string, excludeId?: string) {
   const count = await db.$count(
     events,
-    excludeId
-      ? and(eq(events.slug, slug), ne(events.id, excludeId))
-      : eq(events.slug, slug),
+    excludeId ? and(eq(events.slug, slug), ne(events.id, excludeId)) : eq(events.slug, slug),
   );
 
   if (count > 0) {

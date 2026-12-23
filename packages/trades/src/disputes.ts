@@ -7,11 +7,7 @@ import {
 } from "@apollo/database/web/types";
 import { accountName, formatSerial } from "@apollo/util";
 import * as z from "zod";
-import {
-  formatPaymentText,
-  parsePaymentItem,
-  type PaymentItem,
-} from "./payment";
+import { formatPaymentText, parsePaymentItem, type PaymentItem } from "./payment";
 
 /**
  * A dispute staff hear about in Discord: one a party opened, or one
@@ -59,8 +55,7 @@ const disputeObjektSchema = z.object({
   season: z.string(),
 });
 type DisputeItem =
-  | ({ kind: "objekt" } & z.infer<typeof disputeObjektSchema>)
-  | ({ kind: "payment" } & PaymentItem);
+  ({ kind: "objekt" } & z.infer<typeof disputeObjektSchema>) | ({ kind: "payment" } & PaymentItem);
 
 // what each app reads after the dispute commits
 export type DisputeDetails = {
@@ -125,8 +120,7 @@ export function disputeWebhookRequest(
               type: 2,
               style: 5,
               label: "Open report",
-              url: new URL(`/admin/reports?report=${alert.reportId}`, origin)
-                .href,
+              url: new URL(`/admin/reports?report=${alert.reportId}`, origin).href,
             },
             {
               type: 2,
@@ -157,9 +151,7 @@ function sideSummary(
   tokens: DisputeDetails["tokens"],
   side: TradeSide,
 ) {
-  const lines = items
-    .filter((item) => item.sender === side)
-    .map((item) => itemLabel(item, tokens));
+  const lines = items.filter((item) => item.sender === side).map((item) => itemLabel(item, tokens));
   if (lines.length === 0) return "Nothing";
   const listed = lines.slice(0, MAX_LISTED_ITEMS).map((line) => `- ${line}`);
   const rest = lines.length - listed.length;

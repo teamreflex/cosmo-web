@@ -11,11 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { BinderEditor } from "@/hooks/use-binder-editor";
 import { m } from "@/i18n/messages";
-import {
-  binderLayoutLabel,
-  binderLayouts,
-  MAX_BINDER_PAGES,
-} from "@/lib/universal/binders";
+import { binderLayoutLabel, binderLayouts, MAX_BINDER_PAGES } from "@/lib/universal/binders";
 import { cn } from "@/lib/utils";
 import {
   IconArrowsSort,
@@ -127,9 +123,7 @@ export function EditorStatus({ saving }: { saving: boolean }) {
       role="status"
       className={cn(
         "shrink-0 text-xs transition-colors",
-        saving
-          ? "text-amber-600 dark:text-amber-400"
-          : "text-emerald-600 dark:text-emerald-400",
+        saving ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400",
       )}
     >
       {saving ? m.common_saving() : m.binder_editor_saved()}
@@ -233,13 +227,7 @@ function EditorMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={m.binder_editor_more()}
-          />
-        }
+        render={<Button variant="ghost" size="icon-sm" aria-label={m.binder_editor_more()} />}
       >
         <IconDots />
       </DropdownMenuTrigger>
@@ -307,11 +295,7 @@ type PageControlsProps = {
  * counter, and remove page shows on the last page of a binder with more than
  * one.
  */
-export function PageControls({
-  editor,
-  sheetOpen,
-  onRemoveLastPage,
-}: PageControlsProps) {
+export function PageControls({ editor, sheetOpen, onRemoveLastPage }: PageControlsProps) {
   const { page, binder } = editor;
   const previous = {
     "aria-label": m.binder_editor_previous_page(),
@@ -422,8 +406,7 @@ export function EditorHints() {
         <Key>{m.binder_editor_hint_click()}</Key> {m.binder_editor_hint_fill()}
       </span>
       <span>
-        <Key>{m.binder_editor_hint_drag_key()}</Key>{" "}
-        {m.binder_editor_hint_drag()}
+        <Key>{m.binder_editor_hint_drag_key()}</Key> {m.binder_editor_hint_drag()}
       </span>
       <span>
         <Key>×</Key> {m.binder_editor_hint_clear()}

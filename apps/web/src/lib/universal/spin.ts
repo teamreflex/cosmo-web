@@ -9,11 +9,7 @@ export type SpinCollection = Pick<Collection, "artist" | "season" | "class">;
 /**
  * Whether a spin of an objekt from the collection's own artist and season can mint it.
  */
-export function isSpinReward({
-  artist,
-  season,
-  class: className,
-}: SpinCollection) {
+export function isSpinReward({ artist, season, class: className }: SpinCollection) {
   switch (className) {
     case "First":
     case "Basic":

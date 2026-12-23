@@ -13,10 +13,7 @@ import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { $confirmSerial } from "@/lib/functions/serials";
 import { serialConfirmationsQuery } from "@/lib/queries/serials";
-import {
-  type ConfirmSerialInput,
-  confirmSerialSchema,
-} from "@/lib/universal/schema/serials";
+import { type ConfirmSerialInput, confirmSerialSchema } from "@/lib/universal/schema/serials";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconDeviceFloppy, IconLoader2 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -60,9 +57,7 @@ export default function ConfirmSerialCard() {
             name="tokenId"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="serial-token-id">
-                  {m.admin_serials_token_id()}
-                </FieldLabel>
+                <FieldLabel htmlFor="serial-token-id">{m.admin_serials_token_id()}</FieldLabel>
                 <Input
                   id="serial-token-id"
                   inputMode="numeric"
@@ -79,9 +74,7 @@ export default function ConfirmSerialCard() {
             name="serial"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="serial-value">
-                  {m.admin_serials_serial()}
-                </FieldLabel>
+                <FieldLabel htmlFor="serial-value">{m.admin_serials_serial()}</FieldLabel>
                 <Input
                   id="serial-value"
                   type="number"

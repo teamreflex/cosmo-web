@@ -32,12 +32,8 @@ export default function ListRenderer(props: Props) {
       const total = data.pages[0]?.total ?? 0;
       return (
         <span className="flex items-baseline gap-1">
-          <span className="text-foreground tabular-nums">
-            {formatCount(total)}
-          </span>
-          <span className="text-muted-foreground">
-            {m.list_header_objekts_label()}
-          </span>
+          <span className="text-foreground tabular-nums">{formatCount(total)}</span>
+          <span className="text-muted-foreground">{m.list_header_objekts_label()}</span>
         </span>
       );
     },

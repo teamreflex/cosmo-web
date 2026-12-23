@@ -187,13 +187,7 @@ export function classSort(a: string, b: string, artist: ValidArtist) {
   return aOrder - bOrder;
 }
 
-const handles = [
-  "0ct0ber19",
-  "withaseul",
-  "kimxxlip",
-  "zindoriyam",
-  "cher_ryppo",
-];
+const handles = ["0ct0ber19", "withaseul", "kimxxlip", "zindoriyam", "cher_ryppo"];
 export function randomHandle() {
   return handles[Math.floor(Math.random() * handles.length)];
 }

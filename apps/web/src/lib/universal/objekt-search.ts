@@ -23,9 +23,7 @@ export type SearchVocabulary = {
  * collection can satisfy them together.
  */
 export type SearchMatch =
-  | { kind: "all" }
-  | { kind: "ranges"; ranges: RangeFilter[] }
-  | { kind: "none"; unknown: string[] };
+  { kind: "all" } | { kind: "ranges"; ranges: RangeFilter[] } | { kind: "none"; unknown: string[] };
 
 // in the order a prefix or a misspelling that fits several columns is read
 const nameColumns = ["member", "season", "class"] as const;
@@ -66,10 +64,7 @@ const MIN_TYPO_LENGTH = 4;
  * narrowed by the other terms.
  * A term that isn't an exact name is read as a prefix, then as a name one typing mistake away.
  */
-export function parseObjektSearch(
-  query: string,
-  vocabulary: SearchVocabulary,
-): SearchMatch {
+export function parseObjektSearch(query: string, vocabulary: SearchVocabulary): SearchMatch {
   const words = fold(query)
     .split(/[\s,]+/)
     .filter((word) => word !== "");
@@ -79,9 +74,7 @@ export function parseObjektSearch(
   if (unknown.length > 0) return { kind: "none", unknown };
 
   const ranges = toRanges(terms);
-  return ranges.length > 0
-    ? { kind: "ranges", ranges }
-    : { kind: "none", unknown: [] };
+  return ranges.length > 0 ? { kind: "ranges", ranges } : { kind: "none", unknown: [] };
 }
 
 /**
@@ -104,10 +97,8 @@ function buildLexicon(vocabulary: SearchVocabulary): Lexicon {
     if (named.size > 0) exact[column].set(term, named);
   };
 
-  for (const member of vocabulary.members)
-    add("member", fold(member), [member]);
-  for (const season of vocabulary.seasons)
-    add("season", fold(season), [season]);
+  for (const member of vocabulary.members) add("member", fold(member), [member]);
+  for (const season of vocabulary.seasons) add("season", fold(season), [season]);
   for (const name of vocabulary.classes) add("class", fold(name), [name]);
   for (const number of vocabulary.collectionNos) {
     const folded = fold(number);
@@ -193,12 +184,8 @@ function readTerms(lexicon: Lexicon, words: string[]) {
     const [word = ""] = rest;
     const term =
       shortCodeTerm(lexicon, word) ??
-      nameTerm(lexicon, word, MIN_PREFIX_LENGTH, (name) =>
-        name.startsWith(word),
-      ) ??
-      nameTerm(lexicon, word, MIN_TYPO_LENGTH, (name) =>
-        withinOneEdit(word, name),
-      );
+      nameTerm(lexicon, word, MIN_PREFIX_LENGTH, (name) => name.startsWith(word)) ??
+      nameTerm(lexicon, word, MIN_TYPO_LENGTH, (name) => withinOneEdit(word, name));
     if (term) terms.push(term);
     else unknown.push(word);
     rest = rest.slice(1);
@@ -208,11 +195,7 @@ function readTerms(lexicon: Lexicon, words: string[]) {
 }
 
 function longestExactTerm(lexicon: Lexicon, words: string[]) {
-  for (
-    let count = Math.min(lexicon.maxWords, words.length);
-    count > 0;
-    count--
-  ) {
+  for (let count = Math.min(lexicon.maxWords, words.length); count > 0; count--) {
     const phrase = words.slice(0, count).join(" ");
     for (const column of columns) {
       const values = lexicon.exact[column].get(phrase);
@@ -231,8 +214,7 @@ function longestExactTerm(lexicon: Lexicon, words: string[]) {
  * A short code such as "aa101" or "b201z": a season's letters, then a collection number.
  */
 function shortCodeTerm(lexicon: Lexicon, word: string): Term | undefined {
-  const [, letters = "", number = ""] =
-    /^([a-z]+)(\d+[a-z]?)$/.exec(word) ?? [];
+  const [, letters = "", number = ""] = /^([a-z]+)(\d+[a-z]?)$/.exec(word) ?? [];
   const season = lexicon.seasonCodes.get(letters);
   const collectionNo = lexicon.exact.collectionNo.get(number);
   if (!season || !collectionNo) return undefined;
@@ -270,11 +252,7 @@ function nameTerm(
  */
 function withinOneEdit(from: string, to: string) {
   let shared = 0;
-  while (
-    shared < from.length &&
-    shared < to.length &&
-    from[shared] === to[shared]
-  ) {
+  while (shared < from.length && shared < to.length && from[shared] === to[shared]) {
     shared++;
   }
   const a = from.slice(shared);
@@ -284,10 +262,7 @@ function withinOneEdit(from: string, to: string) {
     a.slice(1) === b.slice(1) ||
     a.slice(1) === b ||
     a === b.slice(1) ||
-    (a.length > 1 &&
-      a[0] === b[1] &&
-      a[1] === b[0] &&
-      a.slice(2) === b.slice(2))
+    (a.length > 1 && a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2))
   );
 }
 
@@ -320,20 +295,14 @@ function toRanges(terms: Term[]): RangeFilter[] {
   const ranges = shortCodes.flatMap((code) => {
     const season = narrow(code.season, named.season);
     const collectionNo = narrow(code.collectionNo, named.collectionNo);
-    return season.length > 0 && collectionNo.length > 0
-      ? [range(season, collectionNo)]
-      : [];
+    return season.length > 0 && collectionNo.length > 0 ? [range(season, collectionNo)] : [];
   });
-  return [
-    ...new Map(ranges.map((filter) => [rangeKey(filter), filter])).values(),
-  ];
+  return [...new Map(ranges.map((filter) => [rangeKey(filter), filter])).values()];
 }
 
 /**
  * The values both hold, or every value when nothing narrows them.
  */
 function narrow(values: readonly string[], within: ReadonlySet<string>) {
-  return within.size === 0
-    ? [...values]
-    : values.filter((value) => within.has(value));
+  return within.size === 0 ? [...values] : values.filter((value) => within.has(value));
 }

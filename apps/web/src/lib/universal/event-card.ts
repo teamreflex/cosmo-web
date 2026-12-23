@@ -42,9 +42,7 @@ export type EventCard = {
  * after the last time on the line.
  */
 export function eventDates(start: Date, end: Date | null) {
-  return end === null
-    ? `${kstDate(start)} KST ~ Present`
-    : kstRange(start, end).join(" ");
+  return end === null ? `${kstDate(start)} KST ~ Present` : kstRange(start, end).join(" ");
 }
 
 /**
@@ -52,8 +50,7 @@ export function eventDates(start: Date, end: Date | null) {
  * as an album event named after its era does.
  */
 export function sameName(a: string, b: string) {
-  const key = (name: string) =>
-    name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const key = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   return key(a) === key(b);
 }
 
@@ -101,15 +98,11 @@ export function nameLines(name: string, size: number) {
  */
 export function nameSize(name: string) {
   const words = name.split(/\s+/);
-  let size =
-    NAME_SIZES.find((step) => graphemes(name).length <= step.upTo)?.size ??
-    NAME_MIN_SIZE;
+  let size = NAME_SIZES.find((step) => graphemes(name).length <= step.upTo)?.size ?? NAME_MIN_SIZE;
   while (
     size > NAME_MIN_SIZE &&
     (nameLines(name, size) > NAME_MAX_LINES ||
-      words.some(
-        (word) => displayWidth(word, NAME_TRACKING) * size > NAME_WIDTH,
-      ))
+      words.some((word) => displayWidth(word, NAME_TRACKING) * size > NAME_WIDTH))
   ) {
     size -= 2;
   }
@@ -121,13 +114,8 @@ export function nameSize(name: string) {
  * at DM Sans Bold's average of 0.55em a character.
  */
 export function eraNameSize(name: string) {
-  const longest = Math.max(
-    ...name.split(/\s+/).map((word) => graphemes(word).length),
-  );
-  return Math.min(
-    graphemes(name).length > 24 ? 24 : 26,
-    Math.floor(236 / (0.55 * longest)),
-  );
+  const longest = Math.max(...name.split(/\s+/).map((word) => graphemes(word).length));
+  return Math.min(graphemes(name).length > 24 ? 24 : 26, Math.floor(236 / (0.55 * longest)));
 }
 
 /**
@@ -159,10 +147,7 @@ const DEEP = 0.07;
 export function cardPalette(color: string) {
   const tone = deepen(color);
   let steps = 0;
-  while (
-    steps < 50 &&
-    luminance(mix(mix(tone, color, 0.5), tone, steps / 50)) > LIGHT
-  ) {
+  while (steps < 50 && luminance(mix(mix(tone, color, 0.5), tone, steps / 50)) > LIGHT) {
     steps++;
   }
   return { tone, veil: steps / 50, ink: inkOn(color) };
@@ -172,11 +157,7 @@ function deepen(color: string) {
   if (luminance(color) <= LIGHT) return color;
   const [hue, saturation, lightness] = toHsl(color);
   let deep = color;
-  for (
-    let step = 0;
-    step * 0.01 < lightness && luminance(deep) > DEEP;
-    step++
-  ) {
+  for (let step = 0; step * 0.01 < lightness && luminance(deep) > DEEP; step++) {
     deep = fromHsl(hue, Math.min(saturation, 0.4), lightness - step * 0.01);
   }
   return deep;

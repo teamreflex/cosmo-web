@@ -1,7 +1,4 @@
-import {
-  OverlayIcon,
-  OverlayIconButton,
-} from "@/components/objekt/overlay/corner-overlay";
+import { OverlayIcon, OverlayIconButton } from "@/components/objekt/overlay/corner-overlay";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,11 +61,7 @@ export default function AddToBinder({ collectionName, tokenId }: Props) {
             <DropdownMenuLabel>{collectionName}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <ErrorBoundary
-              fallback={
-                <DropdownMenuItem disabled>
-                  {m.binder_shelf_error()}
-                </DropdownMenuItem>
-              }
+              fallback={<DropdownMenuItem disabled>{m.binder_shelf_error()}</DropdownMenuItem>}
             >
               <Suspense
                 fallback={
@@ -116,12 +109,7 @@ type BinderMenuItemsProps = {
   onCreate: (() => void) | undefined;
 };
 
-function BinderMenuItems({
-  tokenId,
-  pendingId,
-  onAdd,
-  onCreate,
-}: BinderMenuItemsProps) {
+function BinderMenuItems({ tokenId, pendingId, onAdd, onCreate }: BinderMenuItemsProps) {
   const { data: binders } = useSuspenseQuery(binderMenuQuery(tokenId));
 
   // with no binders yet, the objekt goes into the one made here
@@ -170,9 +158,7 @@ function BinderItem({ binder, isPending, onSelect }: BinderItemProps) {
     <DropdownMenuItem
       className="group justify-between truncate"
       disabled={holding}
-      aria-label={
-        holding ? undefined : m.binder_add_named({ name: binder.name })
-      }
+      aria-label={holding ? undefined : m.binder_add_named({ name: binder.name })}
       // stays open until the objekt lands, like the list rows
       closeOnClick={false}
       onClick={() => {
@@ -188,9 +174,7 @@ function BinderItem({ binder, isPending, onSelect }: BinderItemProps) {
         <span>{binder.name}</span>
       </div>
       {holding ? (
-        <span className="text-xs text-muted-foreground">
-          {m.binder_add_already_in()}
-        </span>
+        <span className="text-xs text-muted-foreground">{m.binder_add_already_in()}</span>
       ) : isPending ? (
         <IconLoader2 className="h-4 w-4 animate-spin" />
       ) : (

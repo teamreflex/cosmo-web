@@ -1,9 +1,5 @@
 import { m } from "@/i18n/messages";
-import {
-  describeCounterDiff,
-  offerSideText,
-  partyName,
-} from "@/lib/client/trade-listings";
+import { describeCounterDiff, offerSideText, partyName } from "@/lib/client/trade-listings";
 import { itemName, offerRoles, tradeTimeFormat } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
 import { counterDiff } from "@/lib/universal/trade-listings";
@@ -81,12 +77,7 @@ export function OfferActions({
   return actions.map((action) => {
     const { variant, icon: Icon, label } = actionButtons[action];
     return (
-      <Button
-        key={action}
-        variant={variant}
-        className={className}
-        onClick={() => onOpen(action)}
-      >
+      <Button key={action} variant={variant} className={className} onClick={() => onOpen(action)}>
         <Icon />
         {label()}
       </Button>
@@ -129,9 +120,7 @@ export function OfferStrip({
     parent === null ? null : (
       <p className="text-xs text-muted-foreground">
         <ParaglideMessage
-          message={
-            parentLines[parent.kind][side === answeredBy ? "them" : "of"]
-          }
+          message={parentLines[parent.kind][side === answeredBy ? "them" : "of"]}
           inputs={{ name: side === answeredBy ? sender : recipient }}
           markup={{
             ...bold,
@@ -174,14 +163,8 @@ export function OfferStrip({
   // only an offer on a listing, or a counter to one, carries a payment
   const { payment } = trade;
   const terms = payment !== null && {
-    give: offerSideText(
-      counts.give,
-      payment.sender === proposedBy ? payment : null,
-    ),
-    get: offerSideText(
-      counts.get,
-      payment.sender === answeredBy ? payment : null,
-    ),
+    give: offerSideText(counts.give, payment.sender === proposedBy ? payment : null),
+    get: offerSideText(counts.get, payment.sender === answeredBy ? payment : null),
   };
   return (
     <div className="flex flex-wrap items-center gap-3 border-t border-amber-500/40 bg-amber-500/10 px-4 py-3">
@@ -189,26 +172,24 @@ export function OfferStrip({
         <p className="font-medium">
           {terms !== false
             ? side === proposedBy
-              ? (counter
-                  ? m.trade_page_offer_terms_counter_you
-                  : m.trade_page_offer_terms_you)({
+              ? (counter ? m.trade_page_offer_terms_counter_you : m.trade_page_offer_terms_you)({
                   name: recipient,
                   ...terms,
                 })
-              : (counter
-                  ? m.trade_page_offer_terms_counter_staff
-                  : m.trade_page_offer_terms_staff)({
-                  sender,
-                  recipient,
-                  ...terms,
-                })
+              : (counter ? m.trade_page_offer_terms_counter_staff : m.trade_page_offer_terms_staff)(
+                  {
+                    sender,
+                    recipient,
+                    ...terms,
+                  },
+                )
             : side === proposedBy
-              ? (counter
-                  ? m.trade_page_offer_waiting_counter_you
-                  : m.trade_page_offer_waiting_you)({
-                  name: recipient,
-                  ...counts,
-                })
+              ? (counter ? m.trade_page_offer_waiting_counter_you : m.trade_page_offer_waiting_you)(
+                  {
+                    name: recipient,
+                    ...counts,
+                  },
+                )
               : (counter
                   ? m.trade_page_offer_waiting_counter_staff
                   : m.trade_page_offer_waiting_staff)({
@@ -284,13 +265,7 @@ const endedCopies = {
  * left its holder's account or turned untransferable, or saying the poster
  * edited the listing). A counter's ending names it a counter.
  */
-export function OfferEndedAlert({
-  trade,
-  side,
-}: {
-  trade: OfferTrade;
-  side: TradeSide | null;
-}) {
+export function OfferEndedAlert({ trade, side }: { trade: OfferTrade; side: TradeSide | null }) {
   const { proposedBy, answeredBy, sender, recipient } = offerRoles(trade);
   const copy = endedCopies[offerKind(trade)];
 
@@ -321,12 +296,11 @@ export function OfferEndedAlert({
                 ? copy.declinedYou({ name: sender })
                 : copy.declinedStaff({ sender, recipient })}
           </AlertTitle>
-          {side === proposedBy &&
-            (trade.listingId === null || side === "to") && (
-              <AlertDescription>
-                <NewOfferNote trade={trade} side={side} />
-              </AlertDescription>
-            )}
+          {side === proposedBy && (trade.listingId === null || side === "to") && (
+            <AlertDescription>
+              <NewOfferNote trade={trade} side={side} />
+            </AlertDescription>
+          )}
         </Alert>
       );
     case "withdrawn":
@@ -334,9 +308,7 @@ export function OfferEndedAlert({
         <Alert>
           <IconArrowBackUp />
           <AlertTitle>
-            {side === proposedBy
-              ? copy.withdrawnYou()
-              : copy.withdrawnThem({ name: sender })}
+            {side === proposedBy ? copy.withdrawnYou() : copy.withdrawnThem({ name: sender })}
           </AlertTitle>
           <AlertDescription>
             {side === answeredBy
@@ -352,9 +324,7 @@ export function OfferEndedAlert({
         <Alert>
           <IconHourglassEmpty />
           <AlertTitle>
-            {side === answeredBy
-              ? copy.expiredYou()
-              : copy.expiredThem({ name: recipient })}
+            {side === answeredBy ? copy.expiredYou() : copy.expiredThem({ name: recipient })}
           </AlertTitle>
           <AlertDescription>
             {copy.expiredNote({ hours: OFFER_WINDOW / 3_600_000 })}
@@ -384,9 +354,7 @@ export function OfferEndedAlert({
           </Alert>
         );
       }
-      const item = trade.items.find(
-        ({ tokenId }) => tokenId === stale?.tokenId,
-      );
+      const item = trade.items.find(({ tokenId }) => tokenId === stale?.tokenId);
       return (
         <Alert variant="destructive">
           <IconExchangeOff />
@@ -432,11 +400,7 @@ function NewOfferNote({
 }) {
   const { listingId } = trade;
   const shown =
-    listingId !== null
-      ? side === "to"
-      : eitherParty
-        ? side !== null
-        : side === trade.proposedBy;
+    listingId !== null ? side === "to" : eitherParty ? side !== null : side === trade.proposedBy;
   if (!shown) return null;
   return (
     <p>
@@ -491,13 +455,7 @@ const counteredCopies = {
  * width for a party.
  * A counter that was itself countered reads as its answerer sending a new counter.
  */
-function CounteredAlert({
-  trade,
-  side,
-}: {
-  trade: OfferTrade;
-  side: TradeSide | null;
-}) {
+function CounteredAlert({ trade, side }: { trade: OfferTrade; side: TradeSide | null }) {
   const { counter } = trade;
   const { proposedBy, answeredBy, sender, recipient } = offerRoles(trade);
   const { added, removed, units, amount } = counterChanges(trade);
@@ -521,12 +479,8 @@ function CounteredAlert({
             : copy.them({ name: recipient })}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-1 text-pretty [&_p:not(:last-child)]:mb-0">
-        {!swapped && added !== "" && (
-          <p>{m.trade_page_counter_added({ added })}</p>
-        )}
-        {!swapped && removed !== "" && (
-          <p>{m.trade_page_counter_removed({ removed })}</p>
-        )}
+        {!swapped && added !== "" && <p>{m.trade_page_counter_added({ added })}</p>}
+        {!swapped && removed !== "" && <p>{m.trade_page_counter_removed({ removed })}</p>}
         {units !== null && <p>{m.trade_page_counter_units(units)}</p>}
         {amount !== null && <p>{m.trade_page_counter_amount(amount)}</p>}
         <p>
@@ -584,13 +538,7 @@ function counterChanges({ items, counter, payment }: OfferTrade) {
 }
 
 // the way from a countered offer to its counter
-export function CounterLink({
-  counterId,
-  className,
-}: {
-  counterId: string;
-  className?: string;
-}) {
+export function CounterLink({ counterId, className }: { counterId: string; className?: string }) {
   return (
     <Link
       to="/trade/$id"

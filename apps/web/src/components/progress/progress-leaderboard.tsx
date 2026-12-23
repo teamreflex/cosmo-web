@@ -19,9 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import ProgressLeaderboardContent, {
-  LeaderboardSkeleton,
-} from "./progress-leaderboard-content";
+import ProgressLeaderboardContent, { LeaderboardSkeleton } from "./progress-leaderboard-content";
 import { ProgressTypeTabs } from "./progress-type-filter";
 
 type Props = {
@@ -33,11 +31,7 @@ type Props = {
 /**
  * The member's top collectors, opened from the rank card via the search params.
  */
-export default function ProgressLeaderboard({
-  address,
-  member,
-  seasons,
-}: Props) {
+export default function ProgressLeaderboard({ address, member, seasons }: Props) {
   const { filters, setFilters, setFilter } = useProgressFilters();
 
   function close() {
@@ -48,12 +42,8 @@ export default function ProgressLeaderboard({
     <Sheet open={filters.leaderboard === true} onOpenChange={close}>
       <SheetContent className="gap-0 overflow-y-scroll outline-hidden sm:max-w-md">
         <SheetHeader className="flex-col-reverse gap-1.5 border-b p-5">
-          <SheetTitle className="font-cosmo text-2xl leading-none uppercase">
-            {member}
-          </SheetTitle>
-          <SheetDescription className="font-semibold">
-            {m.progress_leaderboard()}
-          </SheetDescription>
+          <SheetTitle className="font-cosmo text-2xl leading-none uppercase">{member}</SheetTitle>
+          <SheetDescription className="font-semibold">{m.progress_leaderboard()}</SheetDescription>
         </SheetHeader>
 
         <div className="flex flex-wrap gap-2 border-b p-5 pt-4">
@@ -104,9 +94,7 @@ function SeasonSelect(props: SeasonSelectProps) {
     );
   const items = [
     { value: "all", label: m.progress_all_seasons() },
-    ...data.flatMap(({ seasons }) =>
-      seasons.map((season) => ({ value: season, label: season })),
-    ),
+    ...data.flatMap(({ seasons }) => seasons.map((season) => ({ value: season, label: season }))),
   ];
 
   return (
@@ -117,10 +105,7 @@ function SeasonSelect(props: SeasonSelectProps) {
         if (value !== null) props.update(value === "all" ? undefined : value);
       }}
     >
-      <SelectTrigger
-        aria-label={m.progress_season()}
-        className="min-w-32 flex-1"
-      >
+      <SelectTrigger aria-label={m.progress_season()} className="min-w-32 flex-1">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

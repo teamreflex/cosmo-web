@@ -42,14 +42,7 @@ export default function CollectionDisplay({ collection }: Props) {
           className="relative aspect-photocard overflow-hidden rounded-photocard bg-secondary"
         >
           {live.frontMedia ? (
-            <video
-              src={live.frontMedia}
-              className="w-full"
-              autoPlay
-              loop
-              muted
-              playsInline
-            />
+            <video src={live.frontMedia} className="w-full" autoPlay loop muted playsInline />
           ) : (
             <img
               src={getObjektFrontImageUrl(live, "grid")}
@@ -64,13 +57,9 @@ export default function CollectionDisplay({ collection }: Props) {
       </div>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-muted-foreground">
-          {m.admin_collection_field_collection_id()}
-        </dt>
+        <dt className="text-muted-foreground">{m.admin_collection_field_collection_id()}</dt>
         <dd className="truncate font-mono">{collection.collectionId}</dd>
-        <dt className="text-muted-foreground">
-          {m.admin_collection_field_slug()}
-        </dt>
+        <dt className="text-muted-foreground">{m.admin_collection_field_slug()}</dt>
         <dd className="truncate font-mono">{collection.slug}</dd>
       </dl>
     </div>

@@ -3,10 +3,7 @@ import { ExpectedError } from "@/lib/universal/errors/expected";
 import { numberLegacyListCopies } from "@/lib/universal/lists";
 import { collections, objekts } from "@apollo/database/indexer/schema";
 import { objektListEntries, objektLists } from "@apollo/database/web/schema";
-import {
-  type TradeNotificationsJob,
-  TradeNotificationsQueue,
-} from "@apollo/queue";
+import { type TradeNotificationsJob, TradeNotificationsQueue } from "@apollo/queue";
 import { captureException } from "@sentry/bun";
 import { and, eq, inArray } from "drizzle-orm";
 import type { alias } from "drizzle-orm/pg-core";
@@ -18,11 +15,7 @@ import { Runtime } from "../runtime.server";
  * the caller's transaction, under slugs that are free for the user, so the
  * copy can't fail on the (user, slug) unique index.
  */
-export async function importObjektLists(
-  executor: DbOrTx,
-  userId: string,
-  address: string,
-) {
+export async function importObjektLists(executor: DbOrTx, userId: string, address: string) {
   const lists = await executor.query.lists.findMany({
     where: {
       userAddress: address,
@@ -73,11 +66,7 @@ export async function importObjektLists(
  * connection or a transaction so callers inside a tx run the check on the
  * same snapshot as their writes.
  */
-export async function assertUserOwnsList(
-  id: string,
-  userId: string,
-  conn: DbOrTx = db,
-) {
+export async function assertUserOwnsList(id: string, userId: string, conn: DbOrTx = db) {
   const count = await conn.$count(
     objektLists,
     and(eq(objektLists.id, id), eq(objektLists.userId, userId)),
@@ -133,9 +122,9 @@ export async function withOwnedTokenSlugs<T extends { tokenId: string }>(
  * and a client retry would repeat it, stacking want-list quantities twice.
  */
 export async function queueTradeNotifications(job: TradeNotificationsJob) {
-  await Runtime.runPromise(
-    TradeNotificationsQueue.use((queue) => queue.offer(job)),
-  ).catch(captureException);
+  await Runtime.runPromise(TradeNotificationsQueue.use((queue) => queue.offer(job))).catch(
+    captureException,
+  );
 }
 
 // `objekt_lists` under an alias, as the trade pair reads join it to itself
@@ -146,11 +135,7 @@ type ObjektListAlias = ReturnType<typeof alias<typeof objektLists, string>>;
  * with, the same user's. Both are discoverable, the pairs Trade Matches
  * shows, unless `discoverable` is false, for the caller's own pairs.
  */
-export function tradePair(
-  h: ObjektListAlias,
-  w: ObjektListAlias,
-  discoverable = true,
-) {
+export function tradePair(h: ObjektListAlias, w: ObjektListAlias, discoverable = true) {
   return and(
     eq(w.id, h.linkedWantListId),
     eq(h.type, "have"),

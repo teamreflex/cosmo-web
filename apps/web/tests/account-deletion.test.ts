@@ -16,9 +16,7 @@ function minutesAgo(minutes: number) {
 
 describe("isFreshSession", () => {
   test("is fresh when signed in a minute before the limit", () => {
-    expect(isFreshSession(minutesAgo(FRESH_SESSION_MINUTES - 1), now)).toBe(
-      true,
-    );
+    expect(isFreshSession(minutesAgo(FRESH_SESSION_MINUTES - 1), now)).toBe(true);
   });
 
   test("is stale when signed in exactly at the limit", () => {
@@ -31,9 +29,7 @@ describe("deletionStep", () => {
     ["a fresh", 0],
     ["a stale", 60],
   ])("sends an email to a real address on %s session", (_, minutes) => {
-    expect(deletionStep("nites@example.com", minutesAgo(minutes), now)).toBe(
-      "send-email",
-    );
+    expect(deletionStep("nites@example.com", minutesAgo(minutes), now)).toBe("send-email");
   });
 
   /**
@@ -50,9 +46,7 @@ describe("deletionStep", () => {
 
 describe("deletionProofRefusal", () => {
   test("leaves an emailed token to be consumed", () => {
-    expect(
-      deletionProofRefusal({ kind: "email", token: "abc" }, "send-email"),
-    ).toBe(null);
+    expect(deletionProofRefusal({ kind: "email", token: "abc" }, "send-email")).toBe(null);
   });
 
   test.each([
@@ -62,9 +56,7 @@ describe("deletionProofRefusal", () => {
   ] satisfies [DeletionStep, AccountErrorCode | null][])(
     "answers a fresh session at %s with %p",
     (step, refusal) => {
-      expect(deletionProofRefusal({ kind: "fresh-session" }, step)).toBe(
-        refusal,
-      );
+      expect(deletionProofRefusal({ kind: "fresh-session" }, step)).toBe(refusal);
     },
   );
 });

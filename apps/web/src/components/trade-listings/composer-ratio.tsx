@@ -8,8 +8,7 @@ import ComposerStepper from "./composer-stepper";
  * with what one trade asks for, "2 + $3.00"; or `offers`: no asking price,
  * or several options, which shows no want side.
  */
-export type RatioWant =
-  { kind: "offers" } | { kind: "objekts" | "price"; text: string };
+export type RatioWant = { kind: "offers" } | { kind: "objekts" | "price"; text: string };
 
 type Props = {
   /** how many of the offered objekts one trade takes */
@@ -86,10 +85,7 @@ export default function ComposerRatio({
           />
           {want.kind !== "offers" && (
             <>
-              <span
-                aria-hidden
-                className="font-mono text-2xl text-muted-foreground"
-              >
+              <span aria-hidden className="font-mono text-2xl text-muted-foreground">
                 :
               </span>
               {get?.stepper}
@@ -122,13 +118,7 @@ export default function ComposerRatio({
             />
           )}
         </p>
-        <p
-          className={
-            note.short
-              ? "text-amber-700 dark:text-amber-500"
-              : "text-muted-foreground"
-          }
-        >
+        <p className={note.short ? "text-amber-700 dark:text-amber-500" : "text-muted-foreground"}>
           {note.text}
         </p>
         {children}
@@ -138,7 +128,5 @@ export default function ComposerRatio({
 }
 
 function Bold({ children }: { children?: ReactNode }) {
-  return (
-    <strong className="font-mono font-bold tabular-nums">{children}</strong>
-  );
+  return <strong className="font-mono font-bold tabular-nums">{children}</strong>;
 }

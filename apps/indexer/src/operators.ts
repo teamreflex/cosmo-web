@@ -1,12 +1,7 @@
 import { Addresses } from "@apollo/util";
 import type { Store } from "@subsquid/typeorm-store";
 import * as z from "zod";
-import {
-  matchReveals,
-  operationCalls,
-  transactionCalls,
-  transferabilityUpdates,
-} from "./calls";
+import { matchReveals, operationCalls, transactionCalls, transferabilityUpdates } from "./calls";
 import { fatal, settleAll } from "./errors";
 import type {
   OperatorCall,
@@ -45,8 +40,7 @@ export async function assertContractsReviewed(
   upgrades: Upgrade[],
 ) {
   const operators = roleGrants.filter(
-    (grant) =>
-      grant.role === OPERATOR_ROLE && !OPERATORS.includes(grant.account),
+    (grant) => grant.role === OPERATOR_ROLE && !OPERATORS.includes(grant.account),
   );
   if (operators.length > 0) {
     ctx.log.error(
@@ -89,9 +83,7 @@ export async function readReveals(
   try {
     return matchReveals(revealed, transactions, Addresses.GRAVITY);
   } catch (cause) {
-    ctx.log.error(
-      `Unable to read the reveals of transactions ${hashes(revealed).join(", ")}`,
-    );
+    ctx.log.error(`Unable to read the reveals of transactions ${hashes(revealed).join(", ")}`);
     throw await fatal(new Error("reveal decoding failed", { cause }), {
       fingerprint: "indexer-reveal-decoding-failed",
       tag: "reveal",
@@ -182,14 +174,11 @@ async function fetchByHash<Result extends { blockHash: string }>(
     ctx.log.error(
       `Unable to fetch ${failedHashes.length}/${blocks.size} transactions with ${method}: ${failedHashes.join(", ")}`,
     );
-    throw await fatal(
-      new Error("transaction fetch failed", { cause: failure }),
-      {
-        fingerprint: "indexer-transaction-fetch-failed",
-        tag: "transaction",
-        extra: { method, failedHashes, total: blocks.size },
-      },
-    );
+    throw await fatal(new Error("transaction fetch failed", { cause: failure }), {
+      fingerprint: "indexer-transaction-fetch-failed",
+      tag: "transaction",
+      extra: { method, failedHashes, total: blocks.size },
+    });
   }
 
   return new Map(fulfilled.map(({ item: [hash], value }) => [hash, value]));

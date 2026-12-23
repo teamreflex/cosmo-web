@@ -128,32 +128,22 @@ describe("setRangeArtists", () => {
 });
 
 describe("rangeArtistUnused", () => {
-  const rosters = new Map(
-    [...values].map(([artist, { member }]) => [artist, member]),
-  );
+  const rosters = new Map([...values].map(([artist, { member }]) => [artist, member]));
 
   test("an artist none of the members belong to is unused", () => {
-    expect(
-      rangeArtistUnused(
-        { artist: ["triples", "artms"], member: ["JinSoul"] },
-        rosters,
-      ),
-    ).toBe(true);
+    expect(rangeArtistUnused({ artist: ["triples", "artms"], member: ["JinSoul"] }, rosters)).toBe(
+      true,
+    );
   });
 
   test("a member of each artist uses them all, in any casing of the artist", () => {
     expect(
-      rangeArtistUnused(
-        { artist: ["tripleS", "ARTMS"], member: ["JinSoul", "SeoYeon"] },
-        rosters,
-      ),
+      rangeArtistUnused({ artist: ["tripleS", "ARTMS"], member: ["JinSoul", "SeoYeon"] }, rosters),
     ).toBe(false);
   });
 
   test("without members, or without artists, nothing is unused", () => {
-    expect(
-      rangeArtistUnused({ artist: ["triples", "artms"], member: [] }, rosters),
-    ).toBe(false);
+    expect(rangeArtistUnused({ artist: ["triples", "artms"], member: [] }, rosters)).toBe(false);
     expect(rangeArtistUnused({ member: ["JinSoul"] }, rosters)).toBe(false);
   });
 });

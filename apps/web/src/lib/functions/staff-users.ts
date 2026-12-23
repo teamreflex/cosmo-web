@@ -14,11 +14,7 @@ import {
   unbanUserInputSchema,
 } from "@/lib/universal/schema/staff-users";
 import type { RoleUser } from "@/lib/universal/staff-users";
-import {
-  cosmoAccounts,
-  tradeFeedback,
-  user,
-} from "@apollo/database/web/schema";
+import { cosmoAccounts, tradeFeedback, user } from "@apollo/database/web/schema";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { eq, inArray, sql } from "drizzle-orm";
@@ -77,12 +73,7 @@ export const $banUser = createServerFn({ method: "POST" })
         detail: { kind: "ban", expiresIn: data.expiresIn, reason: data.reason },
       });
       if (linkedReport) {
-        await resolveTargetReports(
-          tx,
-          staffId,
-          linkedReport.targetType,
-          linkedReport.targetId,
-        );
+        await resolveTargetReports(tx, staffId, linkedReport.targetType, linkedReport.targetId);
       }
       return banned;
     });
@@ -106,11 +97,9 @@ export const $unbanUser = createServerFn({ method: "POST" })
   .middleware([staffMiddleware({ user: ["ban"] })])
   .validator(unbanUserInputSchema)
   .handler(async ({ data, context }) => {
-    await guardUserChange(
-      { id: context.session.user.id, role: context.role },
-      data.userId,
-      { kind: "unban" },
-    );
+    await guardUserChange({ id: context.session.user.id, role: context.role }, data.userId, {
+      kind: "unban",
+    });
 
     await auth.api.unbanUser({
       headers: getRequestHeaders(),

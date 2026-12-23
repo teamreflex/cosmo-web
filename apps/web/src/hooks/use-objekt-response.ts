@@ -35,9 +35,7 @@ export function objektOptions<
   TError = DefaultError,
   TQueryKey extends QueryKey = QueryKey,
   TPageParam = number,
->(
-  opts: ObjektResponseOptions<TResponse, TItem, TError, TQueryKey, TPageParam>,
-) {
+>(opts: ObjektResponseOptions<TResponse, TItem, TError, TQueryKey, TPageParam>) {
   return opts;
 }
 
@@ -50,9 +48,7 @@ export function useObjektResponse<
   TError = DefaultError,
   TQueryKey extends QueryKey = QueryKey,
   TPageParam = number,
->(
-  opts: ObjektResponseOptions<TResponse, TItem, TError, TQueryKey, TPageParam>,
-) {
+>(opts: ObjektResponseOptions<TResponse, TItem, TError, TQueryKey, TPageParam>) {
   const query = useSuspenseInfiniteQuery(opts.query);
 
   const items = opts.getItems(query.data);

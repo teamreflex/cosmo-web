@@ -3,9 +3,7 @@ import type { TradeView } from "@/lib/universal/trades";
 import type { TradeSide } from "@apollo/database/web/types";
 import { otherSide } from "@apollo/trades/lifecycle";
 import { useState } from "react";
-import FeedbackLeaveDialog, {
-  type FeedbackWindow,
-} from "./feedback-leave-dialog";
+import FeedbackLeaveDialog, { type FeedbackWindow } from "./feedback-leave-dialog";
 
 /**
  * The leave-feedback dialog and what opens it. The dialog keeps the rating
@@ -19,8 +17,7 @@ export function useFeedbackLeave(trade: TradeView, side: TradeSide) {
   }>();
 
   return {
-    leave: (feedbackWindow: FeedbackWindow) =>
-      setLeaving({ open: true, feedbackWindow }),
+    leave: (feedbackWindow: FeedbackWindow) => setLeaving({ open: true, feedbackWindow }),
     dialog: leaving !== undefined && (
       <FeedbackLeaveDialog
         trade={trade}

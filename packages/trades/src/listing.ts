@@ -57,9 +57,7 @@ export function listingTypesOf(listing: {
   options: readonly { objektWants: number }[];
 }): ListingType[] {
   const types = new Set(
-    listing.options.map(({ objektWants }) =>
-      listingType({ ...listing, objektWants }),
-    ),
+    listing.options.map(({ objektWants }) => listingType({ ...listing, objektWants })),
   );
   return listingTypes.filter((type) => types.has(type));
 }
@@ -107,10 +105,7 @@ const wantSchema = z.discriminatedUnion("kind", [
     slugs: z
       .array(slugSchema)
       .min(2, 'An "any of" row needs at least two collections')
-      .max(
-        MAX_CHOICE_OPTIONS,
-        `An "any of" row can name at most ${MAX_CHOICE_OPTIONS} collections`,
-      )
+      .max(MAX_CHOICE_OPTIONS, `An "any of" row can name at most ${MAX_CHOICE_OPTIONS} collections`)
       .refine(isDistinct, {
         error: 'Each collection can only be in an "any of" row once',
       }),
@@ -133,33 +128,25 @@ const optionSchema = z
   .min(1, "Ask for at least one objekt or a payment")
   .max(MAX_WANT_ROWS, `An option can have at most ${MAX_WANT_ROWS} rows`)
   .refine(
-    (wants) =>
-      isDistinct(
-        wants.flatMap((want) => (want.kind === "exact" ? [want.slug] : [])),
-      ),
+    (wants) => isDistinct(wants.flatMap((want) => (want.kind === "exact" ? [want.slug] : []))),
     { error: "Ask for each objekt in one row and raise its count instead" },
   )
   .refine(
     (wants) =>
-      rangesDistinct(
-        wants.flatMap((want) => (want.kind === "range" ? [want.ranges] : [])),
-      ),
+      rangesDistinct(wants.flatMap((want) => (want.kind === "range" ? [want.ranges] : []))),
     { error: "Each range can only be asked for once" },
   )
   .refine(
     (wants) =>
-      choicesDistinct(
-        wants.flatMap((want) => (want.kind === "choice" ? [want.slugs] : [])),
-      ),
+      choicesDistinct(wants.flatMap((want) => (want.kind === "choice" ? [want.slugs] : []))),
     { error: "Each set of collections can only be asked for once" },
   )
   .refine((wants) => totalWanted(wants) <= MAX_TOTAL_WANTED, {
     error: `An option can ask for at most ${MAX_TOTAL_WANTED} objekts in total`,
   })
-  .refine(
-    (wants) => wants.filter((want) => want.kind === "payment").length <= 1,
-    { error: "An option can ask for one payment" },
-  );
+  .refine((wants) => wants.filter((want) => want.kind === "payment").length <= 1, {
+    error: "An option can ask for one payment",
+  });
 
 // one want row of an option, as the schema parses it
 export type OptionWant = z.output<typeof wantSchema>;
@@ -211,10 +198,7 @@ const listingFields = {
   options: z
     .array(optionSchema)
     .min(1, "Ask for at least one objekt or a payment")
-    .max(
-      MAX_LISTING_OPTIONS,
-      `A listing can have at most ${MAX_LISTING_OPTIONS} options`,
-    )
+    .max(MAX_LISTING_OPTIONS, `A listing can have at most ${MAX_LISTING_OPTIONS} options`)
     .superRefine((options, ctx) => {
       const keys = options.map(optionKey);
       keys.forEach((key, index) => {
@@ -231,14 +215,9 @@ const listingFields = {
    * How many trades fill each option, in the options' order, on a listing that closes once it has
    * all of one of them. Left out, it stays open for as long as its pool lasts.
    */
-  trades: z
-    .array(z.int().min(1).max(MAX_PER_ROW))
-    .max(MAX_LISTING_OPTIONS)
-    .optional(),
+  trades: z.array(z.int().min(1).max(MAX_PER_ROW)).max(MAX_LISTING_OPTIONS).optional(),
   // what the poster pays for each unit, whichever option is given, left out when it only takes offers
-  offeredPayment: z
-    .strictObject({ amount: amountSchema.optional() })
-    .optional(),
+  offeredPayment: z.strictObject({ amount: amountSchema.optional() }).optional(),
   // the currency, methods and offer mode of the listing's payment, on either side
   payment: z
     .strictObject({
@@ -259,9 +238,7 @@ const listingFields = {
  * of ranges in any order. Rows whose ranges merely overlap are distinct.
  */
 export function rangesDistinct(rows: readonly (readonly RangeFilter[])[]) {
-  return isDistinct(
-    rows.map((ranges) => JSON.stringify(sorted(ranges.map(rangeKey)))),
-  );
+  return isDistinct(rows.map((ranges) => JSON.stringify(sorted(ranges.map(rangeKey)))));
 }
 
 /**
@@ -354,16 +331,12 @@ export function paymentTakesOffers({
  * each priced row has an asking price unless the listing only takes
  * offers; the poster's payment on top of their objekts is a fixed price.
  */
-function withPaymentRules<TSchema extends z.ZodType<PaymentFields>>(
-  schema: TSchema,
-) {
+function withPaymentRules<TSchema extends z.ZodType<PaymentFields>>(schema: TSchema) {
   return schema
     .superRefine(({ options, maxUnits, offeredPayment, payment }, ctx) => {
       const rows = options.flatMap((wants, option) =>
         wants.flatMap((want) =>
-          want.kind === "payment"
-            ? [{ path: ["options", option], amount: want.amount }]
-            : [],
+          want.kind === "payment" ? [{ path: ["options", option], amount: want.amount }] : [],
         ),
       );
       if (rows.length > 0 && offeredPayment !== undefined) {
@@ -373,10 +346,7 @@ function withPaymentRules<TSchema extends z.ZodType<PaymentFields>>(
           path: ["offeredPayment"],
         });
       }
-      if (
-        (rows.length > 0 || offeredPayment !== undefined) !==
-        (payment !== undefined)
-      ) {
+      if ((rows.length > 0 || offeredPayment !== undefined) !== (payment !== undefined)) {
         ctx.addIssue({
           code: "custom",
           message:
@@ -387,10 +357,7 @@ function withPaymentRules<TSchema extends z.ZodType<PaymentFields>>(
         });
       }
       if (payment === undefined) return;
-      if (
-        !paymentTakesOffers({ offeredPayment, maxUnits }) &&
-        payment.mode !== "price_only"
-      ) {
+      if (!paymentTakesOffers({ offeredPayment, maxUnits }) && payment.mode !== "price_only") {
         ctx.addIssue({
           code: "custom",
           message: "A payment you add on top has a fixed price",
@@ -415,21 +382,16 @@ function withPaymentRules<TSchema extends z.ZodType<PaymentFields>>(
       }
     })
     .transform(({ options, offeredPayment, payment, ...rest }) => {
-      const side = options.some((wants) =>
-        wants.some((want) => want.kind === "payment"),
-      )
+      const side = options.some((wants) => wants.some((want) => want.kind === "payment"))
         ? "to"
         : "from";
-      const terms: PaymentTerms | null =
-        payment === undefined ? null : { side, ...payment };
+      const terms: PaymentTerms | null = payment === undefined ? null : { side, ...payment };
       const priced = (amount: number | undefined): ListingPayment | null => {
         if (terms === null) return null;
         if (terms.mode === "offer_only") {
           return { ...terms, mode: terms.mode, amount: null };
         }
-        return amount === undefined
-          ? null
-          : { ...terms, mode: terms.mode, amount };
+        return amount === undefined ? null : { ...terms, mode: terms.mode, amount };
       };
       return {
         ...rest,
@@ -437,9 +399,7 @@ function withPaymentRules<TSchema extends z.ZodType<PaymentFields>>(
         options: options.map((wants): ListingOptionTerms => {
           const row = wants.find((want) => want.kind === "payment");
           return {
-            wants: wants.flatMap((want) =>
-              want.kind === "payment" ? [] : [want],
-            ),
+            wants: wants.flatMap((want) => (want.kind === "payment" ? [] : [want])),
             payment:
               side === "from"
                 ? priced(offeredPayment?.amount)
@@ -465,9 +425,7 @@ function withPaymentRules<TSchema extends z.ZodType<PaymentFields>>(
  * trades stays within the same caps, an "any of" row one of each of its
  * collections.
  */
-function withListingRules<TSchema extends z.ZodType<ListingTerms>>(
-  schema: TSchema,
-) {
+function withListingRules<TSchema extends z.ZodType<ListingTerms>>(schema: TSchema) {
   return schema
     .superRefine((terms, ctx) => {
       const { offered, unitSize, maxUnits, options, payment } = terms;
@@ -586,15 +544,11 @@ export const tradeTokenStatesInputSchema = z.strictObject({
   listingId: listingIdSchema.optional(),
 });
 
-export const listingInputSchema = withListingRules(
-  withPaymentRules(z.strictObject(listingFields)),
-);
+export const listingInputSchema = withListingRules(withPaymentRules(z.strictObject(listingFields)));
 export type ListingInput = z.output<typeof listingInputSchema>;
 
 export const editListingInputSchema = withListingRules(
-  withPaymentRules(
-    z.strictObject({ listingId: listingIdSchema, ...listingFields }),
-  ),
+  withPaymentRules(z.strictObject({ listingId: listingIdSchema, ...listingFields })),
 );
 export type EditListingInput = z.output<typeof editListingInputSchema>;
 
@@ -612,9 +566,7 @@ const listingTermsFields = {
   amount: amountSchema.optional(),
   // none on a buy listing, which has no pool
   picked: z.array(tokenIdSchema).max(MAX_POOL),
-  rows: z
-    .array(z.array(tokenIdSchema).min(1).max(MAX_PER_ROW))
-    .max(MAX_WANT_ROWS),
+  rows: z.array(z.array(tokenIdSchema).min(1).max(MAX_PER_ROW)).max(MAX_WANT_ROWS),
 };
 
 // no pool objekt is picked twice, and the rows give at most MAX_TOTAL_WANTED objekts
@@ -657,9 +609,7 @@ export type ClaimListingInput = z.output<typeof claimListingInputSchema>;
 export const counterListingOfferInputSchema = withListingTermsRules(
   z.strictObject({ tradeId: z.uuid().toLowerCase(), ...listingTermsFields }),
 );
-export type CounterListingOfferInput = z.output<
-  typeof counterListingOfferInputSchema
->;
+export type CounterListingOfferInput = z.output<typeof counterListingOfferInputSchema>;
 
 /**
  * One side of a direct offer or counter: what the sender gives or gets. Both

@@ -37,71 +37,61 @@ export const $fetchOwnedSerials = createServerFn({ method: "GET" })
     }),
   )
   .middleware([cosmoMiddleware])
-  .handler(
-    async ({ data, context }): Promise<Record<string, OwnedSerial[]>> => {
-      const addresses = linkedOwners(context.cosmoLinks);
-      const owned = await indexer
-        .select({
-          tokenId: objekts.id,
-          owner: objekts.owner,
-          serial: objekts.serial,
-          transferable: objekts.transferable,
-          collectionId: objekts.collectionId,
-          className: collections.class,
-        })
-        .from(objekts)
-        .innerJoin(collections, eq(objekts.collectionId, collections.id))
-        .where(
-          and(
-            inArray(objekts.owner, addresses),
-            inArray(objekts.collectionId, data.collectionIds),
-          ),
-        );
-
-      const result: Record<string, OwnedSerial[]> = {};
-      for (const collectionId of data.collectionIds) {
-        result[collectionId] = [];
-      }
-
-      if (owned.length === 0) return result;
-
-      const tokenNumbers = owned.map((o) => Number(o.tokenId));
-      const locks = await db
-        .select({
-          address: lockedObjekts.address,
-          tokenId: lockedObjekts.tokenId,
-        })
-        .from(lockedObjekts)
-        .where(
-          and(
-            inArray(lockedObjekts.address, addresses),
-            inArray(lockedObjekts.tokenId, tokenNumbers),
-            eq(lockedObjekts.locked, true),
-          ),
-        );
-
-      // a lock counts at the account that owns the token, not one it left
-      const lockedSet = new Set(
-        locks.map((l) => `${addr(l.address)}:${l.tokenId}`),
+  .handler(async ({ data, context }): Promise<Record<string, OwnedSerial[]>> => {
+    const addresses = linkedOwners(context.cosmoLinks);
+    const owned = await indexer
+      .select({
+        tokenId: objekts.id,
+        owner: objekts.owner,
+        serial: objekts.serial,
+        transferable: objekts.transferable,
+        collectionId: objekts.collectionId,
+        className: collections.class,
+      })
+      .from(objekts)
+      .innerJoin(collections, eq(objekts.collectionId, collections.id))
+      .where(
+        and(inArray(objekts.owner, addresses), inArray(objekts.collectionId, data.collectionIds)),
       );
 
-      for (const o of owned) {
-        result[o.collectionId]?.push({
-          tokenId: o.tokenId,
-          serial: o.serial,
-          transferable: o.transferable,
-          locked: lockedSet.has(`${o.owner}:${o.tokenId}`),
-          nonTransferableReason: nonTransferableReason(
-            o.className,
-            o.transferable,
-          ),
-        });
-      }
+    const result: Record<string, OwnedSerial[]> = {};
+    for (const collectionId of data.collectionIds) {
+      result[collectionId] = [];
+    }
 
-      for (const serials of Object.values(result)) {
-        serials.sort((a, b) => a.serial - b.serial);
-      }
+    if (owned.length === 0) return result;
 
-      return result;
-    },
-  );
+    const tokenNumbers = owned.map((o) => Number(o.tokenId));
+    const locks = await db
+      .select({
+        address: lockedObjekts.address,
+        tokenId: lockedObjekts.tokenId,
+      })
+      .from(lockedObjekts)
+      .where(
+        and(
+          inArray(lockedObjekts.address, addresses),
+          inArray(lockedObjekts.tokenId, tokenNumbers),
+          eq(lockedObjekts.locked, true),
+        ),
+      );
+
+    // a lock counts at the account that owns the token, not one it left
+    const lockedSet = new Set(locks.map((l) => `${addr(l.address)}:${l.tokenId}`));
+
+    for (const o of owned) {
+      result[o.collectionId]?.push({
+        tokenId: o.tokenId,
+        serial: o.serial,
+        transferable: o.transferable,
+        locked: lockedSet.has(`${o.owner}:${o.tokenId}`),
+        nonTransferableReason: nonTransferableReason(o.className, o.transferable),
+      });
+    }
+
+    for (const serials of Object.values(result)) {
+      serials.sort((a, b) => a.serial - b.serial);
+    }
+
+    return result;
+  });

@@ -1,17 +1,12 @@
 import { Error } from "@/components/error-boundary";
-import GravityHeader, {
-  GravityHeaderSkeleton,
-} from "@/components/gravity/gravity-header";
+import GravityHeader, { GravityHeaderSkeleton } from "@/components/gravity/gravity-header";
 import GravityPollTabs from "@/components/gravity/gravity-poll-tabs";
 import GravitySkeleton from "@/components/gravity/gravity-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/i18n/messages";
 import { lazyWithPreload } from "@/lib/lazy";
 import { defineHead } from "@/lib/meta";
-import {
-  gravityDetailsQuery,
-  gravityPollDetailsQuery,
-} from "@/lib/queries/gravity";
+import { gravityDetailsQuery, gravityPollDetailsQuery } from "@/lib/queries/gravity";
 import { gravityCardPath } from "@/lib/universal/gravity-card";
 import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { IconAlertTriangle, IconHeartBroken } from "@tabler/icons-react";
@@ -23,17 +18,13 @@ import { ErrorBoundary } from "react-error-boundary";
 import * as z from "zod";
 
 // the chart pulls in recharts, so it stays out of the route bundle
-const GravityLiveChart = lazyWithPreload(
-  () => import("@/components/gravity/gravity-live-chart"),
-);
+const GravityLiveChart = lazyWithPreload(() => import("@/components/gravity/gravity-live-chart"));
 
 /**
  * The server never renders the chart, so its vote data query runs only in
  * the browser instead of during SSR, where it would be streamed into the HTML.
  */
-function BrowserGravityLiveChart(
-  props: ComponentProps<typeof GravityLiveChart>,
-) {
+function BrowserGravityLiveChart(props: ComponentProps<typeof GravityLiveChart>) {
   use(browser("Vote data can be huge, so the browser fetches it."));
   return <GravityLiveChart {...props} />;
 }
@@ -53,16 +44,13 @@ export const Route = createFileRoute("/gravity/$artist/$id")({
   loaderDeps: ({ search }) => ({ poll: search.poll }),
   loader: async ({ context, params, deps }) => {
     // fetch everything in one round trip
-    const { artist, gravity, polls, defaultPollId } =
-      await context.queryClient.query({
-        ...gravityDetailsQuery(params.artist, Number(params.id)),
-        staleTime: "static",
-      });
+    const { artist, gravity, polls, defaultPollId } = await context.queryClient.query({
+      ...gravityDetailsQuery(params.artist, Number(params.id)),
+      staleTime: "static",
+    });
 
     // a poll param that doesn't belong to this gravity falls back to the default
-    const pollId =
-      polls.find((poll) => poll.cosmoId === deps.poll)?.cosmoId ??
-      defaultPollId;
+    const pollId = polls.find((poll) => poll.cosmoId === deps.poll)?.cosmoId ?? defaultPollId;
 
     /**
      * prefetch poll details (candidates etc) for the selected poll only.
@@ -84,9 +72,7 @@ export const Route = createFileRoute("/gravity/$artist/$id")({
   head: ({ loaderData, match }) =>
     defineHead({
       title: loaderData?.gravity.title ?? m.gravity_header(),
-      canonical:
-        loaderData &&
-        `/gravity/${loaderData.artist.id}/${loaderData.gravity.id}`,
+      canonical: loaderData && `/gravity/${loaderData.artist.id}/${loaderData.gravity.id}`,
       // a named round is the one the page shows, which falls back to the default for a stray id
       embed: loaderData && {
         thumbnail: gravityCardPath(
@@ -115,9 +101,7 @@ function RouteComponent() {
               <GravityHeader gravity={gravity} />
               <div className="flex flex-col items-center justify-center gap-2 py-4">
                 <IconAlertTriangle className="size-12" />
-                <p className="text-sm font-semibold">
-                  {m.gravity_failed_load()}
-                </p>
+                <p className="text-sm font-semibold">{m.gravity_failed_load()}</p>
               </div>
             </>
           }
@@ -133,11 +117,7 @@ function RouteComponent() {
               </div>
             }
           >
-            <BrowserGravityLiveChart
-              artist={artist}
-              gravity={gravity}
-              pollId={pollId}
-            />
+            <BrowserGravityLiveChart artist={artist} gravity={gravity} pollId={pollId} />
           </Suspense>
         </ErrorBoundary>
       </main>

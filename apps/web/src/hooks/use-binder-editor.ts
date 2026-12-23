@@ -9,11 +9,7 @@ import {
   withPlacedObjekt,
   withSwappedPockets,
 } from "@/lib/universal/binders";
-import type {
-  BinderDetail,
-  BinderLayout,
-  BinderObjekt,
-} from "@/lib/universal/binders";
+import type { BinderDetail, BinderLayout, BinderObjekt } from "@/lib/universal/binders";
 import { arrayMove } from "@dnd-kit/sortable";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -43,9 +39,7 @@ export function useBinderEditor({ binder, userId, initialPage }: Options) {
     nextEmptySlot(binder.layout, binder.entries, page, -1),
   );
   const pockets = new Map(
-    binder.entries
-      .filter((entry) => entry.page === page)
-      .map((entry) => [entry.slot, entry]),
+    binder.entries.filter((entry) => entry.page === page).map((entry) => [entry.slot, entry]),
   );
 
   /**
@@ -58,10 +52,7 @@ export function useBinderEditor({ binder, userId, initialPage }: Options) {
   const freshKey = Math.max(-1, ...movedKeys) + 1;
   const pageKeys = [
     ...keptKeys,
-    ...Array.from(
-      { length: binder.pageCount - keptKeys.length },
-      (_, index) => freshKey + index,
-    ),
+    ...Array.from({ length: binder.pageCount - keptKeys.length }, (_, index) => freshKey + index),
   ];
 
   function goToPage(next: number) {
@@ -93,13 +84,9 @@ export function useBinderEditor({ binder, userId, initialPage }: Options) {
     selected,
     select: setSelected,
     saving: mutations.pending,
-    inBinderTokenIds: new Set(
-      binder.entries.map((entry) => entry.objekt.objekt.tokenId),
-    ),
+    inBinderTokenIds: new Set(binder.entries.map((entry) => entry.objekt.objekt.tokenId)),
     suggestion:
-      selected === null
-        ? null
-        : suggestFromNeighbours(binder.entries, { page, slot: selected }),
+      selected === null ? null : suggestFromNeighbours(binder.entries, { page, slot: selected }),
     canAddPage: binder.pageCount < MAX_BINDER_PAGES,
     goToPage,
     place,

@@ -33,21 +33,15 @@ export const block = {
     },
     {
       address: "0xa85ff742d2146a9953674aade6c865598c0118b0",
-      topics: [
-        "0xa49def1c867931f5f469020e3b6e0f58952af5d9deb317e9ba944f75036c4d20",
-      ],
+      topics: ["0xa49def1c867931f5f469020e3b6e0f58952af5d9deb317e9ba944f75036c4d20"],
     },
     {
       address: "0x0000efc4ec03a7c47d3a38a9be7ff1d52dd01b99",
-      topics: [
-        "0x8acb811d2c5106785f847faf03ce160d2eb124b8632eb42d466f46c087033d61",
-      ],
+      topics: ["0x8acb811d2c5106785f847faf03ce160d2eb124b8632eb42d466f46c087033d61"],
     },
     {
       address: "0xd6ac027dbcbf19489e8ecd4d719aa83396eca3ee",
-      topics: [
-        "0xc5d08cbe6fd3ebc24e5a483616dddbc63b2aff5c082c7d697603ab521079f809",
-      ],
+      topics: ["0xc5d08cbe6fd3ebc24e5a483616dddbc63b2aff5c082c7d697603ab521079f809"],
     },
     {
       address: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",

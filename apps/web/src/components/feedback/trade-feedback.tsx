@@ -24,10 +24,7 @@ type Props = {
 export default function TradeFeedback({ trade, side }: Props) {
   const headingId = useId();
   const { feedback } = trade;
-  const theirs =
-    feedback.state === "open" || feedback.state === "shown"
-      ? feedback.theirs
-      : null;
+  const theirs = feedback.state === "open" || feedback.state === "shown" ? feedback.theirs : null;
   const mine = feedback.state === "shown" ? feedback.mine : null;
   if (theirs === null && mine === null) return null;
   const name = partyName(trade.parties[otherSide(side)]);
@@ -52,11 +49,7 @@ export default function TradeFeedback({ trade, side }: Props) {
         />
       )}
       {mine !== null && (
-        <FeedbackEntry
-          entry={mine}
-          title={m.feedback_entry_mine({ name })}
-          name={name}
-        />
+        <FeedbackEntry entry={mine} title={m.feedback_entry_mine({ name })} name={name} />
       )}
     </section>
   );
@@ -109,16 +102,10 @@ function FeedbackEntry({
           )}
         </div>
         {entry.removed && (
-          <p className="text-xs font-medium text-destructive">
-            {m.feedback_entry_removed()}
-          </p>
+          <p className="text-xs font-medium text-destructive">{m.feedback_entry_removed()}</p>
         )}
         {entry.comment !== null && (
-          <FeedbackComment
-            text={entry.comment}
-            removed={entry.removed}
-            className="text-sm"
-          />
+          <FeedbackComment text={entry.comment} removed={entry.removed} className="text-sm" />
         )}
       </FeedbackBody>
       {reportable && (

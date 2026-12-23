@@ -13,11 +13,7 @@ type Props = {
  * One of the listing's own settings, ticked on or off beside the terms it
  * belongs to.
  */
-export default function ComposerCheckbox({
-  checked,
-  onChange,
-  children,
-}: Props) {
+export default function ComposerCheckbox({ checked, onChange, children }: Props) {
   const id = useId();
   return (
     <Field orientation="horizontal" className="w-auto gap-2">

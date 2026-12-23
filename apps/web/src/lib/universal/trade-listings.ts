@@ -63,8 +63,7 @@ export type { TokenRefusal, TokenRefusalReason } from "@apollo/trades/holdings";
  * returning it rather than throwing, so the composer can name the objekt
  * and serial.
  */
-export type ListingWriteResult =
-  { kind: "saved"; listingId: string } | TokenRefusal;
+export type ListingWriteResult = { kind: "saved"; listingId: string } | TokenRefusal;
 
 // the collection values an exact row, a choice row's option and an objekt item copy
 const collectionValues = {
@@ -161,9 +160,7 @@ export const storedWantSchema = z
       kind: z.literal("choice"),
       count: z.int(),
       ...wantProgress,
-      options: z.array(
-        z.object({ ...collectionValues, given: choiceGivenSchema }),
-      ),
+      options: z.array(z.object({ ...collectionValues, given: choiceGivenSchema })),
     }),
     // no amount when the listing only takes offers on its payment
     z.object({
@@ -175,8 +172,7 @@ export const storedWantSchema = z
   .transform((row) => {
     if (row.kind === "payment") return row;
     const { needed, received, taken, ...want } = row;
-    const goal: WantGoal | null =
-      needed === null ? null : { needed, received, taken };
+    const goal: WantGoal | null = needed === null ? null : { needed, received, taken };
     return { ...want, goal };
   });
 
@@ -285,9 +281,7 @@ export function listingOptions(
  * currency, methods and offer mode), from whichever option carries it, or
  * null without a payment.
  */
-export function listingPaymentTerms(
-  options: readonly Pick<ListingOption<unknown>, "payment">[],
-) {
+export function listingPaymentTerms(options: readonly Pick<ListingOption<unknown>, "payment">[]) {
   return options.find((option) => option.payment !== null)?.payment ?? null;
 }
 
@@ -307,9 +301,7 @@ export function acceptanceOf(option: {
  * Whether any of a listing's options takes offers, which the poster's
  * Offers tab follows.
  */
-export function takesOffers(
-  options: readonly Parameters<typeof acceptanceOf>[0][],
-) {
+export function takesOffers(options: readonly Parameters<typeof acceptanceOf>[0][]) {
   return options.some((option) => acceptanceOf(option) !== "claim");
 }
 
@@ -332,9 +324,7 @@ function wantLeft(want: ObjektWant): Pick<TradeWant, "left"> {
           count: Math.max(want.goal.needed - want.goal.taken, 0),
           given:
             want.kind === "choice"
-              ? want.options.flatMap(({ slug, given }) =>
-                  given === null ? [] : [slug],
-                )
+              ? want.options.flatMap(({ slug, given }) => (given === null ? [] : [slug]))
               : [],
         },
       };
@@ -394,10 +384,7 @@ export function openChoices<TChoice extends { given: ChoiceGiven }>(want: {
  * How many objekts a feed row says a want asks for: what the poster still needs on a listing that
  * closes once it has everything, or all of it once they have it, else what each trade gives.
  */
-export function wantedCount({
-  count,
-  goal,
-}: Pick<ObjektWant, "count" | "goal">) {
+export function wantedCount({ count, goal }: Pick<ObjektWant, "count" | "goal">) {
   if (goal === null) return count;
   return wantMet({ count, goal }) ? goal.needed : goal.needed - goal.received;
 }
@@ -441,9 +428,7 @@ export const storedObjektItemSchema = z
  * null without one.
  */
 export function tradePayment(
-  items: readonly ({ kind: TradeItemKind } & Parameters<
-    typeof parsePaymentItem
-  >[0])[],
+  items: readonly ({ kind: TradeItemKind } & Parameters<typeof parsePaymentItem>[0])[],
 ): TradePayment | null {
   const item = items.find((each) => each.kind === "payment");
   if (item === undefined) return null;
@@ -629,11 +614,7 @@ export function poolAvailability(
   if (item.leftAt !== null) return { kind: "traded", at: item.leftAt };
   const reason = flags.live.has(item.tokenId)
     ? "live"
-    : tokenRefusal(
-        state ?? { kind: "missing", tokenId: item.tokenId },
-        fromAddress,
-        flags,
-      );
+    : tokenRefusal(state ?? { kind: "missing", tokenId: item.tokenId }, fromAddress, flags);
   switch (reason) {
     case null:
       return { kind: "free" };
@@ -682,9 +663,7 @@ export function listingStop(
   const count = (kinds: readonly PoolAvailability["kind"][]) =>
     pool.filter(({ availability }) => kinds.includes(availability.kind)).length;
   if (count(["free", "in_trade"]) < units.unitSize) return "blocked";
-  return count(["free"]) < units.unitSize || optionTaken(options)
-    ? "busy"
-    : null;
+  return count(["free"]) < units.unitSize || optionTaken(options) ? "busy" : null;
 }
 
 /**
@@ -692,9 +671,7 @@ export function listingStop(
  * it closes once the poster has it, and opens up again if one of the live ones falls through.
  */
 function optionTaken(options: readonly { wants: readonly ObjektWant[] }[]) {
-  return options.some(
-    ({ wants }) => optionUnitsLeft(wants.map(toTradeWant)) === 0,
-  );
+  return options.some(({ wants }) => optionUnitsLeft(wants.map(toTradeWant)) === 0);
 }
 
 /**
@@ -703,10 +680,7 @@ function optionTaken(options: readonly { wants: readonly ObjektWant[] }[]) {
  */
 export type BusyHold = "pool" | "units" | "wants";
 
-export function busyHold({
-  units,
-  options,
-}: Pick<TradeListing, "units" | "options">): BusyHold {
+export function busyHold({ units, options }: Pick<TradeListing, "units" | "options">): BusyHold {
   if (units.kind === "buy") return "units";
   return optionTaken(options) ? "wants" : "pool";
 }
@@ -764,9 +738,7 @@ export function listingAt(listing: TradeListing, option: number): ListingAt {
  * What each side does in the trade the listing at one option would start
  * (listingParts()).
  */
-export function optionParts(
-  listing: Pick<ListingAt, "units" | "wants" | "payment">,
-) {
+export function optionParts(listing: Pick<ListingAt, "units" | "wants" | "payment">) {
   return listingParts({
     units: listing.units.kind,
     paymentSide: listing.payment?.side ?? null,
@@ -778,9 +750,9 @@ export function optionParts(
  * The listing's pool: the objekts it offers that haven't left it, in posted
  * order, whatever else they're doing.
  */
-export function poolItems<
-  TItem extends Pick<ListingItem, "availability">,
->(listing: { items: readonly TItem[] }) {
+export function poolItems<TItem extends Pick<ListingItem, "availability">>(listing: {
+  items: readonly TItem[];
+}) {
   return listing.items.filter((item) => item.availability.kind !== "traded");
 }
 
@@ -841,10 +813,7 @@ export type TradeRatio = {
  * Why the poster's own account stops them accepting: they no longer hold
  * the listing's address, while they hold another (`cosmo_not_held`) or none.
  */
-export type PosterRefusal = Extract<
-  AuthErrorCode,
-  "cosmo_not_linked" | "cosmo_not_held"
->;
+export type PosterRefusal = Extract<AuthErrorCode, "cosmo_not_linked" | "cosmo_not_held">;
 
 /**
  * Why the claimer's own account stops them accepting: they're banned, or no
@@ -872,10 +841,7 @@ type OfferRefusals = {
 
 type SharedOfferRefusal =
   | {
-      code: Extract<
-        TradeErrorCode,
-        "offer_expired" | "listing_updated" | "listing_full"
-      >;
+      code: Extract<TradeErrorCode, "offer_expired" | "listing_updated" | "listing_full">;
     }
   | { code: "listing_pick_unavailable"; tokenId: number }
   | {
@@ -1054,9 +1020,7 @@ function failedOfferCheck(
     { states: tokens.states, ...tokens.claimer },
     claimer.address,
   );
-  return token
-    ? { check: "claimer_token", tokenId: token.tokenId, reason: token.reason }
-    : null;
+  return token ? { check: "claimer_token", tokenId: token.tokenId, reason: token.reason } : null;
 }
 
 /**
@@ -1109,10 +1073,7 @@ export function offerRefusalError(refusal: OfferRefusal): ExpectedError {
  * a listing (OfferRefusal), so a claim's and a counter's checks speak to
  * their sender in the words accepting would.
  */
-export function failedCheckError(
-  side: TradeSide,
-  failed: FailedOfferCheck,
-): ExpectedError {
+export function failedCheckError(side: TradeSide, failed: FailedOfferCheck): ExpectedError {
   return offerRefusalError(offerRefusalOf[side](failed));
 }
 
@@ -1131,9 +1092,7 @@ export function refusedOfferToken(
 ): (ListingFeedItem & { serial: number }) | null {
   const find = (items: readonly ListingFeedItem[], tokenId: number | null) => {
     const item = items.find((shown) => shown.tokenId === tokenId);
-    return item === undefined || item.serial === null
-      ? null
-      : { ...item, serial: item.serial };
+    return item === undefined || item.serial === null ? null : { ...item, serial: item.serial };
   };
   switch (refusal.code) {
     case "offer_unavailable":
@@ -1141,10 +1100,7 @@ export function refusedOfferToken(
     case "listing_pick_unavailable":
       return find(offer.picks, refusal.tokenId);
     case "claim_token_unavailable":
-      return find(
-        refusal.accepter === "from" ? offer.picks : offer.given,
-        refusal.tokenId,
-      );
+      return find(refusal.accepter === "from" ? offer.picks : offer.given, refusal.tokenId);
     default:
       return null;
   }
@@ -1182,31 +1138,18 @@ export type CounterDiff = {
  * changes nothing, which a counter may not. Neither the order of a side's
  * objekts nor which want row the claimer's fill counts as a change.
  */
-export function counterDiff(
-  offer: OfferTerms,
-  counter: OfferTerms,
-): CounterDiff | null {
-  const tokenChange = (
-    before: readonly number[],
-    after: readonly number[],
-  ): TokenChange | null => {
+export function counterDiff(offer: OfferTerms, counter: OfferTerms): CounterDiff | null {
+  const tokenChange = (before: readonly number[], after: readonly number[]): TokenChange | null => {
     const added = after.filter((tokenId) => !before.includes(tokenId));
     const removed = before.filter((tokenId) => !after.includes(tokenId));
-    return added.length === 0 && removed.length === 0
-      ? null
-      : { added, removed };
+    return added.length === 0 && removed.length === 0 ? null : { added, removed };
   };
   const diff: CounterDiff = {
     picks: tokenChange(offer.picks, counter.picks),
     given: tokenChange(offer.given, counter.given),
-    units:
-      offer.units === counter.units
-        ? null
-        : { before: offer.units, after: counter.units },
+    units: offer.units === counter.units ? null : { before: offer.units, after: counter.units },
     amount:
-      offer.amount === counter.amount
-        ? null
-        : { before: offer.amount, after: counter.amount },
+      offer.amount === counter.amount ? null : { before: offer.amount, after: counter.amount },
   };
   return Object.values(diff).every((part) => part === null) ? null : diff;
 }
@@ -1227,9 +1170,7 @@ export function storedOfferTerms(
 ): OfferTerms | null {
   const sent = (side: TradeSide) =>
     offer.items.flatMap((item) =>
-      item.sender === side && item.kind === "objekt" && item.tokenId !== null
-        ? [item.tokenId]
-        : [],
+      item.sender === side && item.kind === "objekt" && item.tokenId !== null ? [item.tokenId] : [],
     );
   const picks = sent("from");
   const taken = offerUnits({ picks, units: offer.units }, units);
@@ -1259,10 +1200,7 @@ export type ListingOfferSummary = {
   units: number;
   parts: TradeParts;
   expiresAt: Date;
-} & (
-  | { proposedBy: "to"; refusal: OfferRefusal<"from"> | null }
-  | { proposedBy: "from" }
-);
+} & ({ proposedBy: "to"; refusal: OfferRefusal<"from"> | null } | { proposedBy: "from" });
 
 /**
  * The poster's pending offers split by whom they wait on: the claimers' offers and counters
@@ -1312,10 +1250,7 @@ export type ListingTrade = {
  */
 export function isLiveTrade(
   trade: ListingTrade,
-): trade is Extract<
-  ListingTrade,
-  { status: (typeof liveTradeStatuses)[number] }
-> {
+): trade is Extract<ListingTrade, { status: (typeof liveTradeStatuses)[number] }> {
   return liveTradeStatuses.some((status) => status === trade.status);
 }
 
@@ -1323,9 +1258,7 @@ export function isLiveTrade(
  * The listing's live trade that holds the pool objekt, if any.
  */
 export function liveHolder(tokenId: number, trades: readonly ListingTrade[]) {
-  return trades.find(
-    (trade) => isLiveTrade(trade) && trade.tokenIds.includes(tokenId),
-  );
+  return trades.find((trade) => isLiveTrade(trade) && trade.tokenIds.includes(tokenId));
 }
 
 /**
@@ -1506,11 +1439,7 @@ export function candidatePanel(
  * one more goes in while there's room, else it takes the place of the
  * earliest pick, so a tap swaps which objekt the viewer gets.
  */
-export function toggleOffered(
-  picked: readonly number[],
-  tokenId: number,
-  count: number,
-) {
+export function toggleOffered(picked: readonly number[], tokenId: number, count: number) {
   if (picked.includes(tokenId)) {
     return picked.filter((shown) => shown !== tokenId);
   }
@@ -1621,9 +1550,7 @@ export function posterTabCounts(
   listing: { takesOffers: boolean },
   viewer: Pick<Poster, "offers" | "trades">,
 ) {
-  const tabs: { tab: PosterTab; count: number }[] = [
-    { tab: "listing", count: 0 },
-  ];
+  const tabs: { tab: PosterTab; count: number }[] = [{ tab: "listing", count: 0 }];
   if (listing.takesOffers) {
     tabs.push({
       tab: "offers",

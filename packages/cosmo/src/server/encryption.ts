@@ -8,10 +8,7 @@ export function encrypt(plaintext: string, keyBase64: string): string {
   const iv = randomBytes(16);
 
   const cipher = createCipheriv("aes-256-cbc", key, iv);
-  const encrypted = Buffer.concat([
-    cipher.update(plaintext, "utf8"),
-    cipher.final(),
-  ]);
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
 
   return Buffer.concat([iv, encrypted]).toString("base64");
 }
@@ -26,10 +23,7 @@ export function decrypt(payload: string, keyBase64: string): string {
   const ciphertext = buffer.subarray(16);
 
   const decipher = createDecipheriv("aes-256-cbc", key, iv);
-  return Buffer.concat([
-    decipher.update(ciphertext),
-    decipher.final(),
-  ]).toString("utf8");
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
 }
 
 export class EncryptionError extends Error {}

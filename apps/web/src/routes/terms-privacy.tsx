@@ -6,8 +6,7 @@ import { CHAT_RETENTION_DAYS } from "@apollo/trades/timers";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/terms-privacy")({
-  head: () =>
-    defineHead({ title: m.terms_title(), canonical: "/terms-privacy" }),
+  head: () => defineHead({ title: m.terms_title(), canonical: "/terms-privacy" }),
   component: TermsPrivacy,
 });
 

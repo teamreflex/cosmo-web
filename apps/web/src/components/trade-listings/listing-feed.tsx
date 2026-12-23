@@ -2,11 +2,7 @@ import { m } from "@/i18n/messages";
 import { formatCount } from "@/lib/client/trade-listings";
 import type { ListingFeedCursor } from "@/lib/universal/schema/listing-feed";
 import type { ListingFeedPage } from "@/lib/universal/trade-listings";
-import {
-  IconArrowsExchange,
-  IconHeartBroken,
-  IconRefresh,
-} from "@tabler/icons-react";
+import { IconArrowsExchange, IconHeartBroken, IconRefresh } from "@tabler/icons-react";
 import {
   type DefaultError,
   type InfiniteData,
@@ -50,9 +46,7 @@ type Props<TQueryKey extends QueryKey> = {
   onReset: (() => void) | null;
 };
 
-export default function ListingFeed<TQueryKey extends QueryKey>(
-  props: Props<TQueryKey>,
-) {
+export default function ListingFeed<TQueryKey extends QueryKey>(props: Props<TQueryKey>) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
@@ -77,16 +71,10 @@ export default function ListingFeed<TQueryKey extends QueryKey>(
   );
 }
 
-function Rows<TQueryKey extends QueryKey>({
-  options,
-  filtered,
-  onReset,
-}: Props<TQueryKey>) {
+function Rows<TQueryKey extends QueryKey>({ options, filtered, onReset }: Props<TQueryKey>) {
   const query = useSuspenseInfiniteQuery(options);
   const rows = [
-    ...new Map(
-      query.data.pages.flatMap((page) => page.rows).map((row) => [row.id, row]),
-    ).values(),
+    ...new Map(query.data.pages.flatMap((page) => page.rows).map((row) => [row.id, row])).values(),
   ];
 
   if (rows.length === 0) {
@@ -97,14 +85,10 @@ function Rows<TQueryKey extends QueryKey>({
             <IconArrowsExchange />
           </EmptyMedia>
           <EmptyTitle className="text-base">
-            {filtered
-              ? m.market_listings_empty_filtered()
-              : m.market_listings_empty()}
+            {filtered ? m.market_listings_empty_filtered() : m.market_listings_empty()}
           </EmptyTitle>
           <EmptyDescription>
-            {filtered
-              ? m.market_listings_empty_filtered_body()
-              : m.market_listings_empty_body()}
+            {filtered ? m.market_listings_empty_filtered_body() : m.market_listings_empty_body()}
           </EmptyDescription>
         </EmptyHeader>
         {onReset !== null && (
@@ -151,9 +135,7 @@ type CountProps<TQueryKey extends QueryKey> = {
  * every open listing, or the ones that match once a filter narrows either
  * side. The navbar's artists narrow it either way.
  */
-export function ListingFeedCount<TQueryKey extends QueryKey>(
-  props: CountProps<TQueryKey>,
-) {
+export function ListingFeedCount<TQueryKey extends QueryKey>(props: CountProps<TQueryKey>) {
   return (
     <ErrorBoundary fallback={null}>
       <Suspense fallback={<Skeleton className="h-4 w-12" />}>
@@ -163,10 +145,7 @@ export function ListingFeedCount<TQueryKey extends QueryKey>(
   );
 }
 
-function Count<TQueryKey extends QueryKey>({
-  options,
-  filtered,
-}: CountProps<TQueryKey>) {
+function Count<TQueryKey extends QueryKey>({ options, filtered }: CountProps<TQueryKey>) {
   const { data: count } = useSuspenseQuery(options);
   const formatted = formatCount(count);
 

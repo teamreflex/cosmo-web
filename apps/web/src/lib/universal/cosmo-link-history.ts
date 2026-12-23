@@ -1,7 +1,4 @@
-import type {
-  CosmoLinkEvent,
-  CosmoLinkReason,
-} from "@apollo/database/web/types";
+import type { CosmoLinkEvent, CosmoLinkReason } from "@apollo/database/web/types";
 
 /**
  * One link or unlink of a COSMO account. The user is named by their Apollo

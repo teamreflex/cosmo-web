@@ -68,10 +68,7 @@ export default function StaffCancelTradeDialog({
     onError: (error) => toast.error(formatError(error)),
     // the cancel also resolves the trade's open reports
     onSettled: () =>
-      Promise.all([
-        invalidateTrade(),
-        queryClient.invalidateQueries(adminReportsQueryFilter),
-      ]),
+      Promise.all([invalidateTrade(), queryClient.invalidateQueries(adminReportsQueryFilter)]),
   });
 
   function handleOpenChange(next: boolean) {
@@ -111,23 +108,13 @@ export default function StaffCancelTradeDialog({
             control={form.control}
             name="note"
             render={({ field, fieldState }) => (
-              <StaffNoteField
-                field={field}
-                fieldState={fieldState}
-                optional={false}
-              />
+              <StaffNoteField field={field} fieldState={fieldState} optional={false} />
             )}
           />
           <DialogFooter className="mt-2">
             <DialogClose
               disabled={mutation.isPending}
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="max-sm:h-11"
-                />
-              }
+              render={<Button type="button" variant="outline" className="max-sm:h-11" />}
             >
               {m.trade_page_cancel_keep()}
             </DialogClose>

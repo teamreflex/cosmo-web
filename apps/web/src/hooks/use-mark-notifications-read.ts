@@ -1,8 +1,5 @@
 import { $markNotificationsRead } from "@/lib/functions/notifications";
-import {
-  notificationsListQuery,
-  unreadNotificationsQuery,
-} from "@/lib/queries/notifications";
+import { notificationsListQuery, unreadNotificationsQuery } from "@/lib/queries/notifications";
 import type { MarkNotificationsRead } from "@/lib/universal/schema/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -16,8 +13,7 @@ export function useMarkNotificationsRead() {
   const listKey = notificationsListQuery.queryKey;
 
   return useMutation({
-    mutationFn: (data: MarkNotificationsRead) =>
-      $markNotificationsRead({ data }),
+    mutationFn: (data: MarkNotificationsRead) => $markNotificationsRead({ data }),
     onMutate: async (data) => {
       await Promise.all([
         queryClient.cancelQueries({ queryKey: unreadKey }),
@@ -46,9 +42,7 @@ export function useMarkNotificationsRead() {
               ...old,
               pages: old.pages.map((page) => ({
                 ...page,
-                rows: page.rows.map((row) =>
-                  isMarked(row.id) ? { ...row, unread: false } : row,
-                ),
+                rows: page.rows.map((row) => (isMarked(row.id) ? { ...row, unread: false } : row)),
               })),
             },
       );

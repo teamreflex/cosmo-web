@@ -45,13 +45,8 @@ export function singleArtistChip(
           };
         }
         const next = change.values.length > 0 ? change.values : undefined;
-        return scoped
-          ? set(next)
-          : { artist: next ? change.artist : undefined, ...set(next) };
+        return scoped ? set(next) : { artist: next ? change.artist : undefined, ...set(next) };
       }),
-    onClear: () =>
-      setFilters(
-        scoped ? set(undefined) : { artist: undefined, ...set(undefined) },
-      ),
+    onClear: () => setFilters(scoped ? set(undefined) : { artist: undefined, ...set(undefined) }),
   };
 }

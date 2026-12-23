@@ -1,16 +1,9 @@
 import type { CosmoFilters } from "@/hooks/use-cosmo-filters";
 import { env } from "@/lib/env/client";
-import {
-  type CollectionSort,
-  collectionSorts,
-  supportedSort,
-} from "@/lib/universal/sorts";
+import { type CollectionSort, collectionSorts, supportedSort } from "@/lib/universal/sorts";
 import { SearchClient } from "typesense";
 import type { ObjektResponse } from "../universal/objekts";
-import {
-  type CollectionDocument,
-  collectionDocumentSchema,
-} from "../universal/schema/search";
+import { type CollectionDocument, collectionDocumentSchema } from "../universal/schema/search";
 
 const PER_PAGE = 30;
 
@@ -89,9 +82,7 @@ export async function searchCollections(query: string) {
     { cacheSearchResultsForSeconds: 60 },
   );
 
-  return (result.hits ?? []).map((hit) =>
-    collectionDocumentSchema.parse(hit.document),
-  );
+  return (result.hits ?? []).map((hit) => collectionDocumentSchema.parse(hit.document));
 }
 
 /**

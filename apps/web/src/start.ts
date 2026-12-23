@@ -3,10 +3,7 @@ import {
   sentryGlobalRequestMiddleware,
 } from "@sentry/tanstackstart-react";
 import { createCsrfMiddleware, createStart } from "@tanstack/react-start";
-import {
-  errorMaskingMiddleware,
-  sessionMiddleware,
-} from "./lib/server/middlewares";
+import { errorMaskingMiddleware, sessionMiddleware } from "./lib/server/middlewares";
 import { expectedErrorSerializationAdapter } from "./lib/universal/errors/serialization";
 
 /**
@@ -26,11 +23,7 @@ const csrfMiddleware = createCsrfMiddleware({
  * client can filter it by marker.
  */
 export const startInstance = createStart(() => ({
-  requestMiddleware: [
-    sentryGlobalRequestMiddleware,
-    csrfMiddleware,
-    sessionMiddleware,
-  ],
+  requestMiddleware: [sentryGlobalRequestMiddleware, csrfMiddleware, sessionMiddleware],
   functionMiddleware: [errorMaskingMiddleware, sentryGlobalFunctionMiddleware],
   serializationAdapters: [expectedErrorSerializationAdapter],
 }));

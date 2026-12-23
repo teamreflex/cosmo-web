@@ -24,10 +24,7 @@ import {
 } from "@/lib/functions/staff-trades";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
 import { tradesKey } from "@/lib/queries/trades";
-import type {
-  AdminReportDetail,
-  ReportTargetTrade,
-} from "@/lib/universal/reports";
+import type { AdminReportDetail, ReportTargetTrade } from "@/lib/universal/reports";
 import { staffExtendTradeInputSchema } from "@/lib/universal/schema/trades";
 import { EXTEND_HOURS, extendedDeadline } from "@apollo/trades/timers";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
@@ -117,12 +114,9 @@ export default function DisputeActions({ report, trade }: Props) {
 
   const { deadlineAt, dispute, listingId } = view;
   // a banned party can't sign in to finish the trade, so the server refuses an extend
-  const partyBanned =
-    trade.from?.banActive === true || trade.to?.banActive === true;
+  const partyBanned = trade.from?.banActive === true || trade.to?.banActive === true;
   const completeHint =
-    listingId === null
-      ? m.admin_dispute_complete_hint_offer()
-      : m.admin_dispute_complete_hint();
+    listingId === null ? m.admin_dispute_complete_hint_offer() : m.admin_dispute_complete_hint();
 
   function run(action: DisputeAction) {
     return form.handleSubmit((input) => mutation.mutate({ action, input }));
@@ -131,9 +125,7 @@ export default function DisputeActions({ report, trade }: Props) {
   function spinner(action: DisputeAction) {
     return (
       mutation.isPending &&
-      mutation.variables.action === action && (
-        <IconLoader2 className="animate-spin" />
-      )
+      mutation.variables.action === action && <IconLoader2 className="animate-spin" />
     );
   }
 
@@ -152,9 +144,7 @@ export default function DisputeActions({ report, trade }: Props) {
       />
 
       {canSettle && partyBanned && (
-        <p className="text-xs text-muted-foreground">
-          {m.admin_dispute_extend_banned()}
-        </p>
+        <p className="text-xs text-muted-foreground">{m.admin_dispute_extend_banned()}</p>
       )}
       {canSettle && !partyBanned && (
         <div className="flex flex-col gap-2.5 rounded-md border bg-card p-3">
@@ -174,9 +164,7 @@ export default function DisputeActions({ report, trade }: Props) {
                   value={[String(field.value)]}
                   // pressing the picked length again keeps it
                   onValueChange={([picked]) => {
-                    const next = EXTEND_HOURS.find(
-                      (option) => String(option) === picked,
-                    );
+                    const next = EXTEND_HOURS.find((option) => String(option) === picked);
                     if (next !== undefined) field.onChange(next);
                   }}
                 >
@@ -195,12 +183,7 @@ export default function DisputeActions({ report, trade }: Props) {
             <span className="text-sm text-muted-foreground">
               <Ticker fallback={<Skeleton className="inline-block h-4 w-48" />}>
                 {(now) => {
-                  const due = extendedDeadline(
-                    deadlineAt,
-                    dispute?.at ?? deadlineAt,
-                    now,
-                    hours,
-                  );
+                  const due = extendedDeadline(deadlineAt, dispute?.at ?? deadlineAt, now, hours);
                   return (
                     <ParaglideMessage
                       message={m.admin_dispute_extend_preview}
@@ -227,9 +210,7 @@ export default function DisputeActions({ report, trade }: Props) {
               </Ticker>
             </span>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {m.admin_dispute_extend_hint()}
-          </p>
+          <p className="text-xs text-muted-foreground">{m.admin_dispute_extend_hint()}</p>
           <Button
             size="sm"
             className="self-start max-md:h-10 max-md:self-stretch"
@@ -269,40 +250,23 @@ export default function DisputeActions({ report, trade }: Props) {
                     {completeHint} {m.trade_page_staff_cancel_notify()}
                   </DialogDescription>
                 </DialogHeader>
-                <form
-                  onSubmit={run("complete")}
-                  className="flex min-w-0 flex-col gap-4"
-                >
+                <form onSubmit={run("complete")} className="flex min-w-0 flex-col gap-4">
                   {/* the same note as above, so it can be checked before completing */}
                   <Controller
                     control={form.control}
                     name="note"
                     render={({ field, fieldState }) => (
-                      <StaffNoteField
-                        field={field}
-                        fieldState={fieldState}
-                        optional
-                      />
+                      <StaffNoteField field={field} fieldState={fieldState} optional />
                     )}
                   />
                   <DialogFooter className="mt-2">
                     <DialogClose
                       disabled={mutation.isPending}
-                      render={
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="max-sm:h-11"
-                        />
-                      }
+                      render={<Button type="button" variant="outline" className="max-sm:h-11" />}
                     >
                       {m.common_back()}
                     </DialogClose>
-                    <Button
-                      type="submit"
-                      className="max-sm:h-11"
-                      disabled={mutation.isPending}
-                    >
+                    <Button type="submit" className="max-sm:h-11" disabled={mutation.isPending}>
                       <span>{m.admin_dispute_complete()}</span>
                       {spinner("complete")}
                     </Button>

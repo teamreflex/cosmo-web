@@ -11,10 +11,7 @@ import {
   rangeChips,
   slipHides,
 } from "../src/lib/universal/listing-slip";
-import type {
-  ListingFeedItem,
-  ListingFeedWant,
-} from "../src/lib/universal/trade-listings";
+import type { ListingFeedItem, ListingFeedWant } from "../src/lib/universal/trade-listings";
 
 const attributes = (member: string, number: string): ObjektAttributes => ({
   slug: `atom02-${member.toLowerCase()}-${number.toLowerCase()}`,
@@ -92,19 +89,15 @@ describe("collectionChips", () => {
   });
 
   test("a lone token keeps its serial on a compact line", () => {
-    expect(
-      collectionChips("items", [item(7, "KimLip", "102Z")], "compact"),
-    ).toMatchObject([{ kind: "collection", serial: 7 }]);
+    expect(collectionChips("items", [item(7, "KimLip", "102Z")], "compact")).toMatchObject([
+      { kind: "collection", serial: 7 },
+    ]);
   });
 
   test("a full line gives every token its own chip", () => {
     const chips = collectionChips(
       "items",
-      [
-        item(1, "KimLip", "102Z"),
-        item(2, "KimLip", "102Z"),
-        item(3, "HaSeul", "107Z"),
-      ],
+      [item(1, "KimLip", "102Z"), item(2, "KimLip", "102Z"), item(3, "HaSeul", "107Z")],
       "full",
     );
     expect(chips).toMatchObject([{ serial: 1 }, { serial: 2 }, { serial: 3 }]);
@@ -151,12 +144,7 @@ describe("askingLines", () => {
   test("a range row's further ranges read as or, under its one count", () => {
     const lines = askingLines([
       {
-        wants: [
-          ranges(2, [
-            range({ member: ["HaSeul"] }),
-            range({ member: ["ChaeWon"] }),
-          ]),
-        ],
+        wants: [ranges(2, [range({ member: ["HaSeul"] }), range({ member: ["ChaeWon"] })])],
         payment: null,
       },
     ]);
@@ -167,14 +155,8 @@ describe("askingLines", () => {
   });
 
   test("further rows and the claimer's payment join with and", () => {
-    const lines = askingLines([
-      { wants: [exact(1, "Xinyu"), exact(1, "Kaede")], payment },
-    ]);
-    expect(lines.map((line) => line.gutter)).toEqual([
-      null,
-      { kind: "and" },
-      { kind: "and" },
-    ]);
+    const lines = askingLines([{ wants: [exact(1, "Xinyu"), exact(1, "Kaede")], payment }]);
+    expect(lines.map((line) => line.gutter)).toEqual([null, { kind: "and" }, { kind: "and" }]);
     expect(kinds(lines[2]?.chips ?? [])).toEqual(["payment"]);
   });
 
@@ -218,18 +200,14 @@ describe("offeringLines", () => {
       },
       "compact",
     );
-    expect(lines).toMatchObject([
-      { gutter: null, chips: [{ kind: "payment", perUnit: true }] },
-    ]);
+    expect(lines).toMatchObject([{ gutter: null, chips: [{ kind: "payment", perUnit: true }] }]);
   });
 
   test("the poster's payment on top follows their objekts with and", () => {
     const lines = offeringLines(
       {
         items: [item(1, "KimLip", "102Z")],
-        options: [
-          { wants: [exact(1, "Kaede")], payment: { ...payment, side: "from" } },
-        ],
+        options: [{ wants: [exact(1, "Kaede")], payment: { ...payment, side: "from" } }],
         units: { kind: "pool", unitSize: 1 },
       },
       "compact",
@@ -290,13 +268,8 @@ describe("full lines", () => {
   });
 
   test("offered tokens share a line, each with its serial", () => {
-    const lines = itemLines(
-      [item(1, "HeeJin", "348Z"), item(2, "HeeJin", "348Z")],
-      "full",
-    );
-    expect(lines.map((line) => line.chips)).toMatchObject([
-      [{ serial: 1 }, { serial: 2 }],
-    ]);
+    const lines = itemLines([item(1, "HeeJin", "348Z"), item(2, "HeeJin", "348Z")], "full");
+    expect(lines.map((line) => line.chips)).toMatchObject([[{ serial: 1 }, { serial: 2 }]]);
   });
 });
 
@@ -319,11 +292,7 @@ describe("slipHides", () => {
       slipHides(
         offeringLines(
           {
-            items: [
-              item(1, "HeeJin", "347Z"),
-              item(2, "HeeJin", "348Z"),
-              item(3, "Xinyu", "364Z"),
-            ],
+            items: [item(1, "HeeJin", "347Z"), item(2, "HeeJin", "348Z"), item(3, "Xinyu", "364Z")],
             options: [{ wants: [exact(1, "Kaede")], payment: null }],
             units: { kind: "pool", unitSize: 1 },
           },

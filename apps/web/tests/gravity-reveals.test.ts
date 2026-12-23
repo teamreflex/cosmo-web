@@ -1,8 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-  findLatestBatch,
-  type RevealPage,
-} from "../src/lib/client/gravity/reveals";
+import { findLatestBatch, type RevealPage } from "../src/lib/client/gravity/reveals";
 import type { Reveal } from "../src/lib/client/gravity/types";
 
 function reveal(candidateId: number, amount: number): Reveal {
@@ -36,24 +33,13 @@ describe("findLatestBatch", () => {
   });
 
   it("keeps the last batch through the empty pages after it", () => {
-    const pages = [
-      page(reveal(0, 100)),
-      page(reveal(1, 9)),
-      page(),
-      page(),
-      page(),
-    ];
+    const pages = [page(reveal(0, 100)), page(reveal(1, 9)), page(), page(), page()];
 
     expect(findLatestBatch(pages)?.comoPerCandidate).toEqual([0, 9]);
   });
 
   it("replaces the previous batch when a newer one lands", () => {
-    const pages = [
-      page(reveal(0, 100)),
-      page(reveal(1, 9)),
-      page(),
-      page(reveal(2, 4)),
-    ];
+    const pages = [page(reveal(0, 100)), page(reveal(1, 9)), page(), page(reveal(2, 4))];
 
     expect(findLatestBatch(pages)?.comoPerCandidate).toEqual([0, 0, 4]);
   });

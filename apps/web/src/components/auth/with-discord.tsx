@@ -28,12 +28,7 @@ export default function SignInWithDiscord({ callbackURL }: Props) {
   }
 
   return (
-    <Button
-      className="w-fit"
-      variant="discord"
-      onClick={handleRedirect}
-      disabled={isPending}
-    >
+    <Button className="w-fit" variant="discord" onClick={handleRedirect} disabled={isPending}>
       <IconBrandDiscordFilled className="size-5" />
       <span>{m.auth_sign_in_with_discord()}</span>
     </Button>

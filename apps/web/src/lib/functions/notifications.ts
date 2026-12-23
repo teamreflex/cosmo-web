@@ -27,24 +27,10 @@ import {
   tradeOffers,
   user,
 } from "@apollo/database/web/schema";
-import type {
-  NotificationType,
-  TradeEvent,
-  TradeSide,
-} from "@apollo/database/web/types";
+import type { NotificationType, TradeEvent, TradeSide } from "@apollo/database/web/types";
 import { tradeParts } from "@apollo/trades/lifecycle";
 import { createServerFn } from "@tanstack/react-start";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  exists,
-  inArray,
-  isNotNull,
-  isNull,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 const PAGE_SIZE = 30;
@@ -119,9 +105,7 @@ export const $listNotifications = createServerFn({ method: "GET" })
         actorId: notifications.actorId,
         actorUsername: actor.username,
         actorAvatar: actorUser.avatar,
-        actorName: sql<
-          string | null
-        >`coalesce(${actor.username}, ${actorUser.username})`,
+        actorName: sql<string | null>`coalesce(${actor.username}, ${actorUser.username})`,
         listId: objektLists.id,
         listSlug: objektLists.slug,
         collectionId: notifications.collectionId,
@@ -169,17 +153,11 @@ export const $listNotifications = createServerFn({ method: "GET" })
       .leftJoin(objektLists, eq(objektLists.id, notifications.listId))
       .leftJoin(tradeOffers, eq(tradeOffers.id, notifications.offerId))
       .leftJoin(parentOffer, eq(parentOffer.id, tradeOffers.parentId))
-      .leftJoin(
-        actor,
-        and(eq(actor.userId, notifications.actorId), eq(actor.isPrimary, true)),
-      )
+      .leftJoin(actor, and(eq(actor.userId, notifications.actorId), eq(actor.isPrimary, true)))
       .leftJoin(actorUser, eq(actorUser.id, notifications.actorId))
       .leftJoin(
         counterparty,
-        and(
-          eq(counterparty.address, counterpartyAddress),
-          isNotNull(counterpartyId),
-        ),
+        and(eq(counterparty.address, counterpartyAddress), isNotNull(counterpartyId)),
       )
       .leftJoin(counterpartyUser, eq(counterpartyUser.id, counterpartyId))
       .where(
@@ -201,8 +179,7 @@ export const $listNotifications = createServerFn({ method: "GET" })
      */
     const sendsShown = new Map(
       rows.flatMap((r): [string, TradeSide][] =>
-        r.offerId !== null &&
-        (r.type === "listing_claimed" || r.type === "offer_received")
+        r.offerId !== null && (r.type === "listing_claimed" || r.type === "offer_received")
           ? [[r.offerId, r.offerProposedBy ?? "from"]]
           : [],
       ),
@@ -218,9 +195,7 @@ export const $listNotifications = createServerFn({ method: "GET" })
     const itemOfferIds = [
       ...sendsShown.keys(),
       ...accepted.keys(),
-      ...rows.flatMap((r) =>
-        r.offerId !== null && r.type === "offer_stale" ? [r.offerId] : [],
-      ),
+      ...rows.flatMap((r) => (r.offerId !== null && r.type === "offer_stale" ? [r.offerId] : [])),
     ];
     const offerItems =
       itemOfferIds.length === 0
@@ -244,17 +219,13 @@ export const $listNotifications = createServerFn({ method: "GET" })
     const itemsByOffer = Map.groupBy(offerItems, (i) => i.offerId);
 
     const slugs = [
-      ...new Set(
-        rows.flatMap((r) => (r.collectionId === null ? [] : [r.collectionId])),
-      ),
+      ...new Set(rows.flatMap((r) => (r.collectionId === null ? [] : [r.collectionId]))),
     ];
     const tokenIds = [
       ...new Set([
         ...rows.flatMap((r) => (r.tokenId === null ? [] : [r.tokenId])),
         ...offerItems.flatMap((i) =>
-          i.tokenId !== null && i.sender === sendsShown.get(i.offerId)
-            ? [i.tokenId]
-            : [],
+          i.tokenId !== null && i.sender === sendsShown.get(i.offerId) ? [i.tokenId] : [],
         ),
       ]),
     ];
@@ -301,9 +272,7 @@ export const $listNotifications = createServerFn({ method: "GET" })
       // the joins are present for every row of the type (notifications_subject_chk)
       rows: rows.flatMap((row): NotificationRow[] => {
         if (isListMatchNotification(row.type)) {
-          return row.actorId === null ||
-            row.listId === null ||
-            row.listSlug === null
+          return row.actorId === null || row.listId === null || row.listSlug === null
             ? []
             : [
                 {
@@ -325,19 +294,14 @@ export const $listNotifications = createServerFn({ method: "GET" })
                 },
               ];
         }
-        if (
-          !isTradeNotification(row.type) ||
-          row.offerId === null ||
-          row.offerStatus === null
-        ) {
+        if (!isTradeNotification(row.type) || row.offerId === null || row.offerStatus === null) {
           return [];
         }
         const all = itemsByOffer.get(row.offerId) ?? [];
         const items = all.filter((i) => i.kind === "objekt");
         const shown = sendsShown.get(row.offerId);
         // the poster hears of a claim, and an offer's proposer of its acceptance
-        const recipient =
-          row.type === "listing_claimed" ? shown : accepted.get(row.offerId);
+        const recipient = row.type === "listing_claimed" ? shown : accepted.get(row.offerId);
         return [
           {
             kind: "trade",
@@ -362,30 +326,24 @@ export const $listNotifications = createServerFn({ method: "GET" })
             // only an offer's proposer hears it went stale
             tokenYours:
               row.type === "offer_stale" &&
-              items.find((i) => i.tokenId === row.tokenId)?.sender ===
-                row.offerProposedBy,
+              items.find((i) => i.tokenId === row.tokenId)?.sender === row.offerProposedBy,
             objekts:
               shown === undefined
                 ? []
                 : items.flatMap((i) =>
-                    i.sender === shown && i.tokenId !== null
-                      ? [toToken(i.tokenId)]
-                      : [],
+                    i.sender === shown && i.tokenId !== null ? [toToken(i.tokenId)] : [],
                   ),
             asked:
               row.type === "offer_received" && shown !== undefined
                 ? items.filter((i) => i.sender !== shown).length
                 : 0,
             payment: tradePayment(all),
-            yourPart:
-              recipient === undefined ? null : tradeParts(all)[recipient],
+            yourPart: recipient === undefined ? null : tradeParts(all)[recipient],
           },
         ];
       }),
       nextCursor:
-        rows.length === PAGE_SIZE && last
-          ? encodeCursor(last.cursorAt, last.id)
-          : undefined,
+        rows.length === PAGE_SIZE && last ? encodeCursor(last.cursorAt, last.id) : undefined,
     };
   });
 
@@ -402,9 +360,7 @@ export const $markNotificationsRead = createServerFn({ method: "POST" })
       .where(
         and(
           eq(notifications.userId, context.session.session.userId),
-          "ids" in data
-            ? inArray(notifications.id, data.ids)
-            : isNull(notifications.readAt),
+          "ids" in data ? inArray(notifications.id, data.ids) : isNull(notifications.readAt),
         ),
       );
     return true;
@@ -418,9 +374,6 @@ export const $unreadNotificationCount = createServerFn({ method: "GET" })
   .handler(({ context }) =>
     db.$count(
       notifications,
-      and(
-        eq(notifications.userId, context.session.session.userId),
-        isNull(notifications.readAt),
-      ),
+      and(eq(notifications.userId, context.session.session.userId), isNull(notifications.readAt)),
     ),
   );

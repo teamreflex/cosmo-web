@@ -19,10 +19,7 @@ import {
   type MarketSort,
 } from "@/lib/universal/market";
 import { marketBackendSchema } from "@/lib/universal/parsers";
-import {
-  collectionMarketStats,
-  collections,
-} from "@apollo/database/indexer/schema";
+import { collectionMarketStats, collections } from "@apollo/database/indexer/schema";
 import { createServerFn } from "@tanstack/react-start";
 import {
   and,
@@ -69,15 +66,8 @@ export const $fetchMarket = createServerFn({ method: "GET" })
       indexer
         .select(statsColumns)
         .from(collectionMarketStats)
-        .innerJoin(
-          collections,
-          eq(collections.id, collectionMarketStats.collectionId),
-        )
-        .where(
-          data.cursor === undefined
-            ? where
-            : and(where, after(sorting, data.cursor)),
-        )
+        .innerJoin(collections, eq(collections.id, collectionMarketStats.collectionId))
+        .where(data.cursor === undefined ? where : and(where, after(sorting, data.cursor)))
         .orderBy(...orderBy(sorting, statsColumns))
         .limit(LIMIT + 1),
     );
@@ -124,16 +114,12 @@ function fetchTotals(where: SQL | undefined) {
   const query = async () => {
     const [totals] = await indexer
       .select({
-        listings:
-          sql<number>`coalesce(sum(${collectionMarketStats.listingCount}), 0)::int`.mapWith(
-            Number,
-          ),
+        listings: sql<number>`coalesce(sum(${collectionMarketStats.listingCount}), 0)::int`.mapWith(
+          Number,
+        ),
       })
       .from(collectionMarketStats)
-      .innerJoin(
-        collections,
-        eq(collections.id, collectionMarketStats.collectionId),
-      )
+      .innerJoin(collections, eq(collections.id, collectionMarketStats.collectionId))
       .where(where)
       .comment({ fn: "fetchMarketTotals" });
     return totals ?? { listings: 0 };
@@ -180,9 +166,7 @@ const marketSorting = {
 } satisfies Record<MarketSort, Sorting>;
 
 function orderBy(sorting: Sorting, columns: Record<SortKey, SQLWrapper>) {
-  return sorting.map(({ key, dir }) =>
-    dir === "asc" ? asc(columns[key]) : desc(columns[key]),
-  );
+  return sorting.map(({ key, dir }) => (dir === "asc" ? asc(columns[key]) : desc(columns[key])));
 }
 
 /**
@@ -208,12 +192,8 @@ function after(sorting: Sorting, cursor: MarketCursor) {
     or(
       ...sorting.map(({ key, dir }, i) =>
         and(
-          ...sorting
-            .slice(0, i)
-            .map((tied) => eq(statsColumns[tied.key], values[tied.key])),
-          dir === "asc"
-            ? gt(statsColumns[key], values[key])
-            : lt(statsColumns[key], values[key]),
+          ...sorting.slice(0, i).map((tied) => eq(statsColumns[tied.key], values[tied.key])),
+          dir === "asc" ? gt(statsColumns[key], values[key]) : lt(statsColumns[key], values[key]),
         ),
       ),
     ),
@@ -240,11 +220,7 @@ function withListedWithin(window: MarketListedWindow | null | undefined) {
  */
 function withFloorBounds({ minFloorUsd, maxFloorUsd }: FloorBounds) {
   return [
-    ...(minFloorUsd === undefined
-      ? []
-      : [gte(collectionMarketStats.floorUsd, minFloorUsd)]),
-    ...(maxFloorUsd === undefined
-      ? []
-      : [lt(collectionMarketStats.floorUsd, maxFloorUsd)]),
+    ...(minFloorUsd === undefined ? [] : [gte(collectionMarketStats.floorUsd, minFloorUsd)]),
+    ...(maxFloorUsd === undefined ? [] : [lt(collectionMarketStats.floorUsd, maxFloorUsd)]),
   ];
 }

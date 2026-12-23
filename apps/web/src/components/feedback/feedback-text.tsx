@@ -17,19 +17,11 @@ export function FeedbackComment({
 }) {
   if (text === null) {
     return (
-      <p className={cn("text-muted-foreground italic", className)}>
-        {m.feedback_no_comment()}
-      </p>
+      <p className={cn("text-muted-foreground italic", className)}>{m.feedback_no_comment()}</p>
     );
   }
   return (
-    <p
-      className={cn(
-        "wrap-anywhere",
-        removed && "text-muted-foreground line-through",
-        className,
-      )}
-    >
+    <p className={cn("wrap-anywhere", removed && "text-muted-foreground line-through", className)}>
       <bdi dir="auto">{text}</bdi>
     </p>
   );

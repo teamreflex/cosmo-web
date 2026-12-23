@@ -2,20 +2,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { m } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
-import {
-  IconArrowsShuffle,
-  IconPlus,
-  IconRefresh,
-  IconUsers,
-  IconX,
-} from "@tabler/icons-react";
+import { IconArrowsShuffle, IconPlus, IconRefresh, IconUsers, IconX } from "@tabler/icons-react";
 import { useState } from "react";
 
 type Props = {
@@ -41,11 +31,7 @@ export default function MemberSelection({
 
   function toggleMember(memberName: string) {
     const isSelected = value.includes(memberName);
-    onChange(
-      isSelected
-        ? value.filter((m) => m !== memberName)
-        : [...value, memberName],
-    );
+    onChange(isSelected ? value.filter((m) => m !== memberName) : [...value, memberName]);
   }
 
   function addCustomMembers(inputs: string[]) {
@@ -143,8 +129,7 @@ export default function MemberSelection({
             variant="outline"
             className={cn(
               "cursor-pointer",
-              value.includes(member) &&
-                "border-foreground bg-foreground text-background",
+              value.includes(member) && "border-foreground bg-foreground text-background",
             )}
             render={
               <button

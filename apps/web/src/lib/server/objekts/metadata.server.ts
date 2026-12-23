@@ -4,9 +4,7 @@ import type { ObjektCollectionData, PriceStats } from "@/lib/universal/objekts";
 /**
  * Fetch the precomputed market price stats for a collection, by the collection's slug.
  */
-export async function fetchPriceStats(
-  slug: string,
-): Promise<PriceStats | null> {
+export async function fetchPriceStats(slug: string): Promise<PriceStats | null> {
   const row = await db.query.collectionPriceStats.findFirst({
     where: { collectionId: slug },
     columns: {

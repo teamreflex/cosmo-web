@@ -53,11 +53,7 @@ function binder(
 }
 
 function pockets(detail: BinderDetail) {
-  return detail.entries.map((entry) => [
-    entry.page,
-    entry.slot,
-    entry.objekt.objekt.tokenId,
-  ]);
+  return detail.entries.map((entry) => [entry.page, entry.slot, entry.objekt.objekt.tokenId]);
 }
 
 describe("binder mirrors", () => {

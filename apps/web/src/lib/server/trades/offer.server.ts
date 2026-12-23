@@ -10,16 +10,7 @@ import type { NewTradeOfferItem } from "@apollo/database/web/types";
 import type { TradeWant } from "@apollo/trades/allocate";
 import { firstRefusal, pickSerials } from "@apollo/trades/holdings";
 import { OFFER_WINDOW } from "@apollo/trades/timers";
-import {
-  and,
-  desc,
-  eq,
-  exists,
-  inArray,
-  isNotNull,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { OfferAccountSerials, OfferSerials } from "../../universal/trades";
@@ -98,8 +89,7 @@ export async function preflightOffer(
     )
     .orderBy(desc(cosmoAccounts.isPrimary));
   // a send falls back to their primary, a counter keeps the account the offer it answers pinned
-  const fallback =
-    to.kind === "send" ? links[0]?.address : heldAddress(links, to.address);
+  const fallback = to.kind === "send" ? links[0]?.address : heldAddress(links, to.address);
   if (fallback === undefined) {
     refuseTrade("offer_unavailable");
   }
@@ -111,9 +101,7 @@ export async function preflightOffer(
       ? fallback
       : (offer.get.flatMap((tokenId) => {
           const state = tokens.get(tokenId);
-          return state?.kind === "found"
-            ? (heldAddress(links, state.owner) ?? [])
-            : [];
+          return state?.kind === "found" ? (heldAddress(links, state.owner) ?? []) : [];
         })[0] ?? fallback);
   const unflagged = {
     states: tokens,
@@ -151,10 +139,7 @@ export async function recheckOffer(
   const fromAddress = requireHeldAddress(linksOf(actor.userId), actor.address);
   // the counterparty as the preflight judged them
   const recipient = users.find((row) => row.id === preflight.toUserId);
-  const toAddress = heldAddress(
-    linksOf(preflight.toUserId),
-    preflight.toAddress,
-  );
+  const toAddress = heldAddress(linksOf(preflight.toUserId), preflight.toAddress);
   if (!recipient || isBanActive(recipient) || toAddress === undefined) {
     refuseTrade("offer_unavailable");
   }
@@ -298,9 +283,7 @@ export async function readOfferSerials(
       [
         ...Map.groupBy(
           rows.flatMap(({ userId, tokenId, slug }) =>
-            userId === owner && tokenId !== null
-              ? [{ slug, tokenId: Number(tokenId) }]
-              : [],
+            userId === owner && tokenId !== null ? [{ slug, tokenId: Number(tokenId) }] : [],
           ),
           (entry) => entry.slug,
         ),
@@ -311,9 +294,7 @@ export async function readOfferSerials(
 
   // who holds the named tokens
   const ids = [...mine.values(), ...theirs.values()].flat();
-  const tokens = ids.length
-    ? await readIndexerTokens(ids)
-    : new Map<number, TokenState>();
+  const tokens = ids.length ? await readIndexerTokens(ids) : new Map<number, TokenState>();
 
   const exact = (some: readonly string[]) =>
     some.map((slug): TradeWant => ({ kind: "exact", slug, count: 1 }));
@@ -321,9 +302,7 @@ export async function readOfferSerials(
   const unusableAt = await unusableTokensAt(
     [
       ...(slugs.give.length ? [caller.address] : []),
-      ...(slugs.get.length
-        ? partner.accounts.map((account) => account.address)
-        : []),
+      ...(slugs.get.length ? partner.accounts.map((account) => account.address) : []),
     ],
     exact([...new Set([...slugs.give, ...slugs.get])]),
   );
@@ -340,14 +319,7 @@ export async function readOfferSerials(
   ) => {
     if (side.length === 0) return {};
     const unusable = unusableAt(address);
-    const covered = pickSerials(
-      side,
-      sideNamed,
-      tokens,
-      address,
-      unusable,
-      new Map(),
-    );
+    const covered = pickSerials(side, sideNamed, tokens, address, unusable, new Map());
     const best = await readCandidates(
       address,
       exact(side.filter((slug) => covered[slug] === null)),

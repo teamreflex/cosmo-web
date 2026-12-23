@@ -3,10 +3,7 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { uploadToPresignedUrl } from "@/lib/client/upload";
-import {
-  $getCollectionMediaUploadUrl,
-  $updateCollection,
-} from "@/lib/functions/collections";
+import { $getCollectionMediaUploadUrl, $updateCollection } from "@/lib/functions/collections";
 import { adminCollectionQuery } from "@/lib/queries/collections";
 import {
   type UpdateCollectionInput,
@@ -74,11 +71,7 @@ export default function CollectionEditor({ collection }: Props) {
 
     if (stagedFile) {
       const objektClass =
-        data.class === "Motion"
-          ? "Motion"
-          : data.class === "Double"
-            ? "Double"
-            : null;
+        data.class === "Motion" ? "Motion" : data.class === "Double" ? "Double" : null;
 
       if (objektClass === null) {
         toast.error(m.admin_collection_media_class_hint());
@@ -115,22 +108,14 @@ export default function CollectionEditor({ collection }: Props) {
 
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-mono text-sm font-semibold">
-              {collection.collectionId}
-            </h2>
+            <h2 className="font-mono text-sm font-semibold">{collection.collectionId}</h2>
             <div className="flex gap-2">
-              <CollectionRecacheButton
-                id={collection.id}
-                slug={collection.slug}
-              />
+              <CollectionRecacheButton id={collection.id} slug={collection.slug} />
               <CollectionRefetchButton id={collection.id} form={form} />
             </div>
           </div>
 
-          <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="flex flex-col gap-4"
-          >
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
             <CollectionForm
               currentMedia={collection.frontMedia}
               stagedFile={stagedFile}
@@ -171,18 +156,11 @@ function SaveBar({ onReset }: { onReset: () => void }) {
           </div>
         </>
       ) : (
-        <span className="text-sm text-muted-foreground">
-          {m.admin_collection_no_changes()}
-        </span>
+        <span className="text-sm text-muted-foreground">{m.admin_collection_no_changes()}</span>
       )}
 
       <div className="ml-auto flex gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={!isDirty || isSubmitting}
-          onClick={onReset}
-        >
+        <Button type="button" variant="ghost" disabled={!isDirty || isSubmitting} onClick={onReset}>
           {m.common_reset()}
         </Button>
         <Button type="submit" disabled={isSubmitting}>

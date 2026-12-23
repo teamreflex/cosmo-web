@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchProgressCard,
-  renderProgressCard,
-} from "@/lib/server/progress-card.server";
+import { fetchProgressCard, renderProgressCard } from "@/lib/server/progress-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/progress/$identifier")({

@@ -3,11 +3,7 @@ import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import { indexer } from "@/lib/server/db/indexer";
 import { fetchCollectionTotal } from "@/lib/server/objekts/filter-data.server";
 import { withObjektIndexSort } from "@/lib/server/objekts/filters.server";
-import {
-  fetchCardArtists,
-  fetchCardImages,
-  renderOgCard,
-} from "@/lib/server/og-card.server";
+import { fetchCardArtists, fetchCardImages, renderOgCard } from "@/lib/server/og-card.server";
 import { HOME_PAGE_CARD_OBJEKTS } from "@/lib/universal/home-page-card";
 import type { HomePageCard } from "@/lib/universal/home-page-card";
 import { collections } from "@apollo/database/indexer/schema";
@@ -34,9 +30,7 @@ export async function fetchHomePageCard(): Promise<HomePageCard> {
   return {
     artists: await fetchCardArtists(),
     total: await fetchCollectionTotal(),
-    objekts: newest.map((collection) =>
-      getObjektFrontImageUrl(collection, "xs"),
-    ),
+    objekts: newest.map((collection) => getObjektFrontImageUrl(collection, "xs")),
   };
 }
 

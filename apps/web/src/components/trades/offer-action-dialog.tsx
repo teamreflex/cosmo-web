@@ -37,10 +37,7 @@ const acceptDescriptions = {
   paid: m.trade_page_offer_accept_description_paid,
   paying_only: m.trade_page_offer_accept_description_paying_only,
   paying: m.trade_page_offer_accept_description_paying,
-} satisfies Record<
-  AcceptPayment,
-  (inputs: { name: string; appName: string }) => string
->;
+} satisfies Record<AcceptPayment, (inputs: { name: string; appName: string }) => string>;
 
 const copies = {
   accept: {
@@ -128,8 +125,7 @@ export default function OfferActionDialog({
           ? {
               action: {
                 label: m.listing_detail_go_to_trade(),
-                onClick: () =>
-                  void navigate({ to: "/trade/$id", params: { id: tradeId } }),
+                onClick: () => void navigate({ to: "/trade/$id", params: { id: tradeId } }),
               },
             }
           : undefined,

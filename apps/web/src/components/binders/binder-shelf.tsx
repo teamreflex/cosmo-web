@@ -27,8 +27,7 @@ type Props = {
  * container so photocard radii resolve against the tile, as they do inside
  * the cover.
  */
-const tileClassName =
-  "@container flex w-21.5 flex-none flex-col gap-1.5 md:w-24";
+const tileClassName = "@container flex w-21.5 flex-none flex-col gap-1.5 md:w-24";
 
 export default function BinderShelf(props: Props) {
   if (props.userId === undefined) {
@@ -43,9 +42,7 @@ export default function BinderShelf(props: Props) {
     <ErrorBoundary
       fallback={
         <ShelfRow>
-          <p className="text-sm text-muted-foreground">
-            {m.binder_shelf_error()}
-          </p>
+          <p className="text-sm text-muted-foreground">{m.binder_shelf_error()}</p>
         </ShelfRow>
       }
     >
@@ -77,11 +74,7 @@ function BinderShelfContent({
   return (
     <ShelfRow>
       {binders.map((binder) => (
-        <div
-          key={binder.id}
-          data-active={binder.slug === activeSlug}
-          className={tileClassName}
-        >
+        <div key={binder.id} data-active={binder.slug === activeSlug} className={tileClassName}>
           <BinderViewerLink
             binder={binder}
             className="transition-transform duration-250 hover:-translate-y-0.75 hover:-rotate-[0.6deg] in-data-[active=true]:ring-2 in-data-[active=true]:ring-cosmo in-data-[active=true]:ring-offset-2 in-data-[active=true]:ring-offset-background motion-reduce:transition-none"
@@ -93,15 +86,8 @@ function BinderShelfContent({
 
       {isOwner && (
         <>
-          <NewBinderTile
-            full={binders.length >= MAX_BINDERS}
-            onClick={() => setCreateOpen(true)}
-          />
-          <CreateBinderDialog
-            username={username}
-            open={createOpen}
-            onOpenChange={setCreateOpen}
-          />
+          <NewBinderTile full={binders.length >= MAX_BINDERS} onClick={() => setCreateOpen(true)} />
+          <CreateBinderDialog username={username} open={createOpen} onOpenChange={setCreateOpen} />
         </>
       )}
     </ShelfRow>
@@ -120,13 +106,7 @@ function EmptyMessage({ displayName }: { displayName: string }) {
  * A dashed cover at the end of the owner's shelf. At the binder cap it stays
  * in place, disabled, and says why.
  */
-function NewBinderTile({
-  full,
-  onClick,
-}: {
-  full: boolean;
-  onClick: () => void;
-}) {
+function NewBinderTile({ full, onClick }: { full: boolean; onClick: () => void }) {
   return (
     <div className={tileClassName}>
       <button

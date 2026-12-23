@@ -10,11 +10,7 @@ const RLO = chars(0x202e);
 describe("sanitizeMessage", () => {
   test.each([
     ["an override", `pay ${RLO}emit${chars(0x202c)} now`, "pay emit now"],
-    [
-      "control characters",
-      `a${chars(0)}b${chars(7)}c${chars(0x7f)}d${chars(0x85)}e`,
-      "abcde",
-    ],
+    ["control characters", `a${chars(0)}b${chars(7)}c${chars(0x7f)}d${chars(0x85)}e`, "abcde"],
     ["surrounding whitespace", "  hi  \n", "hi"],
   ])("strips %s", (_label, input, expected) => {
     expect(sanitizeMessage(input)).toBe(expected);
@@ -41,8 +37,7 @@ describe("sanitizeMessage", () => {
 });
 
 describe("MessageBody", () => {
-  const decode = (text: string) =>
-    Schema.decodeUnknownExit(MessageBody)(Redacted.make(text));
+  const decode = (text: string) => Schema.decodeUnknownExit(MessageBody)(Redacted.make(text));
 
   test("decodes sanitised and redacted", () => {
     const exit = decode(` hi ${RLO}`);

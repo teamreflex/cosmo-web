@@ -36,9 +36,7 @@ export default function EraCard({ era }: Props) {
 
             <div className="flex flex-col gap-1">
               <h2 className="truncate text-lg font-medium">{era.name}</h2>
-              <p className="text-sm text-muted-foreground">
-                {artist?.title ?? era.artist}
-              </p>
+              <p className="text-sm text-muted-foreground">{artist?.title ?? era.artist}</p>
             </div>
           </div>
 
@@ -54,10 +52,7 @@ export default function EraCard({ era }: Props) {
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-semibold">Timeframe:</span>
             {era.startDate ? (
-              <Timestamp
-                date={era.startDate}
-                format={{ dateStyle: "medium" }}
-              />
+              <Timestamp date={era.startDate} format={{ dateStyle: "medium" }} />
             ) : (
               <span className="italic">unset</span>
             )}

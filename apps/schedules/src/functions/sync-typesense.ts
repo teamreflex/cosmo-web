@@ -60,9 +60,7 @@ export const syncTypesenseTask = {
     // unobtainable is flipped by hand long after createdAt, so re-import collections whose flag changed
     const newIds = new Set(collections.map((c) => c.id));
     const flippedIds = Option.isSome(previous)
-      ? [...flaggedNow.symmetricDifference(previous.value.flagged)].filter(
-          (id) => !newIds.has(id),
-        )
+      ? [...flaggedNow.symmetricDifference(previous.value.flagged)].filter((id) => !newIds.has(id))
       : [];
     const flipped =
       flippedIds.length === 0
@@ -165,8 +163,6 @@ export const syncTypesenseTask = {
 /**
  * Failed to bulk-upsert documents into Typesense.
  */
-export class UpsertDocumentsError extends Data.TaggedError(
-  "UpsertDocumentsError",
-)<{
+export class UpsertDocumentsError extends Data.TaggedError("UpsertDocumentsError")<{
   readonly cause: unknown;
 }> {}

@@ -1,10 +1,6 @@
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import * as z from "zod";
 
@@ -62,8 +58,7 @@ export function useUnlinkAccount(account: LinkedAccount) {
       }
       return result.data;
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: listAccountsQuery.queryKey }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: listAccountsQuery.queryKey }),
     onError: (error) => {
       toast.error(formatError(error));
     },

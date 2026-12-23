@@ -19,7 +19,5 @@ export class CosmoKey extends Context.Service<CosmoKey>()("app/CosmoKey", {
     return { get };
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(redisLayer),
-  );
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(redisLayer));
 }

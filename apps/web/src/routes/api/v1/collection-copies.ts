@@ -1,8 +1,5 @@
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
-import {
-  artistSchema,
-  getCollectionCopies,
-} from "@/lib/server/public-api.server";
+import { artistSchema, getCollectionCopies } from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
@@ -20,15 +17,10 @@ export const Route = createFileRoute("/api/v1/collection-copies")({
        */
       GET: async ({ request }) => {
         if (!(await verifyRequestApiKey(request))) {
-          return Response.json(
-            { error: "invalid authorization" },
-            { status: 401 },
-          );
+          return Response.json({ error: "invalid authorization" }, { status: 401 });
         }
 
-        const parsed = schema.safeParse(
-          Object.fromEntries(new URL(request.url).searchParams),
-        );
+        const parsed = schema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
         if (!parsed.success) {
           return Response.json(
             { error: "validation error", details: parsed.error.issues },
@@ -38,10 +30,7 @@ export const Route = createFileRoute("/api/v1/collection-copies")({
 
         const copies = await getCollectionCopies(parsed.data);
         if (!copies) {
-          return Response.json(
-            { error: "collection not found" },
-            { status: 404 },
-          );
+          return Response.json({ error: "collection not found" }, { status: 404 });
         }
 
         return Response.json(copies);

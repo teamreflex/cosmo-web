@@ -39,13 +39,10 @@ export const Route = createFileRoute("/market/collections")({
     ]);
 
     void context.queryClient
-      .infiniteQuery(
-        marketQuery(deps.searchParams, selected, displayCurrency(account)),
-      )
+      .infiniteQuery(marketQuery(deps.searchParams, selected, displayCurrency(account)))
       .catch(noop);
   },
-  head: () =>
-    defineHead({ title: m.market_header(), canonical: "/market/collections" }),
+  head: () => defineHead({ title: m.market_header(), canonical: "/market/collections" }),
 });
 
 function RouteComponent() {

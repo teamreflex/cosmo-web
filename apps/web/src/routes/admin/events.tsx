@@ -12,8 +12,7 @@ import { Suspense } from "react";
 
 export const Route = createFileRoute("/admin/events")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ site: ["manage"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ site: ["manage"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
     void context.queryClient.infiniteQuery(adminEventsQuery()).catch(noop);
@@ -26,8 +25,7 @@ export const Route = createFileRoute("/admin/events")({
 
     return { artists, filterData };
   },
-  head: () =>
-    defineHead({ title: m.admin_events_title(), canonical: "/admin/events" }),
+  head: () => defineHead({ title: m.admin_events_title(), canonical: "/admin/events" }),
   pendingComponent: PendingComponent,
   component: RouteComponent,
 });

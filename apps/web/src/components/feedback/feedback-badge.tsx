@@ -2,10 +2,7 @@ import { m } from "@/i18n/messages";
 import { getLocale } from "@/i18n/runtime";
 import { formatRatings, percentStyle } from "@/lib/client/feedback";
 import { formatCount } from "@/lib/client/trade-listings";
-import {
-  type FeedbackRep,
-  formatPercentPositive,
-} from "@/lib/universal/feedback";
+import { type FeedbackRep, formatPercentPositive } from "@/lib/universal/feedback";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -47,15 +44,10 @@ export default function FeedbackBadge(props: Props) {
       count: formatCount(rep.count),
     });
     return (
-      <span
-        title={m.feedback_badge_summary({ percent, count: rep.count })}
-        className={className}
-      >
+      <span title={m.feedback_badge_summary({ percent, count: rep.count })} className={className}>
         {props.narrow ? (
           <>
-            <span className="md:hidden">
-              {formatPercentPositive(rep.percent, locale, 0)}
-            </span>
+            <span className="md:hidden">{formatPercentPositive(rep.percent, locale, 0)}</span>
             <span className="max-md:hidden">{compact}</span>
           </>
         ) : (
@@ -66,12 +58,7 @@ export default function FeedbackBadge(props: Props) {
   }
 
   return (
-    <span
-      className={cn(
-        "text-xs text-muted-foreground tabular-nums",
-        props.className,
-      )}
-    >
+    <span className={cn("text-xs text-muted-foreground tabular-nums", props.className)}>
       {rep === null ? (
         m.feedback_badge_none()
       ) : rep.percent === null ? (

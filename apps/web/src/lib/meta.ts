@@ -9,8 +9,7 @@ import { env } from "./env/client";
 
 // https://paperclover.net/blog/webdev/one-year-next-app-router
 const base = `https://${env.VITE_BASE_URL}`;
-const titleTemplate = (title: string) =>
-  [title, env.VITE_APP_NAME].filter(Boolean).join(" · ");
+const titleTemplate = (title: string) => [title, env.VITE_APP_NAME].filter(Boolean).join(" · ");
 
 /**
  * Site-wide description. Also the embed description for pages without their
@@ -115,10 +114,7 @@ export interface OpenGraph {
  * When passing an object, the fields are emitted as namespaced with ':'.
  */
 type OpenGraphField =
-  | string
-  | { [field: string]: OpenGraphField }
-  | Array<OpenGraphField>
-  | (null | undefined);
+  string | { [field: string]: OpenGraphField } | Array<OpenGraphField> | (null | undefined);
 /** Twitter uses various OpenGraph fields if these are not specified. */
 export interface Twitter {
   card: string;
@@ -156,17 +152,13 @@ export function defineHead(meta: Meta) {
     : { openGraph: meta.openGraph, twitter: meta.twitter };
 
   const metaTags: MetaDescriptor[] = [{ title }];
-  const simpleTags: Array<[name: string, content: string | null | undefined]> =
-    [
-      ["description", meta.description],
-      ...(meta.authors ?? []).map((author): [string, string] => [
-        "author",
-        author,
-      ]),
-      ["keywords", meta.keywords?.join(", ")],
-      ["publisher", meta.publisher],
-      ["referrer", meta.referrer],
-    ];
+  const simpleTags: Array<[name: string, content: string | null | undefined]> = [
+    ["description", meta.description],
+    ...(meta.authors ?? []).map((author): [string, string] => ["author", author]),
+    ["keywords", meta.keywords?.join(", ")],
+    ["publisher", meta.publisher],
+    ["referrer", meta.referrer],
+  ];
   for (const [name, content] of simpleTags) {
     if (content) {
       metaTags.push({ name, content });
@@ -210,12 +202,7 @@ export function defineHead(meta: Meta) {
  * `meta.openGraph`/`meta.twitter` fields win over embed-derived defaults,
  * except image/site_name/url which the embed always controls.
  */
-function applyEmbed(
-  embed: AutoEmbed,
-  meta: Meta,
-  title: string,
-  canonical: string | null,
-) {
+function applyEmbed(embed: AutoEmbed, meta: Meta, title: string, canonical: string | null) {
   const openGraph: OpenGraph = {
     type: "website",
     title: embed.title ?? title,
@@ -224,8 +211,7 @@ function applyEmbed(
   };
   const twitter: Twitter = {
     card:
-      (embed.thumbnailSize ?? (embed.thumbnail ? "banner" : "icon")) ===
-      "banner"
+      (embed.thumbnailSize ?? (embed.thumbnail ? "banner" : "icon")) === "banner"
         ? "summary_large_image"
         : "summary",
     ...meta.twitter,
@@ -247,9 +233,7 @@ function applyEmbed(
   return { openGraph, twitter };
 }
 
-function themeColorTags(
-  themeColor: NonNullable<Meta["themeColor"]>,
-): MetaDescriptor[] {
+function themeColorTags(themeColor: NonNullable<Meta["themeColor"]>): MetaDescriptor[] {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- narrowing the themeColor union
   if (typeof themeColor === "string") {
     return [{ name: "theme-color", content: themeColor }];
@@ -301,14 +285,8 @@ type ExtraTag =
   | { type: "style"; props: StyleDescriptor }
   | { type: "script"; props: ScriptDescriptor };
 type LinkDescriptor = NonNullable<NonNullable<Meta["links"]>[number]>;
-type MetaDescriptor = DetailedHTMLProps<
-  MetaHTMLAttributes<HTMLMetaElement>,
-  HTMLMetaElement
->;
-type StyleDescriptor = DetailedHTMLProps<
-  StyleHTMLAttributes<HTMLStyleElement>,
-  HTMLStyleElement
->;
+type MetaDescriptor = DetailedHTMLProps<MetaHTMLAttributes<HTMLMetaElement>, HTMLMetaElement>;
+type StyleDescriptor = DetailedHTMLProps<StyleHTMLAttributes<HTMLStyleElement>, HTMLStyleElement>;
 type ScriptDescriptor = DetailedHTMLProps<
   ScriptHTMLAttributes<HTMLScriptElement>,
   HTMLScriptElement

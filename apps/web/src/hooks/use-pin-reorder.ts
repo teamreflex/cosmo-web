@@ -56,17 +56,12 @@ export function usePinReorder() {
     onSuccess: () => track("reorder-pins"),
     // a later drop's order stays until its own reorder settles
     onSettled: (_d, _e, _v, ctx) =>
-      setDropped((current) =>
-        current?.order === ctx?.reordered ? null : current,
-      ),
+      setDropped((current) => (current?.order === ctx?.reordered ? null : current)),
   });
 
   return {
     pins,
-    onReorderPins: useCallback(
-      (move: PinMove) => mutation.mutate(move),
-      [mutation],
-    ),
+    onReorderPins: useCallback((move: PinMove) => mutation.mutate(move), [mutation]),
   };
 }
 

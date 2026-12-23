@@ -74,9 +74,7 @@ export const $scrapeCollectionMedia = createServerFn({ method: "POST" })
       seasons?: string[];
     }>((item) => {
       const artist = item.artistId.toLowerCase();
-      const available = scrapeCandidates.filter(
-        (c) => c.type === item.type && c.artist === artist,
-      );
+      const available = scrapeCandidates.filter((c) => c.type === item.type && c.artist === artist);
 
       switch (item.type) {
         case "motion":
@@ -114,10 +112,7 @@ export const $scrapeCollectionMedia = createServerFn({ method: "POST" })
     }
 
     const signal = getRequestSignal();
-    const response = await runCosmo(
-      certifyTicket(data.otp, data.ticket),
-      signal,
-    );
+    const response = await runCosmo(certifyTicket(data.otp, data.ticket), signal);
 
     // extract user-session cookie
     const session = response.cookies["user-session"];
@@ -239,8 +234,7 @@ export const $fetchScrapeCandidates = createServerFn({
 
   return result.map((c) => ({
     collectionId: c.collectionId,
-    type:
-      c.class === "Motion" ? "motion" : c.class === "Double" ? "audio" : "band",
+    type: c.class === "Motion" ? "motion" : c.class === "Double" ? "audio" : "band",
     artist: c.artist,
     season: c.season,
   }));

@@ -2,11 +2,7 @@ import { ProxiedToken } from "@/proxied-token";
 import { fetchAllArtists } from "@apollo/cosmo/server/artists";
 import { fetchGravities, fetchPoll } from "@apollo/cosmo/server/gravity";
 import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
-import {
-  gravities,
-  gravityPollCandidates,
-  gravityPolls,
-} from "@apollo/database/web/schema";
+import { gravities, gravityPollCandidates, gravityPolls } from "@apollo/database/web/schema";
 import { DatabaseWeb } from "@apollo/services/database-web";
 import { eq } from "drizzle-orm";
 import { Data, Effect } from "effect";
@@ -32,9 +28,7 @@ export const syncGravitiesTask = {
       artists.map((artist) =>
         processGravities(accessToken, artist).pipe(
           Effect.catch((error) =>
-            Effect.logError(
-              `Failed to process gravities for ${artist.title}: ${error.message}`,
-            ),
+            Effect.logError(`Failed to process gravities for ${artist.title}: ${error.message}`),
           ),
         ),
       ),
@@ -58,14 +52,8 @@ const processGravities = Effect.fn("processGravities")(function* (
 
   const list = yield* fetchGravities(token, artist.id);
 
-  const remoteGravities = [
-    ...list.ongoing,
-    ...list.upcoming,
-    ...list.past,
-  ].sort(
-    (a, b) =>
-      new Date(a.entireStartDate).getTime() -
-      new Date(b.entireStartDate).getTime(),
+  const remoteGravities = [...list.ongoing, ...list.upcoming, ...list.past].sort(
+    (a, b) => new Date(a.entireStartDate).getTime() - new Date(b.entireStartDate).getTime(),
   );
 
   const storedGravities = yield* db
@@ -75,10 +63,7 @@ const processGravities = Effect.fn("processGravities")(function* (
     .from(gravities)
     .where(eq(gravities.artist, artist.id))
     .pipe(
-      Effect.mapError(
-        (cause) =>
-          new QueryStoredGravitiesError({ artist: artist.title, cause }),
-      ),
+      Effect.mapError((cause) => new QueryStoredGravitiesError({ artist: artist.title, cause })),
     );
 
   const notStoredGravities = remoteGravities.filter(
@@ -89,11 +74,9 @@ const processGravities = Effect.fn("processGravities")(function* (
   // while a failed transaction only skips that gravity
   yield* Effect.forEach(notStoredGravities, (gravity) =>
     Effect.gen(function* () {
-      const polls = yield* Effect.forEach(
-        gravity.polls,
-        (poll) => fetchPoll(token, poll.id),
-        { concurrency: "unbounded" },
-      );
+      const polls = yield* Effect.forEach(gravity.polls, (poll) => fetchPoll(token, poll.id), {
+        concurrency: "unbounded",
+      });
 
       yield* db
         .transaction((tx) =>
@@ -138,21 +121,15 @@ const processGravities = Effect.fn("processGravities")(function* (
           }),
         )
         .pipe(
-          Effect.mapError(
-            (cause) => new StoreGravitiesError({ artist: artist.title, cause }),
-          ),
-          Effect.catch((error) =>
-            Effect.logError(`Error storing gravity ${gravity.id}`, error),
-          ),
+          Effect.mapError((cause) => new StoreGravitiesError({ artist: artist.title, cause })),
+          Effect.catch((error) => Effect.logError(`Error storing gravity ${gravity.id}`, error)),
         );
 
       yield* Effect.logInfo(`Stored ${cleanString(gravity.title)}`);
     }),
   );
 
-  yield* Effect.logInfo(
-    `Processed ${notStoredGravities.length} gravities for ${artist.title}`,
-  );
+  yield* Effect.logInfo(`Processed ${notStoredGravities.length} gravities for ${artist.title}`);
 });
 
 /**
@@ -165,9 +142,7 @@ function cleanString(str: string) {
 /**
  * Failed to query stored gravities from database.
  */
-export class QueryStoredGravitiesError extends Data.TaggedError(
-  "QueryStoredGravitiesError",
-)<{
+export class QueryStoredGravitiesError extends Data.TaggedError("QueryStoredGravitiesError")<{
   readonly artist: string;
   readonly cause: unknown;
 }> {}
@@ -175,9 +150,7 @@ export class QueryStoredGravitiesError extends Data.TaggedError(
 /**
  * Failed to store gravities in database.
  */
-export class StoreGravitiesError extends Data.TaggedError(
-  "StoreGravitiesError",
-)<{
+export class StoreGravitiesError extends Data.TaggedError("StoreGravitiesError")<{
   readonly artist: string;
   readonly cause: unknown;
 }> {}

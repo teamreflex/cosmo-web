@@ -1,7 +1,4 @@
-import {
-  $fetchListingFeed,
-  $fetchListingFeedTotal,
-} from "@/lib/functions/listing-feed";
+import { $fetchListingFeed, $fetchListingFeedTotal } from "@/lib/functions/listing-feed";
 import {
   type ListingFeedSearch,
   normalizeFeedArtists,
@@ -13,10 +10,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 // every Listings feed query, for invalidating after a listing changes
 export const marketListingsKey = ["market-listings"] as const;
 
-export function listingFeedQuery(
-  searchParams: ListingFeedSearch,
-  selectedArtists: string[],
-) {
+export function listingFeedQuery(searchParams: ListingFeedSearch, selectedArtists: string[]) {
   const { filters, type } = normalizeListingFeedFilters(searchParams);
   const artists = normalizeFeedArtists(selectedArtists);
 
@@ -37,17 +31,13 @@ export function listingFeedQuery(
  * The header's count for the same filters, read apart from the pages so the
  * first page never waits on it.
  */
-export function listingFeedTotalQuery(
-  searchParams: ListingFeedSearch,
-  selectedArtists: string[],
-) {
+export function listingFeedTotalQuery(searchParams: ListingFeedSearch, selectedArtists: string[]) {
   const { filters, type } = normalizeListingFeedFilters(searchParams);
   const artists = normalizeFeedArtists(selectedArtists);
 
   return queryOptions({
     queryKey: [...marketListingsKey, "total", { filters, type }, artists],
-    queryFn: ({ signal }) =>
-      $fetchListingFeedTotal({ signal, data: { filters, type, artists } }),
+    queryFn: ({ signal }) => $fetchListingFeedTotal({ signal, data: { filters, type, artists } }),
     staleTime: 1000 * 30,
   });
 }

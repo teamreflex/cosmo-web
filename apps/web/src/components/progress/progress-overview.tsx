@@ -2,16 +2,9 @@ import { useArtists } from "@/hooks/use-artists";
 import { useProgressFilters } from "@/hooks/use-progress-filters";
 import { m } from "@/i18n/messages";
 import { formatCount } from "@/lib/client/number";
-import {
-  artistStatsQuery,
-  memberCompletionQuery,
-} from "@/lib/queries/progress";
+import { artistStatsQuery, memberCompletionQuery } from "@/lib/queries/progress";
 import { topMembers } from "@/lib/universal/progress";
-import type {
-  ArtistStats,
-  MemberCompletion,
-  Stat,
-} from "@/lib/universal/progress";
+import type { ArtistStats, MemberCompletion, Stat } from "@/lib/universal/progress";
 import { cn } from "@/lib/utils";
 import { IconArrowRight, IconRefresh } from "@tabler/icons-react";
 import { useSuspenseQueries } from "@tanstack/react-query";
@@ -33,20 +26,14 @@ type Props = {
  */
 export default function ProgressOverview(props: Props) {
   const [{ data }, { data: completion }] = useSuspenseQueries({
-    queries: [
-      artistStatsQuery(props.address),
-      memberCompletionQuery(props.address),
-    ],
+    queries: [artistStatsQuery(props.address), memberCompletionQuery(props.address)],
   });
   const { filters } = useProgressFilters();
   const { getMember } = useArtists();
 
   const stats = useMemo(() => {
     const scoped = filters.artist
-      ? data.filter(
-          (stat) =>
-            stat.artistName.toLowerCase() === filters.artist?.toLowerCase(),
-        )
+      ? data.filter((stat) => stat.artistName.toLowerCase() === filters.artist?.toLowerCase())
       : data;
     return mergeStats(scoped);
   }, [filters.artist, data]);
@@ -56,30 +43,16 @@ export default function ProgressOverview(props: Props) {
   return (
     <div className="flex flex-col gap-8 pb-8">
       <div className="grid grid-cols-1 overflow-hidden rounded-xl border bg-card max-sm:divide-y sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent md:grid-cols-3 lg:grid-cols-5">
-        {topMembers(
-          stats.members,
-          completion,
-          (name) => getMember(name) !== undefined,
-        ).map((stat) => (
-          <MemberTile
-            key={stat.name}
-            stat={stat}
-            completion={stat.completion}
-          />
-        ))}
+        {topMembers(stats.members, completion, (name) => getMember(name) !== undefined).map(
+          (stat) => (
+            <MemberTile key={stat.name} stat={stat} completion={stat.completion} />
+          ),
+        )}
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <StatList
-          title={m.progress_by_season()}
-          data={stats.seasons}
-          total={total}
-        />
-        <StatList
-          title={m.progress_by_class()}
-          data={stats.classes}
-          total={total}
-        />
+        <StatList title={m.progress_by_season()} data={stats.seasons} total={total} />
+        <StatList title={m.progress_by_class()} data={stats.classes} total={total} />
       </div>
     </div>
   );
@@ -116,22 +89,14 @@ function MemberTile({ stat, completion }: MemberTileProps) {
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="flex items-baseline gap-2 sm:flex-col sm:gap-0.5">
-              <span className="font-cosmo text-sm uppercase sm:text-base">
-                {stat.name}
-              </span>
-              {artist && (
-                <span className="text-xs text-muted-foreground">
-                  {artist.title}
-                </span>
-              )}
+              <span className="font-cosmo text-sm uppercase sm:text-base">{stat.name}</span>
+              {artist && <span className="text-xs text-muted-foreground">{artist.title}</span>}
             </span>
             <span className="font-bold tabular-nums sm:hidden">
               {progress ? `${progress.percentage}%` : objekts}
             </span>
           </div>
-          {progress && (
-            <Bar value={progress.percentage} className="sm:hidden" />
-          )}
+          {progress && <Bar value={progress.percentage} className="sm:hidden" />}
         </div>
       </div>
 
@@ -141,12 +106,8 @@ function MemberTile({ stat, completion }: MemberTileProps) {
         ) : (
           <>
             <span className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold tabular-nums">
-                {progress.percentage}%
-              </span>
-              <span className="text-sm text-muted-foreground">
-                {m.progress_complete_suffix()}
-              </span>
+              <span className="text-2xl font-bold tabular-nums">{progress.percentage}%</span>
+              <span className="text-sm text-muted-foreground">{m.progress_complete_suffix()}</span>
             </span>
             <Bar value={progress.percentage} />
             <span className="text-xs text-muted-foreground tabular-nums">
@@ -193,9 +154,7 @@ function StatList(props: StatListProps) {
             <span className="truncate font-semibold">{stat.name}</span>
             {/* a sliver stays visible for single-objekt rows */}
             <Bar value={Math.max((stat.count / max) * 100, 1.5)} />
-            <span className="text-right font-semibold tabular-nums">
-              {formatCount(stat.count)}
-            </span>
+            <span className="text-right font-semibold tabular-nums">{formatCount(stat.count)}</span>
             <span className="text-right text-xs text-muted-foreground tabular-nums">
               {formatShare(stat.count, props.total)}
             </span>
@@ -208,16 +167,8 @@ function StatList(props: StatListProps) {
 
 function Bar(props: { value: number; className?: string }) {
   return (
-    <div
-      className={cn(
-        "h-1.5 overflow-hidden rounded-full bg-muted md:h-2",
-        props.className,
-      )}
-    >
-      <div
-        className="h-full rounded-full bg-cosmo"
-        style={{ width: `${props.value}%` }}
-      />
+    <div className={cn("h-1.5 overflow-hidden rounded-full bg-muted md:h-2", props.className)}>
+      <div className="h-full rounded-full bg-cosmo" style={{ width: `${props.value}%` }} />
     </div>
   );
 }
@@ -238,9 +189,7 @@ function mergeStats(stats: ArtistStats[]) {
         map.set(name, (map.get(name) ?? 0) + count);
       }
     }
-    return Array.from(map, ([name, count]) => ({ name, count })).sort(
-      (a, b) => b.count - a.count,
-    );
+    return Array.from(map, ([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
   }
 
   return {
@@ -255,9 +204,7 @@ export function ProgressOverviewError() {
 
   return (
     <div className="flex flex-col items-center gap-2 py-6 text-sm font-semibold">
-      <p className="text-center text-sm font-semibold">
-        {m.progress_error_fetching_stats()}
-      </p>
+      <p className="text-center text-sm font-semibold">{m.progress_error_fetching_stats()}</p>
 
       <Button variant="outline" onClick={resetBoundary}>
         <IconRefresh className="mr-2" /> {m.error_try_again()}

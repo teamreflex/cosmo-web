@@ -39,16 +39,11 @@ export function initSentry(dsn: string) {
       }
       // downsample generic fetch failures so an outage still spikes
       const message = event.exception?.values?.[0]?.value ?? "";
-      if (
-        transientFetchError.test(message) &&
-        Math.random() > transientFetchSampleRate
-      ) {
+      if (transientFetchError.test(message) && Math.random() > transientFetchSampleRate) {
         return null;
       }
       // drop injected/extension noise: stack frames exist but none are ours
-      const frames = event.exception?.values?.flatMap(
-        (value) => value.stacktrace?.frames ?? [],
-      );
+      const frames = event.exception?.values?.flatMap((value) => value.stacktrace?.frames ?? []);
       if (
         frames !== undefined &&
         frames.length > 0 &&

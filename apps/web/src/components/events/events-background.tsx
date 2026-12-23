@@ -8,13 +8,8 @@ type EventsBackgroundProps = {
 const EASING = [0.4, 0.0, 0.2, 1] as const;
 
 export default function EventsBackground({ event }: EventsBackgroundProps) {
-  const imageUrl =
-    event?.imageUrl ||
-    event?.era.imageUrl ||
-    event?.era.spotifyAlbumArt ||
-    null;
-  const dominantColor =
-    event?.dominantColor || event?.era.dominantColor || undefined;
+  const imageUrl = event?.imageUrl || event?.era.imageUrl || event?.era.spotifyAlbumArt || null;
+  const dominantColor = event?.dominantColor || event?.era.dominantColor || undefined;
 
   return (
     // the server-rendered background shows at first paint; later changes crossfade

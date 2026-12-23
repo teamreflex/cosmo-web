@@ -80,21 +80,14 @@ async function getHourlyStats(since: Date, until: Date): Promise<RawStats[]> {
     .from(objekts)
     .innerJoin(collections, eq(objekts.collectionId, collections.id))
     .where(and(gte(objekts.mintedAt, since), lt(objekts.mintedAt, until)))
-    .groupBy(
-      sql`date_trunc('hour', ${objekts.mintedAt})`,
-      collections.member,
-      collections.artist,
-    )
+    .groupBy(sql`date_trunc('hour', ${objekts.mintedAt})`, collections.member, collections.artist)
     .comment({ fn: "getHourlyStats" });
 }
 
 /**
  * Process the raw stats and return all computed values.
  */
-function processRawStats(
-  rawStats: RawStats[],
-  referenceHours: string[],
-): ObjektStats {
+function processRawStats(rawStats: RawStats[], referenceHours: string[]): ObjektStats {
   const memberBreakdown: Record<string, HourlyBreakdown[]> = {};
   const artistBreakdown: Record<string, HourlyBreakdown[]> = {};
   let totalCount = 0;
@@ -112,10 +105,8 @@ function processRawStats(
   // Initialize breakdowns and compute stats in a single pass
   for (const stat of rawStats) {
     // Initialize breakdown arrays if needed
-    const memberHours = (memberBreakdown[stat.member] ??=
-      initializeBreakdown(referenceHours));
-    const artistHours = (artistBreakdown[stat.artist] ??=
-      initializeBreakdown(referenceHours));
+    const memberHours = (memberBreakdown[stat.member] ??= initializeBreakdown(referenceHours));
+    const artistHours = (artistBreakdown[stat.artist] ??= initializeBreakdown(referenceHours));
 
     // Accumulate counts
     totalCount += stat.count;
@@ -127,10 +118,8 @@ function processRawStats(
     const hourKey = `${statDate.getFullYear()}-${statDate.getMonth()}-${statDate.getDate()}-${statDate.getHours()}`;
     const hourIndex = hourIndexMap.get(hourKey);
 
-    const memberHour =
-      hourIndex !== undefined ? memberHours[hourIndex] : undefined;
-    const artistHour =
-      hourIndex !== undefined ? artistHours[hourIndex] : undefined;
+    const memberHour = hourIndex !== undefined ? memberHours[hourIndex] : undefined;
+    const artistHour = hourIndex !== undefined ? artistHours[hourIndex] : undefined;
     if (memberHour) memberHour.count += stat.count;
     if (artistHour) artistHour.count += stat.count;
   }

@@ -1,11 +1,7 @@
 import { and, type AnyColumn, eq, exists, inArray, sql } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import { tradeListingWants, tradeOfferItems, tradeOffers } from "./schema";
-import {
-  liveTradeStatuses,
-  takenTradeStatuses,
-  type TradeStatus,
-} from "./types";
+import { liveTradeStatuses, takenTradeStatuses, type TradeStatus } from "./types";
 
 /**
  * What every listing write sets `updated_at` to: the database clock, but
@@ -62,10 +58,7 @@ function listingUnitsIn(
  * units bound; a pending offer holds none, and a pool listing reads 0
  * (listingUnitsIn).
  */
-export function listingTakenUnits(listing: {
-  id: AnyColumn;
-  maxUnits: AnyColumn;
-}) {
+export function listingTakenUnits(listing: { id: AnyColumn; maxUnits: AnyColumn }) {
   return listingUnitsIn(listing, takenTradeStatuses);
 }
 
@@ -74,19 +67,13 @@ export function listingTakenUnits(listing: {
  * through the items that keep the listing's id: `pending` counts the offers
  * waiting on its poster, `liveTradeStatuses` the trades under way.
  */
-export function listingTradeCount(
-  listing: { id: AnyColumn },
-  statuses: readonly TradeStatus[],
-) {
+export function listingTradeCount(listing: { id: AnyColumn }, statuses: readonly TradeStatus[]) {
   return sql<number>`(${qb
     .select({ count: sql`count(distinct ${poolTrade.id})` })
     .from(tradeOfferItems)
     .innerJoin(poolTrade, eq(poolTrade.id, tradeOfferItems.offerId))
     .where(
-      and(
-        eq(tradeOfferItems.listingId, listing.id),
-        inArray(poolTrade.status, [...statuses]),
-      ),
+      and(eq(tradeOfferItems.listingId, listing.id), inArray(poolTrade.status, [...statuses])),
     )})::int`.mapWith(Number);
 }
 
@@ -95,10 +82,7 @@ const wantTrade = alias(tradeOffers, "want_trade");
 
 // the objekts given for a want row in trades in `statuses`, which keep the row's id (`want_id`)
 function givenFor(wantId: AnyColumn, statuses: readonly TradeStatus[]) {
-  return and(
-    eq(wantItem.wantId, wantId),
-    inArray(wantTrade.status, [...statuses]),
-  );
+  return and(eq(wantItem.wantId, wantId), inArray(wantTrade.status, [...statuses]));
 }
 
 /**
@@ -131,9 +115,7 @@ export function choiceGiven(
       .select({ id: wantItem.id })
       .from(wantItem)
       .innerJoin(wantTrade, eq(wantTrade.id, wantItem.offerId))
-      .where(
-        and(givenFor(choice.wantId, statuses), eq(wantItem.slug, choice.slug)),
-      ),
+      .where(and(givenFor(choice.wantId, statuses), eq(wantItem.slug, choice.slug))),
   );
 }
 

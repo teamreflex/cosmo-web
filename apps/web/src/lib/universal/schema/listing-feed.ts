@@ -16,9 +16,7 @@ export const MAX_FILTER_VALUES = 12;
  */
 export const feedArtistSchema = z
   .string()
-  .transform((value) =>
-    validArtists.find((artist) => artist.toLowerCase() === value.toLowerCase()),
-  )
+  .transform((value) => validArtists.find((artist) => artist.toLowerCase() === value.toLowerCase()))
   .pipe(z.enum(validArtists))
   .transform((artist) => artist.toLowerCase());
 

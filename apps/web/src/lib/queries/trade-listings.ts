@@ -18,8 +18,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 export const tradeListingKey = ["trade-listing"] as const;
 
 // one listing page's answers, for every account a candidate read it as
-export const tradeListingDetailKey = (id: string) =>
-  [...tradeListingKey, "detail", id] as const;
+export const tradeListingDetailKey = (id: string) => [...tradeListingKey, "detail", id] as const;
 
 /**
  * The listing page: the public listing and the viewer's side of it in one
@@ -29,8 +28,7 @@ export const tradeListingDetailKey = (id: string) =>
 export const tradeListingQuery = (id: string, address?: string) =>
   queryOptions({
     queryKey: [...tradeListingDetailKey(id), address ?? null],
-    queryFn: ({ signal }) =>
-      $fetchTradeListing({ signal, data: { listingId: id, address } }),
+    queryFn: ({ signal }) => $fetchTradeListing({ signal, data: { listingId: id, address } }),
     staleTime: 1000 * 30,
   });
 
@@ -40,17 +38,9 @@ export const tradeListingQuery = (id: string, address?: string) =>
  * a listing names it, so the objekts live in its own trades stay pickable.
  * Keyed under tradeListingKey, so it goes with the account that read it.
  */
-export const tradeTokenStatesQuery = (
-  address: string,
-  editedListing?: string,
-) =>
+export const tradeTokenStatesQuery = (address: string, editedListing?: string) =>
   queryOptions({
-    queryKey: [
-      ...tradeListingKey,
-      "token-states",
-      address,
-      editedListing ?? null,
-    ],
+    queryKey: [...tradeListingKey, "token-states", address, editedListing ?? null],
     queryFn: ({ signal }) =>
       $fetchTradeTokenStates({
         signal,
@@ -88,8 +78,7 @@ export const offeredTokenRefusalsQuery = (
         signal,
         data: { address, tokenIds: [...tokenIds], listingId: editedListing },
       }),
-    select: (refusals) =>
-      new Map(refusals.map((refusal) => [refusal.tokenId, refusal.reason])),
+    select: (refusals) => new Map(refusals.map((refusal) => [refusal.tokenId, refusal.reason])),
     staleTime: 1000 * 30,
   });
 
@@ -123,9 +112,7 @@ export const rangeMatchCountQuery = (ranges: readonly RangeFilter[]) =>
  * keys. Fetches started together share one request for every row; once it
  * settles, a retry or refetch makes a new one.
  */
-export function rangeMatchCountQueries(
-  rows: readonly (readonly RangeFilter[])[],
-) {
+export function rangeMatchCountQueries(rows: readonly (readonly RangeFilter[])[]) {
   let request: Promise<RangeMatchCounts[]> | undefined;
   return rows.map((ranges, index) => ({
     ...rangeMatchCountQuery(ranges),
@@ -149,8 +136,7 @@ export function rangeMatchCountQueries(
 export const myListingsQuery = () =>
   infiniteQueryOptions({
     queryKey: [...tradeListingKey, "mine"],
-    queryFn: ({ signal, pageParam }) =>
-      $fetchMyListings({ signal, data: { cursor: pageParam } }),
+    queryFn: ({ signal, pageParam }) => $fetchMyListings({ signal, data: { cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     refetchOnWindowFocus: "always",

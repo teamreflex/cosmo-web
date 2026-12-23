@@ -3,14 +3,8 @@ import type { NumberPool } from "../src/lib/universal/grid";
 import { gridListingTerms } from "../src/lib/universal/grid-listing";
 
 // a number's pool holding one transferable copy per serial, pooling the Z collection and any others
-function pool(
-  collectionNo: string,
-  serials: number[],
-  designations = ["z"],
-): NumberPool {
-  const slugs = designations.map(
-    (designation) => `atom02-heejin-${collectionNo}${designation}`,
-  );
+function pool(collectionNo: string, serials: number[], designations = ["z"]): NumberPool {
+  const slugs = designations.map((designation) => `atom02-heejin-${collectionNo}${designation}`);
   return {
     collectionNo,
     slug: slugs[0] ?? "",
@@ -40,16 +34,8 @@ describe("gridListingTerms", () => {
   test("trades each spare for one copy of any short collection", () => {
     const { values, spares } = gridListingTerms(numbers, 2, new Set());
 
-    expect(spares.map((spare) => spare.tokenId)).toEqual([
-      "1175",
-      "1174",
-      "1173",
-    ]);
-    expect(values.offered).toEqual([
-      { tokenId: 1175 },
-      { tokenId: 1174 },
-      { tokenId: 1173 },
-    ]);
+    expect(spares.map((spare) => spare.tokenId)).toEqual(["1175", "1174", "1173"]);
+    expect(values.offered).toEqual([{ tokenId: 1175 }, { tokenId: 1174 }, { tokenId: 1173 }]);
     expect(values.unitSize).toBe(1);
     expect(values.options).toEqual([
       [
@@ -66,9 +52,7 @@ describe("gridListingTerms", () => {
     const { values } = gridListingTerms(numbers, 1, new Set());
 
     expect(values.offered).toEqual([{ tokenId: 1175 }]);
-    expect(values.options).toEqual([
-      [{ kind: "exact", slug: "atom02-heejin-120z", count: 1 }],
-    ]);
+    expect(values.options).toEqual([[{ kind: "exact", slug: "atom02-heejin-120z", count: 1 }]]);
   });
 
   test("asks for a short number's A and Z collections alike", () => {

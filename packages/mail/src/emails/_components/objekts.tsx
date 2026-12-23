@@ -14,8 +14,7 @@ const THUMB_HEIGHT = 50;
 // 3px corners; VML's arcsize is a share of the shorter side
 const THUMB_RADIUS = 3;
 const ARCSIZE = `${Math.round((THUMB_RADIUS / THUMB_WIDTH) * 100)}%`;
-const FONT =
-  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 function escapeHtml(value: string) {
   return value
@@ -28,9 +27,7 @@ function escapeHtml(value: string) {
 
 // the indexer's colours are "#rrggbb" or "#rrggbbaa"; VML's fillcolor takes the first
 function hexColor(value: string, fallback: string) {
-  return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)
-    ? value.slice(0, 7)
-    : fallback;
+  return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value) ? value.slice(0, 7) : fallback;
 }
 
 type Tile = {

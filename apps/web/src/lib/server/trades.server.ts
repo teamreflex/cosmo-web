@@ -1,13 +1,6 @@
-import type {
-  LiveTradesBlocker,
-  LiveTradeSummary,
-} from "@/lib/universal/account-deletion";
+import type { LiveTradesBlocker, LiveTradeSummary } from "@/lib/universal/account-deletion";
 import { isBanActive } from "@apollo/auth/guard";
-import {
-  notifications,
-  tradeMessages,
-  tradeOffers,
-} from "@apollo/database/web/schema";
+import { notifications, tradeMessages, tradeOffers } from "@apollo/database/web/schema";
 import { bumpUpdatedAt } from "@apollo/database/web/sql";
 import {
   liveTradeStatuses,
@@ -28,10 +21,7 @@ import type { LockedUser } from "./trades/trade.server";
  * The trade or offer has the user as either party.
  */
 export function tradeParty(userId: string) {
-  return or(
-    eq(tradeOffers.fromUserId, userId),
-    eq(tradeOffers.toUserId, userId),
-  );
+  return or(eq(tradeOffers.fromUserId, userId), eq(tradeOffers.toUserId, userId));
 }
 
 /**
@@ -39,10 +29,7 @@ export function tradeParty(userId: string) {
  */
 export function addressParty(userId: string, address: string) {
   return or(
-    and(
-      eq(tradeOffers.fromUserId, userId),
-      eq(tradeOffers.fromAddress, address),
-    ),
+    and(eq(tradeOffers.fromUserId, userId), eq(tradeOffers.fromAddress, address)),
     and(eq(tradeOffers.toUserId, userId), eq(tradeOffers.toAddress, address)),
   );
 }
@@ -52,17 +39,10 @@ export function addressParty(userId: string, address: string) {
  * their other party proposed to them (`answerer`). Claims match neither.
  */
 export function offerParty(userId: string, role: "proposer" | "answerer") {
-  const proposedBy = (side: TradeSide) =>
-    role === "proposer" ? side : otherSide(side);
+  const proposedBy = (side: TradeSide) => (role === "proposer" ? side : otherSide(side));
   return or(
-    and(
-      eq(tradeOffers.fromUserId, userId),
-      eq(tradeOffers.proposedBy, proposedBy("from")),
-    ),
-    and(
-      eq(tradeOffers.toUserId, userId),
-      eq(tradeOffers.proposedBy, proposedBy("to")),
-    ),
+    and(eq(tradeOffers.fromUserId, userId), eq(tradeOffers.proposedBy, proposedBy("from"))),
+    and(eq(tradeOffers.toUserId, userId), eq(tradeOffers.proposedBy, proposedBy("to"))),
   );
 }
 
@@ -112,12 +92,7 @@ export async function liveTradesBlocker(
 
     return {
       id: trade.id,
-      kind:
-        payment === undefined
-          ? "trade"
-          : payment.sender === side
-            ? "purchase"
-            : "sale",
+      kind: payment === undefined ? "trade" : payment.sender === side ? "purchase" : "sale",
       // the trade checks guarantee both addresses
       counterparty: other.cosmo?.username ?? other.address ?? "",
       state:
@@ -127,9 +102,7 @@ export async function liveTradesBlocker(
     };
   });
 
-  return first === undefined
-    ? null
-    : { kind: "live-trades", trades: [first, ...rest] };
+  return first === undefined ? null : { kind: "live-trades", trades: [first, ...rest] };
 }
 
 /**
@@ -156,20 +129,11 @@ type OfferCloser =
  * disputed trades are left alone: they block deletion and unlinking, and a
  * ban disputes them first. Returns the ids of the offers it ended.
  */
-export async function closeOpenOffers(
-  tx: WebTx,
-  userId: string,
-  closer: OfferCloser,
-) {
-  const listing = listingTransition(
-    closer.by === "staff" ? "remove" : "withdraw",
-  );
+export async function closeOpenOffers(tx: WebTx, userId: string, closer: OfferCloser) {
+  const listing = listingTransition(closer.by === "staff" ? "remove" : "withdraw");
   const withdraw = offerTransition("withdraw");
   const decline = offerTransition("decline");
-  const party =
-    closer.by === "unlink"
-      ? addressParty(userId, closer.address)
-      : tradeParty(userId);
+  const party = closer.by === "unlink" ? addressParty(userId, closer.address) : tradeParty(userId);
   // only open listings; their live trades carry on, which a deletion waits for and a ban disputes
   const openListings = and(
     eq(tradeOffers.fromUserId, userId),
@@ -196,13 +160,7 @@ export async function closeOpenOffers(
   await tx
     .select({ id: tradeOffers.id })
     .from(tradeOffers)
-    .where(
-      and(
-        party,
-        eq(tradeOffers.kind, "trade"),
-        eq(tradeOffers.status, "pending"),
-      ),
-    )
+    .where(and(party, eq(tradeOffers.kind, "trade"), eq(tradeOffers.status, "pending")))
     .orderBy(asc(tradeOffers.id))
     .for("no key update");
   if (closesListings) {
@@ -240,11 +198,7 @@ export async function closeOpenOffers(
 
   // the ban or the deletion, or the side the unlinking user is on
   const by = (offer: { fromUserId: string | null }) =>
-    closer.by === "unlink"
-      ? offer.fromUserId === userId
-        ? "from"
-        : "to"
-      : closer.by;
+    closer.by === "unlink" ? (offer.fromUserId === userId ? "from" : "to") : closer.by;
   const ended = withdrawn.filter((offer) => offer.kind === "trade");
   const events = [
     ...ended.map((offer): typeof tradeMessages.$inferInsert => ({

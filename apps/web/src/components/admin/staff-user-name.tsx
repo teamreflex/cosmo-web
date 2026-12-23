@@ -32,12 +32,8 @@ export default function StaffUserName({ user, link = true, className }: Props) {
       );
     case "apollo":
       return (
-        <span
-          className={cn("inline-flex min-w-0 items-center gap-1.5", className)}
-        >
-          <span className="truncate text-muted-foreground">
-            {user.username}
-          </span>
+        <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)}>
+          <span className="truncate text-muted-foreground">{user.username}</span>
           <Badge variant="pill">{m.admin_user_no_cosmo()}</Badge>
         </span>
       );

@@ -69,13 +69,7 @@ type Props<
   TPageParam = number,
 > = {
   // data
-  options: ObjektResponseOptions<
-    TResponse,
-    TItem,
-    TError,
-    TQueryKey,
-    TPageParam
-  >;
+  options: ObjektResponseOptions<TResponse, TItem, TError, TQueryKey, TPageParam>;
   pins?: ProfilePin[];
   hidePins?: boolean;
   onReorderPins?: (move: PinMove) => void;
@@ -115,9 +109,7 @@ export default function VirtualizedObjektGrid<
       <QueryErrorResetBoundary>
         {({ reset }) => (
           <ErrorBoundary onReset={reset} FallbackComponent={ObjektGridError}>
-            <Suspense
-              fallback={<ObjektGridSkeleton gridColumns={props.gridColumns} />}
-            >
+            <Suspense fallback={<ObjektGridSkeleton gridColumns={props.gridColumns} />}>
               <ObjektGrid {...props} />
             </Suspense>
           </ErrorBoundary>
@@ -174,10 +166,7 @@ function ObjektGrid<
 
   // each cell occupies one lane; the grid is laid out per-objekt rather than
   // per-row so the virtualizer manages every objekt as an individual item.
-  const laneWidth = Math.max(
-    0,
-    (width - SIDE * 2 - GAP * (gridColumns - 1)) / gridColumns,
-  );
+  const laneWidth = Math.max(0, (width - SIDE * 2 - GAP * (gridColumns - 1)) / gridColumns);
   // rounded so it stays exact as the virtualizer accumulates it down the list
   const itemHeight = Math.round(laneWidth * ASPECT_RATIO);
 
@@ -230,17 +219,11 @@ function ObjektGrid<
           left: SIDE + virtualItem.lane * (laneWidth + GAP),
         },
       }))
-    : cells
-        .slice(0, gridColumns * UNMEASURED_ROWS)
-        .map((_, index) => ({ index, position: null }));
+    : cells.slice(0, gridColumns * UNMEASURED_ROWS).map((_, index) => ({ index, position: null }));
 
   const renderGridBody = (slot: PinReorderSlot | null) => (
     <div
-      style={
-        measured
-          ? { height: `${totalSize}px` }
-          : { "--grid-columns": gridColumns }
-      }
+      style={measured ? { height: `${totalSize}px` } : { "--grid-columns": gridColumns }}
       className={cn(
         "w-full",
         measured
@@ -330,9 +313,7 @@ function ObjektGrid<
                 <IconCards />
               </EmptyMedia>
               <EmptyTitle className="text-base">
-                {filtered
-                  ? m.binder_picker_empty_filtered()
-                  : m.objekt_grid_empty()}
+                {filtered ? m.binder_picker_empty_filtered() : m.objekt_grid_empty()}
               </EmptyTitle>
             </EmptyHeader>
           </Empty>
@@ -345,9 +326,7 @@ function ObjektGrid<
                 pins={pins}
                 sortable={sortable}
                 onReorderPins={onReorderPins}
-                renderOverlay={(pin) => (
-                  <PinCard pin={pin} authenticated={authenticated} eager />
-                )}
+                renderOverlay={(pin) => <PinCard pin={pin} authenticated={authenticated} eager />}
               >
                 {renderGridBody}
               </PinReorder>
@@ -402,13 +381,10 @@ const CONTAINER_WIDTHS = [
  */
 function cellImageSizes(gridColumns: number) {
   return CONTAINER_WIDTHS.map(({ from, width }, i) => {
-    const columns =
-      from < MOBILE_BREAKPOINT ? MOBILE_GRID_COLUMNS : gridColumns;
+    const columns = from < MOBILE_BREAKPOINT ? MOBILE_GRID_COLUMNS : gridColumns;
     const cell = `calc((${width} - 2rem - ${SIDE * 2 + GAP * (columns - 1)}px) / ${columns})`;
     const next = CONTAINER_WIDTHS[i + 1];
-    return next === undefined
-      ? cell
-      : `(max-width: ${next.from - 1}px) ${cell}`;
+    return next === undefined ? cell : `(max-width: ${next.from - 1}px) ${cell}`;
   }).join(", ");
 }
 
@@ -424,20 +400,9 @@ type PinCardProps = {
  * What a pin cell shows. Shared by the static pin cell, the sortable pin cell,
  * and the drag overlay preview.
  */
-function PinCard({
-  pin,
-  authenticated,
-  eager = false,
-  link = false,
-}: PinCardProps) {
+function PinCard({ pin, authenticated, eager = false, link = false }: PinCardProps) {
   if (pin.kind === "objekt") {
-    return (
-      <PinObjektCard
-        objekt={pin.objekt}
-        authenticated={authenticated}
-        eager={eager}
-      />
-    );
+    return <PinObjektCard objekt={pin.objekt} authenticated={authenticated} eager={eager} />;
   }
 
   const cover = <BinderCover binder={pin.binder} pinned />;
@@ -445,11 +410,7 @@ function PinCard({
   // the cover and its overlay lift together, as an objekt card does
   return (
     <div className="@container relative transition-transform duration-200 ease-out select-none [-webkit-touch-callout:none] hover:-translate-y-0.5">
-      {link ? (
-        <BinderViewerLink binder={pin.binder}>{cover}</BinderViewerLink>
-      ) : (
-        cover
-      )}
+      {link ? <BinderViewerLink binder={pin.binder}>{cover}</BinderViewerLink> : cover}
       <BinderPinOverlay binder={pin.binder} isOwner={authenticated} />
     </div>
   );

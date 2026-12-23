@@ -36,25 +36,16 @@ const emailNotificationCategories = {
     "trade_cancel_agreed",
     "trade_cancelled",
   ],
-  disputes: [
-    "trade_disputed",
-    "trade_dispute_resolved",
-    "trade_deadline_extended",
-  ],
+  disputes: ["trade_disputed", "trade_dispute_resolved", "trade_deadline_extended"],
 } as const satisfies Record<string, readonly OptionalEmailType[]>;
-export type EmailNotificationCategory =
-  keyof typeof emailNotificationCategories;
+export type EmailNotificationCategory = keyof typeof emailNotificationCategories;
 
 function maskOf(bits: readonly number[]) {
   return bits.reduce((mask, bit) => mask | (1 << bit), 0);
 }
 
 function categoryMask(category: EmailNotificationCategory) {
-  return maskOf(
-    emailNotificationCategories[category].map(
-      (type) => EMAIL_NOTIFICATION_BITS[type],
-    ),
-  );
+  return maskOf(emailNotificationCategories[category].map((type) => EMAIL_NOTIFICATION_BITS[type]));
 }
 
 // what clients may store in `user.email_notifications`: any mask of defined bits
@@ -63,12 +54,8 @@ export const emailNotificationsSchema = z
   .min(0)
   .max(maskOf(Object.values(EMAIL_NOTIFICATION_BITS)));
 
-export function isEmailNotificationType(
-  type: NotificationType,
-): type is EmailNotificationType {
-  return (
-    Object.hasOwn(EMAIL_NOTIFICATION_BITS, type) || type === "trade_reminder"
-  );
+export function isEmailNotificationType(type: NotificationType): type is EmailNotificationType {
+  return Object.hasOwn(EMAIL_NOTIFICATION_BITS, type) || type === "trade_reminder";
 }
 
 export function isOptedOut(mask: number, type: OptionalEmailType) {
@@ -76,10 +63,7 @@ export function isOptedOut(mask: number, type: OptionalEmailType) {
 }
 
 // a category's switch is on while none of its types are opted out
-export function isCategoryEnabled(
-  mask: number,
-  category: EmailNotificationCategory,
-) {
+export function isCategoryEnabled(mask: number, category: EmailNotificationCategory) {
   return (mask & categoryMask(category)) === 0;
 }
 

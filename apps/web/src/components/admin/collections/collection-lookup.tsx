@@ -34,9 +34,7 @@ type Props = {
 // ("atom01-jinsoul-101z") into its three segments, or null if it isn't one.
 function parseIdentifier(text: string) {
   const trimmed = text.trim();
-  const parts = trimmed.includes(" ")
-    ? trimmed.split(/\s+/)
-    : trimmed.split("-");
+  const parts = trimmed.includes(" ") ? trimmed.split(/\s+/) : trimmed.split("-");
 
   const [season, member, collectionNo] = parts;
   if (parts.length !== 3 || !season || !member || !collectionNo) {
@@ -52,14 +50,10 @@ export default function CollectionLookup({ onLookup }: Props) {
   const [memberOpen, setMemberOpen] = useState(false);
   const memberInputRef = useRef<HTMLInputElement>(null);
   const memberNames = [
-    ...new Set(
-      artistList.flatMap((artist) => artist.artistMembers.map((am) => am.name)),
-    ),
+    ...new Set(artistList.flatMap((artist) => artist.artistMembers.map((am) => am.name))),
   ];
   // artist is unknown at lookup time, so offer every artist's seasons
-  const seasonOptions = [
-    ...new Set(filterData.seasons.flatMap((s) => s.seasons)),
-  ];
+  const seasonOptions = [...new Set(filterData.seasons.flatMap((s) => s.seasons))];
   const seasonItems = seasonOptions.map((season) => ({
     value: season,
     label: <Badge variant={seasonBadgeVariant(season)}>{season}</Badge>,
@@ -70,9 +64,7 @@ export default function CollectionLookup({ onLookup }: Props) {
   });
 
   function handleSubmit(data: CollectionLookupInput) {
-    const slug = slugifyObjekt(
-      `${data.season} ${data.member} ${data.collectionNo}`,
-    );
+    const slug = slugifyObjekt(`${data.season} ${data.member} ${data.collectionNo}`);
     onLookup(slug);
   }
 
@@ -87,15 +79,11 @@ export default function CollectionLookup({ onLookup }: Props) {
     e.preventDefault();
     // map the pasted season onto its canonical casing so the select shows it
     const season =
-      seasonOptions.find(
-        (s) => s.toLowerCase() === parsed.season.toLowerCase(),
-      ) ?? parsed.season;
+      seasonOptions.find((s) => s.toLowerCase() === parsed.season.toLowerCase()) ?? parsed.season;
     form.setValue("season", season);
     form.setValue("member", parsed.member);
     form.setValue("collectionNo", parsed.collectionNo);
-    onLookup(
-      slugifyObjekt(`${parsed.season} ${parsed.member} ${parsed.collectionNo}`),
-    );
+    onLookup(slugifyObjekt(`${parsed.season} ${parsed.member} ${parsed.collectionNo}`));
   }
 
   return (
@@ -109,9 +97,7 @@ export default function CollectionLookup({ onLookup }: Props) {
           name="season"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="lookup-season">
-                {m.admin_collection_season()}
-              </FieldLabel>
+              <FieldLabel htmlFor="lookup-season">{m.admin_collection_season()}</FieldLabel>
               <Select
                 items={seasonItems}
                 value={field.value}
@@ -120,9 +106,7 @@ export default function CollectionLookup({ onLookup }: Props) {
                 }}
               >
                 <SelectTrigger id="lookup-season" className="w-full">
-                  <SelectValue
-                    placeholder={m.admin_collection_season_placeholder()}
-                  />
+                  <SelectValue placeholder={m.admin_collection_season_placeholder()} />
                 </SelectTrigger>
                 <SelectContent>
                   {seasonItems.map((item) => (
@@ -147,13 +131,8 @@ export default function CollectionLookup({ onLookup }: Props) {
 
             return (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="lookup-member">
-                  {m.admin_collection_member()}
-                </FieldLabel>
-                <Popover
-                  open={memberOpen && matches.length > 0}
-                  onOpenChange={setMemberOpen}
-                >
+                <FieldLabel htmlFor="lookup-member">{m.admin_collection_member()}</FieldLabel>
+                <Popover open={memberOpen && matches.length > 0} onOpenChange={setMemberOpen}>
                   <Input
                     id="lookup-member"
                     autoComplete="off"
@@ -170,8 +149,7 @@ export default function CollectionLookup({ onLookup }: Props) {
                     onFocus={() => setMemberOpen(true)}
                     onKeyDown={(e) => {
                       // closed before Tab moves on, so it skips the suggestions
-                      if (e.key === "Tab")
-                        flushSync(() => setMemberOpen(false));
+                      if (e.key === "Tab") flushSync(() => setMemberOpen(false));
                     }}
                     onBlur={() => {
                       field.onBlur();
@@ -213,9 +191,7 @@ export default function CollectionLookup({ onLookup }: Props) {
           name="collectionNo"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="lookup-collection-no">
-                {m.admin_collection_no()}
-              </FieldLabel>
+              <FieldLabel htmlFor="lookup-collection-no">{m.admin_collection_no()}</FieldLabel>
               <Input
                 id="lookup-collection-no"
                 placeholder={m.admin_collection_no_placeholder()}

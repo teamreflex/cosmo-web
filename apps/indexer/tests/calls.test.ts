@@ -2,19 +2,9 @@ import { Addresses } from "@apollo/util";
 import { describe, expect, it } from "bun:test";
 import { executeBatch, handleOps } from "../src/abi/erc4337";
 import * as ABI_GRAVITY from "../src/abi/gravity";
-import {
-  matchReveals,
-  operationCalls,
-  transferabilityUpdates,
-} from "../src/calls";
-import {
-  executeRevealBundle,
-  executeTransferabilityBundle,
-} from "./fixtures/base-mainnet";
-import {
-  batchRevealBundle,
-  batchTransferabilityBundle,
-} from "./fixtures/base-sepolia";
+import { matchReveals, operationCalls, transferabilityUpdates } from "../src/calls";
+import { executeRevealBundle, executeTransferabilityBundle } from "./fixtures/base-mainnet";
+import { batchRevealBundle, batchTransferabilityBundle } from "./fixtures/base-sepolia";
 
 // MODHAUS' test contracts and operator account on Base Sepolia
 const SEPOLIA_OBJEKT = "0x10267cb8322ed0c6ee9931cf4171308e716cc998";
@@ -94,9 +84,7 @@ describe("matchReveals", () => {
         new Map([["0xfc2f", batchRevealBundle]]),
         SEPOLIA_GRAVITY,
       ),
-    ).toEqual([
-      { tokenId: 1, pollId: 1794540735, candidateId: 1, position: 0 },
-    ]);
+    ).toEqual([{ tokenId: 1, pollId: 1794540735, candidateId: 1, position: 0 }]);
   });
 
   it("reads a reveal sent straight to gravity", () => {

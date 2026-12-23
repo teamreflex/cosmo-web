@@ -33,16 +33,12 @@ export default function DeleteList({ objektList }: Props) {
         old
           ? {
               ...old,
-              objektLists: old.objektLists.filter(
-                (list) => list.id !== objektList.id,
-              ),
+              objektLists: old.objektLists.filter((list) => list.id !== objektList.id),
             }
           : old,
       );
 
-      queryClient.setQueryData(shelfKey, (old) =>
-        old?.filter((list) => list.id !== objektList.id),
-      );
+      queryClient.setQueryData(shelfKey, (old) => old?.filter((list) => list.id !== objektList.id));
     },
     // going back to the deleted list's page reloads it instead of showing the one the router kept
     onSuccess: () => {
@@ -65,11 +61,7 @@ export default function DeleteList({ objektList }: Props) {
   return (
     <ConfirmActionDialog
       trigger={
-        <Button
-          variant="destructive"
-          size="icon-sm"
-          aria-label={m.aria_delete_list()}
-        >
+        <Button variant="destructive" size="icon-sm" aria-label={m.aria_delete_list()}>
           <IconTrash />
         </Button>
       }

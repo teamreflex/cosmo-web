@@ -1,8 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import {
-  $fetchCollectionBySlug,
-  $fetchLatestCollections,
-} from "../functions/collections";
+import { $fetchCollectionBySlug, $fetchLatestCollections } from "../functions/collections";
 
 /**
  * Fetch the most recently minted collections for the admin editor, one page
@@ -11,11 +8,9 @@ import {
 export function latestCollectionsQuery() {
   return infiniteQueryOptions({
     queryKey: ["admin", "collections", "latest"],
-    queryFn: ({ pageParam }) =>
-      $fetchLatestCollections({ data: { page: pageParam } }),
+    queryFn: ({ pageParam }) => $fetchLatestCollections({ data: { page: pageParam } }),
     initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) =>
-      lastPage.hasNext ? allPages.length : undefined,
+    getNextPageParam: (lastPage, allPages) => (lastPage.hasNext ? allPages.length : undefined),
   });
 }
 

@@ -31,9 +31,7 @@ export default function ListingDetail({ id }: Props) {
   // an extra account the viewer picked; the primary, or one they no longer hold, is no choice, under the key the route's loader filled
   const address =
     pickedAccount !== undefined &&
-    accounts.some(
-      (link) => !link.isPrimary && isEqual(link.address, pickedAccount),
-    )
+    accounts.some((link) => !link.isPrimary && isEqual(link.address, pickedAccount))
       ? pickedAccount
       : undefined;
   const readAs = useDeferredValue(address);
@@ -78,11 +76,7 @@ export default function ListingDetail({ id }: Props) {
  * The option a picking viewer gives: the one they picked while the listing
  * still has it, else the first they can fill, else the first.
  */
-function shownOption(
-  listing: TradeListing,
-  viewer: ListingViewer,
-  picked: number | null,
-) {
+function shownOption(listing: TradeListing, viewer: ListingViewer, picked: number | null) {
   if (picked !== null && picked < listing.options.length) return picked;
   if (viewer.role !== "candidate") return 0;
   return Math.max(
@@ -91,10 +85,7 @@ function shownOption(
   );
 }
 
-function listingRole(
-  listing: TradeListing,
-  viewer: ListingViewer,
-): ListingRole {
+function listingRole(listing: TradeListing, viewer: ListingViewer): ListingRole {
   if (listing.state.status !== "open") {
     return {
       role: "closed",
@@ -107,9 +98,7 @@ function listingRole(
       return { role: "signed_out" };
     // one read of the listing row answers both halves
     case "closed":
-      throw new Error(
-        `listing ${listing.id} is open but its viewer read it closed`,
-      );
+      throw new Error(`listing ${listing.id} is open but its viewer read it closed`);
     case "unlinked":
     case "poster":
     case "claimer":

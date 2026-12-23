@@ -26,9 +26,7 @@ export default function CosmoUserCombobox({ artistId, ...props }: Props) {
       getKey={(user) => user.address}
       getLabel={(user) => user.nickname}
       getInitial={(user) => user.nickname.charAt(0).toUpperCase()}
-      getImage={(user) =>
-        user.userProfiles.find((p) => p.artistId === artistId)?.image.thumbnail
-      }
+      getImage={(user) => user.userProfiles.find((p) => p.artistId === artistId)?.image.thumbnail}
       placeholder={m.user_search_placeholder()}
     />
   );

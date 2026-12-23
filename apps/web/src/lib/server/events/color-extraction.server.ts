@@ -4,9 +4,7 @@ import { getAverageColor } from "fast-average-color-node";
  * Extracts the dominant color from an image URL.
  * Returns a hex color string (e.g., "#FF5733") or null if extraction fails.
  */
-export async function extractDominantColor(
-  imageUrl: string | null,
-): Promise<string | null> {
+export async function extractDominantColor(imageUrl: string | null): Promise<string | null> {
   if (!imageUrl) {
     return null;
   }

@@ -48,10 +48,9 @@ const configLayer = ConfigProvider.layer(
   }),
 );
 
-const cryptoLayer = Layer.mergeAll(
-  Signature.layerWebCrypto,
-  Mac.layerWebCrypto,
-).pipe(Layer.provide(SecureRandom.layerWebCrypto));
+const cryptoLayer = Layer.mergeAll(Signature.layerWebCrypto, Mac.layerWebCrypto).pipe(
+  Layer.provide(SecureRandom.layerWebCrypto),
+);
 
 export type Signer = {
   kid: string;
@@ -78,11 +77,7 @@ export type Claims = Record<string, Schema.Json | undefined>;
 export function sign(key: Jwk.SigningKey, claims: Claims) {
   return Jws.sign(new TextEncoder().encode(JSON.stringify(claims)), key, {
     typ: "JWT",
-  }).pipe(
-    Effect.map(Redacted.value),
-    Effect.provide(cryptoLayer),
-    Effect.runPromise,
-  );
+  }).pipe(Effect.map(Redacted.value), Effect.provide(cryptoLayer), Effect.runPromise);
 }
 
 /**
@@ -110,11 +105,7 @@ export function sessionOf(userId: string) {
   return `${userId}-session`;
 }
 
-export function addUser(
-  state: MemoryState,
-  userId: string,
-  role: Role = "user",
-) {
+export function addUser(state: MemoryState, userId: string, role: Role = "user") {
   state.sessions.set(sessionOf(userId), {
     userId,
     expiresAt: new Date(TEST_NOW + 7 * 24 * 3600 * 1000),
@@ -165,9 +156,7 @@ export function serverLayer(state: MemoryState, signer: Signer) {
       Layer.mergeAll(
         memoryStoreLayer(state),
         MessageCipher.layerTest,
-        TokenVerifier.layer.pipe(
-          Layer.provide(Jwks.layerLocal({ keys: [signer.publicJwk] })),
-        ),
+        TokenVerifier.layer.pipe(Layer.provide(Jwks.layerLocal({ keys: [signer.publicJwk] }))),
         RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)),
       ),
     ),
@@ -186,18 +175,12 @@ export function serverLayer(state: MemoryState, signer: Signer) {
 export function run<A, E>(
   state: MemoryState,
   signer: Signer,
-  program: Effect.Effect<
-    A,
-    E,
-    Scope.Scope | Layer.Success<ReturnType<typeof serverLayer>>
-  >,
+  program: Effect.Effect<A, E, Scope.Scope | Layer.Success<ReturnType<typeof serverLayer>>>,
   around: Layer.Layer<never> = Layer.empty,
 ) {
   return Effect.runPromise(
     TestClock.setTime(TEST_NOW).pipe(
-      Effect.andThen(
-        program.pipe(Effect.scoped, Effect.provide(serverLayer(state, signer))),
-      ),
+      Effect.andThen(program.pipe(Effect.scoped, Effect.provide(serverLayer(state, signer)))),
       Effect.provide(Layer.merge(TestClock.layer(), around)),
     ),
   );
@@ -219,11 +202,7 @@ export function bearer(token: string | null) {
         ? request
         : {
             ...request,
-            headers: Headers.set(
-              request.headers,
-              "authorization",
-              `Bearer ${token}`,
-            ),
+            headers: Headers.set(request.headers, "authorization", `Bearer ${token}`),
           },
     ),
   );
@@ -250,9 +229,7 @@ export function collect<E>(stream: Stream.Stream<JoinItem, E>) {
       // the error the stream ended with, once it has
       failure: Fiber.await(fiber).pipe(
         Effect.map((exit) =>
-          Exit.isFailure(exit)
-            ? Option.getOrUndefined(Exit.findErrorOption(exit))
-            : undefined,
+          Exit.isFailure(exit) ? Option.getOrUndefined(Exit.findErrorOption(exit)) : undefined,
         ),
       ),
       fiber,
@@ -261,9 +238,7 @@ export function collect<E>(stream: Stream.Stream<JoinItem, E>) {
 }
 
 // a call's error tag, or "ok"
-export function outcome<A, E extends { readonly _tag: string }, R>(
-  effect: Effect.Effect<A, E, R>,
-) {
+export function outcome<A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) {
   return effect.pipe(
     Effect.as("ok"),
     Effect.catch((error) => Effect.succeed(error._tag)),
@@ -271,6 +246,4 @@ export function outcome<A, E extends { readonly _tag: string }, R>(
 }
 
 // lets forked fibers and promise-backed work (Web Crypto) settle
-export const settle = Effect.promise(
-  () => new Promise((resolve) => setTimeout(resolve, 5)),
-);
+export const settle = Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 5)));

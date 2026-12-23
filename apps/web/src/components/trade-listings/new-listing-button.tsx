@@ -19,11 +19,7 @@ export default function NewListingButton() {
   const href = useLocation({ select: (location) => location.href });
   const [open, setOpen] = useState(false);
   const button = (
-    <Button
-      size="sm"
-      aria-label={m.listing_composer_new()}
-      className="max-md:size-9 max-md:px-0"
-    >
+    <Button size="sm" aria-label={m.listing_composer_new()} className="max-md:size-9 max-md:px-0">
       <IconPlus />
       <span className="max-md:hidden">{m.listing_composer_new()}</span>
     </Button>

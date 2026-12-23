@@ -29,13 +29,7 @@ import { EndedBadge, PartyAvatar, PartyLink } from "../trades/trade-header";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Badge } from "../ui/badge";
 import { Button, buttonVariants } from "../ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "../ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { Timestamp } from "../ui/timestamp";
 import { OfferAnswer, OfferSides, StateCard, TimeLeft } from "./listing-status";
@@ -77,10 +71,7 @@ export function PosterTabBar({
         }
       }}
     >
-      <TabsList
-        aria-label={m.listing_poster_tabs()}
-        className="h-11 w-max border-none"
-      >
+      <TabsList aria-label={m.listing_poster_tabs()} className="h-11 w-max border-none">
         {tabs.map(({ tab, count }) => (
           <TabsTrigger key={tab} value={tab} className="flex-none px-3">
             {tabLabels[tab]()}
@@ -129,9 +120,7 @@ export function PosterOffers({
   return (
     <div className="flex flex-col gap-6">
       {received.length > 0 && (
-        <OfferGroup
-          title={m.listing_poster_offers_waiting({ count: received.length })}
-        >
+        <OfferGroup title={m.listing_poster_offers_waiting({ count: received.length })}>
           {received.map((offer) => (
             <li key={offer.tradeId}>
               <OfferCard
@@ -145,16 +134,10 @@ export function PosterOffers({
         </OfferGroup>
       )}
       {sent.length > 0 && (
-        <OfferGroup
-          title={m.listing_poster_offers_sent({ count: sent.length })}
-        >
+        <OfferGroup title={m.listing_poster_offers_sent({ count: sent.length })}>
           {sent.map((offer) => (
             <li key={offer.tradeId}>
-              <CounterCard
-                listingId={listingId}
-                offer={offer}
-                optionShown={options > 1}
-              />
+              <CounterCard listingId={listingId} offer={offer} optionShown={options > 1} />
             </li>
           ))}
         </OfferGroup>
@@ -163,13 +146,7 @@ export function PosterOffers({
   );
 }
 
-function OfferGroup({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
+function OfferGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2.5">
       <h3 className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
@@ -184,22 +161,14 @@ function OfferGroup({
  * Who an offer is with and its terms at a glance, beside the card's title:
  * their rating, the option it gives on a listing with several, its ratio.
  */
-function OfferMeta({
-  offer,
-  optionShown,
-}: {
-  offer: ListingOfferSummary;
-  optionShown: boolean;
-}) {
+function OfferMeta({ offer, optionShown }: { offer: ListingOfferSummary; optionShown: boolean }) {
   return (
     <>
       {offer.claimer.user !== null && (
         <FeedbackBadge variant="full" rep={offer.claimer.rep} narrow />
       )}
       {optionShown && (
-        <Badge variant="outline">
-          {m.listing_option_label({ number: offer.option + 1 })}
-        </Badge>
+        <Badge variant="outline">{m.listing_option_label({ number: offer.option + 1 })}</Badge>
       )}
       <Badge variant="secondary" className="font-mono tabular-nums">
         {ratioText({
@@ -247,18 +216,11 @@ function CounterCard({
           <Link
             to="/trade/$id"
             params={{ id: offer.tradeId }}
-            className={cn(
-              buttonVariants({ variant: "outline" }),
-              "max-md:h-11",
-            )}
+            className={cn(buttonVariants({ variant: "outline" }), "max-md:h-11")}
           >
             {m.trade_page_offer_view_counter()}
           </Link>
-          <Button
-            variant="outline"
-            className="max-md:h-11"
-            onClick={() => setWithdrawing(true)}
-          >
+          <Button variant="outline" className="max-md:h-11" onClick={() => setWithdrawing(true)}>
             {m.trade_page_offer_withdraw()}
           </Button>
           <OfferActionDialog
@@ -300,11 +262,9 @@ function OfferCard({
 }) {
   const reasonId = useId();
   const { claimer, refusal } = offer;
-  const refusedToken =
-    refusal !== null && "tokenId" in refusal ? refusal.tokenId : null;
+  const refusedToken = refusal !== null && "tokenId" in refusal ? refusal.tokenId : null;
   // the live trade from the listing that holds the pick a refusal names
-  const holding =
-    refusedToken === null ? undefined : liveHolder(refusedToken, trades);
+  const holding = refusedToken === null ? undefined : liveHolder(refusedToken, trades);
   const holder = holding === undefined ? null : partyName(holding.claimer);
 
   return (
@@ -336,9 +296,7 @@ function OfferCard({
       {refusal !== null && (
         <Alert role="status" variant="warning">
           <IconAlertTriangle />
-          <AlertTitle id={reasonId}>
-            {formatOfferRefusal(refusal, offer, holder)}
-          </AlertTitle>
+          <AlertTitle id={reasonId}>{formatOfferRefusal(refusal, offer, holder)}</AlertTitle>
         </Alert>
       )}
     </StateCard>
@@ -364,23 +322,13 @@ export function PosterTrades({ trades }: { trades: ListingTrade[] }) {
   }
   return (
     <div className="flex flex-col gap-6">
-      {live.length > 0 && (
-        <TradeSection title={m.my_trades_tab_active()} trades={live} />
-      )}
-      {finished.length > 0 && (
-        <TradeSection title={m.my_trades_tab_finished()} trades={finished} />
-      )}
+      {live.length > 0 && <TradeSection title={m.my_trades_tab_active()} trades={live} />}
+      {finished.length > 0 && <TradeSection title={m.my_trades_tab_finished()} trades={finished} />}
     </div>
   );
 }
 
-function TradeSection({
-  title,
-  trades,
-}: {
-  title: string;
-  trades: ListingTrade[];
-}) {
+function TradeSection({ title, trades }: { title: string; trades: ListingTrade[] }) {
   return (
     <section className="flex flex-col gap-2.5">
       <h2 className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
@@ -426,10 +374,7 @@ function TradeRow({ trade }: { trade: ListingTrade }) {
         })}
       </span>
       <TradeState trade={trade} name={partyName(trade.claimer)} />
-      <IconChevronRight
-        aria-hidden
-        className="size-4 shrink-0 text-muted-foreground"
-      />
+      <IconChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </Link>
   );
 }
@@ -483,15 +428,7 @@ function TradeState({
   }
 }
 
-function PanelEmpty({
-  icon,
-  title,
-  body,
-}: {
-  icon: ReactNode;
-  title: string;
-  body: string;
-}) {
+function PanelEmpty({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return (
     <Empty className="rounded-lg border">
       <EmptyHeader>

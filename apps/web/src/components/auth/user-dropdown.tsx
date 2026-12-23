@@ -60,18 +60,12 @@ export default function UserDropdown({ user, onSignOut }: UserDropdownProps) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          className="cursor-pointer"
-          render={<Link to="/account" />}
-        >
+        <DropdownMenuItem className="cursor-pointer" render={<Link to="/account" />}>
           <IconTool className="h-4 w-4" />
           <span>{m.user_dropdown_settings()}</span>
         </DropdownMenuItem>
 
-        <DropdownMenuItem
-          className="cursor-pointer"
-          render={<Link to="/market/trades" />}
-        >
+        <DropdownMenuItem className="cursor-pointer" render={<Link to="/market/trades" />}>
           <IconArrowsExchange className="h-4 w-4" />
           <span>{m.my_trades_title()}</span>
         </DropdownMenuItem>
@@ -79,10 +73,7 @@ export default function UserDropdown({ user, onSignOut }: UserDropdownProps) {
         {hasPermission(ADMIN_SHELL_PERMISSIONS) && (
           <div className="contents">
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="cursor-pointer"
-              render={<Link to="/admin" />}
-            >
+            <DropdownMenuItem className="cursor-pointer" render={<Link to="/admin" />}>
               <IconShieldExclamation className="h-4 w-4" />
               <span>{m.common_admin()}</span>
             </DropdownMenuItem>
@@ -91,29 +82,21 @@ export default function UserDropdown({ user, onSignOut }: UserDropdownProps) {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem
-          onClick={() => setOpenAbout(true)}
-          className="cursor-pointer"
-        >
+        <DropdownMenuItem onClick={() => setOpenAbout(true)} className="cursor-pointer">
           <IconInfoCircle className="h-4 w-4" />
           <span>{m.logo_about()}</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
           className="cursor-pointer"
-          render={
-            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" />
-          }
+          render={<a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" />}
         >
           <IconBrandDiscord className="h-4 w-4" />
           <span>{m.common_discord()}</span>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => onSignOut()}
-          className="cursor-pointer"
-        >
+        <DropdownMenuItem onClick={() => onSignOut()} className="cursor-pointer">
           <IconLogout className="h-4 w-4" />
           <span>{m.user_dropdown_sign_out()}</span>
         </DropdownMenuItem>

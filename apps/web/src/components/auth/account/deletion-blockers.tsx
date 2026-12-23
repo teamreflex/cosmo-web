@@ -1,13 +1,7 @@
 import { m } from "@/i18n/messages";
 import { getLocale } from "@/i18n/runtime";
-import type {
-  DeletionBlocker,
-  LiveTradeSummary,
-} from "@/lib/universal/account-deletion";
-import type {
-  OpenListingsBlocker,
-  UnlinkBlocker,
-} from "@/lib/universal/cosmo-accounts";
+import type { DeletionBlocker, LiveTradeSummary } from "@/lib/universal/account-deletion";
+import type { OpenListingsBlocker, UnlinkBlocker } from "@/lib/universal/cosmo-accounts";
 import { IconChevronRight } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -48,18 +42,9 @@ const tradeLabels = {
   trade: m.delete_account_blocked_trade,
   purchase: m.delete_account_blocked_purchase,
   sale: m.delete_account_blocked_sale,
-} satisfies Record<
-  LiveTradeSummary["kind"],
-  (inputs: { name: string }) => string
->;
+} satisfies Record<LiveTradeSummary["kind"], (inputs: { name: string }) => string>;
 
-function LiveTradeRow({
-  trade,
-  now,
-}: {
-  trade: LiveTradeSummary;
-  now: number;
-}) {
+function LiveTradeRow({ trade, now }: { trade: LiveTradeSummary; now: number }) {
   return (
     <li>
       <Link

@@ -1,10 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { m } from "@/i18n/messages";
 import { candidateLabel } from "@/lib/client/gravity/slots";
-import type {
-  SlotCandidateMember,
-  SlotCandidateRanking,
-} from "@/lib/client/gravity/slots";
+import type { SlotCandidateMember, SlotCandidateRanking } from "@/lib/client/gravity/slots";
 import { formatCount } from "@/lib/client/number";
 import { cn } from "@/lib/utils";
 import { IconCaretUpFilled } from "@tabler/icons-react";
@@ -28,17 +25,11 @@ export default function RaceRow(props: Props) {
   const [first, second] = row.candidate.members;
   const trackColors =
     first !== undefined && second !== undefined
-      ? ([
-          props.memberColor(first.name),
-          props.memberColor(second.name),
-        ] as const)
+      ? ([props.memberColor(first.name), props.memberColor(second.name)] as const)
       : null;
 
   return (
-    <div
-      className="flex h-10 items-center gap-2.5"
-      style={{ "--candidate-color": props.color }}
-    >
+    <div className="flex h-10 items-center gap-2.5" style={{ "--candidate-color": props.color }}>
       <div className="flex w-5 shrink-0 flex-col items-center gap-0.5">
         <RankNumber rank={row.rank} className="text-sm leading-none" />
         {row.movement !== null && <Movement change={row.movement.rankChange} />}
@@ -55,9 +46,7 @@ export default function RaceRow(props: Props) {
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-sm font-medium">
-            {candidateLabel(row.candidate)}
-          </span>
+          <span className="truncate text-sm font-medium">{candidateLabel(row.candidate)}</span>
 
           <span className="flex shrink-0 items-baseline gap-1.5 text-xs">
             <ComoShare como={row.como} share={row.share} />
@@ -97,10 +86,7 @@ export default function RaceRow(props: Props) {
  * A pairing's members, overlapped and ringed in each member's own color so a
  * duo reads as both of them rather than the first letter of its label.
  */
-function Pairing(props: {
-  members: SlotCandidateMember[];
-  color: (name: string) => string;
-}) {
+function Pairing(props: { members: SlotCandidateMember[]; color: (name: string) => string }) {
   return (
     <div className="flex shrink-0 items-center">
       {props.members.map((member, index) => (
@@ -114,11 +100,7 @@ function Pairing(props: {
           style={{ "--member-color": props.color(member.name) }}
         >
           <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
-          <AvatarImage
-            src={member.imageUrl}
-            alt={member.name}
-            className="object-cover"
-          />
+          <AvatarImage src={member.imageUrl} alt={member.name} className="object-cover" />
         </Avatar>
       ))}
     </div>
@@ -130,11 +112,7 @@ function Pairing(props: {
  */
 function Movement({ change }: { change: number }) {
   if (change === 0) {
-    return (
-      <span className="font-mono text-xxs leading-none text-muted-foreground">
-        —
-      </span>
-    );
+    return <span className="font-mono text-xxs leading-none text-muted-foreground">—</span>;
   }
 
   return (
@@ -144,9 +122,7 @@ function Movement({ change }: { change: number }) {
         change > 0 ? "text-green-500" : "text-red-500",
       )}
     >
-      <IconCaretUpFilled
-        className={cn("size-2.5", change < 0 && "rotate-180")}
-      />
+      <IconCaretUpFilled className={cn("size-2.5", change < 0 && "rotate-180")} />
       {Math.abs(change)}
     </span>
   );

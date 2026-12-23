@@ -94,9 +94,7 @@ export default function CollectionMediaUpload({
       ) : currentMedia ? (
         <p className="truncate text-xs text-muted-foreground">{currentMedia}</p>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {m.admin_collection_media_none()}
-        </p>
+        <p className="text-sm text-muted-foreground">{m.admin_collection_media_none()}</p>
       )}
 
       <Button
@@ -119,9 +117,7 @@ export default function CollectionMediaUpload({
       />
 
       {!enabled && (
-        <p className="text-xs text-muted-foreground">
-          {m.admin_collection_media_class_hint()}
-        </p>
+        <p className="text-xs text-muted-foreground">{m.admin_collection_media_class_hint()}</p>
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>

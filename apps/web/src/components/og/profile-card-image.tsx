@@ -80,8 +80,7 @@ export default function ProfileCardImage({ card, images, placements }: Props) {
                   zIndex: place.zIndex,
                   objectFit: "cover",
                   borderRadius: place.width * OBJEKT_RADIUS,
-                  boxShadow:
-                    "0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4)",
+                  boxShadow: "0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4)",
                 }}
               />,
             ];
@@ -175,9 +174,7 @@ export default function ProfileCardImage({ card, images, placements }: Props) {
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1 }}>
-        {value}
-      </div>
+      <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1 }}>{value}</div>
       <div style={{ fontSize: 18, fontWeight: 500, color: MUTED }}>{label}</div>
     </div>
   );

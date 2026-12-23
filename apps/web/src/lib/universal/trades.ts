@@ -7,12 +7,7 @@ import {
   type TradeSide,
 } from "@apollo/database/web/types";
 import type { SerialPick } from "@apollo/trades/holdings";
-import type {
-  NextStep,
-  TradePart,
-  TradeParts,
-  TradeState,
-} from "@apollo/trades/lifecycle";
+import type { NextStep, TradePart, TradeParts, TradeState } from "@apollo/trades/lifecycle";
 import type { PaymentItem } from "@apollo/trades/payment";
 import type { PaymentStatus, TradeItemStatus } from "@apollo/trades/transfers";
 import { addr } from "@apollo/util";
@@ -68,9 +63,7 @@ export type TradeItemView = TradeNamedItem & {
  * address, an address someone linked on Apollo, or one nobody did.
  */
 export type SubstituteSource =
-  | { kind: "sender" }
-  | { kind: "known"; username: string }
-  | { kind: "unknown"; address: string };
+  { kind: "sender" } | { kind: "known"; username: string } | { kind: "unknown"; address: string };
 
 export function substituteSource(
   from: string,
@@ -123,8 +116,7 @@ export function isOfferCloser(by: TradeSide | OfferCloser): by is OfferCloser {
 
 // what closed an offer when a ban, an account deletion or its listing closing ended it, rather than a party
 export function offerCloser(event: TradeEvent | null): OfferCloser | null {
-  return (event?.type === "declined" || event?.type === "withdrawn") &&
-    isOfferCloser(event.by)
+  return (event?.type === "declined" || event?.type === "withdrawn") && isOfferCloser(event.by)
     ? event.by
     : null;
 }

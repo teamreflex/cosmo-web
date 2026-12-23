@@ -1,26 +1,16 @@
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { MetadataDialogTarget } from "@/hooks/use-metadata-dialog";
 import { lazyWithPreload } from "@/lib/lazy";
 import { objektQuery } from "@/lib/queries/objekt-queries";
 import { IconLoader2 } from "@tabler/icons-react";
-import {
-  QueryErrorResetBoundary,
-  usePrefetchQuery,
-} from "@tanstack/react-query";
+import { QueryErrorResetBoundary, usePrefetchQuery } from "@tanstack/react-query";
 import { Suspense } from "react";
 import type { ComponentProps } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { MetadataDialogError } from "./metadata/common";
 
 // the flippable card and its panels download when a sheet is about to open
-const MetadataContent = lazyWithPreload(
-  () => import("./metadata/metadata-content"),
-);
+const MetadataContent = lazyWithPreload(() => import("./metadata/metadata-content"));
 
 type Props = {
   /** the objekt to show; undefined leaves the sheet empty */
@@ -34,13 +24,7 @@ type Props = {
 /**
  * The right-hand Sheet showing an objekt's metadata.
  */
-export default function MetadataSheet({
-  slug,
-  target,
-  open,
-  onOpenChange,
-  finalFocus,
-}: Props) {
+export default function MetadataSheet({ slug, target, open, onOpenChange, finalFocus }: Props) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -57,10 +41,7 @@ export default function MetadataSheet({
 
             <QueryErrorResetBoundary>
               {({ reset }) => (
-                <ErrorBoundary
-                  FallbackComponent={MetadataDialogError}
-                  onReset={reset}
-                >
+                <ErrorBoundary FallbackComponent={MetadataDialogError} onReset={reset}>
                   <Suspense
                     fallback={
                       <div className="flex h-full w-full items-center justify-center">

@@ -14,9 +14,10 @@ import type { Role } from "../src/index";
 
 describe("parseEmailDomains", () => {
   test("trims, lowercases and drops empty entries", () => {
-    expect([
-      ...parseEmailDomains(" Team-Reflex.com ,example.org,, ,EXAMPLE.org"),
-    ]).toEqual(["team-reflex.com", "example.org"]);
+    expect([...parseEmailDomains(" Team-Reflex.com ,example.org,, ,EXAMPLE.org")]).toEqual([
+      "team-reflex.com",
+      "example.org",
+    ]);
   });
 });
 
@@ -55,16 +56,8 @@ describe("isBanActive", () => {
   test.each([
     ["not banned", { banned: false, banExpires: null }, false],
     ["banned with no expiry", { banned: true, banExpires: null }, true],
-    [
-      "banned until later",
-      { banned: true, banExpires: new Date("2026-10-09T12:00:01Z") },
-      true,
-    ],
-    [
-      "banned until earlier",
-      { banned: true, banExpires: new Date("2026-10-09T11:59:59Z") },
-      false,
-    ],
+    ["banned until later", { banned: true, banExpires: new Date("2026-10-09T12:00:01Z") }, true],
+    ["banned until earlier", { banned: true, banExpires: new Date("2026-10-09T11:59:59Z") }, false],
     ["banned until now", { banned: true, banExpires: now }, false],
   ])("%s is %p", (_, user, expected) => {
     expect(isBanActive(user, now)).toBe(expected);
@@ -88,8 +81,7 @@ describe("isDemotion", () => {
     for (const from of roleNames) {
       for (const to of roleNames) {
         const expected = demotions.some(
-          ([demotedFrom, demotedTo]) =>
-            demotedFrom === from && demotedTo === to,
+          ([demotedFrom, demotedTo]) => demotedFrom === from && demotedTo === to,
         );
         expect(isDemotion(from, to)).toBe(expected);
       }
@@ -233,13 +225,10 @@ describe("cosmoLinkRefusal", () => {
         banExpires: new Date("2026-10-09T11:00:00Z"),
       },
     ],
-  ] satisfies [
-    string,
-    CosmoLinkRefusal | null,
-    Parameters<typeof cosmoLinkRefusal>[0]["owner"],
-  ][])("%s gives %p", (_, expected, linkedOwner) => {
-    expect(
-      cosmoLinkRefusal({ callerId: "caller", owner: linkedOwner, now }),
-    ).toBe(expected);
-  });
+  ] satisfies [string, CosmoLinkRefusal | null, Parameters<typeof cosmoLinkRefusal>[0]["owner"]][])(
+    "%s gives %p",
+    (_, expected, linkedOwner) => {
+      expect(cosmoLinkRefusal({ callerId: "caller", owner: linkedOwner, now })).toBe(expected);
+    },
+  );
 });

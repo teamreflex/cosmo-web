@@ -1,13 +1,8 @@
-import type {
-  EventsFilters,
-  SetEventsFilters,
-} from "@/hooks/use-events-filters";
+import type { EventsFilters, SetEventsFilters } from "@/hooks/use-events-filters";
 import { m } from "@/i18n/messages";
 import { type EventTypeKey, eventTypes } from "@apollo/database/web/types";
 import FilterChip from "../collection/filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "../collection/single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "../collection/single-select-list";
 
 type TypeValue = "all" | EventTypeKey;
 
@@ -49,12 +44,7 @@ export default function EventsTypeFilter({ type, onChange }: Props) {
       width={200}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

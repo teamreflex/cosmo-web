@@ -12,13 +12,10 @@ import { Suspense } from "react";
 
 export const Route = createFileRoute("/admin/eras")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ site: ["manage"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ site: ["manage"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
-    void context.queryClient
-      .infiniteQuery(adminErasInfiniteQuery())
-      .catch(noop);
+    void context.queryClient.infiniteQuery(adminErasInfiniteQuery()).catch(noop);
 
     const { artistList } = await context.queryClient.query({
       ...artistsQuery,
@@ -27,8 +24,7 @@ export const Route = createFileRoute("/admin/eras")({
 
     return { artists: artistList };
   },
-  head: () =>
-    defineHead({ title: m.admin_eras_title(), canonical: "/admin/eras" }),
+  head: () => defineHead({ title: m.admin_eras_title(), canonical: "/admin/eras" }),
   pendingComponent: PendingComponent,
   component: RouteComponent,
 });

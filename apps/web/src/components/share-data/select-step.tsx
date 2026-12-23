@@ -2,10 +2,7 @@ import SeasonSelection from "@/components/season-selection";
 import { Button } from "@/components/ui/button";
 import { useArtists } from "@/hooks/use-artists";
 import { m } from "@/i18n/messages";
-import type {
-  ScrapeCandidate,
-  ScrapeSelection,
-} from "@/lib/universal/schema/share-data";
+import type { ScrapeCandidate, ScrapeSelection } from "@/lib/universal/schema/share-data";
 import { cn } from "@/lib/utils";
 import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
 import { type ValidArtist, validArtists } from "@apollo/cosmo/types/common";
@@ -16,10 +13,7 @@ type Props = {
   onContinue: (selection: ScrapeSelection[]) => void;
 };
 
-function withoutArtist(
-  audio: Partial<Record<ValidArtist, string[]>>,
-  artistId: ValidArtist,
-) {
+function withoutArtist(audio: Partial<Record<ValidArtist, string[]>>, artistId: ValidArtist) {
   const next = { ...audio };
   delete next[artistId];
   return next;
@@ -29,9 +23,7 @@ export default function SelectStep({ candidates, onContinue }: Props) {
   const { artistList } = useArtists();
 
   function availableArtists(type: ScrapeCandidate["type"]) {
-    const ids = new Set(
-      candidates.filter((c) => c.type === type).map((c) => c.artist),
-    );
+    const ids = new Set(candidates.filter((c) => c.type === type).map((c) => c.artist));
     return artistList.filter((artist) => ids.has(artist.id.toLowerCase()));
   }
 
@@ -42,23 +34,17 @@ export default function SelectStep({ candidates, onContinue }: Props) {
   function audioSeasons(artistId: ValidArtist) {
     const artist = artistId.toLowerCase();
     const seasons = new Set(
-      candidates
-        .filter((c) => c.type === "audio" && c.artist === artist)
-        .map((c) => c.season),
+      candidates.filter((c) => c.type === "audio" && c.artist === artist).map((c) => c.season),
     );
     return [...seasons].sort();
   }
 
   const [motion, setMotion] = useState<ValidArtist[]>([]);
   const [band, setBand] = useState<ValidArtist[]>([]);
-  const [audio, setAudio] = useState<Partial<Record<ValidArtist, string[]>>>(
-    {},
-  );
+  const [audio, setAudio] = useState<Partial<Record<ValidArtist, string[]>>>({});
 
   function toggle(list: ValidArtist[], artistId: ValidArtist) {
-    return list.includes(artistId)
-      ? list.filter((id) => id !== artistId)
-      : [...list, artistId];
+    return list.includes(artistId) ? list.filter((id) => id !== artistId) : [...list, artistId];
   }
 
   function toggleAudio(artistId: ValidArtist) {
@@ -71,9 +57,7 @@ export default function SelectStep({ candidates, onContinue }: Props) {
 
   function setAudioSeasons(artistId: ValidArtist, seasons: string[]) {
     setAudio((prev) =>
-      seasons.length > 0
-        ? { ...prev, [artistId]: seasons }
-        : withoutArtist(prev, artistId),
+      seasons.length > 0 ? { ...prev, [artistId]: seasons } : withoutArtist(prev, artistId),
     );
   }
 
@@ -82,17 +66,13 @@ export default function SelectStep({ candidates, onContinue }: Props) {
     ...band.map((artistId) => ({ type: "band" as const, artistId })),
     ...validArtists.flatMap((artistId) => {
       const seasons = audio[artistId];
-      return seasons === undefined
-        ? []
-        : [{ type: "audio" as const, artistId, seasons }];
+      return seasons === undefined ? [] : [{ type: "audio" as const, artistId, seasons }];
     }),
   ];
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        {m.share_data_select_description()}
-      </p>
+      <p className="text-sm text-muted-foreground">{m.share_data_select_description()}</p>
 
       {motionArtists.length > 0 && (
         <Section
@@ -131,10 +111,7 @@ export default function SelectStep({ candidates, onContinue }: Props) {
       )}
 
       {audioArtists.length > 0 && (
-        <Section
-          title={m.share_data_audio_title()}
-          description={m.share_data_audio_description()}
-        >
+        <Section title={m.share_data_audio_title()} description={m.share_data_audio_description()}>
           <div className="flex flex-wrap gap-2">
             {audioArtists.map((artist) => (
               <ArtistChip
@@ -208,15 +185,10 @@ function ArtistChip({ artist, selected, onToggle }: ArtistChipProps) {
       onClick={onToggle}
       className={cn(
         "flex h-8 items-center gap-1.5 rounded-full border border-input pr-3 pl-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted",
-        selected &&
-          "border-transparent bg-cosmo text-white hover:bg-cosmo-hover",
+        selected && "border-transparent bg-cosmo text-white hover:bg-cosmo-hover",
       )}
     >
-      <img
-        src={artist.logoImageUrl}
-        alt={artist.title}
-        className="size-4 shrink-0 rounded-full"
-      />
+      <img src={artist.logoImageUrl} alt={artist.title} className="size-4 shrink-0 rounded-full" />
       <span>{artist.title}</span>
     </button>
   );

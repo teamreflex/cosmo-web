@@ -26,8 +26,7 @@ export default function HelpDialog() {
             <p>{m.help_como_timezone()}</p>
 
             <span>
-              A{" "}
-              <IconSparkles className="inline-block h-5 w-5 text-yellow-600" />{" "}
+              A <IconSparkles className="inline-block h-5 w-5 text-yellow-600" />{" "}
               {m.help_como_sparkles()}
             </span>
 

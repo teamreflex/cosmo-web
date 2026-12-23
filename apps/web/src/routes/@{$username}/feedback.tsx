@@ -13,16 +13,9 @@ import { m } from "@/i18n/messages";
 import { env } from "@/lib/env/client";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery } from "@/lib/queries/core";
-import {
-  feedbackEntriesQuery,
-  feedbackSummaryQuery,
-} from "@/lib/queries/feedback";
+import { feedbackEntriesQuery, feedbackSummaryQuery } from "@/lib/queries/feedback";
 import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
-import {
-  feedbackSearchDefaults,
-  feedbackSearchSchema,
-  ratedRoles,
-} from "@/lib/universal/feedback";
+import { feedbackSearchDefaults, feedbackSearchSchema, ratedRoles } from "@/lib/universal/feedback";
 import { accountName } from "@apollo/util";
 import { IconStar, IconUserQuestion } from "@tabler/icons-react";
 import { noop, useSuspenseQueries } from "@tanstack/react-query";
@@ -70,8 +63,7 @@ export const Route = createFileRoute("/@{$username}/feedback")({
             username: loaderData.cosmo.username,
           })
         : m.feedback_page_title(),
-      canonical:
-        loaderData && `/@${profileIdentifier(loaderData.cosmo)}/feedback`,
+      canonical: loaderData && `/@${profileIdentifier(loaderData.cosmo)}/feedback`,
     }),
 });
 
@@ -136,12 +128,8 @@ function RouteComponent() {
             <EmptyMedia variant="icon">
               <IconStar />
             </EmptyMedia>
-            <EmptyTitle className="text-base">
-              {m.feedback_badge_none()}
-            </EmptyTitle>
-            <EmptyDescription>
-              {m.feedback_page_empty_body({ name })}
-            </EmptyDescription>
+            <EmptyTitle className="text-base">{m.feedback_badge_none()}</EmptyTitle>
+            <EmptyDescription>{m.feedback_page_empty_body({ name })}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       )}

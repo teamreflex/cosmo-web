@@ -17,9 +17,7 @@ export default function HelpDialog() {
       <AlertDialogContent>
         <AlertDialogHeader className="sr-only">
           <AlertDialogTitle>{m.help_profile_title()}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {m.help_profile_description()}
-          </AlertDialogDescription>
+          <AlertDialogDescription>{m.help_profile_description()}</AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex flex-col gap-4">
           {/* grid/column size */}
@@ -55,9 +53,7 @@ export default function HelpDialog() {
                 <div className="flex w-fit items-center justify-center rounded-lg bg-[#FFDD00] p-1 text-black">
                   <IconLock className="h-5 w-5" />
                 </div>
-                <p className="text-sm font-semibold">
-                  {m.profile_help_locked()}
-                </p>
+                <p className="text-sm font-semibold">{m.profile_help_locked()}</p>
               </div>
 
               {/* not transferable */}
@@ -65,9 +61,7 @@ export default function HelpDialog() {
                 <div className="flex w-fit items-center justify-center rounded-lg bg-[#75FB4C] p-1 text-black">
                   <IconMailOff className="h-5 w-5" />
                 </div>
-                <p className="text-sm font-semibold">
-                  {m.profile_help_not_transferable()}
-                </p>
+                <p className="text-sm font-semibold">{m.profile_help_not_transferable()}</p>
               </div>
             </div>
           </div>

@@ -23,7 +23,6 @@ export type CosmoOngoingGravity = typeof UpcomingGravitySchema.Type;
 
 export type CosmoGravity = typeof GravitySchema.Type;
 
-export type PollSelectedContentImage =
-  typeof PollViewSelectedContentSchema.Type;
+export type PollSelectedContentImage = typeof PollViewSelectedContentSchema.Type;
 
 export type CosmoPollChoices = typeof PollChoicesSchema.Type;

@@ -1,10 +1,4 @@
-import type {
-  collections,
-  comoBalances,
-  objekts,
-  transfers,
-  votes,
-} from "./schema";
+import type { collections, comoBalances, objekts, transfers, votes } from "./schema";
 
 export type Transfer = typeof transfers.$inferSelect;
 export type Objekt = typeof objekts.$inferSelect;

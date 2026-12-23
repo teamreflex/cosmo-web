@@ -98,9 +98,7 @@ export async function indexedPoll(
   const { artists } = await $fetchArtists();
   const artist = artists[poll.gravity.artist.toLowerCase()];
   if (artist === undefined) {
-    throw new Error(
-      `No artist "${poll.gravity.artist}" for poll ${poll.cosmoId}`,
-    );
+    throw new Error(`No artist "${poll.gravity.artist}" for poll ${poll.cosmoId}`);
   }
 
   const chain = chainAt(poll.gravity.endDate);
@@ -117,44 +115,34 @@ export async function indexedPoll(
  * answer is cached for the functions clients poll.
  */
 export async function fetchIndexedPoll(cosmoPollId: number) {
-  return await remember(
-    `gravity-indexed-poll:v2:${cosmoPollId}`,
-    60 * 60 * 24,
-    async () => {
-      const poll = await db.query.gravityPolls.findFirst({
-        where: { cosmoId: cosmoPollId },
-        columns: { cosmoId: true, pollIdOnChain: true },
-        with: {
-          gravity: {
-            columns: { cosmoId: true, artist: true, endDate: true },
-          },
+  return await remember(`gravity-indexed-poll:v2:${cosmoPollId}`, 60 * 60 * 24, async () => {
+    const poll = await db.query.gravityPolls.findFirst({
+      where: { cosmoId: cosmoPollId },
+      columns: { cosmoId: true, pollIdOnChain: true },
+      with: {
+        gravity: {
+          columns: { cosmoId: true, artist: true, endDate: true },
         },
-      });
-      if (poll === undefined) {
-        throw notFound();
-      }
+      },
+    });
+    if (poll === undefined) {
+      throw notFound();
+    }
 
-      return await indexedPoll(poll);
-    },
-  );
+    return await indexedPoll(poll);
+  });
 }
 
 /**
  * Aggregate a poll's votes into chart segments, top votes, top voters and,
  * once every vote is revealed, per-candidate totals.
  */
-export async function fetchAggregatedGravityData(
-  poll: PollSource,
-): Promise<AggregatedGravityData> {
+export async function fetchAggregatedGravityData(poll: PollSource): Promise<AggregatedGravityData> {
   const summarize = async () => summarizeIndexedPoll(await indexedPoll(poll));
   // a Polygon poll never changes, so its summary is shared across every edge and SSR render
   const summary =
     chainAt(poll.gravity.endDate) === "polygon"
-      ? await remember(
-          `polygon-poll-summary:v3:${poll.cosmoId}`,
-          60 * 60 * 24 * 30,
-          summarize,
-        )
+      ? await remember(`polygon-poll-summary:v3:${poll.cosmoId}`, 60 * 60 * 24 * 30, summarize)
       : await summarize();
 
   const chartData = chartSegments(poll.startDate, poll.endDate);
@@ -240,9 +228,7 @@ export function pollVotes(poll: IndexedPoll) {
 /**
  * Summarize a poll from the indexer.
  */
-async function summarizeIndexedPoll(
-  poll: IndexedPoll,
-): Promise<PollVoteSummary> {
+async function summarizeIndexedPoll(poll: IndexedPoll): Promise<PollVoteSummary> {
   const bucket =
     sql<number>`(extract(epoch from date_bin('30 minutes', ${votes.createdAt}, timestamptz '2000-01-01')) * 1000)::bigint`.mapWith(
       Number,
@@ -275,12 +261,7 @@ async function summarizeIndexedPoll(
         })
         .from(votes)
         .where(inPoll)
-        .orderBy(
-          desc(votes.amount),
-          asc(votes.blockNumber),
-          asc(votes.logIndex),
-          asc(votes.id),
-        )
+        .orderBy(desc(votes.amount), asc(votes.blockNumber), asc(votes.logIndex), asc(votes.id))
         .limit(TOP_VOTE_COUNT);
 
       /**
@@ -306,10 +287,7 @@ async function summarizeIndexedPoll(
         .select({ address: votesCast.address })
         .from(votesCast)
         .groupBy(votesCast.address)
-        .orderBy(
-          sql`sum(${votesCast.amount})::bigint desc`,
-          asc(votesCast.address),
-        )
+        .orderBy(sql`sum(${votesCast.amount})::bigint desc`, asc(votesCast.address))
         .limit(TOP_USER_COUNT)
         .as("top_voters");
 
@@ -324,11 +302,7 @@ async function summarizeIndexedPoll(
         })
         .from(votesCast)
         .innerJoin(topVoters, eq(votesCast.address, topVoters.address))
-        .orderBy(
-          asc(votesCast.blockNumber),
-          asc(votesCast.logIndex),
-          asc(votesCast.id),
-        );
+        .orderBy(asc(votesCast.blockNumber), asc(votesCast.logIndex), asc(votesCast.id));
 
       return {
         rollup,
@@ -351,8 +325,7 @@ function chartSegments(startDate: Date, endDate: Date): ChartSegment[] {
   const segments: ChartSegment[] = [];
 
   const startHour = startOfHour(startDate);
-  let currentTime =
-    startDate.getMinutes() < 30 ? startHour : addMinutes(startHour, 30);
+  let currentTime = startDate.getMinutes() < 30 ? startHour : addMinutes(startHour, 30);
 
   while (currentTime < endDate) {
     segments.push({
@@ -398,10 +371,10 @@ function summarizeReveals(
         amount: row.como,
       })),
     ),
-    segments: Array.from(
-      segments,
-      ([candidateId, amounts]): CandidateSegments => ({ candidateId, amounts }),
-    ).sort((a, b) => a.candidateId - b.candidateId),
+    segments: Array.from(segments, ([candidateId, amounts]): CandidateSegments => ({
+      candidateId,
+      amounts,
+    })).sort((a, b) => a.candidateId - b.candidateId),
   };
 }
 
@@ -427,9 +400,7 @@ function groupTopUsers(votes: TopVoterVote[]) {
   }
 
   return Array.from(users.values()).sort(
-    (a, b) =>
-      b.total - a.total ||
-      (a.address < b.address ? -1 : a.address > b.address ? 1 : 0),
+    (a, b) => b.total - a.total || (a.address < b.address ? -1 : a.address > b.address ? 1 : 0),
   );
 }
 
@@ -438,9 +409,7 @@ function groupTopUsers(votes: TopVoterVote[]) {
  * once COSMO stopped reusing the cosmo poll id on-chain, after gravity 11.
  * The polls of gravity 2 sit one behind their cosmo ids.
  */
-function polygonPollId(
-  poll: Pick<PollSource, "cosmoId" | "pollIdOnChain" | "gravity">,
-) {
+function polygonPollId(poll: Pick<PollSource, "cosmoId" | "pollIdOnChain" | "gravity">) {
   if (poll.gravity.cosmoId === 2) {
     return poll.cosmoId - 1;
   }

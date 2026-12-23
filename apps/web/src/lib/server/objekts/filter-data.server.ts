@@ -1,7 +1,4 @@
-import {
-  parseObjektSearch,
-  type SearchVocabulary,
-} from "@/lib/universal/objekt-search";
+import { parseObjektSearch, type SearchVocabulary } from "@/lib/universal/objekt-search";
 import { collections } from "@apollo/database/indexer/schema";
 import { asc, sql } from "drizzle-orm";
 import { remember } from "../cache.server";
@@ -39,31 +36,27 @@ export function fetchRosters() {
  * Cached for 1 hour.
  */
 export function fetchSearchVocabulary() {
-  return remember(
-    SEARCH_VOCABULARY_CACHE_KEY,
-    60 * 60,
-    async (): Promise<SearchVocabulary> => {
-      const rows = await indexer
-        .selectDistinct({
-          season: collections.season,
-          class: collections.class,
-          collectionNo: collections.collectionNo,
-        })
-        .from(collections);
-      const members = await indexer
-        .selectDistinct({
-          name: sql<string>`unnest(${collections.members})`,
-        })
-        .from(collections);
+  return remember(SEARCH_VOCABULARY_CACHE_KEY, 60 * 60, async (): Promise<SearchVocabulary> => {
+    const rows = await indexer
+      .selectDistinct({
+        season: collections.season,
+        class: collections.class,
+        collectionNo: collections.collectionNo,
+      })
+      .from(collections);
+    const members = await indexer
+      .selectDistinct({
+        name: sql<string>`unnest(${collections.members})`,
+      })
+      .from(collections);
 
-      return {
-        members: members.map((member) => member.name),
-        seasons: [...new Set(rows.map((row) => row.season))],
-        classes: [...new Set(rows.map((row) => row.class))],
-        collectionNos: [...new Set(rows.map((row) => row.collectionNo))],
-      };
-    },
-  );
+    return {
+      members: members.map((member) => member.name),
+      seasons: [...new Set(rows.map((row) => row.season))],
+      classes: [...new Set(rows.map((row) => row.class))],
+      collectionNos: [...new Set(rows.map((row) => row.collectionNo))],
+    };
+  });
 }
 
 /**
@@ -71,9 +64,7 @@ export function fetchSearchVocabulary() {
  * collections drop, so it's cached for 15 minutes.
  */
 export function fetchCollectionTotal() {
-  return remember("objekt-index-total", 60 * 15, () =>
-    indexer.$count(collections),
-  );
+  return remember("objekt-index-total", 60 * 15, () => indexer.$count(collections));
 }
 
 /**
@@ -126,9 +117,7 @@ export async function fetchUniqueSeasons() {
   return Array.from(artistMap.entries()).map(([artistId, seasons]) => {
     return {
       artistId,
-      seasons: seasons
-        .toSorted((a, b) => a.createdAt - b.createdAt)
-        .map((season) => season.season),
+      seasons: seasons.toSorted((a, b) => a.createdAt - b.createdAt).map((season) => season.season),
     };
   });
 }

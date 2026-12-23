@@ -15,16 +15,7 @@ import {
   Unauthorized,
 } from "@apollo/chat/errors";
 import { ChatAuth, ChatRpcs } from "@apollo/chat/protocol";
-import {
-  Clock,
-  Duration,
-  Effect,
-  Latch,
-  Layer,
-  Schedule,
-  Schema,
-  Stream,
-} from "effect";
+import { Clock, Duration, Effect, Latch, Layer, Schedule, Schema, Stream } from "effect";
 import { Headers } from "effect/http";
 import { Jwt } from "effect/jose";
 import { Atom, AtomRpc } from "effect/reactivity";
@@ -60,14 +51,10 @@ const currentToken = Effect.gen(function* () {
     }),
   );
   if (data === null) {
-    return yield* error.status === 401
-      ? new Unauthorized()
-      : new ChatUnavailable();
+    return yield* error.status === 401 ? new Unauthorized() : new ChatUnavailable();
   }
   const { iat, exp } = yield* Jwt.decodeUnverified(data.token).pipe(
-    Effect.flatMap(({ claims }) =>
-      Schema.decodeUnknownEffect(TokenLifetime)(claims),
-    ),
+    Effect.flatMap(({ claims }) => Schema.decodeUnknownEffect(TokenLifetime)(claims)),
     Effect.orDie,
   );
   cachedToken = { token: data.token, refreshAt: now + (exp - iat) * 800 };
@@ -75,19 +62,13 @@ const currentToken = Effect.gen(function* () {
 });
 
 // attaches the current token to every call
-const ChatAuthClient = RpcMiddleware.layerClient(
-  ChatAuth,
-  ({ request, next }) =>
-    Effect.flatMap(currentToken, (token) =>
-      next({
-        ...request,
-        headers: Headers.set(
-          request.headers,
-          "authorization",
-          `Bearer ${token}`,
-        ),
-      }),
-    ),
+const ChatAuthClient = RpcMiddleware.layerClient(ChatAuth, ({ request, next }) =>
+  Effect.flatMap(currentToken, (token) =>
+    next({
+      ...request,
+      headers: Headers.set(request.headers, "authorization", `Bearer ${token}`),
+    }),
+  ),
 );
 
 // open while the chat socket is, so a Join that ended with the socket knows when it's back
@@ -104,10 +85,7 @@ const reconnectPolicy = Schedule.fromStepWithMetadata(
     return ({ elapsedSincePrevious }: Schedule.InputMetadata<unknown>) => {
       const plan = reconnectPlan(failures, elapsedSincePrevious);
       failures = plan.failures;
-      return Effect.succeed<[number, Duration.Duration]>([
-        plan.wait,
-        Duration.millis(plan.wait),
-      ]);
+      return Effect.succeed<[number, Duration.Duration]>([plan.wait, Duration.millis(plan.wait)]);
     };
   }),
 );
@@ -188,9 +166,7 @@ export const conversationAtom = Atom.family((tradeId: string) => {
   let loaded: Conversation | null = null;
   return ChatClient.runtime.atom(() => {
     const start =
-      loaded === null
-        ? noConversation
-        : applyUpdates(loaded, [{ _tag: "Down", failures: 0 }]);
+      loaded === null ? noConversation : applyUpdates(loaded, [{ _tag: "Down", failures: 0 }]);
     return Stream.unwrap(
       Effect.gen(function* () {
         const client = yield* ChatClient;
@@ -199,10 +175,7 @@ export const conversationAtom = Atom.family((tradeId: string) => {
 
         const join = (): Stream.Stream<ConversationUpdate, ChatEnded> =>
           Stream.suspend(() =>
-            client(
-              "Join",
-              afterId === undefined ? { tradeId } : { tradeId, afterId },
-            ),
+            client("Join", afterId === undefined ? { tradeId } : { tradeId, afterId }),
           ).pipe(
             Stream.tap((item) =>
               Effect.sync(() => {
@@ -234,9 +207,7 @@ export const conversationAtom = Atom.family((tradeId: string) => {
               );
               return quiet
                 ? rejoin
-                : Stream.make({ _tag: "Down", failures } as const).pipe(
-                    Stream.concat(rejoin),
-                  );
+                : Stream.make({ _tag: "Down", failures } as const).pipe(Stream.concat(rejoin));
             }),
           );
 

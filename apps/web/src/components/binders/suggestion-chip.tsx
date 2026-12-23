@@ -1,9 +1,6 @@
 import { useArtists } from "@/hooks/use-artists";
 import type { NeighbourSuggestion } from "@/lib/universal/binders";
-import {
-  suggestionSource,
-  suggestionSummary,
-} from "../objekt-picker/picker-filters";
+import { suggestionSource, suggestionSummary } from "../objekt-picker/picker-filters";
 
 type Props = {
   suggestion: NeighbourSuggestion;
@@ -16,11 +13,7 @@ type Props = {
  * The neighbour suggestion as a dashed chip. Tapping applies it; it's never
  * applied on its own.
  */
-export default function SuggestionChip({
-  suggestion,
-  withSource = false,
-  onApply,
-}: Props) {
+export default function SuggestionChip({ suggestion, withSource = false, onApply }: Props) {
   const { getArtist } = useArtists();
   const summary = suggestionSummary(
     suggestion,

@@ -13,16 +13,11 @@ export type BinderViewerOrigin = {
 };
 
 export type BinderViewerContextValue = {
-  open: (
-    preview: BinderPreview,
-    element?: HTMLElement,
-    cover?: HTMLElement,
-  ) => void;
+  open: (preview: BinderPreview, element?: HTMLElement, cover?: HTMLElement) => void;
   prefetch: (preview: BinderPreview) => void;
 };
 
-export const BinderViewerContext =
-  createContext<BinderViewerContextValue | null>(null);
+export const BinderViewerContext = createContext<BinderViewerContextValue | null>(null);
 
 /**
  * Open a binder in the profile's viewer. Passing the clicked element makes the

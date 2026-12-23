@@ -1,13 +1,7 @@
 import { useMarkNotificationsRead } from "@/hooks/use-mark-notifications-read";
 import { m } from "@/i18n/messages";
-import {
-  notificationsListQuery,
-  unreadNotificationsQuery,
-} from "@/lib/queries/notifications";
-import {
-  groupNotifications,
-  type NotificationListItem,
-} from "@/lib/universal/notifications";
+import { notificationsListQuery, unreadNotificationsQuery } from "@/lib/queries/notifications";
+import { groupNotifications, type NotificationListItem } from "@/lib/universal/notifications";
 import { IconChecks, IconLoader2, IconRefresh } from "@tabler/icons-react";
 import {
   QueryErrorResetBoundary,
@@ -38,9 +32,7 @@ export default function NotificationPanel({ onClose }: Props) {
   return (
     <>
       <header className="flex h-12 items-center gap-1 border-b pr-2 pl-3.5">
-        <h4 className="mr-auto text-sm font-semibold">
-          {m.notification_bell_label()}
-        </h4>
+        <h4 className="mr-auto text-sm font-semibold">{m.notification_bell_label()}</h4>
 
         <Link
           to="/market/trades"
@@ -66,14 +58,8 @@ export default function NotificationPanel({ onClose }: Props) {
               onReset={reset}
               fallbackRender={({ resetErrorBoundary }) => (
                 <div className="flex flex-col items-center gap-2 px-3.5 py-6">
-                  <p className="text-sm text-muted-foreground">
-                    {m.notification_error()}
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={resetErrorBoundary}
-                  >
+                  <p className="text-sm text-muted-foreground">{m.notification_error()}</p>
+                  <Button variant="outline" size="sm" onClick={resetErrorBoundary}>
                     <IconRefresh /> {m.common_retry()}
                   </Button>
                 </div>
@@ -105,16 +91,12 @@ export default function NotificationPanel({ onClose }: Props) {
 function NotificationList() {
   const list = useSuspenseInfiniteQuery(notificationsListQuery);
   const markRead = useMarkNotificationsRead();
-  const bursts = groupNotifications(
-    list.data.pages.flatMap((page) => page.rows),
-  );
+  const bursts = groupNotifications(list.data.pages.flatMap((page) => page.rows));
 
   return (
     <>
       {bursts.length === 0 && (
-        <p className="px-3.5 py-4 text-sm text-muted-foreground">
-          {m.notification_empty()}
-        </p>
+        <p className="px-3.5 py-4 text-sm text-muted-foreground">{m.notification_empty()}</p>
       )}
       <NotificationSection
         title={m.notification_section_new()}
@@ -173,9 +155,7 @@ function NotificationSection({
 
   return (
     <section>
-      <h5 className="px-3.5 pt-3 pb-1.5 text-xs font-semibold text-muted-foreground">
-        {title}
-      </h5>
+      <h5 className="px-3.5 pt-3 pb-1.5 text-xs font-semibold text-muted-foreground">{title}</h5>
       <ul>
         {notifications.map((n) => (
           <li key={n.ids[0]} className="border-t">

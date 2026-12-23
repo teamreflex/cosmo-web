@@ -17,10 +17,7 @@ export const ObjektImageSizesContext = createContext<string | null>(null);
  * the small grids objekts appear in.
  */
 export function useObjektImage(
-  collection: Pick<
-    Objekt.Collection,
-    "slug" | "frontImage" | "frontImageVersion"
-  >,
+  collection: Pick<Objekt.Collection, "slug" | "frontImage" | "frontImageVersion">,
 ) {
   const sizes = use(ObjektImageSizesContext);
   const ref = objektFrontImageRef(collection);

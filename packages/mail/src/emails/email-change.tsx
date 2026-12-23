@@ -1,10 +1,4 @@
-import {
-  ActionButton,
-  Layout,
-  Note,
-  Paragraph,
-  PasteLink,
-} from "./_components/layout";
+import { ActionButton, Layout, Note, Paragraph, PasteLink } from "./_components/layout";
 import type { RenderConfig } from "./_components/layout";
 import { previewConfig, previewUrl } from "./_components/samples";
 
@@ -23,14 +17,13 @@ export default function EmailChangeEmail({ config, url, newEmail }: Props) {
       <ActionButton label="Confirm email change" url={url} />
       <PasteLink url={url} />
       <Note>
-        Once you confirm, we'll send a verification link to the new address.
-        Your email changes only when that link is opened.
+        Once you confirm, we'll send a verification link to the new address. Your email changes only
+        when that link is opened.
       </Note>
       <Note>
-        The link expires in 1 hour. If you didn't ask to change your email,
-        ignore this email and your address won't change. The request came from a
-        signed-in session of your account, so make sure nobody else has access
-        to it.
+        The link expires in 1 hour. If you didn't ask to change your email, ignore this email and
+        your address won't change. The request came from a signed-in session of your account, so
+        make sure nobody else has access to it.
       </Note>
     </Layout>
   );

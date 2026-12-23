@@ -75,11 +75,7 @@
       "cache": false
     },
     "test": {
-      "inputs": [
-        "$TURBO_EXTENDS$",
-        "messages/*.json",
-        "project.inlang/settings.json"
-      ]
+      "inputs": ["$TURBO_EXTENDS$", "messages/*.json", "project.inlang/settings.json"]
     }
   }
 }

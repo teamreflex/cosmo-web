@@ -9,10 +9,7 @@ type EventTypeBadgeProps = {
   className?: string;
 };
 
-export default function EventTypeBadge({
-  eventType,
-  className,
-}: EventTypeBadgeProps) {
+export default function EventTypeBadge({ eventType, className }: EventTypeBadgeProps) {
   const Icon = eventTypeIcons[eventType];
   const label = eventTypes[eventType].label;
 

@@ -12,8 +12,7 @@ export function seeded(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
-  const int = (min: number, max: number) =>
-    min + Math.floor(next() * (max - min + 1));
+  const int = (min: number, max: number) => min + Math.floor(next() * (max - min + 1));
   const pick = <T>(values: readonly T[]): T => {
     const value = values[int(0, values.length - 1)];
     if (value === undefined) throw new Error("pick from an empty list");
@@ -75,9 +74,7 @@ export function generateCase(random: Random) {
       continue;
     }
     if (kind === "choice") {
-      const slugs = [
-        ...new Set(random.some(collections).map(({ slug }) => slug)),
-      ];
+      const slugs = [...new Set(random.some(collections).map(({ slug }) => slug))];
       if (slugs.length >= 2) {
         wants.push({ kind: "choice", slugs, count: random.int(1, 4) });
       }

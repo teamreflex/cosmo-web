@@ -101,11 +101,7 @@ export default function ProgressCardImage({ card }: Props) {
       </div>
       <ProfileName profile={card.profile} />
 
-      {card.kind === "member" ? (
-        <MemberProgress card={card} />
-      ) : (
-        <Overview card={card} />
-      )}
+      {card.kind === "member" ? <MemberProgress card={card} /> : <Overview card={card} />}
     </div>
   );
 }
@@ -138,11 +134,7 @@ function ProfileName({ profile }: { profile: ProgressCardProfile }) {
   );
 }
 
-function MemberProgress({
-  card,
-}: {
-  card: Extract<ProgressCard, { kind: "member" }>;
-}) {
+function MemberProgress({ card }: { card: Extract<ProgressCard, { kind: "member" }> }) {
   const figures = memberFigures(card);
   const ink = onDark(card.member.color);
 
@@ -170,9 +162,7 @@ function MemberProgress({
           <Display size={40} style={{ color: ink }}>
             {card.member.name}
           </Display>
-          <div style={{ fontSize: 30, fontWeight: 600, color: LABEL }}>
-            progress
-          </div>
+          <div style={{ fontSize: 30, fontWeight: 600, color: LABEL }}>progress</div>
         </div>
 
         <div
@@ -238,10 +228,7 @@ function MemberProgress({
             display: "flex",
           }}
         >
-          <img
-            src={card.artist.logo}
-            style={{ width: 92, height: 92, objectFit: "cover" }}
-          />
+          <img src={card.artist.logo} style={{ width: 92, height: 92, objectFit: "cover" }} />
         </div>
       )}
       <div
@@ -297,11 +284,7 @@ function Pill({ pill, color }: { pill: MemberPill; color: string }) {
   );
 }
 
-function Overview({
-  card,
-}: {
-  card: Extract<ProgressCard, { kind: "overview" }>;
-}) {
+function Overview({ card }: { card: Extract<ProgressCard, { kind: "overview" }> }) {
   return (
     <>
       <div
@@ -344,9 +327,7 @@ function Overview({
           }}
         />
       ) : (
-        podiumSpots(card.members).map((spot) => (
-          <Podium key={spot.member.name} spot={spot} />
-        ))
+        podiumSpots(card.members).map((spot) => <Podium key={spot.member.name} spot={spot} />)
       )}
     </>
   );
@@ -391,12 +372,8 @@ function Podium({ spot }: { spot: PodiumSpot }) {
             whiteSpace: "nowrap",
           }}
         >
-          <span
-            style={{ fontSize: spot.countSize, fontWeight: 800, lineHeight: 1 }}
-          >
-            {(member.completion?.owned ?? member.objekts).toLocaleString(
-              "en-US",
-            )}
+          <span style={{ fontSize: spot.countSize, fontWeight: 800, lineHeight: 1 }}>
+            {(member.completion?.owned ?? member.objekts).toLocaleString("en-US")}
           </span>
           <span
             style={{

@@ -7,11 +7,7 @@ import {
   tradeOffers,
   user,
 } from "@apollo/database/web/schema";
-import {
-  bumpUpdatedAt,
-  listingPoolState,
-  listingTakenUnits,
-} from "@apollo/database/web/sql";
+import { bumpUpdatedAt, listingPoolState, listingTakenUnits } from "@apollo/database/web/sql";
 import type {
   NewTradeListingWant,
   NewTradeListingWantRange,
@@ -32,11 +28,7 @@ import {
   offerTransition,
 } from "@apollo/trades/lifecycle";
 import type { ListingInput } from "@apollo/trades/listing";
-import {
-  type ListingPayment,
-  type PaymentTerms,
-  toNumeric,
-} from "@apollo/trades/payment";
+import { type ListingPayment, type PaymentTerms, toNumeric } from "@apollo/trades/payment";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { TradeErrorCode } from "../../universal/errors/trades";
@@ -55,12 +47,7 @@ import {
   resolveWants,
   type TokenHoldings,
 } from "./holdings.server";
-import {
-  type LockedUser,
-  lockParties,
-  notifyEach,
-  refusePoster,
-} from "./trade.server";
+import { type LockedUser, lockParties, notifyEach, refusePoster } from "./trade.server";
 
 /**
  * The signed-in user acting on a listing, with the COSMO address of theirs
@@ -299,11 +286,7 @@ export async function endListingOffers(
 /**
  * The caller's own listing by id, with its address and units' columns. Other people's listings and trade rows read as missing, so a refusal never says what someone else's row is.
  */
-export function ownListing(
-  executor: DbOrTx,
-  userId: string,
-  listingId: string,
-) {
+export function ownListing(executor: DbOrTx, userId: string, listingId: string) {
   return executor
     .select({
       id: tradeOffers.id,
@@ -327,10 +310,7 @@ export function ownListing(
  * caller's, so the read can exempt its own trades as Save does. Someone
  * else's listing is not found.
  */
-export async function editedListing(
-  userId: string,
-  listingId: string | undefined,
-) {
+export async function editedListing(userId: string, listingId: string | undefined) {
   if (listingId === undefined) return undefined;
   const [listing] = await ownListing(db, userId, listingId);
   if (!listing) throw new ExpectedError("listing_not_found");
@@ -385,9 +365,7 @@ export async function checkTerms(
   }
   const tokenIds = input.offered.map(({ tokenId }) => tokenId);
   // one indexer read for every option's rows, split back in posted order
-  const resolved = await resolveWants(
-    input.options.flatMap((option) => option.wants),
-  );
+  const resolved = await resolveWants(input.options.flatMap((option) => option.wants));
   let start = 0;
   const options = input.options.map((option) => {
     const wants = resolved.slice(start, start + option.wants.length);
@@ -403,9 +381,7 @@ export async function checkTerms(
       holdings,
       offered: tokenIds.flatMap((tokenId) => {
         const state = holdings.states.get(tokenId);
-        return state?.kind === "found"
-          ? [{ tokenId, ...state.attributes }]
-          : [];
+        return state?.kind === "found" ? [{ tokenId, ...state.attributes }] : [];
       }),
       options,
       payment: input.payment,
@@ -462,10 +438,7 @@ export async function refuseUnitsChange(
  */
 export function paymentColumns(
   payment: PaymentTerms | null,
-): Pick<
-  typeof tradeOffers.$inferInsert,
-  "paymentSide" | "paymentMethods" | "offers"
-> {
+): Pick<typeof tradeOffers.$inferInsert, "paymentSide" | "paymentMethods" | "offers"> {
   return payment === null
     ? { paymentSide: null, paymentMethods: [], offers: null }
     : {
@@ -479,22 +452,9 @@ export function paymentColumns(
  * Re-reads locks and live trades under the poster's lock, since either can
  * change after the indexer checks.
  */
-export async function recheckTokens(
-  tx: WebTx,
-  address: string,
-  terms: CheckedTerms,
-) {
-  const flags = await readWebTokenFlags(
-    tx,
-    address,
-    terms.tokenIds,
-    terms.editedListing,
-  );
-  return firstRefusal(
-    terms.tokenIds,
-    { states: terms.holdings.states, ...flags },
-    address,
-  );
+export async function recheckTokens(tx: WebTx, address: string, terms: CheckedTerms) {
+  const flags = await readWebTokenFlags(tx, address, terms.tokenIds, terms.editedListing);
+  return firstRefusal(terms.tokenIds, { states: terms.holdings.states, ...flags }, address);
 }
 
 const distinct = (values: string[]) => [...new Set(values)];
@@ -535,10 +495,7 @@ function wantRow(
  * The listing's payment rows: one in each option the claimer's payment
  * prices, or the poster's one in option 0, which prices every option.
  */
-function paymentRows(
-  listingId: string,
-  terms: CheckedTerms,
-): NewTradeListingWant[] {
+function paymentRows(listingId: string, terms: CheckedTerms): NewTradeListingWant[] {
   const priced = terms.options.flatMap(({ payment }, option) =>
     payment === null ? [] : [{ option, payment }],
   );
@@ -557,11 +514,7 @@ function paymentRows(
  * Inserts the listing's own items, never live and with no `listing_id` (none on a buy listing), then every option's objekt wants in one statement, in option order, so id order is the posted order, then its payment rows, then the collections of its choice rows and the ranges of its range rows.
  * Returns each option's objekt rows' ids, in posted order.
  */
-export async function insertTerms(
-  tx: WebTx,
-  listingId: string,
-  terms: CheckedTerms,
-) {
+export async function insertTerms(tx: WebTx, listingId: string, terms: CheckedTerms) {
   // a buy listing offers no objekts
   if (terms.offered.length > 0) {
     await tx.insert(tradeOfferItems).values(
@@ -590,11 +543,7 @@ export async function insertTerms(
       ? []
       : await tx
           .insert(tradeListingWants)
-          .values(
-            wants.map(({ option, want, trades }) =>
-              wantRow(listingId, option, want, trades),
-            ),
-          )
+          .values(wants.map(({ option, want, trades }) => wantRow(listingId, option, want, trades)))
           .returning({ id: tradeListingWants.id });
   const ids = inserted.map(({ id }) => id).toSorted((a, b) => a - b);
   const payments = paymentRows(listingId, terms);
@@ -631,9 +580,7 @@ export async function insertTerms(
   if (ranges.length) {
     await tx.insert(tradeListingWantRanges).values(ranges);
   }
-  return terms.options.map((_, index) =>
-    ids.filter((_id, row) => wants[row]?.option === index),
-  );
+  return terms.options.map((_, index) => ids.filter((_id, row) => wants[row]?.option === index));
 }
 
 /**
@@ -648,10 +595,7 @@ export async function creditLiveTrades(
   terms: CheckedTerms,
   wantIds: readonly (readonly number[])[],
 ) {
-  if (
-    trades.length === 0 ||
-    terms.options.every((option) => option.trades === null)
-  ) {
+  if (trades.length === 0 || terms.options.every((option) => option.trades === null)) {
     return;
   }
   const items = await tx.query.tradeOfferItems.findMany({

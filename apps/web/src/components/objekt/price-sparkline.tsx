@@ -25,9 +25,7 @@ export default function PriceSparkline({ values, label, className }: Props) {
     .map((value, i) => {
       const x = (i / (values.length - 1)) * WIDTH;
       const y =
-        max === min
-          ? HEIGHT / 2
-          : INSET + ((max - value) / (max - min)) * (HEIGHT - INSET * 2);
+        max === min ? HEIGHT / 2 : INSET + ((max - value) / (max - min)) * (HEIGHT - INSET * 2);
       return `${i === 0 ? "M" : "L"}${x},${y}`;
     })
     .join("");
@@ -46,10 +44,7 @@ export default function PriceSparkline({ values, label, className }: Props) {
           <stop offset="1" stopColor="var(--color-cosmo)" stopOpacity={0} />
         </linearGradient>
       </defs>
-      <path
-        d={`${line}L${WIDTH},${HEIGHT}L0,${HEIGHT}Z`}
-        fill={`url(#${gradientId})`}
-      />
+      <path d={`${line}L${WIDTH},${HEIGHT}L0,${HEIGHT}Z`} fill={`url(#${gradientId})`} />
       <path
         d={line}
         fill="none"

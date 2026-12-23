@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchGravityPageCard,
-  renderGravityPageCard,
-} from "@/lib/server/gravity-page-card.server";
+import { fetchGravityPageCard, renderGravityPageCard } from "@/lib/server/gravity-page-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/page/gravity")({

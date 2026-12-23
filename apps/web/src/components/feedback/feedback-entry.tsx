@@ -1,9 +1,5 @@
 import { m } from "@/i18n/messages";
-import {
-  formatScore,
-  ratedRoleLabels,
-  roleListingTypes,
-} from "@/lib/client/feedback";
+import { formatScore, ratedRoleLabels, roleListingTypes } from "@/lib/client/feedback";
 import { partyName } from "@/lib/client/trade-listings";
 import { feedbackPrefix } from "@/lib/queries/feedback";
 import { holdsAddress } from "@/lib/universal/cosmo-accounts";
@@ -80,13 +76,7 @@ const entryColumns = {
  * and its listing. Its menu holds what the viewer may do with it. One line
  * from lg, two below it.
  */
-export default function FeedbackEntry({
-  entry,
-  address,
-  ownerName,
-  viewer,
-  showRole,
-}: Props) {
+export default function FeedbackEntry({ entry, address, ownerName, viewer, showRole }: Props) {
   const [reporting, setReporting] = useState(false);
   const [removing, setRemoving] = useState(false);
   const queryClient = useQueryClient();
@@ -117,10 +107,7 @@ export default function FeedbackEntry({
           columns.grid,
         )}
       >
-        <RatingIcon
-          rating={entry.rating}
-          className="col-start-1 row-start-1 size-5 max-lg:mt-px"
-        />
+        <RatingIcon rating={entry.rating} className="col-start-1 row-start-1 size-5 max-lg:mt-px" />
         <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <FeedbackComment text={entry.comment} className="min-w-0 text-sm" />
           {entry.account !== null && (
@@ -253,11 +240,7 @@ function EntryMenu({
         <IconDots />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {canReport && (
-          <DropdownMenuItem onClick={onReport}>
-            {m.feedback_report()}
-          </DropdownMenuItem>
-        )}
+        {canReport && <DropdownMenuItem onClick={onReport}>{m.feedback_report()}</DropdownMenuItem>}
         {canRemove && (
           <DropdownMenuItem variant="destructive" onClick={onRemove}>
             {m.admin_reports_remove_rating()}
@@ -283,13 +266,9 @@ export function FeedbackEntriesHeader({ showRole }: { showRole: boolean }) {
     >
       <span className="col-start-2">{m.feedback_page_column_comment()}</span>
       <span className="col-start-3">{m.feedback_page_column_from()}</span>
-      {showRole && (
-        <span className={columns.role}>{m.feedback_page_roles()}</span>
-      )}
+      {showRole && <span className={columns.role}>{m.feedback_page_roles()}</span>}
       <span className={columns.listing}>{m.feedback_page_column_trade()}</span>
-      <span className={cn("text-right", columns.time)}>
-        {m.feedback_page_column_when()}
-      </span>
+      <span className={cn("text-right", columns.time)}>{m.feedback_page_column_when()}</span>
     </div>
   );
 }

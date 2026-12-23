@@ -82,19 +82,14 @@ export default function EditEntryDialog({
           </DialogTitle>
         </DialogHeader>
         <FormProvider {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="flex w-full flex-col gap-2"
-          >
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="flex w-full flex-col gap-2">
             {!isTokenKeyed && (
               <Controller
                 control={form.control}
                 name="quantity"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={quantityId}>
-                      {m.list_sale_quantity()}
-                    </FieldLabel>
+                    <FieldLabel htmlFor={quantityId}>{m.list_sale_quantity()}</FieldLabel>
                     <Input
                       id={quantityId}
                       type="number"
@@ -125,9 +120,7 @@ export default function EditEntryDialog({
                     placeholder="0"
                     value={field.value ?? ""}
                     onChange={(e) =>
-                      field.onChange(
-                        e.target.value === "" ? null : e.target.valueAsNumber,
-                      )
+                      field.onChange(e.target.value === "" ? null : e.target.valueAsNumber)
                     }
                   />
                   <FieldError errors={[fieldState.error]} />

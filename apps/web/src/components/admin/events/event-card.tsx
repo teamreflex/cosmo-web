@@ -16,8 +16,7 @@ type Props = {
 
 export default function EventCard({ event, artist }: Props) {
   const artistName = artist?.title ?? event.artist;
-  const imageUrl =
-    event.imageUrl || event.era.imageUrl || event.era.spotifyAlbumArt;
+  const imageUrl = event.imageUrl || event.era.imageUrl || event.era.spotifyAlbumArt;
 
   return (
     <Card>
@@ -37,9 +36,7 @@ export default function EventCard({ event, artist }: Props) {
 
           <div className="flex flex-col gap-1">
             <h2 className="truncate text-lg font-medium">{event.name}</h2>
-            <p className="text-sm text-muted-foreground">
-              {`${event.era.name} • ${artistName}`}
-            </p>
+            <p className="text-sm text-muted-foreground">{`${event.era.name} • ${artistName}`}</p>
           </div>
         </div>
 
@@ -55,10 +52,7 @@ export default function EventCard({ event, artist }: Props) {
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="font-semibold">Timeframe:</span>
           {event.startDate ? (
-            <Timestamp
-              date={event.startDate}
-              format={{ dateStyle: "medium" }}
-            />
+            <Timestamp date={event.startDate} format={{ dateStyle: "medium" }} />
           ) : (
             <span className="italic">unset</span>
           )}
@@ -74,11 +68,7 @@ export default function EventCard({ event, artist }: Props) {
           <EventTypeBadge eventType={event.eventType} />
           <div className="flex gap-1">
             {artist !== undefined && (
-              <AddCollectionsDialog
-                eventId={event.id}
-                eventName={event.name}
-                artist={artist}
-              />
+              <AddCollectionsDialog eventId={event.id} eventName={event.name} artist={artist} />
             )}
             <ViewCollectionsDialog eventId={event.id} eventName={event.name} />
             <EventDialog event={event} />

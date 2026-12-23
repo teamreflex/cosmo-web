@@ -4,13 +4,7 @@ import { cn } from "@/lib/utils";
 import { type ReactNode, useId } from "react";
 import { Badge } from "../ui/badge";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 type Props = {
   /** the viewer's linked accounts, primary first */
@@ -88,15 +82,9 @@ export default function AccountPicker({
         </SelectTrigger>
         <SelectContent className="w-auto max-w-(--available-width) min-w-(--anchor-width)">
           {accounts.map((account) => (
-            <SelectItem
-              key={account.address}
-              value={account.address}
-              label={account.username}
-            >
+            <SelectItem key={account.address} value={account.address} label={account.username}>
               <span className="truncate">{account.username}</span>
-              {account.isPrimary && (
-                <Badge variant="pill">{m.account_cosmo_primary()}</Badge>
-              )}
+              {account.isPrimary && <Badge variant="pill">{m.account_cosmo_primary()}</Badge>}
             </SelectItem>
           ))}
         </SelectContent>

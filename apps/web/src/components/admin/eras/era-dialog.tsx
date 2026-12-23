@@ -13,11 +13,7 @@ import {
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { uploadToPresignedUrl } from "@/lib/client/upload";
-import {
-  $createEra,
-  $getEraImageUploadUrl,
-  $updateEra,
-} from "@/lib/functions/events";
+import { $createEra, $getEraImageUploadUrl, $updateEra } from "@/lib/functions/events";
 import { adminErasQuery } from "@/lib/queries/events";
 import type { SpotifyAlbum } from "@/lib/universal/events";
 import type { CreateEraInput } from "@/lib/universal/schema/events";
@@ -40,9 +36,7 @@ const route = getRouteApi("/admin/eras");
  * With an era, the dialog edits it and opens from `children`. Without one it
  * creates an era and opens from its own button.
  */
-type Props =
-  | { era: Era; children: React.ReactElement }
-  | { era?: undefined; children?: undefined };
+type Props = { era: Era; children: React.ReactElement } | { era?: undefined; children?: undefined };
 
 export default function EraDialog({ era, children }: Props) {
   const { artists } = route.useLoaderData();
@@ -56,9 +50,7 @@ export default function EraDialog({ era, children }: Props) {
 
   const mutation = useMutation({
     mutationFn: (data: CreateEraInput) =>
-      era
-        ? $updateEra({ data: { ...data, id: era.id } })
-        : $createEra({ data }),
+      era ? $updateEra({ data: { ...data, id: era.id } }) : $createEra({ data }),
     onSuccess: async () => {
       toast.success(era ? m.admin_era_updated() : m.admin_era_created());
       await queryClient.invalidateQueries({
@@ -131,9 +123,7 @@ export default function EraDialog({ era, children }: Props) {
     // Try to match album artist to available artists
     const albumArtist = album.artists[0]?.name.toLowerCase();
     if (albumArtist) {
-      const matchedArtist = artists.find(
-        (a) => a.title.toLowerCase() === albumArtist,
-      );
+      const matchedArtist = artists.find((a) => a.title.toLowerCase() === albumArtist);
       if (matchedArtist) {
         form.setValue("artist", matchedArtist.id);
       }
@@ -195,13 +185,9 @@ export default function EraDialog({ era, children }: Props) {
       )}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {era ? m.admin_era_edit() : m.admin_eras_new()}
-          </DialogTitle>
+          <DialogTitle>{era ? m.admin_era_edit() : m.admin_eras_new()}</DialogTitle>
           <DialogDescription>
-            {era
-              ? m.admin_era_edit_description()
-              : m.admin_eras_new_description()}
+            {era ? m.admin_era_edit_description() : m.admin_eras_new_description()}
           </DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>

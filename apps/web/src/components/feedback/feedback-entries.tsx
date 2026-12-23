@@ -4,17 +4,8 @@ import type { FeedbackSearch } from "@/lib/universal/feedback";
 import { IconFilterOff } from "@tabler/icons-react";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { InfiniteQueryNext } from "../infinite-query-pending";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "../ui/empty";
-import FeedbackEntry, {
-  FeedbackEntriesHeader,
-  type FeedbackViewer,
-} from "./feedback-entry";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
+import FeedbackEntry, { FeedbackEntriesHeader, type FeedbackViewer } from "./feedback-entry";
 
 type Props = {
   address: string;
@@ -30,13 +21,7 @@ type Props = {
  * The address's visible ratings in the picked role and rating, newest
  * first, loading twenty more as the list's end scrolls into view.
  */
-export default function FeedbackEntries({
-  address,
-  ownerName,
-  search,
-  viewer,
-  showRole,
-}: Props) {
+export default function FeedbackEntries({ address, ownerName, search, viewer, showRole }: Props) {
   const query = useSuspenseInfiniteQuery(feedbackEntriesQuery(address, search));
   const rows = query.data.pages.flatMap((page) => page.rows);
 
@@ -46,9 +31,7 @@ export default function FeedbackEntries({
         <EmptyMedia variant="icon">
           <IconFilterOff />
         </EmptyMedia>
-        <EmptyTitle className="text-base">
-          {m.feedback_page_no_match()}
-        </EmptyTitle>
+        <EmptyTitle className="text-base">{m.feedback_page_no_match()}</EmptyTitle>
         <EmptyDescription>{m.feedback_page_no_match_body()}</EmptyDescription>
       </EmptyHeader>
     </Empty>

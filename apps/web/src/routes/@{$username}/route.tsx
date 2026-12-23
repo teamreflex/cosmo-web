@@ -1,7 +1,5 @@
 import ProfileFeedbackChip from "@/components/feedback/profile-feedback-chip";
-import UserBalances, {
-  ComoBalanceErrorFallback,
-} from "@/components/navbar/como-balances";
+import UserBalances, { ComoBalanceErrorFallback } from "@/components/navbar/como-balances";
 import ProfileActions from "@/components/profile/profile-actions";
 import ProfileAvatar from "@/components/profile/profile-avatar";
 import ProfileIdentity from "@/components/profile/profile-identity";
@@ -14,10 +12,7 @@ import { tokenBalancesQuery } from "@/lib/queries/como";
 import { currentAccountQuery, targetAccountQuery } from "@/lib/queries/core";
 import { feedbackSummaryQuery } from "@/lib/queries/feedback";
 import { pinsQuery } from "@/lib/queries/profile";
-import {
-  holdsAddress,
-  profileIdentifier,
-} from "@/lib/universal/cosmo-accounts";
+import { holdsAddress, profileIdentifier } from "@/lib/universal/cosmo-accounts";
 import { profileFrontendSchema } from "@/lib/universal/parsers";
 import { BinderViewerProvider } from "@/providers/binder-viewer-provider";
 import { MetadataDialogProvider } from "@/providers/metadata-dialog-provider";
@@ -56,12 +51,8 @@ export const Route = createFileRoute("/@{$username}")({
       void context.queryClient.query(context.pinsOptions).catch(noop);
     }
 
-    void context.queryClient
-      .query(tokenBalancesQuery(target.cosmo.address))
-      .catch(noop);
-    void context.queryClient
-      .query(feedbackSummaryQuery(target.cosmo.address))
-      .catch(noop);
+    void context.queryClient.query(tokenBalancesQuery(target.cosmo.address)).catch(noop);
+    void context.queryClient.query(feedbackSummaryQuery(target.cosmo.address)).catch(noop);
 
     return { account, target };
   },
@@ -70,20 +61,14 @@ export const Route = createFileRoute("/@{$username}")({
    * child route.
    */
   head: ({ match }) =>
-    match.status === "notFound"
-      ? defineHead({ title: m.error_not_found_title() })
-      : {},
+    match.status === "notFound" ? defineHead({ title: m.error_not_found_title() }) : {},
 });
 
 function RouteComponent() {
   const { account, target } = Route.useLoaderData();
 
-  const isAuthenticated = holdsAddress(
-    account?.cosmoAccounts ?? [],
-    target.cosmo.address,
-  );
-  const isOwner =
-    target.user !== undefined && account?.user.id === target.user.id;
+  const isAuthenticated = holdsAddress(account?.cosmoAccounts ?? [], target.cosmo.address);
+  const isOwner = target.user !== undefined && account?.user.id === target.user.id;
 
   return (
     <MetadataDialogProvider>
@@ -121,14 +106,10 @@ function RouteComponent() {
                         address={target.cosmo.address}
                         accounts={target.linkedAccounts}
                         discord={
-                          target.user?.showSocials === true
-                            ? target.user.social.discord
-                            : undefined
+                          target.user?.showSocials === true ? target.user.social.discord : undefined
                         }
                         twitter={
-                          target.user?.showSocials === true
-                            ? target.user.social.twitter
-                            : undefined
+                          target.user?.showSocials === true ? target.user.social.twitter : undefined
                         }
                       />
                       <ProfileFeedbackChip
@@ -139,9 +120,7 @@ function RouteComponent() {
                       <ProfileActions
                         address={target.cosmo.address}
                         report={
-                          account &&
-                          target.user &&
-                          account.user.id !== target.user.id
+                          account && target.user && account.user.id !== target.user.id
                             ? {
                                 userId: target.user.id,
                                 username: target.cosmo.username,

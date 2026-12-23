@@ -23,11 +23,7 @@ type DrawerProps<Payload = unknown> = Omit<
   side?: Side;
 };
 
-function Drawer<Payload>({
-  side = "bottom",
-  modal = true,
-  ...props
-}: DrawerProps<Payload>) {
+function Drawer<Payload>({ side = "bottom", modal = true, ...props }: DrawerProps<Payload>) {
   return (
     <DrawerContext.Provider value={{ side, modal: modal === true }}>
       <DrawerPrimitive.Root
@@ -40,9 +36,7 @@ function Drawer<Payload>({
   );
 }
 
-function DrawerTrigger<Payload>({
-  ...props
-}: DrawerPrimitive.Trigger.Props<Payload>) {
+function DrawerTrigger<Payload>({ ...props }: DrawerPrimitive.Trigger.Props<Payload>) {
   return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />;
 }
 
@@ -58,12 +52,7 @@ type DrawerContentProps = DrawerPrimitive.Popup.Props & {
  * The sliding panel. Swipe movement arrives as CSS variables on the popup, so
  * the whole gesture and its release run as compositor transforms.
  */
-function DrawerContent({
-  notch = true,
-  children,
-  className,
-  ...props
-}: DrawerContentProps) {
+function DrawerContent({ notch = true, children, className, ...props }: DrawerContentProps) {
   const { side, modal } = React.useContext(DrawerContext);
 
   return (
@@ -114,26 +103,17 @@ function DrawerContent({
   );
 }
 
-function DrawerHeader({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+function DrawerHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       data-slot="drawer-header"
-      className={cn(
-        "flex flex-col gap-1.5 p-4 text-center sm:text-left",
-        className,
-      )}
+      className={cn("flex flex-col gap-1.5 p-4 text-center sm:text-left", className)}
       {...props}
     />
   );
 }
 
-function DrawerFooter({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+function DrawerFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       data-slot="drawer-footer"
@@ -156,10 +136,7 @@ function DrawerTitle({ className, ...props }: DrawerPrimitive.Title.Props) {
   );
 }
 
-function DrawerDescription({
-  className,
-  ...props
-}: DrawerPrimitive.Description.Props) {
+function DrawerDescription({ className, ...props }: DrawerPrimitive.Description.Props) {
   return (
     <DrawerPrimitive.Description
       data-slot="drawer-description"
@@ -169,10 +146,7 @@ function DrawerDescription({
   );
 }
 
-function DrawerBody({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+function DrawerBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       data-slot="drawer-body"

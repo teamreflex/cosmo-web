@@ -5,13 +5,7 @@ import { IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from "../ui/item";
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "../ui/item";
 
 type Props = {
   /** the row's place among the wants, from 1, naming its remove button */

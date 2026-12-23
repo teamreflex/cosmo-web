@@ -5,10 +5,7 @@ import { formatError } from "@/lib/client/errors";
 import { partyName } from "@/lib/client/trade-listings";
 import { $staffRemindTradeParty } from "@/lib/functions/staff-trades";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
-import type {
-  AdminReportDetail,
-  ReportTargetTrade,
-} from "@/lib/universal/reports";
+import type { AdminReportDetail, ReportTargetTrade } from "@/lib/universal/reports";
 import { type TradeSide, tradeSides } from "@apollo/database/web/types";
 import { REMINDER_GAP_HOURS } from "@apollo/trades/timers";
 import { IconLoader2 } from "@tabler/icons-react";
@@ -40,9 +37,7 @@ export default function RemindParties({ report, trade }: Props) {
     onSuccess: ({ mailable }, side) => {
       const name = partyName(view.parties[side]);
       toast.success(
-        mailable
-          ? m.admin_dispute_reminded({ name })
-          : m.admin_dispute_reminded_no_email({ name }),
+        mailable ? m.admin_dispute_reminded({ name }) : m.admin_dispute_reminded_no_email({ name }),
       );
     },
     onError: (error) => toast.error(formatError(error)),

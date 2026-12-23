@@ -6,7 +6,6 @@ import type {
 
 export type CosmoArtistBFF = typeof CosmoArtistBFFSchema.Type;
 
-export type CosmoArtistWithMembersBFF =
-  typeof CosmoArtistWithMembersBFFSchema.Type;
+export type CosmoArtistWithMembersBFF = typeof CosmoArtistWithMembersBFFSchema.Type;
 
 export type CosmoMemberBFF = typeof CosmoMemberBFFSchema.Type;

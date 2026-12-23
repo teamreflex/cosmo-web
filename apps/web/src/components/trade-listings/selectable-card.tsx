@@ -39,10 +39,7 @@ export default function SelectableCard({
 }: Props) {
   const unpickable = !picked && (blocked !== null || full);
   const name = `${collection.member} ${collection.collectionNo}`;
-  const label = [
-    serial === undefined ? name : `${name} ${formatSerial(serial)}`,
-    blocked,
-  ]
+  const label = [serial === undefined ? name : `${name} ${formatSerial(serial)}`, blocked]
     .filter((part) => part !== null)
     .join(", ");
 
@@ -83,10 +80,7 @@ export default function SelectableCard({
         {blocked !== null ? (
           <OfferPill tone={picked ? "refused" : "blocked"}>{blocked}</OfferPill>
         ) : (
-          picked &&
-          pickedLabel !== null && (
-            <OfferPill tone="offering">{pickedLabel}</OfferPill>
-          )
+          picked && pickedLabel !== null && <OfferPill tone="offering">{pickedLabel}</OfferPill>
         )}
       </button>
     </div>

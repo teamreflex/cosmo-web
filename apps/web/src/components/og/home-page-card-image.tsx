@@ -10,8 +10,7 @@ const OBJEKT_GAP = 16;
  * Width of each objekt, so the row of them fills the window's width.
  */
 const OBJEKT_WIDTH = Math.floor(
-  (WINDOW_CONTENT.width - (HOME_PAGE_CARD_OBJEKTS - 1) * OBJEKT_GAP) /
-    HOME_PAGE_CARD_OBJEKTS,
+  (WINDOW_CONTENT.width - (HOME_PAGE_CARD_OBJEKTS - 1) * OBJEKT_GAP) / HOME_PAGE_CARD_OBJEKTS,
 );
 
 const LOGO = { width: 42, height: 42, borderRadius: 21 };
@@ -53,18 +52,11 @@ export default function HomePageCardImage({ card }: Props) {
               }}
             >
               {artist.logo === null ? (
-                <div
-                  style={{ ...LOGO, backgroundColor: WINDOW_COLORS.secondary }}
-                />
+                <div style={{ ...LOGO, backgroundColor: WINDOW_COLORS.secondary }} />
               ) : (
-                <img
-                  src={artist.logo}
-                  style={{ ...LOGO, objectFit: "cover" }}
-                />
+                <img src={artist.logo} style={{ ...LOGO, objectFit: "cover" }} />
               )}
-              <div style={{ fontSize: 28, fontWeight: 600, lineHeight: 1 }}>
-                {artist.name}
-              </div>
+              <div style={{ fontSize: 28, fontWeight: 600, lineHeight: 1 }}>{artist.name}</div>
             </div>
           ))}
         </div>
@@ -77,9 +69,7 @@ export default function HomePageCardImage({ card }: Props) {
             color: WINDOW_COLORS.muted,
           }}
         >
-          <div
-            style={{ fontSize: 32, fontWeight: 700, color: WINDOW_COLORS.text }}
-          >
+          <div style={{ fontSize: 32, fontWeight: 700, color: WINDOW_COLORS.text }}>
             {card.total.toLocaleString("en-US")}
           </div>
           {card.total === 1 ? "collection" : "collections"}

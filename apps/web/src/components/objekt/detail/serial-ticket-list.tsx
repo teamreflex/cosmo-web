@@ -40,9 +40,7 @@ export default function SerialTicketList({
     }
   }
 
-  const title = authenticated
-    ? m.detail_owned_objekts_self()
-    : m.detail_owned_objekts_other();
+  const title = authenticated ? m.detail_owned_objekts_self() : m.detail_owned_objekts_other();
 
   return (
     <div className="flex min-h-0 flex-col">
@@ -114,11 +112,7 @@ function compare(
   return a.serial - b.serial;
 }
 
-function statusRank(
-  token: Objekt.Token,
-  pins: Set<number>,
-  locked: Set<number>,
-) {
+function statusRank(token: Objekt.Token, pins: Set<number>, locked: Set<number>) {
   if (pins.has(token.tokenId)) return 0;
   if (token.transferable && !token.nonTransferableReason) return 1;
   if (locked.has(token.tokenId)) return 2;

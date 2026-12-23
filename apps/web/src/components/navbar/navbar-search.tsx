@@ -23,12 +23,7 @@ export default function NavbarSearch() {
   }
 
   return (
-    <UserSearch
-      open={open}
-      onOpenChange={setOpen}
-      onSelect={onSelect}
-      recent={recent}
-    >
+    <UserSearch open={open} onOpenChange={setOpen} onSelect={onSelect} recent={recent}>
       <Button
         variant="ghost"
         size="icon"

@@ -67,28 +67,26 @@ export interface CertifyTicketResult {
 /**
  * Exchange a Google reCAPTCHA token for a login ticket.
  */
-export const exchangeLoginTicket = Effect.fn("Cosmo.exchangeLoginTicket")(
-  function* (recaptchaToken: string) {
-    const client = yield* cosmoShopClient;
-    return yield* client
-      .post("/bff/v3/users/login-by-qr/ticket", {
-        body: HttpBody.jsonUnsafe({
-          recaptcha: {
-            action: "login",
-            token: recaptchaToken,
-          },
-        }),
-      })
-      .pipe(Effect.flatMap(decodeBody(AuthTicketSchema)));
-  },
-);
+export const exchangeLoginTicket = Effect.fn("Cosmo.exchangeLoginTicket")(function* (
+  recaptchaToken: string,
+) {
+  const client = yield* cosmoShopClient;
+  return yield* client
+    .post("/bff/v3/users/login-by-qr/ticket", {
+      body: HttpBody.jsonUnsafe({
+        recaptcha: {
+          action: "login",
+          token: recaptchaToken,
+        },
+      }),
+    })
+    .pipe(Effect.flatMap(decodeBody(AuthTicketSchema)));
+});
 
 /**
  * Query the ticket status.
  */
-export const queryTicket = Effect.fn("Cosmo.queryTicket")(function* (
-  ticket: string,
-) {
+export const queryTicket = Effect.fn("Cosmo.queryTicket")(function* (ticket: string) {
   const client = yield* cosmoShopClient;
   return yield* client
     .get("/bff/v3/users/login-by-qr/ticket", { urlParams: { ticket } })

@@ -1,19 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { buildCalendar } from "../src/lib/universal/como";
-import {
-  calendarDateSchema,
-  calendarParamsSchema,
-} from "../src/lib/universal/schema/como";
+import { calendarDateSchema, calendarParamsSchema } from "../src/lib/universal/schema/como";
 import { gmt7UserObjekts, nztUserObjekts } from "./fixtures/como-objekts";
 
 // Sums per-artist count across all days for a given calendar.
 function totals(cal: ReturnType<typeof buildCalendar>) {
   const out: Record<number, number> = {};
   for (const [day, artists] of Object.entries(cal)) {
-    out[Number(day)] = Object.values(artists).reduce(
-      (s, a) => s + (a?.count ?? 0),
-      0,
-    );
+    out[Number(day)] = Object.values(artists).reduce((s, a) => s + (a?.count ?? 0), 0);
   }
   return out;
 }
@@ -222,8 +216,6 @@ describe("calendarDateSchema", () => {
 
 describe("calendarParamsSchema", () => {
   it("refuses a timezone that would give an empty calendar", () => {
-    expect(calendarParamsSchema.safeParse({ tz: "Not/AZone" }).success).toBe(
-      false,
-    );
+    expect(calendarParamsSchema.safeParse({ tz: "Not/AZone" }).success).toBe(false);
   });
 });

@@ -21,13 +21,7 @@ import {
   listTypes,
 } from "../../lib/universal/schema/objekt-list";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import ListFormFields from "./list-form-fields";
@@ -70,8 +64,7 @@ export default function CreateListDialog(props: Props) {
 
     // matching by routeId covers profiles opened by address, where the pathname doesn't contain the username
     void router.invalidate({
-      filter: (route) =>
-        route.routeId === "/" || route.routeId.startsWith("/@{$username}"),
+      filter: (route) => route.routeId === "/" || route.routeId.startsWith("/@{$username}"),
     });
 
     props.onOpenChange(false);
@@ -85,10 +78,7 @@ export default function CreateListDialog(props: Props) {
           <DialogDescription>{description[tab]()}</DialogDescription>
         </DialogHeader>
 
-        <Tabs
-          value={tab}
-          onValueChange={(v) => setTab(listTypeSchema.parse(v))}
-        >
+        <Tabs value={tab} onValueChange={(v) => setTab(listTypeSchema.parse(v))}>
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="regular">{m.list_type_regular()}</TabsTrigger>
             <TabsTrigger value="sale">{m.list_type_sale()}</TabsTrigger>
@@ -102,11 +92,7 @@ export default function CreateListDialog(props: Props) {
 
           {listTypes.map((type) => (
             <TabsContent key={type} value={type}>
-              <CreateListForm
-                type={type}
-                lists={props.objektLists}
-                onCreated={handleCreated}
-              />
+              <CreateListForm type={type} lists={props.objektLists} onCreated={handleCreated} />
             </TabsContent>
           ))}
         </Tabs>
@@ -178,10 +164,7 @@ function CreateListForm({ type, lists, onCreated }: FormProps) {
           pairListId: null,
         },
       } satisfies {
-        [T in ListType]: Extract<
-          z.input<typeof createObjektListSchema>,
-          { type: T }
-        >;
+        [T in ListType]: Extract<z.input<typeof createObjektListSchema>, { type: T }>;
       }
     )[type],
   });

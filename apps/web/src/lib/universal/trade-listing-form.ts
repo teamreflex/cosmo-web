@@ -61,10 +61,7 @@ type ListingFormOption = ListingFormValues["options"][number];
 export type ListingFormWant = ListingFormOption[number];
 
 // one range of a range row, as the row's chips edit it
-export type RangeFormFilter = Extract<
-  ListingFormWant,
-  { kind: "range" }
->["ranges"][number];
+export type RangeFormFilter = Extract<ListingFormWant, { kind: "range" }>["ranges"][number];
 
 /**
  * A new listing's starting terms, built outside the composer, with what its cards show: each
@@ -85,8 +82,7 @@ export type ListingDraft = {
  * one's terms.
  */
 export type ComposerMode =
-  | { kind: "create"; draft?: ListingDraft }
-  | { kind: "edit"; listing: TradeListing };
+  { kind: "create"; draft?: ListingDraft } | { kind: "edit"; listing: TradeListing };
 
 /**
  * What the composer sends: the schema's input, which the server parses
@@ -125,22 +121,15 @@ export function listingToFormValues(
     units.kind === "pool" && hasRatio(units.unitSize, listing.items.length)
       ? units.unitSize
       : undefined;
-  const closes = listing.options.some(({ wants }) =>
-    wants.some(({ goal }) => goal !== null),
-  );
+  const closes = listing.options.some(({ wants }) => wants.some(({ goal }) => goal !== null));
   const options = stillToGet(listing.options);
   return {
     offered: poolItems(listing).map(({ tokenId }) => ({ tokenId })),
     unitSize,
     maxUnits: units.kind === "buy" ? units.maxUnits : undefined,
-    trades:
-      closes || unitSize === undefined
-        ? options.map(({ trades }) => trades)
-        : undefined,
-    ...paymentFormFields(
-      options,
-      listingPaymentTerms(listing.options),
-      ({ wants }) => wants.map(formWant),
+    trades: closes || unitSize === undefined ? options.map(({ trades }) => trades) : undefined,
+    ...paymentFormFields(options, listingPaymentTerms(listing.options), ({ wants }) =>
+      wants.map(formWant),
     ),
     note: listing.note ?? "",
   };
@@ -182,9 +171,7 @@ function stillToGet(options: readonly ListingOption<ListingFeedWant>[]) {
         ? 1
         : Math.min(
             ...option.wants.map(({ count, goal }) =>
-              goal === null
-                ? 1
-                : Math.floor((goal.needed - goal.received) / count),
+              goal === null ? 1 : Math.floor((goal.needed - goal.received) / count),
             ),
           ),
   }));
@@ -200,9 +187,7 @@ export function countsTotals({
   maxUnits,
   trades,
 }: Pick<ListingFormValues, "unitSize" | "maxUnits" | "trades">) {
-  return (
-    maxUnits === undefined && (unitSize === undefined || trades !== undefined)
-  );
+  return maxUnits === undefined && (unitSize === undefined || trades !== undefined);
 }
 
 /**
@@ -217,14 +202,10 @@ export function mostTrades({
   maxUnits,
   trades,
   options,
-}: Pick<
-  ListingFormValues,
-  "offered" | "unitSize" | "maxUnits" | "trades" | "options"
->) {
+}: Pick<ListingFormValues, "offered" | "unitSize" | "maxUnits" | "trades" | "options">) {
   if (unitSize === undefined || maxUnits !== undefined) return null;
   const makes = Math.floor(offered.length / unitSize);
-  return trades === undefined ||
-    options.some((wants) => totalWanted(wants) === 0)
+  return trades === undefined || options.some((wants) => totalWanted(wants) === 0)
     ? makes
     : Math.min(
         makes,
@@ -244,9 +225,7 @@ function paymentFormFields<TOption extends { payment: ListingPayment | null }>(
   return {
     options: options.map((option) => [
       ...objektRows(option),
-      ...(option.payment?.side === "to"
-        ? [paymentWant(option.payment.amount)]
-        : []),
+      ...(option.payment?.side === "to" ? [paymentWant(option.payment.amount)] : []),
     ]),
     offeredPayment:
       onTop?.side === "from"
@@ -267,9 +246,7 @@ function paymentFormFields<TOption extends { payment: ListingPayment | null }>(
 
 // the claimer's payment row, with no amount when the listing only takes offers
 function paymentWant(amount: number | null): ListingFormWant {
-  return amount === null
-    ? { kind: "payment" }
-    : { kind: "payment", amount: toNumeric(amount) };
+  return amount === null ? { kind: "payment" } : { kind: "payment", amount: toNumeric(amount) };
 }
 
 /**
@@ -277,9 +254,7 @@ function paymentWant(amount: number | null): ListingFormWant {
  * asks for it, in option order. A row has no amount when the listing only
  * takes offers.
  */
-export function claimerAmounts(
-  options: readonly (readonly ListingFormWant[])[],
-) {
+export function claimerAmounts(options: readonly (readonly ListingFormWant[])[]) {
   return options.flatMap((wants) =>
     wants.flatMap((want) => (want.kind === "payment" ? [want.amount] : [])),
   );
@@ -289,13 +264,8 @@ export function claimerAmounts(
  * Whether the form has a payment on either side: a claimer's row in any
  * option, or the poster's on top.
  */
-export function hasFormPayment(
-  values: Pick<ListingFormValues, "options" | "offeredPayment">,
-) {
-  return (
-    claimerAmounts(values.options).length > 0 ||
-    values.offeredPayment !== undefined
-  );
+export function hasFormPayment(values: Pick<ListingFormValues, "options" | "offeredPayment">) {
+  return claimerAmounts(values.options).length > 0 || values.offeredPayment !== undefined;
 }
 
 // the payment's amounts as the form holds them, and the listing's offer mode
@@ -312,10 +282,7 @@ type PaymentPricing = {
  * the listing only takes offers. An empty amount beside a typed one stays
  * empty, which Post refuses until it reads.
  */
-export function paymentPricing(
-  amounts: readonly string[],
-  openToOffers: boolean,
-): PaymentPricing {
+export function paymentPricing(amounts: readonly string[], openToOffers: boolean): PaymentPricing {
   if (!openToOffers) return { amounts: [...amounts], mode: "price_only" };
   return amounts.every((amount) => amount.trim() === "")
     ? { amounts: amounts.map(() => undefined), mode: "offer_only" }
@@ -331,9 +298,7 @@ export function offersOpen(mode: ListingOfferMode | undefined) {
  * How many of the offered objekts one trade takes, as the schema reads the
  * form: with no unit size, a bundle, every one of them.
  */
-export function formUnitSize(
-  values: Pick<ListingFormValues, "offered" | "unitSize">,
-) {
+export function formUnitSize(values: Pick<ListingFormValues, "offered" | "unitSize">) {
   return values.unitSize ?? values.offered.length;
 }
 
@@ -344,9 +309,7 @@ export function formUnitSize(
  * objekt, so emptying the pool and filling it again keeps it a ratio.
  */
 export function followUnitSize(unitSize: number | undefined, offered: number) {
-  return unitSize === undefined
-    ? undefined
-    : Math.min(unitSize, Math.max(offered, 1));
+  return unitSize === undefined ? undefined : Math.min(unitSize, Math.max(offered, 1));
 }
 
 /**
@@ -356,14 +319,9 @@ export function followUnitSize(unitSize: number | undefined, offered: number) {
  */
 export function followMaxUnits(
   maxUnits: number | undefined,
-  {
-    offered,
-    offeredPayment,
-  }: Pick<ListingFormValues, "offered" | "offeredPayment">,
+  { offered, offeredPayment }: Pick<ListingFormValues, "offered" | "offeredPayment">,
 ) {
-  return offered.length === 0 && offeredPayment !== undefined
-    ? (maxUnits ?? 1)
-    : undefined;
+  return offered.length === 0 && offeredPayment !== undefined ? (maxUnits ?? 1) : undefined;
 }
 
 /**
@@ -391,18 +349,14 @@ export function formValuesToInput(
 ): ListingSubmission {
   const terms = {
     ...values,
-    ...(units.kind === "pool"
-      ? { unitSize: units.unitSize }
-      : { maxUnits: units.maxUnits }),
+    ...(units.kind === "pool" ? { unitSize: units.unitSize } : { maxUnits: units.maxUnits }),
     // null on an option of a payment alone, which no number of trades fills
     ...(options.some(({ trades }) => trades !== null) && {
       trades: options.map(({ trades }) => trades ?? 1),
     }),
     ...paymentFormFields(options, payment, (option) =>
       option.wants.map((want) =>
-        want.kind === "range"
-          ? { ...want, ranges: collapseRanges(want.ranges, rosters) }
-          : want,
+        want.kind === "range" ? { ...want, ranges: collapseRanges(want.ranges, rosters) } : want,
       ),
     ),
   };
@@ -426,9 +380,7 @@ export type RangeChipFilters = ChipColumns & { artists: ValidArtist[] };
 
 export function rangeToChipFilters(filter: RangeFormFilter): RangeChipFilters {
   return {
-    artists: (filter.artist ?? []).flatMap(
-      (artist) => toUiArtist(artist) ?? [],
-    ),
+    artists: (filter.artist ?? []).flatMap((artist) => toUiArtist(artist) ?? []),
     member: filter.member ?? [],
     collectionNo: filter.collectionNo ?? [],
     season: filter.season ?? [],
@@ -449,9 +401,7 @@ export function applyChipUpdate(
   values: ArtistValues,
 ): RangeFormFilter {
   const next =
-    update.artists === undefined
-      ? filter
-      : setRangeArtists(filter, update.artists, values);
+    update.artists === undefined ? filter : setRangeArtists(filter, update.artists, values);
 
   return {
     ...next,
@@ -476,9 +426,7 @@ export function rangeIsNarrowed(filter: RangeFormFilter) {
  * Whether a column of a range holds more values than the schema takes.
  */
 export function rangeOverCap(filter: RangeFormFilter) {
-  return Object.values(filter).some(
-    (values) => values.length > MAX_RANGE_VALUES,
-  );
+  return Object.values(filter).some((values) => values.length > MAX_RANGE_VALUES);
 }
 
 /**
@@ -507,15 +455,11 @@ function collapseRanges(
  * Null without a payment. A listing that only takes offers has no amounts
  * to check, and only it leaves an amount out (paymentPricing()).
  */
-function paymentBlock(
-  values: Pick<ListingFormValues, "options" | "offeredPayment" | "payment">,
-) {
+function paymentBlock(values: Pick<ListingFormValues, "options" | "offeredPayment" | "payment">) {
   if (!hasFormPayment(values)) return null;
   const amounts = [
     ...claimerAmounts(values.options),
-    ...(values.offeredPayment === undefined
-      ? []
-      : [values.offeredPayment.amount]),
+    ...(values.offeredPayment === undefined ? [] : [values.offeredPayment.amount]),
   ];
   if (
     amounts.some((amount) =>
@@ -607,9 +551,7 @@ export function composerBlock({
   if (rangeMatches.some((counts) => counts?.perRange.includes(0))) {
     return "range_empty";
   }
-  const sent = rows.map((option) =>
-    option.map((row) => sentRanges(row, rosters)),
-  );
+  const sent = rows.map((option) => option.map((row) => sentRanges(row, rosters)));
   if (sent.flat().some((row) => !isDistinct(row.map(rangeKey)))) {
     return "range_duplicate";
   }

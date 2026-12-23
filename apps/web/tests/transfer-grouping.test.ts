@@ -10,22 +10,14 @@ import {
   tradedIds,
   unfinishedChains,
 } from "../src/lib/universal/transfer-grouping";
-import type {
-  TransferObjekt,
-  TransferRow,
-} from "../src/lib/universal/transfers";
+import type { TransferObjekt, TransferRow } from "../src/lib/universal/transfers";
 
 const OWNER = "0x000000000000000000000000000000000000aaaa";
 const ALICE = "0x000000000000000000000000000000000000bbbb";
 const BOB = "0x000000000000000000000000000000000000cccc";
 const BASE = Date.parse("2026-10-06T12:00:00Z");
 
-function transfer(
-  id: string,
-  minute: number,
-  from: string,
-  to: string,
-): TransferObjekt {
+function transfer(id: string, minute: number, from: string, to: string): TransferObjekt {
   return {
     transfer: {
       id,
@@ -90,16 +82,11 @@ describe("groupTransfers", () => {
 
     expect(kinds(rows)).toEqual(["trade:r2"]);
     const [trade] = rows;
-    expect(
-      trade?.kind === "trade" && [trade.sent.length, trade.received.length],
-    ).toEqual([1, 2]);
+    expect(trade?.kind === "trade" && [trade.sent.length, trade.received.length]).toEqual([1, 2]);
   });
 
   it("keeps transfers more than 15 minutes apart as separate rows", () => {
-    const rows = group([
-      transfer("r1", 40, ALICE, OWNER),
-      transfer("s1", 0, OWNER, ALICE),
-    ]);
+    const rows = group([transfer("r1", 40, ALICE, OWNER), transfer("s1", 0, OWNER, ALICE)]);
     expect(kinds(rows)).toEqual(["received:r1", "sent:s1"]);
   });
 
@@ -154,9 +141,11 @@ describe("groupTransfers", () => {
 
     expect(kinds(rows)).toEqual(["mint:m4", "mint:m3"]);
     const batch = rows[1];
-    expect(
-      batch?.kind === "mint" && batch.objekts.map((t) => t.transfer.id),
-    ).toEqual(["m1", "m2", "m3"]);
+    expect(batch?.kind === "mint" && batch.objekts.map((t) => t.transfer.id)).toEqual([
+      "m1",
+      "m2",
+      "m3",
+    ]);
   });
 
   it("skips a mint whose batch rendered on an earlier page", () => {
@@ -214,29 +203,21 @@ describe("unfinishedChains", () => {
   ) => unfinishedChains(OWNER, page, chainTransfers(OWNER, transfers), ranges);
 
   it("leaves a chain with a full gap of read time on both sides", () => {
-    const transfers = [
-      transfer("s1", 0, OWNER, ALICE),
-      transfer("r1", 10, ALICE, OWNER),
-    ];
+    const transfers = [transfer("s1", 0, OWNER, ALICE), transfer("r1", 10, ALICE, OWNER)];
     expect(unfinished(transfers, [{ lo: at(-15), hi: at(25) }])).toEqual([]);
   });
 
   it("finds a chain that could continue past either edge", () => {
     const older = [transfer("s1", 0, OWNER, ALICE)];
     const newer = [transfer("r1", 20, BOB, OWNER)];
-    expect(
-      unfinished([...older, ...newer], [{ lo: at(-14), hi: at(34) }]),
-    ).toEqual([
+    expect(unfinished([...older, ...newer], [{ lo: at(-14), hi: at(34) }])).toEqual([
       { counterparty: ALICE, oldest: at(0), newest: at(0) },
       { counterparty: BOB, oldest: at(20), newest: at(20) },
     ]);
   });
 
   it("finds a chain spanning two ranges, which may skip transfers between", () => {
-    const transfers = [
-      transfer("s1", 0, OWNER, ALICE),
-      transfer("r1", 14, ALICE, OWNER),
-    ];
+    const transfers = [transfer("s1", 0, OWNER, ALICE), transfer("r1", 14, ALICE, OWNER)];
     const ranges = [
       { lo: at(-30), hi: at(5) },
       { lo: at(10), hi: at(40) },
@@ -249,9 +230,7 @@ describe("unfinishedChains", () => {
   it("ignores chains without one of the page's transfers", () => {
     const onPage = transfer("s1", 30, OWNER, ALICE);
     const offPage = transfer("r1", 0, BOB, OWNER);
-    expect(
-      unfinished([onPage, offPage], [{ lo: at(-5), hi: at(45) }], [onPage]),
-    ).toEqual([]);
+    expect(unfinished([onPage, offPage], [{ lo: at(-5), hi: at(45) }], [onPage])).toEqual([]);
   });
 
   it("ignores mints, burns and spins", () => {
@@ -287,10 +266,7 @@ describe("pairSpins", () => {
   });
 
   it("leaves a failed spin unpaired when the next spin wins", () => {
-    const pairs = pairSpins(
-      [spinAt("lost", 0), spinAt("won", 30)],
-      [mintAt("m1", 45)],
-    );
+    const pairs = pairSpins([spinAt("lost", 0), spinAt("won", 30)], [mintAt("m1", 45)]);
     expect([...pairs]).toEqual([["won", "m1"]]);
   });
 

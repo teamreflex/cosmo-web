@@ -1,16 +1,8 @@
 import { env } from "@/lib/env/server";
 import { db, type WebTx } from "@/lib/server/db";
 import { recordStaffAudit } from "@/lib/server/staff-audit.server";
-import {
-  closeOpenOffers,
-  offerParty,
-  tradeParty,
-} from "@/lib/server/trades.server";
-import {
-  disputeTrade,
-  lockParties,
-  lockTrade,
-} from "@/lib/server/trades/trade.server";
+import { closeOpenOffers, offerParty, tradeParty } from "@/lib/server/trades.server";
+import { disputeTrade, lockParties, lockTrade } from "@/lib/server/trades/trade.server";
 import type { AuthErrorCode } from "@/lib/universal/errors/auth";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import type { BanUserInput } from "@/lib/universal/schema/staff-users";
@@ -162,20 +154,14 @@ export async function banAndSweep(
           eq(tradeOffers.kind, "trade"),
           or(
             and(eq(tradeOffers.status, "accepted"), tradeParty(userId)),
-            and(
-              eq(tradeOffers.status, "pending"),
-              offerParty(userId, "answerer"),
-            ),
+            and(eq(tradeOffers.status, "pending"), offerParty(userId, "answerer")),
           ),
         ),
       )
       .orderBy(asc(tradeOffers.id));
   const users = await lockParties(
     tx,
-    [
-      userId,
-      ...(await swept()).flatMap((trade) => [trade.fromUserId, trade.toUserId]),
-    ],
+    [userId, ...(await swept()).flatMap((trade) => [trade.fromUserId, trade.toUserId])],
     "no key update",
   );
   /**
@@ -209,8 +195,7 @@ export async function banAndSweep(
     throw new ExpectedError("ban_trade_party");
   }
 
-  const banExpires =
-    expiresIn === null ? null : new Date(Date.now() + expiresIn * 1000);
+  const banExpires = expiresIn === null ? null : new Date(Date.now() + expiresIn * 1000);
   await tx
     .update(user)
     .set({ banned: true, banReason: reason, banExpires, updatedAt: new Date() })
@@ -228,9 +213,7 @@ export async function banAndSweep(
       tx,
       trade,
       users.filter(
-        (row) =>
-          row.id !== userId &&
-          (row.id === trade.fromUserId || row.id === trade.toUserId),
+        (row) => row.id !== userId && (row.id === trade.fromUserId || row.id === trade.toUserId),
       ),
       {
         by: "staff",

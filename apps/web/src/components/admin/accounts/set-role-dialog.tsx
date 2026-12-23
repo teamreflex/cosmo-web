@@ -25,19 +25,12 @@ import { env } from "@/lib/env/client";
 import { $setRole } from "@/lib/functions/staff-users";
 import { roleUserQuery } from "@/lib/queries/staff-users";
 import type { SearchedCosmoUser } from "@/lib/universal/cosmo-accounts";
-import {
-  type SetRoleInput,
-  setRoleInputSchema,
-} from "@/lib/universal/schema/staff-users";
+import { type SetRoleInput, setRoleInputSchema } from "@/lib/universal/schema/staff-users";
 import { type RoleUser, staffUserText } from "@/lib/universal/staff-users";
 import { roleNames } from "@apollo/auth";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconLoader2 } from "@tabler/icons-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useId, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -85,9 +78,7 @@ export default function SetRoleDialog() {
           ) : (
             <ErrorBoundary
               key={account.address}
-              fallback={
-                <p className="text-sm text-destructive">{m.error_unknown()}</p>
-              }
+              fallback={<p className="text-sm text-destructive">{m.error_unknown()}</p>}
             >
               <Suspense
                 fallback={
@@ -96,10 +87,7 @@ export default function SetRoleDialog() {
                   </div>
                 }
               >
-                <AccountRole
-                  account={account}
-                  onDone={() => handleOpenChange(false)}
-                />
+                <AccountRole account={account} onDone={() => handleOpenChange(false)} />
               </Suspense>
             </ErrorBoundary>
           )}
@@ -165,9 +153,7 @@ function RoleForm({ username, target, onDone }: RoleFormProps) {
   const mutation = useMutation({
     mutationFn: $setRole,
     onSuccess: async (_, { data }) => {
-      toast.success(
-        m.admin_role_success({ username, role: roleLabel(data.role) }),
-      );
+      toast.success(m.admin_role_success({ username, role: roleLabel(data.role) }));
       onDone();
       // the audit log and the role lookup, which show the old role
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
@@ -199,10 +185,7 @@ function RoleForm({ username, target, onDone }: RoleFormProps) {
                 if (value !== null) field.onChange(value);
               }}
             >
-              <SelectTrigger
-                id={roleId}
-                className="w-full max-sm:data-[size=default]:h-10"
-              >
+              <SelectTrigger id={roleId} className="w-full max-sm:data-[size=default]:h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -221,37 +204,19 @@ function RoleForm({ username, target, onDone }: RoleFormProps) {
       />
       <p className="text-xs text-muted-foreground">{m.admin_role_note()}</p>
       <RoleDialogFooter
-        submit={
-          mutation.isPending
-            ? "pending"
-            : role === target.role
-              ? "disabled"
-              : "enabled"
-        }
+        submit={mutation.isPending ? "pending" : role === target.role ? "disabled" : "enabled"}
       />
     </form>
   );
 }
 
-function RoleDialogFooter({
-  submit,
-}: {
-  submit: "enabled" | "disabled" | "pending";
-}) {
+function RoleDialogFooter({ submit }: { submit: "enabled" | "disabled" | "pending" }) {
   return (
     <DialogFooter className="mt-2">
-      <DialogClose
-        render={
-          <Button type="button" variant="outline" className="max-sm:h-11" />
-        }
-      >
+      <DialogClose render={<Button type="button" variant="outline" className="max-sm:h-11" />}>
         {m.common_cancel()}
       </DialogClose>
-      <Button
-        type="submit"
-        className="max-sm:h-11"
-        disabled={submit !== "enabled"}
-      >
+      <Button type="submit" className="max-sm:h-11" disabled={submit !== "enabled"}>
         <span>{m.admin_role_submit()}</span>
         {submit === "pending" && <IconLoader2 className="animate-spin" />}
       </Button>

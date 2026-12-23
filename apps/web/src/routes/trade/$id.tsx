@@ -106,10 +106,7 @@ function SignedOut() {
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <SignIn
-            trigger={<Button>{m.auth_sign_in()}</Button>}
-            callbackURL={href}
-          />
+          <SignIn trigger={<Button>{m.auth_sign_in()}</Button>} callbackURL={href} />
         </EmptyContent>
       </Empty>
     </main>

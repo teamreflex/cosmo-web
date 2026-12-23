@@ -30,22 +30,10 @@ import { isExpectedError } from "@/lib/universal/errors/expected";
 import { cn } from "@/lib/utils";
 import type { BinderViewerState } from "@/providers/binder-viewer-provider";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconPencil,
-  IconX,
-} from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight, IconPencil, IconX } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useMatch } from "@tanstack/react-router";
-import {
-  Suspense,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode, RefObject } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { toast } from "sonner";
@@ -119,11 +107,7 @@ export default function BinderViewer({
   return (
     <ErrorBoundary
       onError={(error) => {
-        toast.error(
-          isExpectedError(error)
-            ? formatError(error)
-            : m.binder_editor_error_loading(),
-        );
+        toast.error(isExpectedError(error) ? formatError(error) : m.binder_editor_error_loading());
         onClose();
       }}
       fallback={nothingShown}
@@ -133,13 +117,7 @@ export default function BinderViewer({
           <LinkedViewer
             binderOptions={binderOptions}
             show={show}
-            missing={
-              <MissingBinder
-                closing={closing}
-                onClose={onClose}
-                onClosed={onClosed}
-              />
-            }
+            missing={<MissingBinder closing={closing} onClose={onClose} onClosed={onClosed} />}
           />
         </Suspense>
       ) : (
@@ -196,13 +174,7 @@ function MissingBinder({
  * once the binder couldn't be shown. Closing then finishes straight away,
  * with nothing to animate away.
  */
-function NothingShown({
-  closing,
-  onClosed,
-}: {
-  closing: boolean;
-  onClosed: () => void;
-}) {
+function NothingShown({ closing, onClosed }: { closing: boolean; onClosed: () => void }) {
   const finish = useEffectEvent(onClosed);
   useEffect(() => {
     if (closing) finish();
@@ -242,10 +214,8 @@ function bookWidth(layout: BinderLayout, isDesktop: boolean) {
   return `min(100vw - 2.5rem, 1100px, ${pagesAcross(layout, isDesktop)} * ${page})`;
 }
 
-const leftPageClass =
-  "rounded-r-[2px] border-r-0 shadow-[inset_-14px_0_24px_-20px_rgb(0_0_0/0.9)]";
-const rightPageClass =
-  "rounded-l-[2px] shadow-[inset_14px_0_24px_-20px_rgb(0_0_0/0.9)]";
+const leftPageClass = "rounded-r-[2px] border-r-0 shadow-[inset_-14px_0_24px_-20px_rgb(0_0_0/0.9)]";
+const rightPageClass = "rounded-l-[2px] shadow-[inset_14px_0_24px_-20px_rgb(0_0_0/0.9)]";
 
 function Viewer(props: ViewerProps) {
   const { cover, origin, closing, onClose } = props;
@@ -268,21 +238,14 @@ function Viewer(props: ViewerProps) {
         <DialogPrimitive.Popup
           initialFocus={closeRef}
           // hand focus back to the cover it was opened from
-          finalFocus={() =>
-            origin?.element.isConnected === true ? origin.element : true
-          }
+          finalFocus={() => (origin?.element.isConnected === true ? origin.element : true)}
           // a single page can be narrower than the header needs
           style={{
             width: `min(100vw - 2.5rem, max(44rem, ${bookWidth(cover.layout, isDesktop)}))`,
           }}
           className="fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 outline-none"
         >
-          <Book
-            {...props}
-            isDesktop={isDesktop}
-            overlayRef={overlayRef}
-            closeRef={closeRef}
-          />
+          <Book {...props} isDesktop={isDesktop} overlayRef={overlayRef} closeRef={closeRef} />
         </DialogPrimitive.Popup>
       </DialogPortal>
     </Dialog>
@@ -326,9 +289,7 @@ function Book({
    * spreads from a single page shows the spread that page is in.
    */
   const index = pageInView - (pageInView % step);
-  const shown = [index, index + 1]
-    .slice(0, step)
-    .filter((page) => page < pageCount);
+  const shown = [index, index + 1].slice(0, step).filter((page) => page < pageCount);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
@@ -384,10 +345,7 @@ function Book({
     swipeStart.current = null;
     if (start === null) return;
     const dx = event.clientX - start.x;
-    if (
-      Math.abs(dx) >= SWIPE_PX &&
-      Math.abs(dx) > Math.abs(event.clientY - start.y)
-    ) {
+    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(event.clientY - start.y)) {
       turn(dx < 0 ? 1 : -1);
     }
   }
@@ -446,11 +404,10 @@ function Book({
       for (const rings of book.querySelectorAll("[data-spread-rings]")) {
         void play(rings, ringFrames("open"), leafMotion.swingOpen);
       }
-      await play(
-        leaf,
-        [{ transform: "rotateY(0deg)" }, { transform: "rotateY(-180deg)" }],
-        { ...leafMotion.swingOpen, fill: "forwards" },
-      );
+      await play(leaf, [{ transform: "rotateY(0deg)" }, { transform: "rotateY(-180deg)" }], {
+        ...leafMotion.swingOpen,
+        fill: "forwards",
+      });
       left?.removeAttribute("data-hold");
       fly.dataset.leaf = "resting";
       opened.current = true;
@@ -515,11 +472,10 @@ function Book({
       for (const rings of book.querySelectorAll("[data-spread-rings]")) {
         void play(rings, ringFrames("shut"), leafMotion.swingShut);
       }
-      await play(
-        leaf,
-        [{ transform: "rotateY(-180deg)" }, { transform: "rotateY(0deg)" }],
-        { ...leafMotion.swingShut, fill: "forwards" },
-      );
+      await play(leaf, [{ transform: "rotateY(-180deg)" }, { transform: "rotateY(0deg)" }], {
+        ...leafMotion.swingShut,
+        fill: "forwards",
+      });
 
       book.setAttribute("data-hold", "");
       fadeScrim();
@@ -619,12 +575,7 @@ function Book({
 
       {!isDesktop && (
         <div data-viewer-chrome className="flex flex-wrap justify-center gap-2">
-          <ViewerActions
-            cover={cover}
-            username={username}
-            isOwner={isOwner}
-            onClose={onClose}
-          />
+          <ViewerActions cover={cover} username={username} isOwner={isOwner} onClose={onClose} />
         </div>
       )}
 
@@ -674,22 +625,12 @@ function ViewerHeader({
 }: ViewerHeaderProps) {
   return (
     <div data-viewer-chrome className="flex items-center gap-3">
-      <BinderCover
-        binder={cover}
-        label={false}
-        className="w-8 shrink-0 md:w-10"
-      />
+      <BinderCover binder={cover} label={false} className="w-8 shrink-0 md:w-10" />
       <div className="grid min-w-0 gap-0.5 md:gap-1">
         <DialogDescription
           // on the scrim, which stays dark in the light theme
           className="text-xxs text-white/60"
-          render={
-            <ViewerMeta
-              cover={cover}
-              binderOptions={binderOptions}
-              short={!isDesktop}
-            />
-          }
+          render={<ViewerMeta cover={cover} binderOptions={binderOptions} short={!isDesktop} />}
         />
         <DialogTitle className="line-clamp-2 font-cosmo text-base leading-tight font-black text-white uppercase md:line-clamp-1 md:text-xl">
           {cover.name}
@@ -697,12 +638,7 @@ function ViewerHeader({
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {isDesktop && (
-          <ViewerActions
-            cover={cover}
-            username={username}
-            isOwner={isOwner}
-            onClose={onClose}
-          />
+          <ViewerActions cover={cover} username={username} isOwner={isOwner} onClose={onClose} />
         )}
         <DialogClose
           render={
@@ -736,14 +672,7 @@ type SpreadProps = {
  * Two facing pages on a ring spine. Past the last page, the right-hand page
  * is blank paper.
  */
-function Spread({
-  layout,
-  index,
-  pageCount,
-  binderOptions,
-  leftRef,
-  rightRef,
-}: SpreadProps) {
+function Spread({ layout, index, pageCount, binderOptions, leftRef, rightRef }: SpreadProps) {
   return (
     <>
       <ViewerPage
@@ -779,8 +708,7 @@ function Spread({
 }
 
 // focusable while disabled, so `:disabled` never matches
-const turnButtonClass =
-  "rounded-full data-disabled:pointer-events-none data-disabled:opacity-50";
+const turnButtonClass = "rounded-full data-disabled:pointer-events-none data-disabled:opacity-50";
 
 type PageControlsProps = {
   label: string;
@@ -789,17 +717,9 @@ type PageControlsProps = {
   onTurn: (direction: -1 | 1) => void;
 };
 
-function PageControls({
-  label,
-  canTurnBack,
-  canTurnOn,
-  onTurn,
-}: PageControlsProps) {
+function PageControls({ label, canTurnBack, canTurnOn, onTurn }: PageControlsProps) {
   return (
-    <div
-      data-viewer-chrome
-      className="flex items-center justify-center gap-3.5 text-xs"
-    >
+    <div data-viewer-chrome className="flex items-center justify-center gap-3.5 text-xs">
       <Button
         variant="outline"
         size="icon-sm"
@@ -841,19 +761,12 @@ type ViewerActionsProps = {
 /**
  * Share, and for the owner, pinning and editing.
  */
-function ViewerActions({
-  cover,
-  username,
-  isOwner,
-  onClose,
-}: ViewerActionsProps) {
+function ViewerActions({ cover, username, isOwner, onClose }: ViewerActionsProps) {
   return (
     <>
       {isOwner && <BinderPinButton binder={cover} />}
       <ShareButton username={username} slug={cover.slug} />
-      {isOwner && (
-        <EditLink username={username} slug={cover.slug} onClose={onClose} />
-      )}
+      {isOwner && <EditLink username={username} slug={cover.slug} onClose={onClose} />}
     </>
   );
 }
@@ -895,11 +808,7 @@ function EditLink({
       {content}
     </button>
   ) : (
-    <Link
-      to="/@{$username}/binder/$slug"
-      params={{ username, slug }}
-      className={editClass}
-    >
+    <Link to="/@{$username}/binder/$slug" params={{ username, slug }} className={editClass}>
       {content}
     </Link>
   );

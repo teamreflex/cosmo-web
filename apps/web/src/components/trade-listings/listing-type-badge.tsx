@@ -26,8 +26,6 @@ export default function ListingTypeBadge({
   children?: ReactNode;
 }) {
   return (
-    <Badge className={cn(tones[type], className)}>
-      {children ?? listingTypeLabels[type]()}
-    </Badge>
+    <Badge className={cn(tones[type], className)}>{children ?? listingTypeLabels[type]()}</Badge>
   );
 }

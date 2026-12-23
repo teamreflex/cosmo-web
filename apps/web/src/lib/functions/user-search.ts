@@ -21,9 +21,7 @@ export const $searchUsers = createServerFn({ method: "GET" })
     });
 
     const found = await searchUsers(data.query, getRequestSignal());
-    const known = await fetchKnownAddresses(
-      found.results.map((user) => user.address),
-    );
+    const known = await fetchKnownAddresses(found.results.map((user) => user.address));
 
     return {
       ...found,

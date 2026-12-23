@@ -7,8 +7,7 @@ import { expectedErrorSerializationAdapter } from "../src/lib/universal/errors/s
  * instance the client receives.
  */
 describe("ExpectedError serialization", () => {
-  const { toSerializable, fromSerializable } =
-    expectedErrorSerializationAdapter;
+  const { toSerializable, fromSerializable } = expectedErrorSerializationAdapter;
 
   test("keeps the code and data across the server boundary", () => {
     const error = fromSerializable(

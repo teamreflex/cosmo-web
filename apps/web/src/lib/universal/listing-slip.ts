@@ -106,9 +106,7 @@ export function collectionChips(
     const seen = bySlug.get(each.attributes.slug);
     bySlug.set(
       each.attributes.slug,
-      seen === undefined
-        ? { ...each, copies: 1 }
-        : { ...seen, copies: seen.copies + 1 },
+      seen === undefined ? { ...each, copies: 1 } : { ...seen, copies: seen.copies + 1 },
     );
   }
   const distinct = [...bySlug.values()].map((each, index): SlipChip => ({
@@ -124,10 +122,7 @@ export function collectionChips(
 function named(key: string, chips: SlipChip[]): SlipChip[] {
   return chips.length <= NAMED
     ? chips
-    : [
-        ...chips.slice(0, NAMED),
-        { kind: "more", key: `${key}:more`, count: chips.length - NAMED },
-      ];
+    : [...chips.slice(0, NAMED), { kind: "more", key: `${key}:more`, count: chips.length - NAMED }];
 }
 
 /**
@@ -135,11 +130,7 @@ function named(key: string, chips: SlipChip[]): SlipChip[] {
  * classes and on/offline values. Compact lines name two members and sum
  * up several numbers or classes; full lines name every value.
  */
-export function rangeChips(
-  key: string,
-  range: RangeFilter,
-  mode: SlipMode,
-): SlipChip[] {
+export function rangeChips(key: string, range: RangeFilter, mode: SlipMode): SlipChip[] {
   const members = range.member.map((member): SlipChip => ({
     kind: "member",
     key: `${key}:member:${member}`,
@@ -172,9 +163,7 @@ export function rangeChips(
       ? []
       : mode === "compact"
         ? [seasonsChip(`${key}:seasons`, range.season)]
-        : range.season.map((season) =>
-            seasonsChip(`${key}:season:${season}`, [season]),
-          )),
+        : range.season.map((season) => seasonsChip(`${key}:season:${season}`, [season]))),
     ...values("collectionNo", range.collectionNo),
     ...values("class", range.class),
     ...range.on_offline.map((value): SlipChip => ({
@@ -191,11 +180,7 @@ function seasonsChip(key: string, seasons: readonly string[]): SlipChip {
 }
 
 // a want's lines: one per range of a range row, the count on the first
-function wantLines(
-  key: string,
-  want: ListingFeedWant,
-  mode: SlipMode,
-): SlipLine[] {
+function wantLines(key: string, want: ListingFeedWant, mode: SlipMode): SlipLine[] {
   switch (want.kind) {
     case "exact":
       return [
@@ -286,10 +271,7 @@ function optionLines(
     ),
   );
   if (option.payment?.side !== "to") return rows;
-  return [
-    ...rows,
-    paymentLine(`${key}:payment`, option.payment, false, rows.length > 0),
-  ];
+  return [...rows, paymentLine(`${key}:payment`, option.payment, false, rows.length > 0)];
 }
 
 /**
@@ -297,17 +279,12 @@ function optionLines(
  * its number on its first line, cut to a few lines with what was left out
  * counted on the last one.
  */
-export function askingLines(
-  options: readonly ListingOption<ListingFeedWant>[],
-): SlipLine[] {
+export function askingLines(options: readonly ListingOption<ListingFeedWant>[]): SlipLine[] {
   return capLines(numbered(options, "compact"));
 }
 
 // every option's lines, its number on its first when there are several
-function numbered(
-  options: readonly ListingOption<ListingFeedWant>[],
-  mode: SlipMode,
-): SlipLine[] {
+function numbered(options: readonly ListingOption<ListingFeedWant>[], mode: SlipMode): SlipLine[] {
   return options.flatMap((option, index) =>
     optionLines(`${index}`, option, mode).map((line, position): SlipLine =>
       options.length > 1 && position === 0
@@ -326,10 +303,7 @@ function capLines(lines: SlipLine[]): SlipLine[] {
     ...kept.slice(0, -1),
     {
       ...last,
-      chips: [
-        ...last.chips,
-        { kind: "lines", key: `${last.key}:lines`, count: hidden },
-      ],
+      chips: [...last.chips, { kind: "lines", key: `${last.key}:lines`, count: hidden }],
     },
   ];
 }
@@ -364,22 +338,15 @@ export function offeringLines(
 /**
  * Tokens as one line of collection chips, or none without any.
  */
-export function itemLines(
-  items: readonly ListingFeedItem[],
-  mode: SlipMode,
-): SlipLine[] {
-  return items.length === 0
-    ? []
-    : [collectionsLine("items", null, items, mode, false)];
+export function itemLines(items: readonly ListingFeedItem[], mode: SlipMode): SlipLine[] {
+  return items.length === 0 ? [] : [collectionsLine("items", null, items, mode, false)];
 }
 
 /**
  * What a listing asks for in full: each option's lines, numbered when
  * there are several.
  */
-export function askingFullLines(
-  options: readonly ListingOption<ListingFeedWant>[],
-): SlipLine[] {
+export function askingFullLines(options: readonly ListingOption<ListingFeedWant>[]): SlipLine[] {
   return numbered(options, "full");
 }
 
@@ -431,9 +398,7 @@ function itemCards(items: readonly ListingFeedItem[]): SlipCard[] {
  * The first cards of what a listing offers: its objekts, or a buy
  * listing's currency.
  */
-export function offeringCards(
-  slip: Pick<ListingSlip, "items" | "options" | "units">,
-): SlipCard[] {
+export function offeringCards(slip: Pick<ListingSlip, "items" | "options" | "units">): SlipCard[] {
   const payment = posterPayment(slip);
   return slip.units.kind === "buy" && payment !== null
     ? [paymentCard("buy", payment.currency)]
@@ -450,9 +415,7 @@ function paymentCard(key: string, currency: string): SlipCard {
  * a range row's placeholder, and the claimer's payment on an option of a
  * payment alone.
  */
-export function askingCards(
-  options: readonly ListingOption<ListingFeedWant>[],
-): SlipCard[] {
+export function askingCards(options: readonly ListingOption<ListingFeedWant>[]): SlipCard[] {
   return options
     .flatMap((option, index): SlipCard[] => [
       ...(option.wants.length === 0 && option.payment?.side === "to"

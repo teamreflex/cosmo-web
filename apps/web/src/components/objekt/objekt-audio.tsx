@@ -31,9 +31,7 @@ export default function ObjektAudio({ playing, onToggle }: Props) {
         onClick={handleClick}
         aria-label={playing ? m.aria_pause_audio() : m.aria_play_audio()}
       >
-        <IconWaveSine
-          className={cn("h-5 w-5", playing && "animate-audio-pulse")}
-        />
+        <IconWaveSine className={cn("h-5 w-5", playing && "animate-audio-pulse")} />
       </button>
     </div>
   );

@@ -12,9 +12,7 @@ const poster = (addresses: string[]) => ({
 
 describe("posterBlocked", () => {
   test("a listing from any of the poster's accounts, whatever its case", () => {
-    expect(posterBlocked(poster([primary, extra]), extra.toLowerCase())).toBe(
-      false,
-    );
+    expect(posterBlocked(poster([primary, extra]), extra.toLowerCase())).toBe(false);
   });
 
   test("a listing from an address the poster no longer holds", () => {

@@ -20,9 +20,7 @@ describe("digital collections", () => {
     expect(before.get(21176660)).toBe(2501);
     expect(misses(truth, before, -4)).toEqual([]);
 
-    const after = serialsOf(
-      estimateSerials(collection, new Map([[21176660, 2505]])),
-    );
+    const after = serialsOf(estimateSerials(collection, new Map([[21176660, 2505]])));
     expect(misses(truth, after)).toEqual([]);
   });
 
@@ -65,15 +63,11 @@ describe("digital collections", () => {
       SERIAL_CUTOFF,
       (objekt) => objekt.tokenId > 21176126 && objekt.serial > 0,
     );
-    const anchor = collection.objekts.find(
-      (objekt) => objekt.tokenId === 21176126,
-    );
+    const anchor = collection.objekts.find((objekt) => objekt.tokenId === 21176126);
     if (anchor === undefined) {
       throw new Error("the fixture lost its anchor");
     }
-    const above = collection.objekts.filter(
-      (objekt) => objekt.tokenId > anchor.tokenId,
-    );
+    const above = collection.objekts.filter((objekt) => objekt.tokenId > anchor.tokenId);
 
     // without a confirmation, then with one above the anchor
     for (const confirmations of [new Map(), new Map([[21176660, 2505]])]) {

@@ -17,9 +17,7 @@ export default function GridRenderer(props: Props) {
   const { filters, setActiveMember, setActiveSeason } = useGridFilters();
   const { getArtistForMember } = useArtists();
 
-  const memberArtist = filters.member
-    ? getArtistForMember(filters.member)
-    : undefined;
+  const memberArtist = filters.member ? getArtistForMember(filters.member) : undefined;
   const artist = filters.artist ?? memberArtist;
 
   return (
@@ -28,9 +26,7 @@ export default function GridRenderer(props: Props) {
         {artist === undefined ? (
           <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
             <IconLayoutGrid className="size-8" />
-            <p className="text-center text-sm font-semibold">
-              {m.grid_select_prompt()}
-            </p>
+            <p className="text-center text-sm font-semibold">{m.grid_select_prompt()}</p>
           </div>
         ) : (
           <QueryErrorResetBoundary>
@@ -39,9 +35,7 @@ export default function GridRenderer(props: Props) {
                 onReset={reset}
                 fallbackRender={({ resetErrorBoundary }) => (
                   <div className="flex flex-col items-center gap-2 py-6 text-sm font-semibold">
-                    <p className="text-center text-sm font-semibold">
-                      {m.grid_error_loading()}
-                    </p>
+                    <p className="text-center text-sm font-semibold">{m.grid_error_loading()}</p>
 
                     <Button variant="outline" onClick={resetErrorBoundary}>
                       <IconRefresh className="mr-2" /> {m.error_try_again()}
@@ -49,11 +43,7 @@ export default function GridRenderer(props: Props) {
                   </div>
                 )}
               >
-                <Suspense
-                  fallback={
-                    <GridLedgerSkeleton detail={Boolean(filters.member)} />
-                  }
-                >
+                <Suspense fallback={<GridLedgerSkeleton detail={Boolean(filters.member)} />}>
                   <GridLedgerView
                     key={`${props.address}-${artist}`}
                     address={props.address}

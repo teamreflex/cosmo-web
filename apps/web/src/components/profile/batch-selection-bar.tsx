@@ -4,9 +4,7 @@ import type { ObjektList } from "@apollo/database/web/types";
 import { Suspense, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
-const BatchSelectionActions = lazyWithPreload(
-  () => import("./batch-selection-actions"),
-);
+const BatchSelectionActions = lazyWithPreload(() => import("./batch-selection-actions"));
 
 type Props = {
   objektLists: ObjektList[];

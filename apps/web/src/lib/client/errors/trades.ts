@@ -128,10 +128,7 @@ export function formatTokenRefusal(
  * A token on the other party's side of an offer that can't go ahead,
  * without saying why.
  */
-export function formatPartnerTokenRefusal(token: {
-  objekt: string;
-  serial: number;
-}) {
+export function formatPartnerTokenRefusal(token: { objekt: string; serial: number }) {
   return m.trade_token_refusal_partner(tokenInputs(token));
 }
 
@@ -147,8 +144,7 @@ function tokenInputs(token: { objekt: string; serial: number }) {
  * on the other party's side without.
  */
 export type OfferTokenRefusal =
-  | ({ side: "own" } & ClaimTokenRefusal)
-  | ({ side: "partner" } & OfferPartnerTokenRefusal);
+  ({ side: "own" } & ClaimTokenRefusal) | ({ side: "partner" } & OfferPartnerTokenRefusal);
 
 /**
  * Reads the token a refused offer, counter or accept names, or null when it
@@ -191,9 +187,7 @@ export function claimFailure(error: Error): ClaimFailure | null {
       return { kind: "updated" };
     case "listing_pick_unavailable": {
       const parsed =
-        error instanceof ExpectedError
-          ? listingPickRefusalSchema.safeParse(error.data)
-          : null;
+        error instanceof ExpectedError ? listingPickRefusalSchema.safeParse(error.data) : null;
       return {
         kind: "pick",
         tokenId: parsed?.success ? parsed.data.tokenId : null,
@@ -201,9 +195,7 @@ export function claimFailure(error: Error): ClaimFailure | null {
     }
     case "claim_token_unavailable": {
       const parsed =
-        error instanceof ExpectedError
-          ? claimTokenRefusalSchema.safeParse(error.data)
-          : null;
+        error instanceof ExpectedError ? claimTokenRefusalSchema.safeParse(error.data) : null;
       return { kind: "token", refusal: parsed?.success ? parsed.data : null };
     }
     default:
@@ -212,10 +204,7 @@ export function claimFailure(error: Error): ClaimFailure | null {
 }
 
 // the objekt an offer's refusal names, null when it names none the offer shows a serial for
-function refusedTokenName(
-  refusal: OfferRefusal,
-  offer: Parameters<typeof refusedOfferToken>[1],
-) {
+function refusedTokenName(refusal: OfferRefusal, offer: Parameters<typeof refusedOfferToken>[1]) {
   const item = refusedOfferToken(refusal, offer);
   return item === null
     ? null
@@ -285,9 +274,7 @@ export function formatOfferRefusal(
 
   switch (refusal.code) {
     case "offer_expired":
-      return (
-        counter ? m.trade_error_counter_expired : m.trade_error_offer_expired
-      )();
+      return (counter ? m.trade_error_counter_expired : m.trade_error_offer_expired)();
     case "listing_updated":
       return m.trade_error_listing_updated();
     case "listing_full":
@@ -298,17 +285,11 @@ export function formatOfferRefusal(
       return m.auth_error_cosmo_not_held({ appName: env.VITE_APP_NAME });
     case "offer_unavailable":
       if (token !== null) return formatPartnerTokenRefusal(token);
-      return (
-        counter
-          ? m.trade_error_counter_unavailable
-          : m.trade_error_offer_unavailable
-      )();
+      return (counter ? m.trade_error_counter_unavailable : m.trade_error_offer_unavailable)();
     case "listing_pick_unavailable":
       if (token === null) {
         return (
-          counter
-            ? m.listing_poster_refusal_pick_live_counter
-            : m.listing_poster_refusal_pick_live
+          counter ? m.listing_poster_refusal_pick_live_counter : m.listing_poster_refusal_pick_live
         )();
       }
       return holder === null

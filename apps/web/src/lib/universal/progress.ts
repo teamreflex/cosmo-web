@@ -89,14 +89,11 @@ export function topMembers(
   isMember: (name: string) => boolean,
 ) {
   const completionMap = new Map(completion.map((c) => [c.member, c]));
-  const ratio = (c: MemberCompletion | undefined) =>
-    c ? c.count / c.total : 0;
+  const ratio = (c: MemberCompletion | undefined) => (c ? c.count / c.total : 0);
 
   return members
     .filter((stat) => isMember(stat.name))
     .map((stat) => ({ ...stat, completion: completionMap.get(stat.name) }))
-    .toSorted(
-      (a, b) => ratio(b.completion) - ratio(a.completion) || b.count - a.count,
-    )
+    .toSorted((a, b) => ratio(b.completion) - ratio(a.completion) || b.count - a.count)
     .slice(0, TOP_MEMBERS);
 }

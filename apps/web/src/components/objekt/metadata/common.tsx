@@ -11,9 +11,7 @@ export function MetadataDialogError({
   resetErrorBoundary: () => void;
 }) {
   const message =
-    error instanceof ObjektNotFoundError
-      ? m.error_objekt_not_found()
-      : m.error_loading_objekt();
+    error instanceof ObjektNotFoundError ? m.error_objekt_not_found() : m.error_loading_objekt();
 
   return (
     <div className="flex flex-col items-center justify-center gap-2 p-4">

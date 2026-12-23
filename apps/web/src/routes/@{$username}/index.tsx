@@ -57,8 +57,7 @@ export const Route = createFileRoute("/@{$username}/")({
     // serial sorts only exist on the blockchain data source, so the component
     // falls back to it regardless of collection mode (see use-filters.ts)
     const useBlockchain =
-      deps.searchParams.sort === "serialAsc" ||
-      deps.searchParams.sort === "serialDesc";
+      deps.searchParams.sort === "serialAsc" || deps.searchParams.sort === "serialDesc";
 
     // if the user is in collection groups mode, prefetch the collection groups
     if (
@@ -68,22 +67,14 @@ export const Route = createFileRoute("/@{$username}/")({
     ) {
       void context.queryClient
         .infiniteQuery(
-          userCollectionBlockchainGroupsQuery(
-            target.cosmo.address,
-            deps.searchParams,
-            selected,
-          ),
+          userCollectionBlockchainGroupsQuery(target.cosmo.address, deps.searchParams, selected),
         )
         .catch(noop);
     } else {
       // if the user is a guest or is in blockchain mode, prefetch the objekts
       void context.queryClient
         .infiniteQuery(
-          userCollectionBlockchainQuery(
-            target.cosmo.address,
-            deps.searchParams,
-            selected,
-          ),
+          userCollectionBlockchainQuery(target.cosmo.address, deps.searchParams, selected),
         )
         .catch(noop);
     }
@@ -97,20 +88,16 @@ export const Route = createFileRoute("/@{$username}/")({
             username: loaderData.target.cosmo.username,
           })
         : m.collection_title(),
-      canonical:
-        loaderData && `/@${profileIdentifier(loaderData.target.cosmo)}`,
+      canonical: loaderData && `/@${profileIdentifier(loaderData.target.cosmo)}`,
       /**
        * Only the collection page gets the card, so shared lists and binders stay compact.
        * Spin has none, as it holds millions of objekts.
        */
       embed:
-        loaderData === undefined ||
-        isEqual(loaderData.target.cosmo.address, Addresses.SPIN)
+        loaderData === undefined || isEqual(loaderData.target.cosmo.address, Addresses.SPIN)
           ? undefined
           : {
-              thumbnail: profileCardPath(
-                profileIdentifier(loaderData.target.cosmo),
-              ),
+              thumbnail: profileCardPath(profileIdentifier(loaderData.target.cosmo)),
               thumbnailDimensions: OG_CARD_SIZE,
             },
     }),

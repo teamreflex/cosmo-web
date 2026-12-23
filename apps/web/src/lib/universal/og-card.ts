@@ -70,13 +70,8 @@ export function kstDays(start: Date, end: Date) {
  */
 export function barSegments(values: number[], length: number, gap: number) {
   const total = values.reduce((sum, value) => sum + value, 0);
-  const drawn = values.map(
-    (value) => total > 0 && (value / total) * length >= 2,
-  );
-  const drawnTotal = values.reduce(
-    (sum, value, index) => (drawn[index] ? sum + value : sum),
-    0,
-  );
+  const drawn = values.map((value) => total > 0 && (value / total) * length >= 2);
+  const drawnTotal = values.reduce((sum, value, index) => (drawn[index] ? sum + value : sum), 0);
   const room = length - gap * (drawn.filter(Boolean).length - 1);
   let before = 0;
   return values.map((value, index) => {
@@ -115,11 +110,7 @@ export function objektCardName(objekt: {
  * number: "BB349Z".
  * idntt seasons are written in full: "Winter26 201A".
  */
-export function objektCode(objekt: {
-  artist: string;
-  season: string;
-  collectionNo: string;
-}) {
+export function objektCode(objekt: { artist: string; season: string; collectionNo: string }) {
   return objekt.artist === "idntt"
     ? `${objekt.season} ${objekt.collectionNo}`
     : `${seasonShortCode(objekt.season)}${objekt.collectionNo}`;
@@ -217,9 +208,7 @@ export function graphemes(text: string) {
  * each glyph. Accented letters measure as their base letter.
  */
 export function displayWidth(text: string, tracking = 0) {
-  return graphemes(
-    text.toUpperCase().normalize("NFD").replace(/\p{M}/gu, ""),
-  ).reduce(
+  return graphemes(text.toUpperCase().normalize("NFD").replace(/\p{M}/gu, "")).reduce(
     (sum, glyph) => sum + advance(DISPLAY_ADVANCES, glyph) + tracking,
     0,
   );
@@ -327,8 +316,5 @@ const BODY_ADVANCES = {
  * Width in ems of text set in the body face, as it reads.
  */
 export function bodyWidth(text: string) {
-  return graphemes(text).reduce(
-    (sum, glyph) => sum + advance(BODY_ADVANCES, glyph),
-    0,
-  );
+  return graphemes(text).reduce((sum, glyph) => sum + advance(BODY_ADVANCES, glyph), 0);
 }

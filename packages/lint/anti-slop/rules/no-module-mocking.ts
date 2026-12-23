@@ -35,9 +35,7 @@ function resolveVariable(
 
 function importedName(node: ESTree.Node): string | null {
   if (node.type !== "ImportSpecifier") return null;
-  return node.imported.type === "Identifier"
-    ? node.imported.name
-    : node.imported.value;
+  return node.imported.type === "Identifier" ? node.imported.name : node.imported.value;
 }
 
 /** The module-mock methods of the test object an expression names, or null when it names none. */
@@ -56,39 +54,26 @@ function moduleMockMethods(
     return isGlobalName ? frameworkMockMethods : null;
   }
   for (const definition of variable.defs) {
-    if (
-      definition.type !== "ImportBinding" ||
-      definition.parent?.type !== "ImportDeclaration"
-    ) {
+    if (definition.type !== "ImportBinding" || definition.parent?.type !== "ImportDeclaration") {
       continue;
     }
     const name = importedName(definition.node);
     if (name === null) continue;
-    const methods = moduleMockMethodsByImport
-      .get(definition.parent.source.value)
-      ?.get(name);
+    const methods = moduleMockMethodsByImport.get(definition.parent.source.value)?.get(name);
     if (methods !== undefined) return methods;
   }
   return null;
 }
 
-function moduleMockCall(
-  sourceCode: SourceCode,
-  callee: ESTree.Expression,
-): boolean {
-  if (
-    !("property" in callee) ||
-    !("object" in callee) ||
-    !("computed" in callee)
-  ) {
+function moduleMockCall(sourceCode: SourceCode, callee: ESTree.Expression): boolean {
+  if (!("property" in callee) || !("object" in callee) || !("computed" in callee)) {
     return false;
   }
   const methods = moduleMockMethods(sourceCode, callee.object);
   if (methods === null) return false;
   const property = callee.property;
   return callee.computed
-    ? property.type === "Literal" &&
-        [...methods].some((method) => property.value === method)
+    ? property.type === "Literal" && [...methods].some((method) => property.value === method)
     : property.type === "Identifier" && methods.has(property.name);
 }
 
@@ -108,10 +93,7 @@ export const noModuleMockingRule = defineRule({
   createOnce(context) {
     return {
       CallExpression(node) {
-        if (
-          node.callee.type === "Super" ||
-          node.callee.type === "V8IntrinsicExpression"
-        ) {
+        if (node.callee.type === "Super" || node.callee.type === "V8IntrinsicExpression") {
           return;
         }
         if (moduleMockCall(context.sourceCode, node.callee)) {

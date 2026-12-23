@@ -37,10 +37,7 @@ const PAGE_SIZE = 30;
  * or bumped first, keyset-paged on `(bumped_at, id)` after the cursor. It
  * reads one row past the page's size to say whether there's more.
  */
-function pageIds(
-  where: SQL | undefined,
-  cursor: ListingFeedCursor | undefined,
-) {
+function pageIds(where: SQL | undefined, cursor: ListingFeedCursor | undefined) {
   return db
     .select({ id: tradeOffers.id })
     .from(tradeOffers)
@@ -163,10 +160,7 @@ export const $fetchMyListings = createServerFn({ method: "GET" })
   .validator(myListingsInputSchema)
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }): Promise<MyListingsPage> => {
-    const where = and(
-      eq(tradeOffers.fromUserId, context.session.user.id),
-      openListing,
-    );
+    const where = and(eq(tradeOffers.fromUserId, context.session.user.id), openListing);
     const rows = await db.query.tradeOffers.findMany({
       where: { RAW: (t) => inArray(t.id, pageIds(where, data.cursor)) },
       columns: slipColumns.columns,

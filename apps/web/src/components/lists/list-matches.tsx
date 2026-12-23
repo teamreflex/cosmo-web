@@ -8,28 +8,16 @@ import { cn } from "@/lib/utils";
 import type { ObjektList } from "@apollo/database/web/types";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconHeartBroken, IconRefresh, IconUsers } from "@tabler/icons-react";
-import {
-  QueryErrorResetBoundary,
-  useQuery,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { QueryErrorResetBoundary, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import ResponsiveSheet from "../responsive-sheet";
 import AccountPicker from "../trade-listings/account-picker";
 import { OfferBar } from "../trades/offer-picker";
-import {
-  dropToken,
-  offerTones,
-  pickedTokenIds,
-  togglePick,
-} from "../trades/offer-picks";
+import { dropToken, offerTones, pickedTokenIds, togglePick } from "../trades/offer-picks";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import ListMatchesContent, {
-  ListMatchesSkeleton,
-  type MatchOffer,
-} from "./list-matches-content";
+import ListMatchesContent, { ListMatchesSkeleton, type MatchOffer } from "./list-matches-content";
 
 type Props = {
   list: ObjektList;
@@ -48,9 +36,7 @@ export default function ListMatches({ list }: Props) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string>();
   // the account the viewer picked while they still link it, else their primary, which leads the list
-  const address =
-    accounts.find((link) => link.address === picked)?.address ??
-    accounts[0]?.address;
+  const address = accounts.find((link) => link.address === picked)?.address ?? accounts[0]?.address;
   const [offer, setOffer] = useMatchOffer(list.id, address);
   const send = useSendOffer({
     mutationFn: $sendOffer,
@@ -58,9 +44,7 @@ export default function ListMatches({ list }: Props) {
     sent: m.list_matches_offer_sent,
     counter: false,
     onRefusedToken: (tokenId) =>
-      setOffer((prev) =>
-        prev === null ? null : withPartnerAccount(dropToken(prev, tokenId)),
-      ),
+      setOffer((prev) => (prev === null ? null : withPartnerAccount(dropToken(prev, tokenId)))),
   });
 
   return (
@@ -91,9 +75,7 @@ export default function ListMatches({ list }: Props) {
                   }}
                   markup={{
                     // the eyebrow is uppercase, but a username keeps its case
-                    user: ({ children }) => (
-                      <span className="normal-case">{children}</span>
-                    ),
+                    user: ({ children }) => <span className="normal-case">{children}</span>,
                   }}
                 />
               }
@@ -107,10 +89,7 @@ export default function ListMatches({ list }: Props) {
               <Button
                 variant="outline"
                 className="max-md:h-11"
-                disabled={
-                  send.isPending ||
-                  (offer.give.size === 0 && offer.get.size === 0)
-                }
+                disabled={send.isPending || (offer.give.size === 0 && offer.get.size === 0)}
                 onClick={() =>
                   setOffer({
                     partner: offer.partner,
@@ -125,11 +104,7 @@ export default function ListMatches({ list }: Props) {
               <Button
                 variant="cosmo"
                 className="max-md:h-11 max-md:flex-1"
-                disabled={
-                  offer.give.size === 0 ||
-                  offer.get.size === 0 ||
-                  send.isPending
-                }
+                disabled={offer.give.size === 0 || offer.get.size === 0 || send.isPending}
                 onClick={() =>
                   send.send({
                     address,

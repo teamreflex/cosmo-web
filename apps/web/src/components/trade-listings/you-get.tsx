@@ -42,22 +42,14 @@ type Props = {
  * who has it, or "Offering". Objekts that can't be picked are dimmed with
  * why; a viewer choosing which pool objekts they get picks from a grid.
  */
-export default function YouGet({
-  listing,
-  heading,
-  picks = null,
-  trades = [],
-}: Props) {
+export default function YouGet({ listing, heading, picks = null, trades = [] }: Props) {
   const poster = heading === "you_offer";
   const shown = listing.items.map((item) => {
     const standing = poster ? poolStanding(item, trades) : null;
     return {
       item,
       standing,
-      label:
-        standing === null
-          ? availabilityLabel(item.availability)
-          : standingLabel(standing),
+      label: standing === null ? availabilityLabel(item.availability) : standingLabel(standing),
       note: standing === null ? null : standingNote(standing),
     };
   });
@@ -82,9 +74,7 @@ export default function YouGet({
         <SideHeading
           tone="have"
           title={m.listing_detail_you_offer({ count: shown.length })}
-          summary={standingsSummary(
-            shown.flatMap((card) => card.standing ?? []),
-          )}
+          summary={standingsSummary(shown.flatMap((card) => card.standing ?? []))}
         />
       ) : heading === "you_get" ? (
         <SideHeading
@@ -98,9 +88,7 @@ export default function YouGet({
         <SideHeading
           tone="have"
           title={m.listing_detail_offering({ count: shown.length })}
-          summary={standingsSummary(
-            listing.items.map((item) => item.availability),
-          )}
+          summary={standingsSummary(listing.items.map((item) => item.availability))}
         />
       )}
 
@@ -137,17 +125,9 @@ export default function YouGet({
  * option alike, for the units the viewer takes, or nothing when the
  * claimer pays or there's no payment.
  */
-function PosterPayment({
-  listing,
-  units,
-}: {
-  listing: TradeListing;
-  units: number;
-}) {
+function PosterPayment({ listing, units }: { listing: TradeListing; units: number }) {
   const payment = listing.options[0]?.payment;
-  return (
-    payment?.side === "from" && <PaymentBox payment={payment} units={units} />
-  );
+  return payment?.side === "from" && <PaymentBox payment={payment} units={units} />;
 }
 
 /**
@@ -203,13 +183,7 @@ function BuyingSide({
  * The pool as the viewer picks which of it they get (PoolGrid). The heading
  * counts what this many units take.
  */
-function PoolPicker({
-  listing,
-  picks,
-}: {
-  listing: TradeListing;
-  picks: Picks;
-}) {
+function PoolPicker({ listing, picks }: { listing: TradeListing; picks: Picks }) {
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <SideHeading
@@ -298,10 +272,7 @@ function ItemCard({
           </div>
         ) : (
           <ExpandableObjekt collection={item.collection}>
-            <ObjektSidebar
-              collection={item.collection}
-              serial={item.serial ?? undefined}
-            />
+            <ObjektSidebar collection={item.collection} serial={item.serial ?? undefined} />
           </ExpandableObjekt>
         )}
       </div>
@@ -349,12 +320,7 @@ function ItemCaption({
         </span>
       )}
       {note !== null && (
-        <span
-          className={cn(
-            "text-muted-foreground",
-            compact ? "text-xxs lg:text-xs" : "text-xs",
-          )}
-        >
+        <span className={cn("text-muted-foreground", compact ? "text-xxs lg:text-xs" : "text-xs")}>
           {note}
         </span>
       )}

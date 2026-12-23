@@ -18,12 +18,7 @@ export default function ObjektThumbnail({
   const [failed, setFailed] = useState(false);
 
   return collection === null || failed ? (
-    <span
-      className={cn(
-        "aspect-photocard shrink-0 rounded-[3px] bg-muted",
-        className,
-      )}
-    />
+    <span className={cn("aspect-photocard shrink-0 rounded-[3px] bg-muted", className)} />
   ) : (
     <img
       src={getObjektFrontImageUrl(collection, "xs")}
@@ -34,10 +29,7 @@ export default function ObjektThumbnail({
         if (img?.complete && img.naturalWidth === 0) setFailed(true);
       }}
       onError={() => setFailed(true)}
-      className={cn(
-        "aspect-photocard shrink-0 rounded-[3px] object-cover",
-        className,
-      )}
+      className={cn("aspect-photocard shrink-0 rounded-[3px] object-cover", className)}
     />
   );
 }

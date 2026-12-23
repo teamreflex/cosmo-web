@@ -3,14 +3,8 @@ import { $fetchTokenBalances } from "@/lib/functions/como";
 import { remember } from "@/lib/server/cache.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
-import {
-  fetchCollectionEvent,
-  fetchPriceStats,
-} from "@/lib/server/objekts/metadata.server";
-import {
-  countObtainable,
-  NON_PROGRESS_CLASSES,
-} from "@/lib/server/progress.server";
+import { fetchCollectionEvent, fetchPriceStats } from "@/lib/server/objekts/metadata.server";
+import { countObtainable, NON_PROGRESS_CLASSES } from "@/lib/server/progress.server";
 import { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ObjektCollectionData, PriceStats } from "@/lib/universal/objekts";
 import { validArtists } from "@apollo/cosmo/types/common";
@@ -71,9 +65,7 @@ export const memberFilterSchema = z
   .string()
   .min(1)
   .optional()
-  .transform((member) =>
-    member === undefined || member.toLowerCase() === "all" ? null : member,
-  );
+  .transform((member) => (member === undefined || member.toLowerCase() === "all" ? null : member));
 
 /**
  * A place in the transfer feed: the timestamp, in epoch milliseconds, and the id of the last
@@ -255,15 +247,11 @@ const countWhere = (condition: SQL) =>
 /**
  * Resolve a COSMO username or address into its account.
  */
-export async function resolveUser(
-  input: string,
-): Promise<ResolvedUser | undefined> {
+export async function resolveUser(input: string): Promise<ResolvedUser | undefined> {
   const identifier = input.trim();
 
   const account = await db.query.cosmoAccounts.findFirst({
-    where: isAddress(identifier)
-      ? { address: identifier }
-      : { username: identifier },
+    where: isAddress(identifier) ? { address: identifier } : { username: identifier },
     columns: { username: true, address: true },
     with: { user: { columns: { avatar: true } } },
   });
@@ -284,9 +272,7 @@ export async function resolveUser(
  * Look up a single collection by its slug, with its images, copy counts, last transfer, event and
  * listing prices.
  */
-export async function getCollection(
-  slug: string,
-): Promise<ApiCollection | undefined> {
+export async function getCollection(slug: string): Promise<ApiCollection | undefined> {
   const [row] = await indexer
     .select()
     .from(collections)
@@ -329,11 +315,7 @@ export async function getCollection(
       front: {
         original: objektFrontImageUrl(env.VITE_CDN_URL, collection, "original"),
         grid: objektFrontImageUrl(env.VITE_CDN_URL, collection, "grid"),
-        thumbnail: objektFrontImageUrl(
-          env.VITE_CDN_URL,
-          collection,
-          "thumbnail",
-        ),
+        thumbnail: objektFrontImageUrl(env.VITE_CDN_URL, collection, "thumbnail"),
         xs: objektFrontImageUrl(env.VITE_CDN_URL, collection, "xs"),
       },
       back: back === "" ? null : back,
@@ -445,9 +427,7 @@ export async function fetchUserObjekts(
       and(
         eq(collectionOwners.owner, address),
         eq(collections.artist, query.artist),
-        ...(query.member !== null
-          ? [eq(collections.member, query.member)]
-          : []),
+        ...(query.member !== null ? [eq(collections.member, query.member)] : []),
       ),
     )
     .as("held");
@@ -504,10 +484,7 @@ type ProgressQuery = {
  * Fetch a member's catalog and the collections of it an address owns, both scoped to the same
  * optional season and class filters. Without a class filter the catalog is what progress counts.
  */
-export async function getProgress(
-  address: string,
-  query: ProgressQuery,
-): Promise<ApiProgress> {
+export async function getProgress(address: string, query: ProgressQuery): Promise<ApiProgress> {
   const rows = await indexer
     .select({
       season: collections.season,
@@ -519,18 +496,13 @@ export async function getProgress(
     .from(collections)
     .leftJoin(
       collectionOwners,
-      and(
-        eq(collectionOwners.collectionId, collections.id),
-        eq(collectionOwners.owner, address),
-      ),
+      and(eq(collectionOwners.collectionId, collections.id), eq(collectionOwners.owner, address)),
     )
     .where(
       and(
         eq(collections.artist, query.artist),
         eq(collections.member, query.member),
-        ...(query.season !== null
-          ? [eq(collections.season, query.season)]
-          : []),
+        ...(query.season !== null ? [eq(collections.season, query.season)] : []),
         query.class !== null
           ? eq(collections.class, query.class)
           : notInArray(collections.class, NON_PROGRESS_CLASSES),
@@ -624,21 +596,13 @@ export async function fetchTransferFeed({
 /**
  * Build the aggregated profile stats for a resolved user. Cached for 15 minutes.
  */
-export async function getProfile(
-  user: ResolvedUser,
-  artist: string,
-): Promise<ApiProfile> {
-  return remember(
-    `api-profile:${user.address}:${artist}`,
-    PROFILE_CACHE_TTL,
-    () => buildProfile(user, artist),
+export async function getProfile(user: ResolvedUser, artist: string): Promise<ApiProfile> {
+  return remember(`api-profile:${user.address}:${artist}`, PROFILE_CACHE_TTL, () =>
+    buildProfile(user, artist),
   );
 }
 
-async function buildProfile(
-  user: ResolvedUser,
-  artist: string,
-): Promise<ApiProfile> {
+async function buildProfile(user: ResolvedUser, artist: string): Promise<ApiProfile> {
   const { address } = user;
   const monthAgo = new Date(Date.now() - THIRTY_DAYS_MS);
 
@@ -646,26 +610,17 @@ async function buildProfile(
   const owned = aggregateOwned(await fetchOwnedCollections(address, artist));
   // with nothing of the artist held, the walks below would read every objekt the address owns
   const holds = owned.total > 0;
-  const newest = holds
-    ? await fetchReceivedEnd(address, artist, "newest")
-    : undefined;
-  const oldest = holds
-    ? await fetchReceivedEnd(address, artist, "oldest")
-    : undefined;
+  const newest = holds ? await fetchReceivedEnd(address, artist, "newest") : undefined;
+  const oldest = holds ? await fetchReceivedEnd(address, artist, "oldest") : undefined;
   const sent = await fetchSentActivity(address, artist, monthAgo);
   const received = await fetchReceivedActivity(address, artist, monthAgo);
   const comoBalance = await fetchComoBalance(address, artist);
   const favMemberCompletionPct =
-    owned.favMember !== null
-      ? await fetchCompletion(address, owned.favMember)
-      : null;
+    owned.favMember !== null ? await fetchCompletion(address, owned.favMember) : null;
 
   return {
     nickname: user.nickname,
-    profileImageUrl:
-      user.avatar !== null
-        ? userAvatarUrl(env.VITE_CDN_URL, user.avatar)
-        : null,
+    profileImageUrl: user.avatar !== null ? userAvatarUrl(env.VITE_CDN_URL, user.avatar) : null,
     totalObjekts: owned.total,
     transferableObjekts: owned.transferable,
     comoBalance,
@@ -678,20 +633,14 @@ async function buildProfile(
     activity: { ...sent, ...received },
     highlights: [
       ...(newest ? [toHighlight("last", newest, null)] : []),
-      ...(owned.lowest
-        ? [toHighlight("low-serial", owned.lowest, `#${owned.lowest.serial}`)]
-        : []),
+      ...(owned.lowest ? [toHighlight("low-serial", owned.lowest, `#${owned.lowest.serial}`)] : []),
       ...(oldest ? [toHighlight("first", oldest, null)] : []),
-      ...(owned.most
-        ? [toHighlight("most", owned.most, `×${owned.most.copies}`)]
-        : []),
+      ...(owned.most ? [toHighlight("most", owned.most, `×${owned.most.copies}`)] : []),
     ],
   };
 }
 
-type OwnedCollection = Awaited<
-  ReturnType<typeof fetchOwnedCollections>
->[number];
+type OwnedCollection = Awaited<ReturnType<typeof fetchOwnedCollections>>[number];
 
 /**
  * Fetch the collections of an artist an address owns, each with how many copies it holds, how
@@ -706,9 +655,7 @@ async function fetchOwnedCollections(address: string, artist: string) {
       copies: count().as("copies"),
       transferable: countWhere(sql`${objekts.transferable}`).as("transferable"),
       // a group always has an objekt, so its lowest serial is never null
-      serial: sql<number>`min(${objekts.serial})`
-        .mapWith(Number)
-        .as("lowest_serial"),
+      serial: sql<number>`min(${objekts.serial})`.mapWith(Number).as("lowest_serial"),
     })
     .from(objekts)
     .where(eq(objekts.owner, address))
@@ -732,13 +679,8 @@ async function fetchOwnedCollections(address: string, artist: string) {
     })
     .from(collectionOwners)
     .innerJoin(collections, eq(collectionOwners.collectionId, collections.id))
-    .innerJoin(
-      holdings,
-      eq(holdings.collectionId, collectionOwners.collectionId),
-    )
-    .where(
-      and(eq(collectionOwners.owner, address), eq(collections.artist, artist)),
-    )
+    .innerJoin(holdings, eq(holdings.collectionId, collectionOwners.collectionId))
+    .where(and(eq(collectionOwners.owner, address), eq(collections.artist, artist)))
     // a fixed order, so collections that tie for a highlight resolve the same way on every call
     .orderBy(collections.member, collections.season, collections.collectionNo)
     .comment({ fn: "api.fetchOwnedCollections" });
@@ -799,11 +741,7 @@ function aggregateOwned(rows: OwnedCollection[]) {
 /**
  * Fetch the objekt of an artist an address received most recently, or the one it has held longest.
  */
-async function fetchReceivedEnd(
-  address: string,
-  artist: string,
-  end: "newest" | "oldest",
-) {
+async function fetchReceivedEnd(address: string, artist: string, end: "newest" | "oldest") {
   const [row] = await indexer
     .select({
       member: collections.member,
@@ -816,9 +754,7 @@ async function fetchReceivedEnd(
     .from(objekts)
     .innerJoin(collections, eq(objekts.collectionId, collections.id))
     .where(and(eq(objekts.owner, address), eq(collections.artist, artist)))
-    .orderBy(
-      end === "newest" ? desc(objekts.receivedAt) : asc(objekts.receivedAt),
-    )
+    .orderBy(end === "newest" ? desc(objekts.receivedAt) : asc(objekts.receivedAt))
     .limit(1)
     .comment({ fn: "api.fetchReceivedEnd" });
 
@@ -852,10 +788,7 @@ function toHighlight(
 /**
  * Resolve an address's COMO balance for a single artist as a string.
  */
-async function fetchComoBalance(
-  address: string,
-  artist: string,
-): Promise<string> {
+async function fetchComoBalance(address: string, artist: string): Promise<string> {
   const balances = await $fetchTokenBalances({ data: { address } });
   const balance = balances.find((b) => b.id.toLowerCase() === artist);
   return String(balance?.amount ?? 0);
@@ -874,9 +807,7 @@ async function fetchSentActivity(address: string, artist: string, since: Date) {
       totalSent: countWhere(sent),
       sent30d: countWhere(sql`${sent} and ${gte(transfers.timestamp, since)}`),
       spinCount: countWhere(spun),
-      spinScoCount: countWhere(
-        sql`${spun} and ${collections.class} = 'Special'`,
-      ),
+      spinScoCount: countWhere(sql`${spun} and ${collections.class} = 'Special'`),
     })
     .from(transfers)
     .innerJoin(collections, eq(transfers.collectionId, collections.id))
@@ -895,19 +826,13 @@ async function fetchSentActivity(address: string, artist: string, since: Date) {
  * Count an address's inbound transfers of an artist's objekts, mints and receipts apart.
  * Stays index-only on the recipient's address index, which includes the sender and the collection.
  */
-async function fetchReceivedActivity(
-  address: string,
-  artist: string,
-  since: Date,
-) {
+async function fetchReceivedActivity(address: string, artist: string, since: Date) {
   const minted = sql`${transfers.from} = ${Addresses.NULL}`;
 
   const [row] = await indexer
     .select({
       objektsMinted: countWhere(minted),
-      received30d: countWhere(
-        sql`not ${minted} and ${gte(transfers.timestamp, since)}`,
-      ),
+      received30d: countWhere(sql`not ${minted} and ${gte(transfers.timestamp, since)}`),
     })
     .from(transfers)
     .innerJoin(collections, eq(transfers.collectionId, collections.id))
@@ -924,10 +849,7 @@ async function fetchReceivedActivity(
  * How much of a member's obtainable collections an address owns, as a percentage, counted as the
  * progress leaderboard counts it. Null for a member with no obtainable collections.
  */
-async function fetchCompletion(
-  address: string,
-  member: string,
-): Promise<number | null> {
+async function fetchCompletion(address: string, member: string): Promise<number | null> {
   const [standing] = await indexer
     .select({ count: progressLeaderboard.count })
     .from(progressLeaderboard)

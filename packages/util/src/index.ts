@@ -15,9 +15,7 @@ export function isAddress(address: string) {
  * Nullable string compare.
  */
 export function isEqual(a?: string, b?: string) {
-  return (
-    a !== undefined && b !== undefined && a.toLowerCase() === b.toLowerCase()
-  );
+  return a !== undefined && b !== undefined && a.toLowerCase() === b.toLowerCase();
 }
 
 // length in code points, as Postgres counts it, so an astral emoji counts once
@@ -97,10 +95,7 @@ export const GRID_COLUMNS = 5;
 /**
  * Collection data source.
  */
-export const collectionDataSources = [
-  "blockchain",
-  "blockchain-groups",
-] as const;
+export const collectionDataSources = ["blockchain", "blockchain-groups"] as const;
 export type CollectionDataSource = (typeof collectionDataSources)[number];
 
 /**

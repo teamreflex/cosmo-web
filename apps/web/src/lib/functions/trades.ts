@@ -2,21 +2,11 @@ import { db } from "@/lib/server/db";
 import { alertDispute } from "@/lib/server/discord.server";
 import { authenticatedMiddleware } from "@/lib/server/middlewares";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
-import {
-  fetchTradeChatReport,
-  resolveReportsAsParties,
-} from "@/lib/server/reports.server";
+import { fetchTradeChatReport, resolveReportsAsParties } from "@/lib/server/reports.server";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
-import {
-  consumeCancelRequestLimit,
-  dropCancelRequest,
-} from "@/lib/server/trades/cancel.server";
+import { consumeCancelRequestLimit, dropCancelRequest } from "@/lib/server/trades/cancel.server";
 import { readCounterContext } from "@/lib/server/trades/counter.server";
-import {
-  foldTradeItems,
-  readIndexed,
-  tradeSideSummary,
-} from "@/lib/server/trades/feed.server";
+import { foldTradeItems, readIndexed, tradeSideSummary } from "@/lib/server/trades/feed.server";
 import { readIndexerTokens } from "@/lib/server/trades/holdings.server";
 import {
   readSubstituteCandidates,
@@ -71,11 +61,7 @@ import {
   user,
 } from "@apollo/database/web/schema";
 import { bumpUpdatedAt } from "@apollo/database/web/sql";
-import {
-  endedTradeStatuses,
-  openTradeStatuses,
-  type TradeSide,
-} from "@apollo/database/web/types";
+import { endedTradeStatuses, openTradeStatuses, type TradeSide } from "@apollo/database/web/types";
 import {
   nextStep,
   otherSide,
@@ -85,18 +71,7 @@ import {
   tradeState,
 } from "@apollo/trades/lifecycle";
 import { createServerFn } from "@tanstack/react-start";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gt,
-  inArray,
-  lt,
-  or,
-  sql,
-  type SQLWrapper,
-} from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 /**
@@ -110,37 +85,30 @@ import { alias } from "drizzle-orm/pg-core";
 export const $fetchTrade = createServerFn({ method: "GET" })
   .validator(tradeIdInputSchema)
   .middleware([authenticatedMiddleware])
-  .handler(
-    async ({
-      data,
-      context,
-    }): Promise<{ trade: TradeView; viewer: TradeViewer } | null> => {
-      const { id: userId, role } = context.session.user;
-      const read = await readTradeView(data.tradeId, { kind: "user", userId });
-      if (read === null) return null;
-      const { trade, viewer } = read;
+  .handler(async ({ data, context }): Promise<{ trade: TradeView; viewer: TradeViewer } | null> => {
+    const { id: userId, role } = context.session.user;
+    const read = await readTradeView(data.tradeId, { kind: "user", userId });
+    if (read === null) return null;
+    const { trade, viewer } = read;
 
-      if (viewer.kind === "party") {
-        return { trade, viewer };
-      }
-      const staffRole = parseRole(role);
-      if (viewer.kind === "former" || !can(staffRole, { trade: ["view"] })) {
-        return null;
-      }
-      return {
-        trade,
-        viewer: {
-          kind: "staff",
-          report: read.disputeReport,
-          chatReportId: chatReaders.some((permissions) =>
-            can(staffRole, permissions),
-          )
-            ? await fetchTradeChatReport(data.tradeId)
-            : null,
-        },
-      };
-    },
-  );
+    if (viewer.kind === "party") {
+      return { trade, viewer };
+    }
+    const staffRole = parseRole(role);
+    if (viewer.kind === "former" || !can(staffRole, { trade: ["view"] })) {
+      return null;
+    }
+    return {
+      trade,
+      viewer: {
+        kind: "staff",
+        report: read.disputeReport,
+        chatReportId: chatReaders.some((permissions) => can(staffRole, permissions))
+          ? await fetchTradeChatReport(data.tradeId)
+          : null,
+      },
+    };
+  });
 
 /**
  * What the counter sheet starts from for a pending offer on a listing
@@ -150,9 +118,7 @@ export const $fetchTrade = createServerFn({ method: "GET" })
 export const $fetchCounterContext = createServerFn({ method: "GET" })
   .validator(tradeIdInputSchema)
   .middleware([authenticatedMiddleware])
-  .handler(({ data, context }) =>
-    readCounterContext(context.session.user.id, data.tradeId),
-  );
+  .handler(({ data, context }) => readCounterContext(context.session.user.id, data.tradeId));
 
 const PAGE_SIZE = 30;
 
@@ -170,14 +136,8 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
     const active = data.tab === "active";
 
     // when a live trade or a pending offer is due, or when a finished one ended
-    const sortedBy = (t: {
-      deadlineAt: SQLWrapper;
-      expiresAt: SQLWrapper;
-      endedAt: SQLWrapper;
-    }) =>
-      active
-        ? sql`coalesce(${t.deadlineAt}, ${t.expiresAt})`
-        : sql`${t.endedAt}`;
+    const sortedBy = (t: { deadlineAt: SQLWrapper; expiresAt: SQLWrapper; endedAt: SQLWrapper }) =>
+      active ? sql`coalesce(${t.deadlineAt}, ${t.expiresAt})` : sql`${t.endedAt}`;
 
     // the trade id breaks ties
     const order = (t: {
@@ -185,8 +145,7 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
       expiresAt: SQLWrapper;
       endedAt: SQLWrapper;
       id: SQLWrapper;
-    }) =>
-      active ? [asc(sortedBy(t)), asc(t.id)] : [desc(sortedBy(t)), desc(t.id)];
+    }) => (active ? [asc(sortedBy(t)), asc(t.id)] : [desc(sortedBy(t)), desc(t.id)]);
 
     // switch operator depending on tab
     const past = active ? gt : lt;
@@ -229,36 +188,21 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
       .where(
         and(
           eq(tradeOffers.kind, "trade"),
-          or(
-            eq(tradeOffers.fromUserId, userId),
-            eq(tradeOffers.toUserId, userId),
-          ),
+          or(eq(tradeOffers.fromUserId, userId), eq(tradeOffers.toUserId, userId)),
           // a countered offer is left out, since its counter is a row of its own
           inArray(
             tradeOffers.status,
             active
               ? [...openTradeStatuses]
-              : [
-                  ...endedTradeStatuses,
-                  "declined",
-                  "withdrawn",
-                  "expired",
-                  "stale",
-                ],
+              : [...endedTradeStatuses, "declined", "withdrawn", "expired", "stale"],
           ),
           // a page continues after the previous page's last trade, as it sorted then
           data.cursor === undefined
             ? undefined
             : or(
-                past(
-                  sortedBy(tradeOffers),
-                  sql`${data.cursor.at}::timestamptz`,
-                ),
+                past(sortedBy(tradeOffers), sql`${data.cursor.at}::timestamptz`),
                 and(
-                  eq(
-                    sortedBy(tradeOffers),
-                    sql`${data.cursor.at}::timestamptz`,
-                  ),
+                  eq(sortedBy(tradeOffers), sql`${data.cursor.at}::timestamptz`),
                   past(tradeOffers.id, data.cursor.id),
                 ),
               ),
@@ -315,10 +259,7 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
       .from(page)
       .innerJoin(tradeOfferItems, eq(tradeOfferItems.offerId, page.id))
       .leftJoin(user, eq(user.id, page.counterpartyId))
-      .leftJoin(
-        cosmoAccounts,
-        eq(cosmoAccounts.address, page.counterpartyAddress),
-      )
+      .leftJoin(cosmoAccounts, eq(cosmoAccounts.address, page.counterpartyAddress))
       .leftJoin(ownCosmo, eq(ownCosmo.address, page.ownAddress))
       .leftJoinLateral(halt, sql`true`)
       .orderBy(...order(page), asc(tradeOfferItems.id));
@@ -352,20 +293,10 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
         closer: offerCloser(row.halt?.event ?? null),
         endedAt: trade.endedAt,
         listingId: tradeListingId(items),
-        counterparty: toPartyName(
-          trade.counterpartyId,
-          row.counterparty,
-          row.cosmo,
-        ),
+        counterparty: toPartyName(trade.counterpartyId, row.counterparty, row.cosmo),
         account: row.own?.username ?? null,
         send: tradeSideSummary(side, objekts, parts, payment, indexed),
-        get: tradeSideSummary(
-          otherSide(side),
-          objekts,
-          parts,
-          payment,
-          indexed,
-        ),
+        get: tradeSideSummary(otherSide(side), objekts, parts, payment, indexed),
         nextStep: nextStep(state, side, {
           deadlinePassed: deadlinePassed(state, dueAt, row.watermark),
         }),
@@ -375,10 +306,7 @@ export const $fetchMyTrades = createServerFn({ method: "GET" })
     const last = trades.at(-1)?.row.trade;
     return {
       rows: mapped,
-      nextCursor:
-        hasMore && last !== undefined
-          ? { at: last.cursorAt, id: last.id }
-          : undefined,
+      nextCursor: hasMore && last !== undefined ? { at: last.cursorAt, id: last.id } : undefined,
     };
   });
 
@@ -404,12 +332,7 @@ export const $cancelTrade = createServerFn({ method: "POST" })
     // read before the transaction, so it never holds a connection on the indexer
     const tokens = await readIndexerTokens(parties.tokenIds);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        parties,
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
 
       const result = partyAction(
         trade.state,
@@ -419,8 +342,7 @@ export const $cancelTrade = createServerFn({ method: "POST" })
       if (!result.ok) {
         // a payment marked paid or confirmed starts a trade too, which a payment trade's refusal says
         refuseTrade(
-          result.reason === "already_started" &&
-            trade.items.some((item) => item.kind === "payment")
+          result.reason === "already_started" && trade.items.some((item) => item.kind === "payment")
             ? "trade_cancel_started_payment"
             : partyRefusals[result.reason],
         );
@@ -460,12 +382,7 @@ export const $requestCancel = createServerFn({ method: "POST" })
     // read before the transaction, so it never holds a connection on the indexer
     const tokens = await readIndexerTokens(parties.tokenIds);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        parties,
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
 
       const result = partyAction(
         trade.state,
@@ -525,12 +442,7 @@ export const $agreeCancel = createServerFn({ method: "POST" })
     // read before the transaction, so it never holds a connection on the indexer
     const tokens = await readIndexerTokens(parties.tokenIds);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        parties,
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
 
       const result = partyAction(
         trade.state,
@@ -578,12 +490,7 @@ export const $openDispute = createServerFn({ method: "POST" })
 
     const parties = await partyTrade(userId, data.tradeId);
     const dispute = await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        parties,
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
 
       const result = partyAction(
         trade.state,
@@ -636,12 +543,7 @@ export const $markPaid = createServerFn({ method: "POST" })
 
     const parties = await partyTrade(userId, data.tradeId);
     await db.transaction(async (tx) => {
-      const { trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        parties,
-      );
+      const { trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
 
       const result = partyAction(
         trade.state,
@@ -651,8 +553,7 @@ export const $markPaid = createServerFn({ method: "POST" })
           by,
         },
         {
-          deadlinePassed:
-            trade.state.status === "accepted" && (await isDue(tx, trade)),
+          deadlinePassed: trade.state.status === "accepted" && (await isDue(tx, trade)),
           arrived: false,
         },
       );
@@ -687,20 +588,14 @@ export const $confirmPayment = createServerFn({ method: "POST" })
 
     const parties = await partyTrade(userId, data.tradeId);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        parties,
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
 
       const item = trade.items.findIndex(({ id }) => id === data.itemId);
       const result = partyAction(
         trade.state,
         { type: "confirm_payment", item, by },
         {
-          deadlinePassed:
-            trade.state.status === "accepted" && (await isDue(tx, trade)),
+          deadlinePassed: trade.state.status === "accepted" && (await isDue(tx, trade)),
           arrived: false,
         },
       );
@@ -742,11 +637,7 @@ export const $fetchSubstituteCandidates = createServerFn({ method: "GET" })
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) =>
     readSubstituteCandidates(
-      await readSubstituteTarget(
-        context.session.user.id,
-        data.tradeId,
-        data.itemId,
-      ),
+      await readSubstituteTarget(context.session.user.id, data.tradeId, data.itemId),
     ),
   );
 
@@ -769,31 +660,17 @@ export const $acceptSubstitute = createServerFn({ method: "POST" })
       window: "10 minutes",
     });
 
-    const target = await readSubstituteTarget(
-      userId,
-      data.tradeId,
-      data.itemId,
-    );
-    const transfer = await readSubstituteTransfer(
-      target,
-      data.tokenId,
-      data.hash,
-    );
+    const target = await readSubstituteTarget(userId, data.tradeId, data.itemId);
+    const transfer = await readSubstituteTransfer(target, data.tokenId, data.hash);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        data.tradeId,
-        target,
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, target);
 
       const item = trade.items.findIndex(({ id }) => id === data.itemId);
       const result = partyAction(
         trade.state,
         { type: "accept_substitute", item, by },
         {
-          deadlinePassed:
-            trade.state.status === "accepted" && (await isDue(tx, trade)),
+          deadlinePassed: trade.state.status === "accepted" && (await isDue(tx, trade)),
           arrived: false,
         },
       );
@@ -811,10 +688,7 @@ export const $acceptSubstitute = createServerFn({ method: "POST" })
         substituteFrom: transfer.from,
       };
       await refuseClash(
-        tx
-          .update(tradeOfferItems)
-          .set(settled)
-          .where(eq(tradeOfferItems.id, data.itemId)),
+        tx.update(tradeOfferItems).set(settled).where(eq(tradeOfferItems.id, data.itemId)),
         "trade_offer_items_substitute_idx",
         "substitute_unavailable",
       );

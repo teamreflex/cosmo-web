@@ -63,9 +63,7 @@ export const PANEL_WIDTH = 608;
  */
 export function objektInk(text: string | null, background: string) {
   if (text !== null) return text;
-  return contrast("#000000", background) >= contrast("#ffffff", background)
-    ? "#000000"
-    : "#ffffff";
+  return contrast("#000000", background) >= contrast("#ffffff", background) ? "#000000" : "#ffffff";
 }
 
 /**
@@ -79,16 +77,10 @@ export function objektNameLabel(collection: {
   class: string;
 }) {
   if (collection.class === "Unit") {
-    const members = collection.members.filter(
-      (member) => member !== collection.member,
-    );
-    return members.length === 0
-      ? "unit"
-      : `unit · ${new Intl.ListFormat("en").format(members)}`;
+    const members = collection.members.filter((member) => member !== collection.member);
+    return members.length === 0 ? "unit" : `unit · ${new Intl.ListFormat("en").format(members)}`;
   }
-  return collection.member.toLowerCase() === collection.artist
-    ? "group"
-    : "name";
+  return collection.member.toLowerCase() === collection.artist ? "group" : "name";
 }
 
 /**

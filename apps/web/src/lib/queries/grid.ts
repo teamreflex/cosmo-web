@@ -1,21 +1,13 @@
 import type { GridSummary } from "@/lib/universal/grid";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
 import { queryOptions } from "@tanstack/react-query";
-import {
-  $fetchGridCollections,
-  $fetchGridSeason,
-  $fetchGridSummary,
-} from "../functions/grid";
+import { $fetchGridCollections, $fetchGridSeason, $fetchGridSummary } from "../functions/grid";
 
 /**
  * Fetch the grid summary for an address and artist: every member's, or one member's. The
  * artist's summary holds each member's, so a member opened from the overview reads nothing more.
  */
-export const gridSummaryQuery = (
-  address: string,
-  artist: ValidArtist,
-  member?: string,
-) =>
+export const gridSummaryQuery = (address: string, artist: ValidArtist, member?: string) =>
   queryOptions({
     queryKey: ["grid-summary", address, artist, member ?? null],
     queryFn: ({ signal, client }): GridSummary | Promise<GridSummary> =>

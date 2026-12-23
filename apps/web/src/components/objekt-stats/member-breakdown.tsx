@@ -12,15 +12,10 @@ type Props = {
   data: Record<string, HourlyBreakdown[]>;
 };
 
-export default function MemberBreakdown({
-  artists,
-  selectedArtists,
-  data,
-}: Props) {
+export default function MemberBreakdown({ artists, selectedArtists, data }: Props) {
   // initialize checked members with the members of the selected artist
   const [checked, setChecked] = useState(() => {
-    const artist =
-      artists.find((a) => selectedArtists.includes(a.id)) ?? artists[0];
+    const artist = artists.find((a) => selectedArtists.includes(a.id)) ?? artists[0];
     return artist?.artistMembers.map((member) => member.name) ?? [];
   });
 
@@ -34,16 +29,10 @@ export default function MemberBreakdown({
       <Card>
         <CardContent className="pt-6 pl-0">
           {checked.length > 0 ? (
-            <MemberChart
-              artists={artists}
-              data={data}
-              selectedMembers={checked}
-            />
+            <MemberChart artists={artists} data={data} selectedMembers={checked} />
           ) : (
             <div className="flex h-96 w-full items-center justify-center">
-              <p className="text-sm font-semibold">
-                {m.objekt_stats_no_members()}
-              </p>
+              <p className="text-sm font-semibold">{m.objekt_stats_no_members()}</p>
             </div>
           )}
         </CardContent>

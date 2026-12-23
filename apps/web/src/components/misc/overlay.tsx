@@ -3,9 +3,5 @@ type Props = {
 };
 
 export default function Overlay({ children }: Props) {
-  return (
-    <div className="fixed right-2 bottom-2 z-40 flex flex-col gap-2">
-      {children}
-    </div>
-  );
+  return <div className="fixed right-2 bottom-2 z-40 flex flex-col gap-2">{children}</div>;
 }

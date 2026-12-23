@@ -1,17 +1,9 @@
 import StatsPageCardImage from "@/components/og/stats-page-card-image";
 import { indexer } from "@/lib/server/db/indexer";
 import { fetchCollectionTotal } from "@/lib/server/objekts/filter-data.server";
-import {
-  fetchCardArtists,
-  fetchCardImages,
-  renderOgCard,
-} from "@/lib/server/og-card.server";
+import { fetchCardArtists, fetchCardImages, renderOgCard } from "@/lib/server/og-card.server";
 import type { StatsPageCard } from "@/lib/universal/stats-page-card";
-import {
-  collections,
-  collectionStats,
-  transfers,
-} from "@apollo/database/indexer/schema";
+import { collections, collectionStats, transfers } from "@apollo/database/indexer/schema";
 import { count, getTableName, sql } from "drizzle-orm";
 
 /**
@@ -22,9 +14,7 @@ import { count, getTableName, sql } from "drizzle-orm";
 export async function fetchStatsPageCard(): Promise<StatsPageCard> {
   const [totals] = await indexer
     .select({
-      objekts: sql`coalesce(sum(${collectionStats.objektCount}), 0)`.mapWith(
-        Number,
-      ),
+      objekts: sql`coalesce(sum(${collectionStats.objektCount}), 0)`.mapWith(Number),
       transfers:
         sql`(select reltuples from pg_class where oid = ${getTableName(transfers)}::regclass)`.mapWith(
           Number,
@@ -44,9 +34,7 @@ export async function fetchStatsPageCard(): Promise<StatsPageCard> {
     transfers: totals?.transfers ?? 0,
     artists: (await fetchCardArtists()).map((artist) => ({
       ...artist,
-      collections:
-        byArtist.find((row) => row.artist === artist.id.toLowerCase())
-          ?.collections ?? 0,
+      collections: byArtist.find((row) => row.artist === artist.id.toLowerCase())?.collections ?? 0,
     })),
   };
 }

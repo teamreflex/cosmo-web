@@ -91,10 +91,7 @@ async function readStaffTradeParties(staffId: string, tradeId: string) {
 export async function actOnTrade(
   staffId: string,
   { tradeId, reportId }: { tradeId: string; reportId: string | null },
-  event: Extract<
-    TradeEvent,
-    { type: "staff_complete" | "staff_cancel" | "staff_extend" }
-  >,
+  event: Extract<TradeEvent, { type: "staff_complete" | "staff_cancel" | "staff_extend" }>,
   act: (
     tx: WebTx,
     trade: LockedTrade,
@@ -165,11 +162,7 @@ export async function completeAsStaff(
  */
 export async function remindTradeParty(
   staffId: string,
-  {
-    tradeId,
-    reportId,
-    side,
-  }: { tradeId: string; reportId: string | null; side: TradeSide },
+  { tradeId, reportId, side }: { tradeId: string; reportId: string | null; side: TradeSide },
 ) {
   const parties = await readStaffTradeParties(staffId, tradeId);
 
@@ -193,10 +186,7 @@ export async function remindTradeParty(
         eq(tradeMessages.kind, "event"),
         sql`${tradeMessages.event}->>'type' = 'party_reminded'`,
         sql`${tradeMessages.event}->>'side' = ${side}`,
-        gt(
-          tradeMessages.createdAt,
-          sql`now() - make_interval(hours => ${REMINDER_GAP_HOURS})`,
-        ),
+        gt(tradeMessages.createdAt, sql`now() - make_interval(hours => ${REMINDER_GAP_HOURS})`),
       ),
     );
     if (recent > 0) refuseTrade("trade_reminder_recent");

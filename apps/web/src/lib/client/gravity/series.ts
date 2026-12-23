@@ -1,10 +1,5 @@
 import type { PollSlotModel } from "./slots";
-import type {
-  ChartSegment,
-  FinalizedReveals,
-  Reveal,
-  RevealedSegments,
-} from "./types";
+import type { ChartSegment, FinalizedReveals, Reveal, RevealedSegments } from "./types";
 
 /** Trajectory lines a single poll draws, for its leading candidates. */
 export const TOP_CANDIDATE_COUNT = 3;
@@ -69,10 +64,7 @@ export function slotLineCount(model: PollSlotModel): number {
  * client and the server sharing a timezone. Votes falling outside the segments
  * are dropped, as they are server-side.
  */
-export function bucketReveals(
-  chartData: ChartSegment[],
-  reveals: Reveal[],
-): RevealedSegments {
+export function bucketReveals(chartData: ChartSegment[], reveals: Reveal[]): RevealedSegments {
   const segmentCount = chartData.length;
   const firstSegment = chartData[0];
   const amounts = new Map<number, number[]>();
@@ -82,9 +74,7 @@ export function bucketReveals(
     const origin = Date.parse(firstSegment.timestamp);
 
     for (const reveal of reveals) {
-      const index = Math.floor(
-        (Date.parse(reveal.createdAt) - origin) / SEGMENT_MS,
-      );
+      const index = Math.floor((Date.parse(reveal.createdAt) - origin) / SEGMENT_MS);
       if (index < 0 || index >= segmentCount) continue;
       if (index > frontier) frontier = index;
 
@@ -121,12 +111,7 @@ export function finalizedSegments(
 
   return {
     revealCount,
-    amounts: new Map(
-      finalized.segments.map((segment) => [
-        segment.candidateId,
-        segment.amounts,
-      ]),
-    ),
+    amounts: new Map(finalized.segments.map((segment) => [segment.candidateId, segment.amounts])),
     frontierSegmentIndex: frontier,
   };
 }

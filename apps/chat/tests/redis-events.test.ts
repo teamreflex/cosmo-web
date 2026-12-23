@@ -1,8 +1,5 @@
 import { USER_EVENTS_CHANNEL } from "@apollo/auth/events";
-import {
-  TRADE_EVENTS_CHANNEL,
-  tradeUpdateMessage,
-} from "@apollo/trades/events";
+import { TRADE_EVENTS_CHANNEL, tradeUpdateMessage } from "@apollo/trades/events";
 import { expect, test } from "bun:test";
 import { Effect, Layer, Queue, Stream } from "effect";
 import { Redis } from "effect/persistence";
@@ -28,15 +25,13 @@ function fakeRedis() {
       subscribe: (channel, onMessage) =>
         Effect.acquireRelease(
           Effect.sync(() => {
-            const deliver = (message: string) =>
-              onMessage({ channel, message });
+            const deliver = (message: string) => onMessage({ channel, message });
             const set = subscribers.get(channel) ?? new Set();
             set.add(deliver);
             subscribers.set(channel, set);
             return deliver;
           }),
-          (deliver) =>
-            Effect.sync(() => subscribers.get(channel)?.delete(deliver)),
+          (deliver) => Effect.sync(() => subscribers.get(channel)?.delete(deliver)),
         ).pipe(Effect.as(Effect.never)),
       connect: Effect.die("unused"),
     }),
@@ -47,9 +42,7 @@ function fakeRedis() {
 // chat signals the trade in lower case, whichever spelling the publisher sent
 const TRADE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
-const settle = Effect.promise(
-  () => new Promise((resolve) => setTimeout(resolve, 5)),
-);
+const settle = Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 5)));
 
 test("trade updates signal the trade, and user events end the user's chat", async () => {
   const redis = fakeRedis();
@@ -85,14 +78,8 @@ test("trade updates signal the trade, and user events end the user's chat", asyn
       // a message chat can't read is skipped, not the end of its subscription
       redis.publish(TRADE_EVENTS_CHANNEL, "not json");
       redis.publish(USER_EVENTS_CHANNEL, "{}");
-      redis.publish(
-        TRADE_EVENTS_CHANNEL,
-        tradeUpdateMessage(TRADE.toUpperCase()),
-      );
-      redis.publish(
-        USER_EVENTS_CHANNEL,
-        JSON.stringify({ type: "disconnect", userId: "alice" }),
-      );
+      redis.publish(TRADE_EVENTS_CHANNEL, tradeUpdateMessage(TRADE.toUpperCase()));
+      redis.publish(USER_EVENTS_CHANNEL, JSON.stringify({ type: "disconnect", userId: "alice" }));
       redis.publish(
         USER_EVENTS_CHANNEL,
         JSON.stringify({ type: "banned", userId: "bob", expiresAt: null }),
@@ -101,10 +88,7 @@ test("trade updates signal the trade, and user events end the user's chat", asyn
         USER_EVENTS_CHANNEL,
         JSON.stringify({ type: "role-changed", userId: "carol", role: "user" }),
       );
-      redis.publish(
-        USER_EVENTS_CHANNEL,
-        JSON.stringify({ type: "unbanned", userId: "dave" }),
-      );
+      redis.publish(USER_EVENTS_CHANNEL, JSON.stringify({ type: "unbanned", userId: "dave" }));
       yield* settle;
 
       expect(yield* Queue.take(signals)).toBe(TRADE);

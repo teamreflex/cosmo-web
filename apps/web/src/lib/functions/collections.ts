@@ -1,11 +1,7 @@
 import { $fetchFilterData } from "@/lib/functions/core";
 import { indexer } from "@/lib/server/db/indexer";
 import { staffMiddleware } from "@/lib/server/middlewares";
-import {
-  generateCollectionMediaKey,
-  getPresignedUploadUrl,
-  r2,
-} from "@/lib/server/r2.server";
+import { generateCollectionMediaKey, getPresignedUploadUrl, r2 } from "@/lib/server/r2.server";
 import { getRequestSignal } from "@/lib/server/request.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { updateCollectionSchema } from "@/lib/universal/schema/collections";
@@ -110,14 +106,12 @@ export const $updateCollection = createServerFn({ method: "POST" })
 
     const { seasons, classes } = await $fetchFilterData();
 
-    const artistSeasons =
-      seasons.find((s) => s.artistId === artist)?.seasons ?? [];
+    const artistSeasons = seasons.find((s) => s.artistId === artist)?.seasons ?? [];
     if (!artistSeasons.includes(data.season)) {
       throw new ExpectedError("invalid_season_for_artist");
     }
 
-    const artistClasses =
-      classes.find((c) => c.artistId === artist)?.classes ?? [];
+    const artistClasses = classes.find((c) => c.artistId === artist)?.classes ?? [];
     if (!artistClasses.includes(data.class)) {
       throw new ExpectedError("invalid_class_for_artist");
     }
@@ -229,11 +223,7 @@ export const $getCollectionMediaUploadUrl = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const key = generateCollectionMediaKey(
-      data.artist.toLowerCase(),
-      data.slug,
-      data.objektClass,
-    );
+    const key = generateCollectionMediaKey(data.artist.toLowerCase(), data.slug, data.objektClass);
 
     return getPresignedUploadUrl({
       key,

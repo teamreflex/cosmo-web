@@ -1,8 +1,4 @@
-import {
-  observeWindowOffset,
-  useVirtualizer,
-  useWindowVirtualizer,
-} from "@tanstack/react-virtual";
+import { observeWindowOffset, useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import type { RefObject } from "react";
 
@@ -27,13 +23,7 @@ type Options = {
  * until the lock lifts, so the offset comes from `<body>` while it holds, or
  * the grid would render its top rows under a page scrolled further down.
  */
-export function useGridVirtualizer({
-  count,
-  lanes,
-  gap,
-  itemHeight,
-  container,
-}: Options) {
+export function useGridVirtualizer({ count, lanes, gap, itemHeight, container }: Options) {
   "use no memo";
   // oxlint-disable-next-line react/incompatible-library -- this hook already opts out of the compiler
   const virtualizer = useWindowVirtualizer({

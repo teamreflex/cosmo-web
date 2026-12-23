@@ -7,10 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
-import {
-  marketActivityQuery,
-  marketSummaryQuery,
-} from "@/lib/queries/market-activity";
+import { marketActivityQuery, marketSummaryQuery } from "@/lib/queries/market-activity";
 import {
   type MarketActivityFilters,
   marketActivityStatuses,
@@ -34,19 +31,15 @@ export const Route = createFileRoute("/admin/market")({
       status: deps.status,
     } satisfies MarketActivityFilters,
   }),
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ trade: ["view"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ trade: ["view"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.query(marketSummaryQuery),
-      context.queryClient.infiniteQuery(
-        marketActivityQuery(context.marketFilters),
-      ),
+      context.queryClient.infiniteQuery(marketActivityQuery(context.marketFilters)),
     ]);
   },
-  head: () =>
-    defineHead({ title: m.admin_market_title(), canonical: "/admin/market" }),
+  head: () => defineHead({ title: m.admin_market_title(), canonical: "/admin/market" }),
   pendingComponent: PendingComponent,
   component: RouteComponent,
 });
@@ -75,11 +68,7 @@ function MarketActivity({ filters }: { filters: MarketActivityFilters }) {
           <h1 className="text-lg font-semibold">{m.admin_market_title()}</h1>
           <StaffRoleMeta className="ml-auto md:hidden" />
         </div>
-        <MarketToolbar
-          filters={filters}
-          onRefresh={setSeen}
-          className="md:@3xl:flex-1"
-        />
+        <MarketToolbar filters={filters} onRefresh={setSeen} className="md:@3xl:flex-1" />
       </div>
 
       <MarketSummary />

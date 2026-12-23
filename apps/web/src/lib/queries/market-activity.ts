@@ -1,11 +1,5 @@
-import {
-  $fetchMarketActivity,
-  $fetchMarketSummary,
-} from "@/lib/functions/staff-trades";
-import type {
-  MarketActivityCursor,
-  MarketActivityFilters,
-} from "@/lib/universal/market-activity";
+import { $fetchMarketActivity, $fetchMarketSummary } from "@/lib/functions/staff-trades";
+import type { MarketActivityCursor, MarketActivityFilters } from "@/lib/universal/market-activity";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 // the feed and the summary, which the page's Refresh button refetches together
@@ -18,8 +12,7 @@ export const marketActivityKey = ["admin", "market"] as const;
 export function marketActivityQuery(filters: MarketActivityFilters) {
   return infiniteQueryOptions({
     queryKey: [...marketActivityKey, "feed", filters],
-    queryFn: ({ pageParam }) =>
-      $fetchMarketActivity({ data: { ...filters, cursor: pageParam } }),
+    queryFn: ({ pageParam }) => $fetchMarketActivity({ data: { ...filters, cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     staleTime: "static",

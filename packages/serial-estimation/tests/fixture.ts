@@ -1,8 +1,4 @@
-import type {
-  CollectionObjekts,
-  ObjektSerial,
-  SerialUpdate,
-} from "../src/types";
+import type { CollectionObjekts, ObjektSerial, SerialUpdate } from "../src/types";
 
 /**
  * A collection exported from the indexer by `scripts/export-fixture.ts`.
@@ -41,9 +37,7 @@ export function hideSerials(
 /**
  * Estimated serials keyed by token id.
  */
-export function serialsOf(
-  updates: readonly SerialUpdate[],
-): Map<number, number> {
+export function serialsOf(updates: readonly SerialUpdate[]): Map<number, number> {
   return new Map(updates.map((update) => [update.tokenId, update.serial]));
 }
 
@@ -55,7 +49,5 @@ export function misses(
   estimates: ReadonlyMap<number, number>,
   drift = 0,
 ): [number, number][] {
-  return [...truth].filter(
-    ([tokenId, serial]) => estimates.get(tokenId) !== serial + drift,
-  );
+  return [...truth].filter(([tokenId, serial]) => estimates.get(tokenId) !== serial + drift);
 }

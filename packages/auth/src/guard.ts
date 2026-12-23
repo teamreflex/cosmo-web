@@ -24,9 +24,7 @@ export function isDemotion(from: Role, to: Role) {
  * A comma-separated list of email domains, trimmed and lowercased. Empty
  * entries are dropped, so an empty or unset value protects nobody.
  */
-export function parseEmailDomains(
-  value: string | undefined,
-): ReadonlySet<string> {
+export function parseEmailDomains(value: string | undefined): ReadonlySet<string> {
   return new Set(
     (value ?? "")
       .split(",")
@@ -52,20 +50,14 @@ export function hasEmailDomain(email: string, domains: ReadonlySet<string>) {
  * accepts an email of any length.
  */
 export function hasDeliverableEmail(email: string) {
-  return (
-    z.email().max(254).safeParse(email).success &&
-    !email.toLowerCase().endsWith(".invalid")
-  );
+  return z.email().max(254).safeParse(email).success && !email.toLowerCase().endsWith(".invalid");
 }
 
 /**
  * Whether the account has an address mail can go to: a verified one, or an unverified one that
  * `hasDeliverableEmail()` accepts.
  */
-export function hasMailableEmail(account: {
-  email: string;
-  emailVerified: boolean;
-}) {
+export function hasMailableEmail(account: { email: string; emailVerified: boolean }) {
   return account.emailVerified || hasDeliverableEmail(account.email);
 }
 
@@ -91,9 +83,7 @@ export function protectionFor(
   account: { email: string; emailVerified: boolean },
   domains: ReadonlySet<string>,
 ) {
-  return can(viewer, { user: ["ban"] })
-    ? isProtectedAccount(account, domains)
-    : null;
+  return can(viewer, { user: ["ban"] }) ? isProtectedAccount(account, domains) : null;
 }
 
 /**
@@ -110,8 +100,7 @@ export function isBanActive(
 /**
  * A staff change to an account's access or role.
  */
-export type UserChange =
-  { kind: "ban" } | { kind: "unban" } | { kind: "set-role"; role: Role };
+export type UserChange = { kind: "ban" } | { kind: "unban" } | { kind: "set-role"; role: Role };
 
 export type UserChangeRefusal = "protected-user" | "self-ban" | "self-demotion";
 

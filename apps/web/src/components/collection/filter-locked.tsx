@@ -1,8 +1,6 @@
 import { m } from "@/i18n/messages";
 import FilterChip from "./filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "./single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "./single-select-list";
 
 type LockedValue = "all" | "hide";
 
@@ -44,12 +42,7 @@ export default function LockedFilter({ showLocked, setShowLocked }: Props) {
       width={240}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

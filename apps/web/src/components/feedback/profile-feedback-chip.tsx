@@ -9,10 +9,7 @@ import {
   roleNames,
 } from "@/lib/client/feedback";
 import { formatCount, partyName } from "@/lib/client/trade-listings";
-import {
-  feedbackEntriesQuery,
-  feedbackSummaryQuery,
-} from "@/lib/queries/feedback";
+import { feedbackEntriesQuery, feedbackSummaryQuery } from "@/lib/queries/feedback";
 import {
   type FeedbackChipView,
   feedbackChipView,
@@ -22,11 +19,7 @@ import {
 } from "@/lib/universal/feedback";
 import { cn } from "@/lib/utils";
 import { feedbackRatings, feedbackRoles } from "@apollo/database/web/types";
-import {
-  IconArrowRight,
-  IconArrowsExchange,
-  IconChevronRight,
-} from "@tabler/icons-react";
+import { IconArrowRight, IconArrowsExchange, IconChevronRight } from "@tabler/icons-react";
 import {
   noop,
   useQueryClient,
@@ -37,11 +30,7 @@ import { Link, useMatch } from "@tanstack/react-router";
 import { type PropsWithChildren, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { capsule } from "../profile/capsule";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "../ui/hover-card";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "../ui/hover-card";
 import { Skeleton } from "../ui/skeleton";
 import { Timestamp } from "../ui/timestamp";
 import { FeedbackComment } from "./feedback-text";
@@ -54,8 +43,7 @@ const hoverQuery = "(hover: hover)";
 const heading = "text-xs font-medium text-muted-foreground";
 
 // the link's own page shows it as active, where it has nowhere further to lead
-const activeClass =
-  "data-[status=active]:border-cosmo data-[status=active]:text-foreground";
+const activeClass = "data-[status=active]:border-cosmo data-[status=active]:text-foreground";
 
 type Props = {
   address: string;
@@ -86,17 +74,12 @@ function FeedbackChip({ address, username, hasAccount }: Props) {
   const queryClient = useQueryClient();
   const { data: summary } = useSuspenseQuery(feedbackSummaryQuery(address));
   const onFeedbackPage =
-    useMatch({ from: "/@{$username}/feedback", shouldThrow: false }) !==
-    undefined;
+    useMatch({ from: "/@{$username}/feedback", shouldThrow: false }) !== undefined;
   const view = feedbackChipView(summary);
 
   if (view.kind === "none") {
     return hasAccount ? (
-      <Link
-        to="/@{$username}/feedback"
-        params={{ username }}
-        className={cn(capsule, activeClass)}
-      >
+      <Link to="/@{$username}/feedback" params={{ username }} className={cn(capsule, activeClass)}>
         <IconArrowsExchange aria-hidden className="size-3.5" />
         {m.feedback_badge_none()}
         <ChipChevron />
@@ -116,8 +99,7 @@ function FeedbackChip({ address, username, hasAccount }: Props) {
     <HoverCard
       onOpenChange={(open, details) => {
         // the card would only repeat the page it links to
-        if (open && (onFeedbackPage || !window.matchMedia(hoverQuery).matches))
-          details.cancel();
+        if (open && (onFeedbackPage || !window.matchMedia(hoverQuery).matches)) details.cancel();
       }}
     >
       <HoverCardTrigger
@@ -131,12 +113,7 @@ function FeedbackChip({ address, username, hasAccount }: Props) {
         <ChipLabel view={view} />
         <ChipChevron />
       </HoverCardTrigger>
-      <HoverCardContent
-        align="start"
-        sideOffset={8}
-        collisionPadding={16}
-        className="w-80 p-0"
-      >
+      <HoverCardContent align="start" sideOffset={8} collisionPadding={16} className="w-80 p-0">
         <FeedbackCard
           summary={summary}
           isNew={view.kind === "counts" && view.isNew}
@@ -154,26 +131,17 @@ function FeedbackChip({ address, username, hasAccount }: Props) {
  * Counts read each rating's sign and number, then "new" while the profile
  * has few ratings.
  */
-function ChipLabel({
-  view,
-}: {
-  view: Exclude<FeedbackChipView, { kind: "none" }>;
-}) {
+function ChipLabel({ view }: { view: Exclude<FeedbackChipView, { kind: "none" }> }) {
   const locale = getLocale();
 
   if (view.kind === "percent") {
     const percent = formatPercentPositive(view.percent, locale);
-    const percentClass = cn(
-      "font-semibold",
-      percentStyle(view.percent) ?? "text-foreground",
-    );
+    const percentClass = cn("font-semibold", percentStyle(view.percent) ?? "text-foreground");
     return (
       <>
         <IconArrowsExchange aria-hidden className="size-3.5" />
         <span className="max-md:sr-only">
-          <span className={percentClass}>
-            {m.feedback_badge_positive({ percent })}
-          </span>
+          <span className={percentClass}>{m.feedback_badge_positive({ percent })}</span>
           {" · "}
           {formatRatings(view.total)}
         </span>
@@ -195,9 +163,7 @@ function ChipLabel({
         return (
           <span key={rating} className="inline-flex items-center gap-0.5">
             <style.icon aria-hidden className={cn("size-3.5", style.text)} />
-            <span className="font-semibold text-foreground">
-              {formatCount(count)}
-            </span>
+            <span className="font-semibold text-foreground">{formatCount(count)}</span>
             <span className="sr-only">{style.label()}</span>
           </span>
         );
@@ -208,12 +174,7 @@ function ChipLabel({
 }
 
 function ChipChevron() {
-  return (
-    <IconChevronRight
-      aria-hidden
-      className="size-3 group-data-[status=active]:hidden"
-    />
-  );
+  return <IconChevronRight aria-hidden className="size-3 group-data-[status=active]:hidden" />;
 }
 
 function NewTag() {
@@ -260,21 +221,14 @@ function FeedbackCard({
           <span className="flex flex-col items-end gap-1 text-end">
             {summary.percent === null ? (
               <>
-                <span className="text-sm font-semibold">
-                  {formatRatings(summary.total)}
-                </span>
+                <span className="text-sm font-semibold">{formatRatings(summary.total)}</span>
                 <span className="text-xs text-muted-foreground">
                   {m.feedback_page_percent_none()}
                 </span>
               </>
             ) : (
               <>
-                <span
-                  className={cn(
-                    "text-sm font-semibold",
-                    percentStyle(summary.percent),
-                  )}
-                >
+                <span className={cn("text-sm font-semibold", percentStyle(summary.percent))}>
                   {m.feedback_badge_positive({
                     percent: formatPercentPositive(summary.percent, locale),
                   })}
@@ -287,22 +241,14 @@ function FeedbackCard({
           </span>
         </div>
 
-        <RatingShareBar
-          counts={summary.counts}
-          className="h-1.5 rounded-full"
-        />
+        <RatingShareBar counts={summary.counts} className="h-1.5 rounded-full" />
 
         <div className="flex flex-col gap-1.5">
           {feedbackRatings.map((rating) => {
             const style = ratingStyles[rating];
             return (
               <div key={rating} className="flex justify-between gap-3 text-sm">
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1.5 font-medium",
-                    style.text,
-                  )}
-                >
+                <span className={cn("inline-flex items-center gap-1.5 font-medium", style.text)}>
                   <style.icon aria-hidden className="size-4 shrink-0" />
                   {style.label()}
                 </span>
@@ -319,9 +265,7 @@ function FeedbackCard({
         <div className="grid grid-cols-3 gap-2">
           {feedbackRoles.map((role) => (
             <span key={role} className="flex flex-col gap-0.5">
-              <span className="text-xs text-muted-foreground">
-                {roleNames[role]()}
-              </span>
+              <span className="text-xs text-muted-foreground">{roleNames[role]()}</span>
               <span
                 className={cn(
                   "font-mono text-sm tabular-nums",
@@ -353,10 +297,7 @@ function FeedbackCard({
   );
 }
 
-function CardSection({
-  title,
-  children,
-}: PropsWithChildren<{ title: string }>) {
+function CardSection({ title, children }: PropsWithChildren<{ title: string }>) {
   return (
     <section className="flex flex-col gap-2.5 border-t border-border px-4 py-3.5">
       <h3 className={heading}>{title}</h3>
@@ -367,9 +308,7 @@ function CardSection({
 
 // the two newest visible ratings, any rating, one line each
 function LatestFeedback({ address }: { address: string }) {
-  const { data } = useSuspenseInfiniteQuery(
-    feedbackEntriesQuery(address, feedbackSearchDefaults),
-  );
+  const { data } = useSuspenseInfiniteQuery(feedbackEntriesQuery(address, feedbackSearchDefaults));
   const entries = data.pages.at(0)?.rows.slice(0, 2) ?? [];
   if (entries.length === 0) return null;
 
@@ -379,10 +318,7 @@ function LatestFeedback({ address }: { address: string }) {
         <div key={entry.id} className="flex min-w-0 items-start gap-2">
           <RatingIcon rating={entry.rating} className="mt-0.5 size-3.5" />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <FeedbackComment
-              text={entry.comment}
-              className="truncate text-sm"
-            />
+            <FeedbackComment text={entry.comment} className="truncate text-sm" />
             <span className="truncate text-xs text-muted-foreground">
               {partyName(entry.rater)} · {ratedRoleLabels[entry.role]()} ·{" "}
               <Timestamp date={entry.createdAt} relative="narrow" />

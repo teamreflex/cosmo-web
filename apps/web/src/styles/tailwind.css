@@ -16,9 +16,8 @@
   src: url(@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2)
     format("woff2-variations");
   unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
-    U+2215, U+FEFF, U+FFFD;
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /* cosmo header font */
@@ -82,9 +81,8 @@
   src: url(@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2)
     format("woff2-variations");
   unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
-    U+2215, U+FEFF, U+FFFD;
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @theme inline {
@@ -93,9 +91,8 @@
   --font-cosmo: "HalvarBreitBd", "HalvarBreitBd fallback", sans-serif;
   --font-objekt: "Helvetica Neue", "Helvetica Neue fallback", sans-serif;
   --font-mono:
-    "JetBrains Mono Variable", "JetBrains Mono Variable fallback", ui-monospace,
-    SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
+    "JetBrains Mono Variable", "JetBrains Mono Variable fallback", ui-monospace, SFMono-Regular,
+    Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -209,8 +206,7 @@
 
   /* picked-up tilt + lift for an objekt held in a drag overlay; the back-out
      easing gives a little springy overshoot */
-  --animate-pin-pickup: pin-pickup 220ms cubic-bezier(0.34, 1.56, 0.64, 1)
-    forwards;
+  --animate-pin-pickup: pin-pickup 220ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
   @keyframes pin-pickup {
     from {
       transform: rotate(0deg) scale(1);

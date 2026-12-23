@@ -20,8 +20,7 @@ export type LiveTradesBlocker = {
 export type DeletionBlocker = LiveTradesBlocker;
 
 export type DeletionCheck =
-  | { status: "allowed" }
-  | { status: "blocked"; blockers: [DeletionBlocker, ...DeletionBlocker[]] };
+  { status: "allowed" } | { status: "blocked"; blockers: [DeletionBlocker, ...DeletionBlocker[]] };
 
 export type DeletionBlocked = Extract<DeletionCheck, { status: "blocked" }>;
 
@@ -36,8 +35,7 @@ export type DeleteAccountResult = DeletionBlocked | { status: "deleted" };
  */
 export type DeletionStep = "send-email" | "delete" | "sign-in-again";
 
-export type DeletionAvailability =
-  DeletionBlocked | { status: "allowed"; step: DeletionStep };
+export type DeletionAvailability = DeletionBlocked | { status: "allowed"; step: DeletionStep };
 
 /**
  * How long after signing in a session can delete an account that has no
@@ -54,11 +52,7 @@ export function isFreshSession(createdAt: Date, now: Date) {
   return now.getTime() - createdAt.getTime() < FRESH_SESSION_MINUTES * 60_000;
 }
 
-export function deletionStep(
-  email: string,
-  sessionCreatedAt: Date,
-  now: Date,
-): DeletionStep {
+export function deletionStep(email: string, sessionCreatedAt: Date, now: Date): DeletionStep {
   if (hasDeliverableEmail(email)) {
     return "send-email";
   }
@@ -94,9 +88,7 @@ export function deletionProofRefusal(
  * Combines each blocker check's result: deletion is allowed only when none
  * returned a blocker.
  */
-export function toDeletionCheck(
-  results: readonly (DeletionBlocker | null)[],
-): DeletionCheck {
+export function toDeletionCheck(results: readonly (DeletionBlocker | null)[]): DeletionCheck {
   const [first, ...rest] = results.filter((result) => result !== null);
   return first === undefined
     ? { status: "allowed" }

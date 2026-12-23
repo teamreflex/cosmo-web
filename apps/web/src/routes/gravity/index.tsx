@@ -9,10 +9,7 @@ import TitleHeader from "@/components/ui/title-header";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { artistsQuery, selectedArtistsQuery } from "@/lib/queries/core";
-import {
-  activeGravitiesQuery,
-  paginatedGravitiesQuery,
-} from "@/lib/queries/gravity";
+import { activeGravitiesQuery, paginatedGravitiesQuery } from "@/lib/queries/gravity";
 import { gravityPageCardPath } from "@/lib/universal/gravity-page-card";
 import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { noop, useSuspenseQuery } from "@tanstack/react-query";
@@ -27,12 +24,8 @@ export const Route = createFileRoute("/gravity/")({
     const artistsFilter = selected.length > 0 ? selected : undefined;
 
     // prefetch gravities
-    void context.queryClient
-      .query(activeGravitiesQuery(artistsFilter))
-      .catch(noop);
-    void context.queryClient
-      .infiniteQuery(paginatedGravitiesQuery(artistsFilter))
-      .catch(noop);
+    void context.queryClient.query(activeGravitiesQuery(artistsFilter)).catch(noop);
+    void context.queryClient.infiniteQuery(paginatedGravitiesQuery(artistsFilter)).catch(noop);
 
     const { artists } = await context.queryClient.query({
       ...artistsQuery,
@@ -61,9 +54,7 @@ function RouteComponent() {
   const { artists } = Route.useLoaderData();
 
   const artistsFilter = selected.length > 0 ? selected : undefined;
-  const { data: activeGravities } = useSuspenseQuery(
-    activeGravitiesQuery(artistsFilter),
-  );
+  const { data: activeGravities } = useSuspenseQuery(activeGravitiesQuery(artistsFilter));
 
   return (
     <main className="flex flex-col">

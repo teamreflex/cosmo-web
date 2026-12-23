@@ -417,11 +417,7 @@
   "feedback_badge_positive": "긍정 {percent}",
   "feedback_badge_ratings": [
     {
-      "declarations": [
-        "input count",
-        "input formatted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input formatted", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "평가 {formatted}건"
@@ -1286,11 +1282,7 @@
   ],
   "profile_cosmo_accounts_aria": [
     {
-      "declarations": [
-        "input count",
-        "input names",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input names", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "인증된 코스모 계정: {names}"
@@ -2774,11 +2766,7 @@
   "listing_composer_ratio_options": "옵션 하나가 모두 채워지면 다른 옵션의 일부를 이미 받았더라도 글이 닫힙니다.",
   "listing_composer_ratio_options_short": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "내 {offered}개로는 {count}번만 교환할 수 있어서 어떤 옵션도 채울 수 없습니다."
@@ -3286,11 +3274,7 @@
   "listing_composer_ratio_each_offer": "교환 한 번은 제시한 오브젝트 {#b}{give}{/b}개입니다.",
   "listing_composer_ratio_times_offer": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "{offered}개를 제시했으니 최대 {count}번 교환할 수 있고, 상대가 내 것 중 무엇을 받을지 고릅니다. {offered}(으)로 맞추면 한 번에 모두 교환합니다."

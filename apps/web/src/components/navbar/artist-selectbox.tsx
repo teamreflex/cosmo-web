@@ -27,10 +27,7 @@ export default function ArtistSelectbox() {
         aria-label={m.aria_select_artist()}
       >
         {selected.map((artist) => (
-          <Avatar
-            key={artist.id}
-            className="size-8 rounded-full ring ring-accent"
-          >
+          <Avatar key={artist.id} className="size-8 rounded-full ring ring-accent">
             <AvatarFallback className="rounded-full">A</AvatarFallback>
             <AvatarImage src={artist.logoImageUrl} alt={artist.title} />
           </Avatar>

@@ -76,13 +76,9 @@ const objektRows = z.array(
     confirmed: z.coerce.number().nullable(),
   }),
 );
-const rangeRows = z.array(
-  z.object({ lo: z.coerce.number(), hi: z.coerce.number() }),
-);
+const rangeRows = z.array(z.object({ lo: z.coerce.number(), hi: z.coerce.number() }));
 const tokenIdRows = z.array(z.object({ token_id: z.coerce.number() }));
-const serialRows = z.array(
-  z.object({ token_id: z.coerce.number(), serial: z.coerce.number() }),
-);
+const serialRows = z.array(z.object({ token_id: z.coerce.number(), serial: z.coerce.number() }));
 const recentMintRows = z.array(
   z.object({
     token_id: z.coerce.number(),
@@ -127,10 +123,10 @@ async function loadReservations(
 ): Promise<Reservation[]> {
   // every range overlapping the collection's id span
   const ranges = rangeRows.parse(
-    await em.query(
-      `select lo, hi from serial_reservation where lo < $1 and hi > $2 order by lo`,
-      [Math.max(...tokenIds), Math.min(...tokenIds)],
-    ),
+    await em.query(`select lo, hi from serial_reservation where lo < $1 and hi > $2 order by lo`, [
+      Math.max(...tokenIds),
+      Math.min(...tokenIds),
+    ]),
   );
 
   const spans = reservationSpans(ranges, tokenIds);
@@ -171,9 +167,7 @@ async function loadReservations(
               [collectionId, ...outside.parameters],
             ),
           );
-    reservations.push(
-      toReservation(span, between, witness !== undefined, pending),
-    );
+    reservations.push(toReservation(span, between, witness !== undefined, pending));
   }
   return reservations;
 }
@@ -232,9 +226,7 @@ async function storedTops(
       )
       .map((row) => [row.token_id, row.serial]),
   );
-  return new Map(
-    cached.filter(([, top]) => stored.get(top.tokenId) === top.serial),
-  );
+  return new Map(cached.filter(([, top]) => stored.get(top.tokenId) === top.serial));
 }
 
 /**
@@ -284,9 +276,7 @@ async function estimateNewObjekts(
       ),
     ),
   );
-  const serials = new Map(
-    updates.map((update) => [update.tokenId, update.serial]),
-  );
+  const serials = new Map(updates.map((update) => [update.tokenId, update.serial]));
   for (const objekt of created) {
     objekt.serial = serials.get(Number(objekt.id)) ?? 0;
   }
@@ -349,9 +339,7 @@ async function renumberStored(
       objekt.serial = update.serial;
     }
   }
-  await ctx.store.upsert(
-    [...loaded.values()].sort((a, b) => Number(a.id) - Number(b.id)),
-  );
+  await ctx.store.upsert([...loaded.values()].sort((a, b) => Number(a.id) - Number(b.id)));
   ctx.log.info(`Renumbered ${updates.length} stored objekts`);
 }
 
@@ -396,16 +384,11 @@ async function updateReservations(
   const above = tokenIds
     .filter((tokenId) => previous === undefined || tokenId > previous)
     .sort((a, b) => a - b);
-  const opened = findReservations(
-    previous === undefined ? above : [previous, ...above],
-  );
+  const opened = findReservations(previous === undefined ? above : [previous, ...above]);
   frontier = above.at(-1) ?? previous;
 
   // stored ranges holding a late mint, each with the late mints inside it
-  const late =
-    previous === undefined
-      ? []
-      : tokenIds.filter((tokenId) => tokenId < previous);
+  const late = previous === undefined ? [] : tokenIds.filter((tokenId) => tokenId < previous);
   const split =
     late.length === 0
       ? []
@@ -421,10 +404,9 @@ async function updateReservations(
 
   // replace the split ranges, then add the new ones
   if (split.length > 0) {
-    await em.query(
-      `delete from serial_reservation where lo = any($1::int4[])`,
-      [split.map((range) => range.lo)],
-    );
+    await em.query(`delete from serial_reservation where lo = any($1::int4[])`, [
+      split.map((range) => range.lo),
+    ]);
     ctx.log.info(
       `Split ${split.length} reserved ranges with late mints: ${split.map((range) => `${range.lo}-${range.hi}`).join(", ")} kept ${remaining.map((range) => `${range.lo}-${range.hi}`).join(", ") || "none"}`,
     );
@@ -470,10 +452,7 @@ export async function numberNewObjekts(
   const em = manager(ctx);
 
   // group the chunk's new objekts by collection
-  const byCollection = new Map<
-    string,
-    { collection: CollectionRef; objekts: Objekt[] }
-  >();
+  const byCollection = new Map<string, { collection: CollectionRef; objekts: Objekt[] }>();
   for (const { objekt, collection } of created) {
     const entry = byCollection.get(collection.id) ?? {
       collection: {

@@ -1,18 +1,12 @@
 import { cn } from "@/lib/utils";
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
 
-function HoverCard<Payload>({
-  ...props
-}: PreviewCardPrimitive.Root.Props<Payload>) {
+function HoverCard<Payload>({ ...props }: PreviewCardPrimitive.Root.Props<Payload>) {
   return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />;
 }
 
-function HoverCardTrigger<Payload>({
-  ...props
-}: PreviewCardPrimitive.Trigger.Props<Payload>) {
-  return (
-    <PreviewCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />
-  );
+function HoverCardTrigger<Payload>({ ...props }: PreviewCardPrimitive.Trigger.Props<Payload>) {
+  return <PreviewCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />;
 }
 
 function HoverCardContent({

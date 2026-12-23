@@ -53,9 +53,7 @@ export default function SalePriceOverlay({
           collection={collection}
           badges={badges}
           label={
-            <span className="font-medium tracking-wider uppercase">
-              {m.list_sale_no_price()}
-            </span>
+            <span className="font-medium tracking-wider uppercase">{m.list_sale_no_price()}</span>
           }
           price={
             <span className="font-sans" title={m.list_sale_ask_seller()}>
@@ -99,12 +97,7 @@ export default function SalePriceOverlay({
         };
 
   return rate === null ? (
-    <PriceOverlay
-      collection={collection}
-      badges={badges}
-      price={listed}
-      action={action}
-    />
+    <PriceOverlay collection={collection} badges={badges} price={listed} action={action} />
   ) : (
     <PriceOverlay
       collection={collection}

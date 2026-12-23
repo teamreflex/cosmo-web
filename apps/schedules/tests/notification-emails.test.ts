@@ -10,15 +10,9 @@ function ago(ms: number) {
 }
 
 type Row = Parameters<typeof isEmailable>[0];
-type Recipient = NonNullable<
-  ReturnType<Parameters<typeof planEmails>[0]["recipients"]["get"]>
->;
-type Offer = NonNullable<
-  ReturnType<Parameters<typeof planEmails>[0]["offers"]["get"]>
->;
-type Item = NonNullable<
-  ReturnType<Parameters<typeof planEmails>[0]["items"]["get"]>
->[number];
+type Recipient = NonNullable<ReturnType<Parameters<typeof planEmails>[0]["recipients"]["get"]>>;
+type Offer = NonNullable<ReturnType<Parameters<typeof planEmails>[0]["offers"]["get"]>>;
+type Item = NonNullable<ReturnType<Parameters<typeof planEmails>[0]["items"]["get"]>>[number];
 
 // an unread offer @Kairu received a minute ago
 function row(overrides: Partial<Row> = {}): Row {
@@ -98,9 +92,7 @@ describe("isEmailable", () => {
   });
 
   it("takes a read row that staff sent", () => {
-    expect(isEmailable(row({ type: "trade_reminder", readAt: NOW }), NOW)).toBe(
-      true,
-    );
+    expect(isEmailable(row({ type: "trade_reminder", readAt: NOW }), NOW)).toBe(true);
   });
 });
 
@@ -108,10 +100,7 @@ describe("planEmails", () => {
   it.each([
     ["has no verified email", { emailVerified: false }],
     ["is banned", { banned: true }],
-    [
-      "opted out of the row's type",
-      { emailNotifications: setCategoryEnabled(0, "offers", false) },
-    ],
+    ["opted out of the row's type", { emailNotifications: setCategoryEnabled(0, "offers", false) }],
   ] as const)("mails nothing to a recipient who %s", (_, recipient) => {
     expect(plan([row()], recipient)).toEqual([]);
   });
@@ -196,18 +185,8 @@ describe("planEmails", () => {
 
   it.each([
     ["a first offer", { parentId: null, parentCounter: false }, false, false],
-    [
-      "a counter to an offer",
-      { parentId: "parent", parentCounter: false },
-      true,
-      false,
-    ],
-    [
-      "a counter to a counter",
-      { parentId: "parent", parentCounter: true },
-      true,
-      true,
-    ],
+    ["a counter to an offer", { parentId: "parent", parentCounter: false }, true, false],
+    ["a counter to a counter", { parentId: "parent", parentCounter: true }, true, true],
   ] as const)("says whether an answer is to %s", (_, offer, counter, again) => {
     const [email] = plan(
       [
@@ -247,14 +226,8 @@ describe("planEmails", () => {
   it.each([
     ["was withdrawn", { cancelRequestedBy: null }],
     ["was replaced by the recipient's own", { cancelRequestedBy: "to" }],
-    [
-      "outlived its cancelled trade",
-      { status: "cancelled", cancelRequestedBy: "from" },
-    ],
-    [
-      "outlived its completed trade",
-      { status: "completed", cancelRequestedBy: "from" },
-    ],
+    ["outlived its cancelled trade", { status: "cancelled", cancelRequestedBy: "from" }],
+    ["outlived its completed trade", { status: "completed", cancelRequestedBy: "from" }],
   ] as const)("drops a request to cancel that %s", (_, offer) => {
     expect(plan([cancelRequested], {}, offer)).toEqual([]);
   });
@@ -286,11 +259,7 @@ describe("planEmails", () => {
   });
 
   it.each([
-    [
-      "to an unverified address that can't take mail",
-      { emailVerified: false, email: "kairu" },
-      {},
-    ],
+    ["to an unverified address that can't take mail", { emailVerified: false, email: "kairu" }, {}],
     ["about a trade that has ended", {}, { status: "cancelled" }],
   ] as const)("drops a reminder %s", (_, recipient, offer) => {
     expect(plan([reminder], recipient, offer)).toEqual([]);

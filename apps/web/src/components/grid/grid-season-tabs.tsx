@@ -35,13 +35,10 @@ export default function GridSeasonTabs(props: Props) {
    * button's `offsetLeft` is measured from it.
    */
   useEffect(() => {
-    const pressed = row.current?.querySelector<HTMLElement>(
-      '[aria-pressed="true"]',
-    );
+    const pressed = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (row.current && pressed) {
       row.current.scrollLeft =
-        pressed.offsetLeft -
-        (row.current.clientWidth - pressed.offsetWidth) / 2;
+        pressed.offsetLeft - (row.current.clientWidth - pressed.offsetWidth) / 2;
     }
   }, [props.selected]);
 
@@ -62,18 +59,12 @@ export default function GridSeasonTabs(props: Props) {
             aria-pressed={selected}
             onPointerEnter={() => preload(summary.season)}
             onFocus={() => preload(summary.season)}
-            onClick={
-              selected ? undefined : () => props.onSelect(summary.season)
-            }
+            onClick={selected ? undefined : () => props.onSelect(summary.season)}
             className={cn(
               "flex min-w-34 shrink-0 flex-col gap-1 rounded-t-lg border border-b-3 border-border px-3 pt-2.5 pb-2 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
               selected && "bg-secondary",
             )}
-            style={
-              selected && color !== null
-                ? { borderBottomColor: color }
-                : undefined
-            }
+            style={selected && color !== null ? { borderBottomColor: color } : undefined}
           >
             <span className="flex items-center gap-1.5">
               {color !== null && (
@@ -95,9 +86,7 @@ export default function GridSeasonTabs(props: Props) {
             <span
               className={cn(
                 "text-sm tabular-nums",
-                summary.completable > 0
-                  ? "font-semibold text-cosmo-text"
-                  : "text-muted-foreground",
+                summary.completable > 0 ? "font-semibold text-cosmo-text" : "text-muted-foreground",
               )}
             >
               {summary.completable > 0

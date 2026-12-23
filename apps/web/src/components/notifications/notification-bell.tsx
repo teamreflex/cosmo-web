@@ -44,10 +44,7 @@ export default function NotificationBell() {
           </Suspense>
         </ErrorBoundary>
       </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="w-96 max-w-[calc(100vw-1rem)] gap-0 p-0"
-      >
+      <PopoverContent align="end" className="w-96 max-w-[calc(100vw-1rem)] gap-0 p-0">
         <ErrorBoundary fallback={<PanelLoadError />}>
           <Suspense fallback={<LazyFallback />}>
             <NotificationPanel onClose={() => setOpenedOn(null)} />
@@ -69,9 +66,7 @@ function UnreadLabel() {
 function BellLabel({ count }: { count: number }) {
   return count > 0 ? (
     <>
-      <span className="sr-only">
-        {m.notification_bell_label_unread({ count })}
-      </span>
+      <span className="sr-only">{m.notification_bell_label_unread({ count })}</span>
       <span
         aria-hidden
         className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-cosmo px-1 text-xs font-semibold text-white tabular-nums ring-2 ring-background"
@@ -91,11 +86,7 @@ function PanelLoadError() {
   return (
     <div className="flex flex-col items-center gap-2 px-3.5 py-6">
       <p className="text-sm text-muted-foreground">{m.notification_error()}</p>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => window.location.reload()}
-      >
+      <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
         <IconRefresh /> {m.error_try_again()}
       </Button>
     </div>

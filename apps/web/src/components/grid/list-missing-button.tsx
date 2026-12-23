@@ -13,11 +13,7 @@ import { gridListingTerms } from "@/lib/universal/grid-listing";
 import type { ListingDraft } from "@/lib/universal/trade-listing-form";
 import { isEqual } from "@apollo/util";
 import { IconArrowsExchange } from "@tabler/icons-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
@@ -47,9 +43,7 @@ export default function ListMissingButton({ numbers, target }: Props) {
   const prepare = useMutation({
     mutationFn: async (from: string): Promise<ListingDraft> => {
       const [collections, held] = await Promise.all([
-        queryClient.query(
-          gridCollectionsQuery(numbers.flatMap((pool) => pool.slugs)),
-        ),
+        queryClient.query(gridCollectionsQuery(numbers.flatMap((pool) => pool.slugs))),
         queryClient.query(tradeTokenStatesQuery(from)),
         // the composer reads it without suspending, as the market's pages preload it
         queryClient.query(dismissedNoticesQuery),

@@ -28,13 +28,7 @@ type DeleteProps = {
  * Confirms deleting a binder. The dialog stays open until the delete lands,
  * since the editor leaves for the profile straight after.
  */
-export function DeleteBinderDialog({
-  binderId,
-  name,
-  open,
-  onOpenChange,
-  onDeleted,
-}: DeleteProps) {
+export function DeleteBinderDialog({ binderId, name, open, onOpenChange, onDeleted }: DeleteProps) {
   const mutation = useMutation({
     mutationFn: () => $deleteBinder({ data: { binderId } }),
     onSuccess: () => {
@@ -90,9 +84,7 @@ export function RemovePageDialog({
         }}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            {m.binder_editor_remove_page_confirm({ page })}
-          </AlertDialogTitle>
+          <AlertDialogTitle>{m.binder_editor_remove_page_confirm({ page })}</AlertDialogTitle>
           <AlertDialogDescription>
             {m.binder_editor_remove_page_description({ count: objektCount })}
           </AlertDialogDescription>

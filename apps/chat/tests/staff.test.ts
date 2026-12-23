@@ -103,9 +103,7 @@ describe("staff", () => {
           id: sent.messageId,
           sender: { _tag: "Staff" },
         });
-        expect(yield* outcome(admin.Remove({ messageId }))).toBe(
-          "StaffAccessRequired",
-        );
+        expect(yield* outcome(admin.Remove({ messageId }))).toBe("StaffAccessRequired");
         expect(state.audit).toEqual([
           {
             staffId: "admin",
@@ -132,9 +130,9 @@ describe("staff", () => {
         );
         expect(message).toMatchObject({ _tag: "Message", sender: "from" });
         const mod = yield* client(token("mod"));
-        expect(
-          yield* outcome(Stream.runDrain(mod.Join({ tradeId: TRADE }))),
-        ).toBe("StaffAccessRequired");
+        expect(yield* outcome(Stream.runDrain(mod.Join({ tradeId: TRADE })))).toBe(
+          "StaffAccessRequired",
+        );
       }),
     );
   });
@@ -171,14 +169,12 @@ describe("staff", () => {
       signer,
       Effect.gen(function* () {
         const admin = yield* client(token("admin"));
-        expect(
-          yield* outcome(Stream.runDrain(admin.Join({ tradeId: TRADE }))),
-        ).toBe("ChatNotFound");
-        expect(
-          yield* outcome(
-            admin.Send({ tradeId: TRADE, body: Redacted.make("hello") }),
-          ),
-        ).toBe("ChatNotFound");
+        expect(yield* outcome(Stream.runDrain(admin.Join({ tradeId: TRADE })))).toBe(
+          "ChatNotFound",
+        );
+        expect(yield* outcome(admin.Send({ tradeId: TRADE, body: Redacted.make("hello") }))).toBe(
+          "ChatNotFound",
+        );
       }),
     );
   });
@@ -301,9 +297,7 @@ describe("staff", () => {
           body: Redacted.make("hi"),
         });
         const { reportId } = yield* bob.Report({ messageId, reason: "spam" });
-        expect(yield* outcome(bob.ReportedMessage({ reportId }))).toBe(
-          "Forbidden",
-        );
+        expect(yield* outcome(bob.ReportedMessage({ reportId }))).toBe("Forbidden");
       }),
     );
   });
@@ -328,9 +322,7 @@ describe("staff messages", () => {
 
         const staff = { _tag: "Staff", name: "ModCosmo" };
         for (const viewer of ["alice", "bob", "mod"]) {
-          const stream = yield* collect(
-            (yield* client(token(viewer))).Join({ tradeId: TRADE }),
-          );
+          const stream = yield* collect((yield* client(token(viewer))).Join({ tradeId: TRADE }));
           const [, message] = yield* stream.take(2);
           expect(message).toMatchObject({ id: messageId, sender: staff });
         }
@@ -371,9 +363,7 @@ describe("staff messages", () => {
         }
         const bob = yield* client(token("bob"));
         const stream = yield* collect(bob.Join({ tradeId: TRADE }));
-        expect(yield* stream.take(1)).toMatchObject([
-          { sender: { _tag: "Staff", name: null } },
-        ]);
+        expect(yield* stream.take(1)).toMatchObject([{ sender: { _tag: "Staff", name: null } }]);
       }),
     );
   });

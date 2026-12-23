@@ -25,9 +25,7 @@ export const syncMembersTask = {
     const artists = yield* fetchAllArtists(accessToken);
 
     // order artists by comoTokenId so the per-artist grouping in sortOrder is deterministic
-    const sortedArtists = [...artists].sort(
-      (a, b) => a.comoTokenId - b.comoTokenId,
-    );
+    const sortedArtists = [...artists].sort((a, b) => a.comoTokenId - b.comoTokenId);
 
     const rows = sortedArtists.flatMap((artist, artistIndex) =>
       artist.artistMembers.map((member) => ({

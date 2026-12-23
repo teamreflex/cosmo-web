@@ -64,8 +64,7 @@ function RangeCard({ ranges }: { ranges: readonly RangeFilter[] }) {
   const member = memberName === null ? undefined : getMember(memberName);
   const artist = rangeArtist(ranges);
   const image =
-    member?.profileImageUrl ??
-    (artist === null ? undefined : getArtist(artist)?.logoImageUrl);
+    member?.profileImageUrl ?? (artist === null ? undefined : getArtist(artist)?.logoImageUrl);
   const tint =
     member?.primaryColorHex ??
     (artist === null ? "var(--color-muted-foreground)" : artistColors[artist]);
@@ -78,11 +77,7 @@ function RangeCard({ ranges }: { ranges: readonly RangeFilter[] }) {
       {image === undefined ? (
         <IconCards className="w-1/2 text-muted-foreground" />
       ) : (
-        <img
-          src={image}
-          alt=""
-          className="aspect-square w-1/2 rounded-full ring-1 ring-border"
-        />
+        <img src={image} alt="" className="aspect-square w-1/2 rounded-full ring-1 ring-border" />
       )}
     </span>
   );

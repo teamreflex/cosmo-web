@@ -13,10 +13,7 @@ import { Command as CommandPrimitive } from "cmdk";
 import * as React from "react";
 import { Button } from "./button";
 
-function Command({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive>) {
+function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
     <CommandPrimitive
       data-slot="command"
@@ -50,10 +47,7 @@ function CommandDialog({
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       <DialogContent
-        className={cn(
-          "top-[10dvh] translate-y-0 overflow-hidden rounded-xl! p-0",
-          className,
-        )}
+        className={cn("top-[10dvh] translate-y-0 overflow-hidden rounded-xl! p-0", className)}
         showCloseButton={showCloseButton}
       >
         {children}
@@ -62,9 +56,7 @@ function CommandDialog({
   );
 }
 
-interface CommandInputProps extends React.ComponentProps<
-  typeof CommandPrimitive.Input
-> {
+interface CommandInputProps extends React.ComponentProps<typeof CommandPrimitive.Input> {
   onClose?: () => void;
 }
 
@@ -98,10 +90,7 @@ function CommandInput({ className, onClose, ...props }: CommandInputProps) {
   );
 }
 
-function CommandList({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.List>) {
+function CommandList({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.List>) {
   return (
     <CommandPrimitive.List
       data-slot="command-list"
@@ -176,10 +165,7 @@ function CommandItem({
   );
 }
 
-function CommandShortcut({
-  className,
-  ...props
-}: React.ComponentProps<"span">) {
+function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="command-shortcut"

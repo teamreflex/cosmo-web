@@ -60,9 +60,7 @@ function RouteComponent() {
 }
 
 function errorTitle(flow: Flow) {
-  return flow === "link"
-    ? m.auth_link_error_title()
-    : m.auth_sign_in_error_title();
+  return flow === "link" ? m.auth_link_error_title() : m.auth_sign_in_error_title();
 }
 
 /**
@@ -100,8 +98,6 @@ function describeError(error: string | undefined, flow: Flow) {
         ? m.auth_link_error_unable({ appName })
         : m.auth_sign_in_error_unknown();
     default:
-      return flow === "link"
-        ? m.auth_link_error_unknown()
-        : m.auth_sign_in_error_unknown();
+      return flow === "link" ? m.auth_link_error_unknown() : m.auth_sign_in_error_unknown();
   }
 }

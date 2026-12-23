@@ -13,32 +13,18 @@ import { env } from "./env";
 import { fatal, settleAll } from "./errors";
 import { mirrorImages } from "./images";
 import { assertLogsComplete } from "./log-check";
-import {
-  Collection,
-  ComoBalance,
-  ListEventOutbox,
-  Objekt,
-  type Transfer,
-  Vote,
-} from "./model";
-import {
-  assertContractsReviewed,
-  readReveals,
-  readTransferabilityUpdates,
-} from "./operators";
+import { parseOrStop } from "./logs";
+import { Collection, ComoBalance, ListEventOutbox, Objekt, type Transfer, Vote } from "./model";
+import { assertContractsReviewed, readReveals, readTransferabilityUpdates } from "./operators";
 import {
   type ComoBalanceEvent,
   parseBlocks,
+  parseContractChanges,
   type RevealFunction,
   type TransferabilityUpdate,
   type VoteEvent,
 } from "./parser";
-import {
-  CHAIN,
-  LOG_REQUESTS,
-  processor,
-  type ProcessorContext,
-} from "./processor";
+import { CHAIN, LOG_REQUESTS, processor, type ProcessorContext } from "./processor";
 import { numberNewObjekts, startSerialBatch } from "./serials";
 import { readTransferability } from "./transferability";
 
@@ -51,17 +37,14 @@ const db = new TypeormDatabase({
 processor.run(db, async (ctx) => {
   await assertLogsComplete(ctx, LOG_REQUESTS);
 
-  const {
-    transfers,
-    operatorCalls,
-    comoBalanceUpdates,
-    votes,
-    revealed,
-    roleGrants,
-    upgrades,
-  } = parseBlocks(ctx.blocks);
-
+  // reviewed first, so an upgrade that changed an event is reported as the upgrade
+  const { roleGrants, upgrades } = await parseOrStop(ctx, parseContractChanges);
   await assertContractsReviewed(ctx, roleGrants, upgrades);
+
+  const { transfers, operatorCalls, comoBalanceUpdates, votes, revealed } = await parseOrStop(
+    ctx,
+    parseBlocks,
+  );
 
   if (env.ENABLE_OBJEKTS) {
     startSerialBatch(ctx);
@@ -80,9 +63,7 @@ processor.run(db, async (ctx) => {
 
       // kick off metadata fetching
       const metadataResults = settleAll(chunk, (transfer) =>
-        runCosmo(fetchMetadataV3(transfer.tokenId)).then((m) =>
-          normalizeV3(m, transfer.tokenId),
-        ),
+        runCosmo(fetchMetadataV3(transfer.tokenId)).then((m) => normalizeV3(m, transfer.tokenId)),
       );
 
       // read the minted tokens' transferability from the objekt contract
@@ -102,25 +83,17 @@ processor.run(db, async (ctx) => {
           `Unable to fetch metadata for ${failedTokenIds.length}/${chunk.length} tokens: ${failedTokenIds.join(", ")}`,
         );
 
-        throw await fatal(
-          new Error("metadata fetch failed", { cause: failure }),
-          {
-            fingerprint: "indexer-metadata-fetch-failed",
-            tag: "metadata",
-            extra: { failedTokenIds, chunkSize: chunk.length },
-          },
-        );
+        throw await fatal(new Error("metadata fetch failed", { cause: failure }), {
+          fingerprint: "indexer-metadata-fetch-failed",
+          tag: "metadata",
+          extra: { failedTokenIds, chunkSize: chunk.length },
+        });
       }
 
       // iterate over each objekt metadata request
       for (const { item: transfer, value: metadata } of fulfilled) {
         // handle collection
-        const collection = await handleCollection(
-          ctx,
-          metadata,
-          collectionBatch,
-          transfer,
-        );
+        const collection = await handleCollection(ctx, metadata, collectionBatch, transfer);
         collectionBatch.set(collection.slug, collection);
 
         // handle objekt
@@ -165,9 +138,7 @@ processor.run(db, async (ctx) => {
       }
 
       // mints should not be inserted into the outbox
-      const userTransfers = transferBatch.filter(
-        (t) => t.from !== Addresses.NULL,
-      );
+      const userTransfers = transferBatch.filter((t) => t.from !== Addresses.NULL);
 
       // insert outbox rows
       if (userTransfers.length > 0) {
@@ -191,32 +162,21 @@ processor.run(db, async (ctx) => {
     });
 
     // process transferability updates separately from transfers
-    const transferability = await readTransferabilityUpdates(
-      ctx,
-      operatorCalls,
-    );
+    const transferability = await readTransferabilityUpdates(ctx, operatorCalls);
     if (transferability.length > 0) {
-      ctx.log.info(
-        `Handling ${transferability.length} transferability updates`,
-      );
+      ctx.log.info(`Handling ${transferability.length} transferability updates`);
       await handleTransferabilityUpdates(ctx, transferability);
     }
 
     // #region como balance updates
     if (comoBalanceUpdates.length > 0) {
-      ctx.log.info(
-        `Processing ${comoBalanceUpdates.length} COMO balance updates`,
-      );
+      ctx.log.info(`Processing ${comoBalanceUpdates.length} COMO balance updates`);
     }
 
     await chunk(comoBalanceUpdates, 2000, async (chunk) => {
       const comoBalanceBatch = new Map<string, ComoBalance>();
       for (const event of chunk) {
-        const balances = await handleComoBalanceUpdate(
-          ctx,
-          comoBalanceBatch,
-          event,
-        );
+        const balances = await handleComoBalanceUpdate(ctx, comoBalanceBatch, event);
 
         for (const balance of balances) {
           comoBalanceBatch.set(
@@ -303,9 +263,7 @@ async function handleCollection(
 
   const [artist] = metadata.objekt.artists;
   if (artist === undefined) {
-    throw new Error(
-      `collection ${metadata.objekt.collectionId} has no artists`,
-    );
+    throw new Error(`collection ${metadata.objekt.collectionId} has no artists`);
   }
 
   // set and/or update metadata
@@ -316,9 +274,7 @@ async function handleCollection(
   collection.collectionNo = metadata.objekt.collectionNo;
   collection.class = metadata.objekt.class;
   collection.comoAmount = metadata.objekt.comoAmount;
-  collection.onOffline = metadata.objekt.collectionNo.includes("Z")
-    ? "online"
-    : "offline";
+  collection.onOffline = metadata.objekt.collectionNo.includes("Z") ? "online" : "offline";
   collection.thumbnailImage = metadata.objekt.thumbnailImage;
   collection.frontImage = metadata.objekt.frontImage;
   // v3 metadata has no back image, so only overwrite when COSMO sends one.
@@ -379,10 +335,7 @@ async function handleObjekt(
  * The objekt keeps its history and `received_at`, so only its owner moves: no transfer or outbox
  * row, no metadata fetch. Returns the transfers left to handle.
  */
-async function moveRemintedObjekts(
-  ctx: ProcessorContext<Store>,
-  transfers: Transfer[],
-) {
+async function moveRemintedObjekts(ctx: ProcessorContext<Store>, transfers: Transfer[]) {
   const mints = transfers.filter((t) => t.from === Addresses.NULL);
   if (mints.length === 0) {
     return transfers;
@@ -407,9 +360,7 @@ async function moveRemintedObjekts(
   ctx.log.info(`Moving ${reminted.length} re-minted objekts to Base owners`);
   await ctx.store.upsert(reminted);
 
-  return transfers.filter(
-    (t) => t.from !== Addresses.NULL || !objektsById.has(t.tokenId),
-  );
+  return transfers.filter((t) => t.from !== Addresses.NULL || !objektsById.has(t.tokenId));
 }
 
 /**
@@ -442,9 +393,7 @@ async function handleTransferabilityUpdates(
         }),
       );
     } else {
-      ctx.log.error(
-        `Unable to find objekt ${update.tokenId} for transferability update`,
-      );
+      ctx.log.error(`Unable to find objekt ${update.tokenId} for transferability update`);
     }
   }
 
@@ -546,10 +495,7 @@ function handleVoteCreation(event: VoteEvent) {
 /**
  * Match reveals to votes and update candidateId.
  */
-async function handleReveals(
-  ctx: ProcessorContext<Store>,
-  reveals: RevealFunction[],
-) {
+async function handleReveals(ctx: ProcessorContext<Store>, reveals: RevealFunction[]) {
   // Group reveals by (tokenId, pollId)
   const grouped = new Map<string, RevealFunction[]>();
   for (const reveal of reveals) {

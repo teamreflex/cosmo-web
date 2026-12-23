@@ -7,21 +7,14 @@ import { TradeChannels } from "./channels";
 import { Disconnects } from "./disconnects";
 
 const decodeTradeUpdate = Schema.decodeUnknownOption(
-  Schema.fromJsonString(
-    Schema.Struct({ type: Schema.Literal("updated"), tradeId: TradeId }),
-  ),
+  Schema.fromJsonString(Schema.Struct({ type: Schema.Literal("updated"), tradeId: TradeId })),
 );
 
 // every user event ends the user's chat except an unban
 const decodeUserEvent = Schema.decodeUnknownOption(
   Schema.fromJsonString(
     Schema.Struct({
-      type: Schema.Literals([
-        "disconnect",
-        "banned",
-        "role-changed",
-        "unbanned",
-      ]),
+      type: Schema.Literals(["disconnect", "banned", "role-changed", "unbanned"]),
       userId: Schema.String,
     }),
   ),
@@ -40,16 +33,11 @@ export const RedisEventsLive = Layer.effectDiscard(
     const channels = yield* TradeChannels;
     const disconnects = yield* Disconnects;
 
-    const follow = (
-      channel: string,
-      handle: (message: string) => Effect.Effect<unknown>,
-    ) =>
+    const follow = (channel: string, handle: (message: string) => Effect.Effect<unknown>) =>
       redis.subscribe(channel).pipe(
         Effect.tap(() => channels.changedAll),
         Effect.flatMap((queue) =>
-          Stream.fromQueue(queue).pipe(
-            Stream.runForEach((received) => handle(received.message)),
-          ),
+          Stream.fromQueue(queue).pipe(Stream.runForEach((received) => handle(received.message))),
         ),
         Effect.scoped,
         Effect.catchCause(() =>
@@ -72,9 +60,7 @@ export const RedisEventsLive = Layer.effectDiscard(
       Option.match(decodeUserEvent(message), {
         onNone: () => Effect.void,
         onSome: (event) =>
-          event.type === "unbanned"
-            ? Effect.void
-            : disconnects.disconnect(event.userId),
+          event.type === "unbanned" ? Effect.void : disconnects.disconnect(event.userId),
       }),
     );
   }),

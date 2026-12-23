@@ -21,17 +21,13 @@ type Props = PropsWithClassName<{}>;
 export function AdminSidebar({ className }: Props) {
   const location = useLocation();
   const hasPermission = useHasPermission();
-  const items = getAdminItems().filter((item) =>
-    item.permissions.some(hasPermission),
-  );
+  const items = getAdminItems().filter((item) => item.permissions.some(hasPermission));
 
   return (
     <Sidebar variant="inset" className={className}>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>
-            {m.admin_title({ appName: env.VITE_APP_NAME })}
-          </SidebarGroupLabel>
+          <SidebarGroupLabel>{m.admin_title({ appName: env.VITE_APP_NAME })}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (

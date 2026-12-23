@@ -2,10 +2,7 @@ import { PageWindow, WindowList, WindowTag } from "@/components/og/page-window";
 import { listingTypeLabels } from "@/lib/client/trade-listings";
 import { withAlpha } from "@/lib/universal/colour";
 import { LISTING_TYPE_COLORS } from "@/lib/universal/listing-card";
-import type {
-  MarketPageCard,
-  MarketPageCardObjekt,
-} from "@/lib/universal/market-page-card";
+import type { MarketPageCard, MarketPageCardObjekt } from "@/lib/universal/market-page-card";
 import { OBJEKT_ASPECT, OBJEKT_RADIUS } from "@/lib/universal/og-card";
 import { WINDOW_COLORS } from "@/lib/universal/page-window";
 import { IconArrowRight } from "@tabler/icons-react";
@@ -36,9 +33,7 @@ export default function MarketPageCardImage({ card }: Props) {
               gap: 24,
               padding: "0 28px",
               borderBottom:
-                index === card.trades.length - 1
-                  ? undefined
-                  : `2px solid ${WINDOW_COLORS.rule}`,
+                index === card.trades.length - 1 ? undefined : `2px solid ${WINDOW_COLORS.rule}`,
             }}
           >
             <div
@@ -61,9 +56,7 @@ export default function MarketPageCardImage({ card }: Props) {
               >
                 {trade.poster}
               </div>
-              <div style={{ fontSize: 28, color: WINDOW_COLORS.muted }}>
-                {trade.rating}
-              </div>
+              <div style={{ fontSize: 28, color: WINDOW_COLORS.muted }}>{trade.rating}</div>
             </div>
             <Objekt objekt={trade.offers} />
             <IconArrowRight

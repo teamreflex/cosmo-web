@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchObjektCard,
-  renderObjektCard,
-} from "@/lib/server/objekt-card.server";
+import { fetchObjektCard, renderObjektCard } from "@/lib/server/objekt-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/objekt/$slug")({

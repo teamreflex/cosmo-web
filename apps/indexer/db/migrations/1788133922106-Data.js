@@ -21,9 +21,7 @@ module.exports = class Data1788133922106 {
       `CREATE INDEX IF NOT EXISTS "idx_objekt_owner_collection_incl" ON "objekt" ("owner", "collection_id") INCLUDE ("minted_at", "received_at", "transferable");`,
     );
     await db.query(`DROP INDEX IF EXISTS "IDX_463f5339e811c02da943075d43";`);
-    await db.query(
-      `DROP INDEX IF EXISTS "idx_objekt_owner_collection_minted";`,
-    );
+    await db.query(`DROP INDEX IF EXISTS "idx_objekt_owner_collection_minted";`);
     // bare received_at index: zero scans in pg_stat since the 2026-08-27
     // restart; nothing orders objekts by received_at without an owner
     await db.query(`DROP INDEX IF EXISTS "IDX_3d4c25bad83bb3fdae75fc0692";`);

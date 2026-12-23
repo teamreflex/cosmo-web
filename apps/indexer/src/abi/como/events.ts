@@ -1,12 +1,4 @@
-import {
-  address,
-  array,
-  bool,
-  bytes32,
-  string,
-  uint64,
-  uint256,
-} from "@subsquid/evm-codec";
+import { address, array, bool, bytes32, string, uint64, uint256 } from "@subsquid/evm-codec";
 import { event, indexed } from "../abi.support.js";
 import type { EventParams as EParams } from "../abi.support.js";
 
@@ -90,13 +82,10 @@ export const TransferSingle = event(
 export type TransferSingleEventArgs = EParams<typeof TransferSingle>;
 
 /** URI(string,uint256) */
-export const URI = event(
-  "0x6bb7ff708619ba0610cba295a58592e0451dee2622938c8755667688daf3529b",
-  {
-    value: string,
-    id: indexed(uint256),
-  },
-);
+export const URI = event("0x6bb7ff708619ba0610cba295a58592e0451dee2622938c8755667688daf3529b", {
+  value: string,
+  id: indexed(uint256),
+});
 export type URIEventArgs = EParams<typeof URI>;
 
 /** Upgraded(address) */

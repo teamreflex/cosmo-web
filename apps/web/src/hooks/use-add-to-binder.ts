@@ -2,11 +2,7 @@ import { usePinsCache } from "@/hooks/use-profile-pins";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { $addToBinder } from "@/lib/functions/binders";
-import {
-  binderMenuQuery,
-  binderQuery,
-  binderShelfQuery,
-} from "@/lib/queries/binders";
+import { binderMenuQuery, binderQuery, binderShelfQuery } from "@/lib/queries/binders";
 import type { BinderMenuItem } from "@/lib/universal/binders";
 import { track } from "@/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -36,8 +32,7 @@ export function useAddToBinder({ collectionName, tokenId, onDone }: Options) {
   });
 
   return useMutation({
-    mutationFn: (binder: TargetBinder) =>
-      $addToBinder({ data: { binderId: binder.id, tokenId } }),
+    mutationFn: (binder: TargetBinder) => $addToBinder({ data: { binderId: binder.id, tokenId } }),
     onSuccess: async (placement, binder) => {
       const page = placement.page + 1;
       const action =

@@ -4,21 +4,13 @@ import { m } from "@/i18n/messages";
 import { $saveBandUrls } from "@/lib/functions/bands";
 import type { BandUrlRow } from "@/lib/universal/schema/admin";
 import { bandUrlInputSchema } from "@/lib/universal/schema/admin";
-import {
-  IconClipboard,
-  IconLoader2,
-  IconPlus,
-  IconTrash,
-  IconUpload,
-} from "@tabler/icons-react";
+import { IconClipboard, IconLoader2, IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
 export default function InsertBands() {
-  const [items, setItems] = useState<BandUrlRow[]>([
-    { slug: "", bandImageUrl: "" },
-  ]);
+  const [items, setItems] = useState<BandUrlRow[]>([{ slug: "", bandImageUrl: "" }]);
   const mutation = useMutation({
     mutationFn: $saveBandUrls,
     onSuccess: () => {
@@ -30,9 +22,7 @@ export default function InsertBands() {
     },
   });
 
-  const hasRows = items.some(
-    (r) => r.slug.length > 0 && r.bandImageUrl.length > 0,
-  );
+  const hasRows = items.some((r) => r.slug.length > 0 && r.bandImageUrl.length > 0);
 
   function update(index: number, key: keyof BandUrlRow, value: string) {
     setItems((prev) =>
@@ -114,9 +104,7 @@ export default function InsertBands() {
               id="bandImageUrl"
               placeholder={m.admin_band_url_placeholder()}
               value={row.bandImageUrl}
-              onChange={(e) =>
-                update(index, "bandImageUrl", e.currentTarget.value)
-              }
+              onChange={(e) => update(index, "bandImageUrl", e.currentTarget.value)}
             />
 
             <Button

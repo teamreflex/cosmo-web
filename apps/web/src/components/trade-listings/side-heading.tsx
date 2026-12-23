@@ -26,9 +26,7 @@ export default function SideHeading({ tone, title, summary }: Props) {
         {title}
       </Eyebrow>
       {summary !== undefined && (
-        <span className="ms-auto min-w-0 text-xs text-muted-foreground">
-          {summary}
-        </span>
+        <span className="ms-auto min-w-0 text-xs text-muted-foreground">{summary}</span>
       )}
     </div>
   );
@@ -51,9 +49,7 @@ export function Eyebrow({
     <span
       className={cn(
         "text-xxs font-medium tracking-widest uppercase",
-        tone === "have"
-          ? "text-teal-700 dark:text-teal-500"
-          : "text-amber-700 dark:text-amber-500",
+        tone === "have" ? "text-teal-700 dark:text-teal-500" : "text-amber-700 dark:text-amber-500",
         className,
       )}
     >

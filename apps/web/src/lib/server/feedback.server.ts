@@ -1,8 +1,5 @@
 import { cosmoAccounts, userFeedbackStats } from "@apollo/database/web/schema";
-import type {
-  FeedbackRating,
-  UserFeedbackStats,
-} from "@apollo/database/web/types";
+import type { FeedbackRating, UserFeedbackStats } from "@apollo/database/web/types";
 import { eq, inArray, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { ExpectedError } from "../universal/errors/expected";
@@ -35,8 +32,7 @@ export async function readUserReps(
 ): Promise<ReadonlyMap<string, UserFeedbackTotals>> {
   if (userIds.length === 0) return new Map();
   const { positive, neutral, negative, score } = userFeedbackStats;
-  const total = (column: AnyPgColumn) =>
-    sql<number>`sum(${column})::int`.mapWith(Number);
+  const total = (column: AnyPgColumn) => sql<number>`sum(${column})::int`.mapWith(Number);
 
   const rows = await db
     .select({
@@ -48,10 +44,7 @@ export async function readUserReps(
       percentPositive: summedPercentPositive,
     })
     .from(cosmoAccounts)
-    .innerJoin(
-      userFeedbackStats,
-      eq(userFeedbackStats.address, cosmoAccounts.address),
-    )
+    .innerJoin(userFeedbackStats, eq(userFeedbackStats.address, cosmoAccounts.address))
     .where(inArray(cosmoAccounts.userId, [...new Set(userIds)]))
     .groupBy(cosmoAccounts.userId);
   return new Map(rows.map(({ userId, ...stats }) => [userId, stats]));
@@ -67,15 +60,10 @@ export async function readUserReps(
  */
 export async function addFeedbackStats(
   tx: WebTx,
-  {
-    address,
-    rating,
-    by,
-  }: { address: string; rating: FeedbackRating; by: 1 | -1 },
+  { address, rating, by }: { address: string; rating: FeedbackRating; by: 1 | -1 },
 ) {
   const delta = (column: FeedbackRating) => (column === rating ? by : 0);
-  const add = (column: FeedbackRating) =>
-    sql`${userFeedbackStats[column]} + ${delta(column)}`;
+  const add = (column: FeedbackRating) => sql`${userFeedbackStats[column]} + ${delta(column)}`;
   await tx
     .insert(userFeedbackStats)
     .values({

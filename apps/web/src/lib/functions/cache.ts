@@ -28,11 +28,7 @@ export const $clearArtistsCache = createServerFn({ method: "POST" })
 export const $clearFilterDataCache = createServerFn({ method: "POST" })
   .middleware([staffMiddleware({ site: ["manage"] })])
   .handler(async () => {
-    await clearTag(
-      FILTER_DATA_CACHE_KEY,
-      ROSTERS_CACHE_KEY,
-      SEARCH_VOCABULARY_CACHE_KEY,
-    );
+    await clearTag(FILTER_DATA_CACHE_KEY, ROSTERS_CACHE_KEY, SEARCH_VOCABULARY_CACHE_KEY);
   });
 
 /**

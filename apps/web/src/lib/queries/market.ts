@@ -1,10 +1,7 @@
 import { $fetchDismissedNotices } from "@/lib/functions/market-notice";
 import { $fetchMarket } from "@/lib/functions/objekts/market";
 import { type MarketCursor, toFloorBounds } from "@/lib/universal/market";
-import {
-  type marketFrontendSchema,
-  normalizeMarketFilters,
-} from "@/lib/universal/parsers";
+import { type marketFrontendSchema, normalizeMarketFilters } from "@/lib/universal/parsers";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { z } from "zod";
 

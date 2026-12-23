@@ -17,11 +17,7 @@ type Props = {
  * Confirms withdrawing the poster's open listing. It stays open until the
  * withdraw lands, then the page refetches into its closed state.
  */
-export default function WithdrawListingDialog({
-  listingId,
-  open,
-  onOpenChange,
-}: Props) {
+export default function WithdrawListingDialog({ listingId, open, onOpenChange }: Props) {
   const invalidate = useInvalidateListing();
   const mutation = useMutation({
     mutationFn: () => $withdrawListing({ data: { listingId } }),

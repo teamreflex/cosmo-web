@@ -1,9 +1,6 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
 import { indexer } from "@/lib/server/db/indexer";
-import {
-  fetchCollectionEvent,
-  fetchPriceStats,
-} from "@/lib/server/objekts/metadata.server";
+import { fetchCollectionEvent, fetchPriceStats } from "@/lib/server/objekts/metadata.server";
 import type { ObjektMetadata } from "@/lib/universal/objekts";
 import { collections, collectionStats } from "@apollo/database/indexer/schema";
 import { createFileRoute } from "@tanstack/react-router";
@@ -52,8 +49,7 @@ async function fetchCollection(slug: string) {
     .select({
       unobtainable: collections.unobtainable,
       total: sql`coalesce(${collectionStats.objektCount}, 0)`.mapWith(Number),
-      transferable:
-        sql`coalesce(${collectionStats.transferableCount}, 0)`.mapWith(Number),
+      transferable: sql`coalesce(${collectionStats.transferableCount}, 0)`.mapWith(Number),
       percentage:
         sql`coalesce(round(100.0 * ${collectionStats.transferableCount} / ${collectionStats.objektCount}, 2), 0)`.mapWith(
           Number,

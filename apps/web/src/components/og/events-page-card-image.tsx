@@ -1,16 +1,8 @@
 import { eventTypeIcons } from "@/components/events/event-type-icons";
 import { SeasonPill } from "@/components/og/event-card-image";
-import {
-  PageWindow,
-  WindowList,
-  WindowRow,
-  WindowTag,
-} from "@/components/og/page-window";
+import { PageWindow, WindowList, WindowRow, WindowTag } from "@/components/og/page-window";
 import { withAlpha } from "@/lib/universal/colour";
-import type {
-  EventsPageCard,
-  EventsPageCardRow,
-} from "@/lib/universal/events-page-card";
+import type { EventsPageCard, EventsPageCardRow } from "@/lib/universal/events-page-card";
 import { WINDOW_COLORS } from "@/lib/universal/page-window";
 import { eventTypes } from "@apollo/database/web/types";
 

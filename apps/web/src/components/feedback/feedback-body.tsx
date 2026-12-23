@@ -25,10 +25,7 @@ export default function FeedbackBody({
 }: Props) {
   return (
     <Element className={cn("flex gap-3", className)}>
-      <RatingIcon
-        rating={entry.rating}
-        className={cn(entry.removed && "opacity-50")}
-      />
+      <RatingIcon rating={entry.rating} className={cn(entry.removed && "opacity-50")} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">{children}</div>
     </Element>
   );

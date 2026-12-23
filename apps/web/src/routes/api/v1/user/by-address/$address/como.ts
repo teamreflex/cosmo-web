@@ -12,10 +12,7 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/como")({
        */
       GET: async ({ request, params }) => {
         if (!(await verifyRequestApiKey(request))) {
-          return Response.json(
-            { error: "invalid authorization" },
-            { status: 401 },
-          );
+          return Response.json({ error: "invalid authorization" }, { status: 401 });
         }
 
         const { searchParams } = new URL(request.url);
@@ -33,9 +30,7 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/como")({
         const objekts = await $fetchObjektsWithComo({
           data: { address: params.address },
         });
-        return Response.json(
-          buildCalendar(parsed.data.now, objekts, parsed.data.tz),
-        );
+        return Response.json(buildCalendar(parsed.data.now, objekts, parsed.data.tz));
       },
     },
   },

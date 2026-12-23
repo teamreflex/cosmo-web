@@ -86,14 +86,10 @@ export const createResilientTask = Effect.fn("createResilientTask")(function* (
       schedule: Schedule.exponential(Duration.seconds(1)),
       times: 3,
     }),
-    Effect.catchCause((cause) =>
-      Effect.logError(`Task ${task.name} failed`, cause),
-    ),
+    Effect.catchCause((cause) => Effect.logError(`Task ${task.name} failed`, cause)),
   );
 
   return yield* Effect.forkChild(
-    task.runAtBoot === false
-      ? Effect.schedule(run, schedule)
-      : Effect.repeat(run, schedule),
+    task.runAtBoot === false ? Effect.schedule(run, schedule) : Effect.repeat(run, schedule),
   );
 });

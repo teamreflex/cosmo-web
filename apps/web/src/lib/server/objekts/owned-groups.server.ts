@@ -2,11 +2,7 @@ import { indexer } from "@/lib/server/db/indexer";
 import { Objekt } from "@/lib/universal/objekt-conversion";
 import { GROUPS_PER_PAGE } from "@/lib/universal/objekts";
 import type { userCollectionBackendSchema } from "@/lib/universal/parsers";
-import {
-  isMemberSort,
-  isMintSort,
-  type ValidSort,
-} from "@apollo/cosmo/types/common";
+import { isMemberSort, isMintSort, type ValidSort } from "@apollo/cosmo/types/common";
 import {
   collectionOwners,
   collections,
@@ -70,9 +66,7 @@ async function fetchCollectionPage(
     data.transferable || objektKey
       ? indexer
           .select({
-            collectionId: sql<string>`${objekts.collectionId}`.as(
-              "collection_id",
-            ),
+            collectionId: sql<string>`${objekts.collectionId}`.as("collection_id"),
             copies: sql<number>`count(*)::int`.as("copies"),
             objektKey: sql<unknown>`${objektKey ?? sql`null`}`.as("objekt_key"),
           })
@@ -87,9 +81,7 @@ async function fetchCollectionPage(
           .groupBy(objekts.collectionId)
       : indexer
           .select({
-            collectionId: sql<string>`${collectionOwners.collectionId}`.as(
-              "collection_id",
-            ),
+            collectionId: sql<string>`${collectionOwners.collectionId}`.as("collection_id"),
             copies: sql<number>`${collectionOwners.copies}`.as("copies"),
             objektKey: sql<unknown>`null`.as("objekt_key"),
           })
@@ -105,26 +97,18 @@ async function fetchCollectionPage(
   let query = indexer
     .select({
       collectionId: owned.collectionId,
-      totalCount: sql<number>`count(*) over ()::int`
-        .mapWith(Number)
-        .as("total_count"),
+      totalCount: sql<number>`count(*) over ()::int`.mapWith(Number).as("total_count"),
     })
     .from(owned)
     .$dynamic();
   if (isCollectionOrderSort(sort)) {
-    query = query.innerJoin(
-      collections,
-      eq(collections.id, owned.collectionId),
-    );
+    query = query.innerJoin(collections, eq(collections.id, owned.collectionId));
   }
   if (isMemberSort(sort)) {
     query = query.leftJoin(members, eq(members.name, collections.member));
   }
   if (isMintSort(sort)) {
-    query = query.innerJoin(
-      collectionStats,
-      eq(collectionStats.collectionId, owned.collectionId),
-    );
+    query = query.innerJoin(collectionStats, eq(collectionStats.collectionId, owned.collectionId));
   }
 
   return await query
@@ -138,10 +122,7 @@ async function fetchCollectionPage(
  * The order a sort puts an owner's collections in.
  * A sort by an objekt column orders each collection by its newest arrival or highest serial.
  */
-function groupOrder(
-  sort: ValidSort,
-  owned: { objektKey: SQLWrapper; copies: SQLWrapper },
-) {
+function groupOrder(sort: ValidSort, owned: { objektKey: SQLWrapper; copies: SQLWrapper }) {
   switch (sort) {
     case "newest":
     case "serialDesc":

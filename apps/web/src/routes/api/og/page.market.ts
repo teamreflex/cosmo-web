@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchMarketPageCard,
-  renderMarketPageCard,
-} from "@/lib/server/market-page-card.server";
+import { fetchMarketPageCard, renderMarketPageCard } from "@/lib/server/market-page-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/page/market")({

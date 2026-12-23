@@ -21,9 +21,7 @@ export const $fetchTransfers = createServerFn({ method: "GET" })
 
     const aggregate = await fetchTransferRows(data.address, data);
     const addressMap = await fetchKnownAddresses(
-      aggregate.results.flatMap((row) =>
-        "counterparty" in row ? [row.counterparty.address] : [],
-      ),
+      aggregate.results.flatMap((row) => ("counterparty" in row ? [row.counterparty.address] : [])),
     );
 
     return {
@@ -34,10 +32,8 @@ export const $fetchTransfers = createServerFn({ method: "GET" })
               ...row,
               counterparty: {
                 ...row.counterparty,
-                username:
-                  addressMap.get(row.counterparty.address)?.username ?? null,
-                avatar:
-                  addressMap.get(row.counterparty.address)?.avatar ?? null,
+                username: addressMap.get(row.counterparty.address)?.username ?? null,
+                avatar: addressMap.get(row.counterparty.address)?.avatar ?? null,
               },
             }
           : row,

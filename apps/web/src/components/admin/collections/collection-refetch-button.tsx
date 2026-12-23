@@ -40,9 +40,7 @@ export default function CollectionRefetchButton({ id, form }: Props) {
       onClick={() => mutation.mutate({ data: { id } })}
       disabled={mutation.isPending}
     >
-      <IconRefresh
-        className={cn("size-4", mutation.isPending && "animate-spin")}
-      />
+      <IconRefresh className={cn("size-4", mutation.isPending && "animate-spin")} />
       <span>{m.admin_collection_refetch()}</span>
     </Button>
   );

@@ -15,9 +15,7 @@ export default function MyTradesColumnHeader({ tab }: { tab: MyTradesTab }) {
       <span>{m.my_trades_column_status()}</span>
       <span>{m.my_trades_column_with()}</span>
       <span className="text-right">
-        {tab === "active"
-          ? m.my_trades_column_time()
-          : m.my_trades_column_ended()}
+        {tab === "active" ? m.my_trades_column_time() : m.my_trades_column_ended()}
       </span>
     </SlipColumnHeader>
   );

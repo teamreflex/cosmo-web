@@ -1,14 +1,8 @@
 import { m } from "@/i18n/messages";
-import {
-  DEFAULT_MARKET_SORT,
-  type MarketSort,
-  marketSorts,
-} from "@/lib/universal/market";
+import { DEFAULT_MARKET_SORT, type MarketSort, marketSorts } from "@/lib/universal/market";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import FilterChip from "../collection/filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "../collection/single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "../collection/single-select-list";
 
 const route = getRouteApi("/market/collections");
 
@@ -60,12 +54,7 @@ export default function MarketSortFilter() {
       width={240}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

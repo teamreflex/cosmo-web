@@ -22,19 +22,13 @@ function getThemeScript(storageKey: string, defaultTheme: Theme) {
 }
 
 function parseTheme(value: string | null): Theme | null {
-  return value === "light" || value === "dark" || value === "system"
-    ? value
-    : null;
+  return value === "light" || value === "dark" || value === "system" ? value : null;
 }
 
 function applyTheme(theme: Theme) {
   const root = document.documentElement;
   const resolved =
-    theme === "system"
-      ? window.matchMedia(MEDIA).matches
-        ? "dark"
-        : "light"
-      : theme;
+    theme === "system" ? (window.matchMedia(MEDIA).matches ? "dark" : "light") : theme;
 
   root.classList.remove("light", "dark");
   root.classList.add(resolved);

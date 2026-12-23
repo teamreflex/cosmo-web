@@ -17,20 +17,9 @@ type EventsListProps = {
   onHoverChange: (event: EventWithEra | null) => void;
 };
 
-export default function EventsList({
-  selectedArtists,
-  filters,
-  onHoverChange,
-}: EventsListProps) {
-  const {
-    data,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-  } = useSuspenseInfiniteQuery(
-    paginatedEventsQuery({ artists: selectedArtists, filters }),
-  );
+export default function EventsList({ selectedArtists, filters, onHoverChange }: EventsListProps) {
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
+    useSuspenseInfiniteQuery(paginatedEventsQuery({ artists: selectedArtists, filters }));
 
   const allEvents = data.pages.flatMap((page) => page.events);
 
@@ -47,11 +36,7 @@ export default function EventsList({
       {/* events list */}
       <div className="flex flex-col md:grid md:grid-cols-[auto_1fr_auto_auto_auto]">
         {allEvents.map((event) => (
-          <EventRow
-            key={event.id}
-            event={event}
-            onPointerEnter={() => onHoverChange(event)}
-          />
+          <EventRow key={event.id} event={event} onPointerEnter={() => onHoverChange(event)} />
         ))}
       </div>
 
@@ -73,8 +58,7 @@ type EventRowProps = {
 };
 
 function EventRow({ event, onPointerEnter }: EventRowProps) {
-  const imageUrl =
-    event.imageUrl || event.era.imageUrl || event.era.spotifyAlbumArt;
+  const imageUrl = event.imageUrl || event.era.imageUrl || event.era.spotifyAlbumArt;
   const eraImageUrl = event.era.imageUrl || event.era.spotifyAlbumArt;
 
   return (
@@ -102,9 +86,7 @@ function EventRow({ event, onPointerEnter }: EventRowProps) {
         <div className="flex min-w-0 flex-col">
           <span className="leading-tight font-semibold">{event.name}</span>
           {event.description && (
-            <p className="line-clamp-2 text-xs text-muted-foreground">
-              {event.description}
-            </p>
+            <p className="line-clamp-2 text-xs text-muted-foreground">{event.description}</p>
           )}
         </div>
       </div>
@@ -113,12 +95,7 @@ function EventRow({ event, onPointerEnter }: EventRowProps) {
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <IconCalendarEvent className="size-4" />
         <div className="flex gap-1">
-          {event.startDate && (
-            <Timestamp
-              date={event.startDate}
-              format={{ dateStyle: "medium" }}
-            />
-          )}
+          {event.startDate && <Timestamp date={event.startDate} format={{ dateStyle: "medium" }} />}
           {event.startDate && <span>~</span>}
           {event.endDate ? (
             <Timestamp date={event.endDate} format={{ dateStyle: "medium" }} />

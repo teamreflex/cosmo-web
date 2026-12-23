@@ -7,11 +7,7 @@ import type { SplitOption } from "@apollo/trades/composer";
 import type { ListingInput } from "@apollo/trades/listing";
 import type { UseFormReturn } from "react-hook-form";
 
-export type ComposerForm = UseFormReturn<
-  ListingFormValues,
-  unknown,
-  ListingInput
->;
+export type ComposerForm = UseFormReturn<ListingFormValues, unknown, ListingInput>;
 
 /**
  * Writes how an option's rows split into trades. Only the rows whose count moved are set, each on
@@ -25,10 +21,7 @@ export function writeSplit(
   const current = form.getValues(`options.${option}`);
   wants.forEach((want, index) => {
     const row = current[index];
-    if (
-      want.kind !== "payment" &&
-      (row?.kind === "payment" || row?.count !== want.count)
-    ) {
+    if (want.kind !== "payment" && (row?.kind === "payment" || row?.count !== want.count)) {
       form.setValue(`options.${option}.${index}`, want, dirtyOptions(form));
     }
   });

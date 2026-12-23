@@ -7,11 +7,7 @@ import {
   deleteSerialConfirmationSchema,
 } from "@/lib/universal/schema/serials";
 import type { AdminSerialConfirmation } from "@/lib/universal/serials";
-import {
-  collections,
-  objekts,
-  serialConfirmations,
-} from "@apollo/database/indexer/schema";
+import { collections, objekts, serialConfirmations } from "@apollo/database/indexer/schema";
 import { createServerFn } from "@tanstack/react-start";
 import { desc, eq, sql } from "drizzle-orm";
 
@@ -34,10 +30,7 @@ export const $listSerialConfirmations = createServerFn({ method: "GET" })
       .from(serialConfirmations)
       .leftJoin(objekts, eq(objekts.id, serialConfirmations.tokenId))
       .leftJoin(collections, eq(collections.id, objekts.collectionId))
-      .orderBy(
-        desc(serialConfirmations.confirmedAt),
-        desc(serialConfirmations.tokenId),
-      );
+      .orderBy(desc(serialConfirmations.confirmedAt), desc(serialConfirmations.tokenId));
 
     const userIds = [...new Set(rows.flatMap((row) => row.confirmedBy ?? []))];
     const users =

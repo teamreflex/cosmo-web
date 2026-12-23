@@ -1,10 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { m } from "@/i18n/messages";
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
@@ -56,10 +51,7 @@ export default function UpdateSocial(props: Props) {
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex w-full flex-col gap-2"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex w-full flex-col gap-2">
       <Controller
         control={form.control}
         name="showSocials"
@@ -67,20 +59,14 @@ export default function UpdateSocial(props: Props) {
           <Field orientation="horizontal">
             <FieldContent>
               <FieldLabel>{m.settings_show_socials()}</FieldLabel>
-              <FieldDescription>
-                {m.settings_show_socials_description()}
-              </FieldDescription>
+              <FieldDescription>{m.settings_show_socials_description()}</FieldDescription>
             </FieldContent>
             <Switch checked={field.value} onCheckedChange={field.onChange} />
           </Field>
         )}
       />
 
-      <Button
-        className="ml-auto w-fit"
-        type="submit"
-        disabled={mutation.isPending}
-      >
+      <Button className="ml-auto w-fit" type="submit" disabled={mutation.isPending}>
         <span>{m.common_save()}</span>
         {mutation.isPending && <IconLoader2 className="h-4 w-4 animate-spin" />}
       </Button>

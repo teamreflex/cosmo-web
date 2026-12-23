@@ -26,17 +26,11 @@ export default function SelectToggleButton({ isSelected, onClick }: Props) {
         setPressed(true);
         onClick();
       }}
-      aria-label={
-        isSelected ? m.objekt_overlay_deselect() : m.objekt_overlay_select()
-      }
+      aria-label={isSelected ? m.objekt_overlay_deselect() : m.objekt_overlay_select()}
     >
       <OverlayIcon
         icon={isSelected ? IconSquareCheckFilled : IconSquare}
-        className={cn(
-          pressed &&
-            isSelected &&
-            "animate-overlay-pop motion-reduce:animate-none",
-        )}
+        className={cn(pressed && isSelected && "animate-overlay-pop motion-reduce:animate-none")}
       />
     </SheetCellButton>
   );

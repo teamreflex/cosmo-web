@@ -52,9 +52,7 @@ export default function ObjektBack({ collection }: Props) {
       <Value className="top-[39.215cqi]">{collection.member}</Value>
 
       <Rule className="top-[53.324cqi]" />
-      <Label className="top-[54.16cqi]">
-        {artist === "idntt" ? "TYPE" : "CLASS"}
-      </Label>
+      <Label className="top-[54.16cqi]">{artist === "idntt" ? "TYPE" : "CLASS"}</Label>
       <Value className="top-[59.252cqi]">{collection.class}</Value>
 
       <Rule className="top-[73.684cqi]" />
@@ -115,35 +113,20 @@ type PartProps = PropsWithChildren<{
 function Rule({ className }: Pick<PartProps, "className">) {
   return (
     <div
-      className={cn(
-        "absolute left-[5.448cqi] h-[0.222cqi] w-[70.914cqi] bg-current",
-        className,
-      )}
+      className={cn("absolute left-[5.448cqi] h-[0.222cqi] w-[70.914cqi] bg-current", className)}
     />
   );
 }
 
 function Label({ children, className }: PartProps) {
   return (
-    <p
-      className={cn(
-        "absolute left-[5.078cqi] text-[length:3.832cqi]",
-        className,
-      )}
-    >
-      {children}
-    </p>
+    <p className={cn("absolute left-[5.078cqi] text-[length:3.832cqi]", className)}>{children}</p>
   );
 }
 
 function Value({ children, className }: PartProps) {
   return (
-    <p
-      className={cn(
-        "absolute left-[4.524cqi] text-[length:11.357cqi] font-medium",
-        className,
-      )}
-    >
+    <p className={cn("absolute left-[4.524cqi] text-[length:11.357cqi] font-medium", className)}>
       {children}
     </p>
   );

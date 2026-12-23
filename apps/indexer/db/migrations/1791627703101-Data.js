@@ -71,9 +71,7 @@ module.exports = class Data1791627703101 {
     await db.query(
       `ALTER TABLE "list_event_outbox" DROP CONSTRAINT IF EXISTS "CHK_list_event_outbox_type";`,
     );
-    await db.query(
-      `DELETE FROM "list_event_outbox" WHERE "type" <> 'transfer';`,
-    );
+    await db.query(`DELETE FROM "list_event_outbox" WHERE "type" <> 'transfer';`);
     await db.query(`
       ALTER TABLE "list_event_outbox"
         DROP COLUMN IF EXISTS "type",

@@ -4,15 +4,8 @@ import { offerSerialsQuery } from "@/lib/queries/trades";
 import type { TradePartner } from "@/lib/universal/lists";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { cn } from "@/lib/utils";
-import {
-  IconArrowsExchange,
-  IconArrowUpRight,
-  IconChevronRight,
-} from "@tabler/icons-react";
-import {
-  QueryErrorResetBoundary,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { IconArrowsExchange, IconArrowUpRight, IconChevronRight } from "@tabler/icons-react";
+import { QueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -24,11 +17,7 @@ import {
   OfferColumnsSkeleton,
   type OfferSelection,
 } from "../trades/offer-picker";
-import {
-  type OfferPicks,
-  type OfferSide,
-  offerTones,
-} from "../trades/offer-picks";
+import { type OfferPicks, type OfferSide, offerTones } from "../trades/offer-picks";
 import { Skeleton } from "../ui/skeleton";
 
 /**
@@ -61,9 +50,7 @@ export default function ListMatchesContent({
   const { data } = useSuspenseQuery(listMatchesQuery(id));
 
   if (data.partners.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">{m.list_matches_empty()}</p>
-    );
+    return <p className="text-sm text-muted-foreground">{m.list_matches_empty()}</p>;
   }
 
   return (
@@ -131,19 +118,9 @@ type PartnerRowProps = {
   children: ReactNode;
 };
 
-function PartnerRow({
-  partner,
-  rank,
-  expanded,
-  onExpand,
-  children,
-}: PartnerRowProps) {
-  const overlapHave = new Set(
-    partner.matches.flatMap((match) => match.theyHaveIWant),
-  ).size;
-  const overlapWant = new Set(
-    partner.matches.flatMap((match) => match.iHaveTheyWant),
-  ).size;
+function PartnerRow({ partner, rank, expanded, onExpand, children }: PartnerRowProps) {
+  const overlapHave = new Set(partner.matches.flatMap((match) => match.theyHaveIWant)).size;
+  const overlapWant = new Set(partner.matches.flatMap((match) => match.iHaveTheyWant)).size;
 
   return (
     <li className={cn(expanded && "bg-muted/40")}>
@@ -214,10 +191,7 @@ function PartnerOffer({
   );
 
   return (
-    <PartnerMatches
-      {...props}
-      selection={{ serials, picks, account: picks.account, onToggle }}
-    />
+    <PartnerMatches {...props} selection={{ serials, picks, account: picks.account, onToggle }} />
   );
 }
 

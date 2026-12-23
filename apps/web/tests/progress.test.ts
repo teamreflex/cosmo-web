@@ -2,14 +2,7 @@ import { expect, test } from "bun:test";
 import { topMembers } from "../src/lib/universal/progress";
 
 test("topMembers keeps five members by completion, then by objekts owned", () => {
-  const members = new Set([
-    "SeoYeon",
-    "YooYeon",
-    "HaYeon",
-    "Nien",
-    "Kaede",
-    "JiWoo",
-  ]);
+  const members = new Set(["SeoYeon", "YooYeon", "HaYeon", "Nien", "Kaede", "JiWoo"]);
   expect(
     topMembers(
       [

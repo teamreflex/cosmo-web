@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchProfileCard,
-  renderProfileCard,
-} from "@/lib/server/profile-card.server";
+import { fetchProfileCard, renderProfileCard } from "@/lib/server/profile-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/profile/$identifier")({

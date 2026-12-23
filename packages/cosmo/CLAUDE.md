@@ -48,7 +48,7 @@ Rules for changing the COSMO client. The client policy, credential and QR login 
 
 ## Tests
 
-`bun test` runs only `tests/encryption.test.ts`. HTTP functions have no tests by design ([`docs/testing.md`](../../docs/testing.md)), so check endpoint and client changes against the real API.
+`bun test` covers encryption and how `normalizeV3()` fills `members`. HTTP functions have no tests by design ([`docs/testing.md`](../../docs/testing.md)), so check endpoint and client changes against the real API.
 
 ## Where to start
 

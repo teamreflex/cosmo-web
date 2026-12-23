@@ -1,8 +1,4 @@
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { m } from "@/i18n/messages";
 import { systemStatusQuery } from "@/lib/queries/system";
 import type { SystemStatus as SystemStatusType } from "@/lib/universal/system";
@@ -18,9 +14,7 @@ export default function SystemStatus() {
   return (
     <ErrorBoundary fallback={<ErrorFallback />}>
       <Suspense
-        fallback={
-          <div className="h-7 w-8 animate-pulse rounded-sm bg-secondary lg:h-8 lg:w-9" />
-        }
+        fallback={<div className="h-7 w-8 animate-pulse rounded-sm bg-secondary lg:h-8 lg:w-9" />}
       >
         <SystemStatusPopover />
       </Suspense>
@@ -106,10 +100,8 @@ function textStatus(status: SystemStatusType) {
 
 function bgStatus(status: SystemStatusType) {
   return [
-    status === "normal" &&
-      "bg-green-500/25 hover:bg-green-500/40 border-green-500/40",
-    status === "degraded" &&
-      "bg-yellow-500/25 hover:bg-yellow-500/40 border-yellow-500/40",
+    status === "normal" && "bg-green-500/25 hover:bg-green-500/40 border-green-500/40",
+    status === "degraded" && "bg-yellow-500/25 hover:bg-yellow-500/40 border-yellow-500/40",
     status === "down" && "bg-red-600/25 hover:bg-red-600/40 border-red-600/40",
   ];
 }

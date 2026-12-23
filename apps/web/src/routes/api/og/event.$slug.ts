@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchEventCard,
-  renderEventCard,
-} from "@/lib/server/event-card.server";
+import { fetchEventCard, renderEventCard } from "@/lib/server/event-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/event/$slug")({

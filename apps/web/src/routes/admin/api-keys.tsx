@@ -10,8 +10,7 @@ import { Suspense } from "react";
 
 export const Route = createFileRoute("/admin/api-keys")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ site: ["manage"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ site: ["manage"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
     await context.queryClient.query({ ...apiKeysQuery, staleTime: "static" });

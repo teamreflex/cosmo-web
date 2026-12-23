@@ -74,14 +74,8 @@ function LoadedMeta({
 /**
  * The layout in mono, then the rest in lowercase.
  */
-function metaLine(
-  cover: BinderPreview,
-  binder: BinderDetail | null,
-  short: boolean,
-) {
-  const parts = [
-    m.binder_page_count({ count: binder?.pageCount ?? cover.pageCount }),
-  ];
+function metaLine(cover: BinderPreview, binder: BinderDetail | null, short: boolean) {
+  const parts = [m.binder_page_count({ count: binder?.pageCount ?? cover.pageCount })];
   if (!short) {
     parts.push(
       m.binder_viewer_objekt_count({
@@ -263,10 +257,7 @@ type RailProps = {
  * without flipping. The pages in view are outlined, and the pockets fill in
  * once the binder loads.
  */
-export function PageRail({
-  binderOptions,
-  ...rail
-}: RailProps & { binderOptions: BinderOptions }) {
+export function PageRail({ binderOptions, ...rail }: RailProps & { binderOptions: BinderOptions }) {
   return (
     <Suspense fallback={<Rail {...rail} pages={new Map()} />}>
       <LoadedRail binderOptions={binderOptions} {...rail} />
@@ -274,10 +265,7 @@ export function PageRail({
   );
 }
 
-function LoadedRail({
-  binderOptions,
-  ...rail
-}: RailProps & { binderOptions: BinderOptions }) {
+function LoadedRail({ binderOptions, ...rail }: RailProps & { binderOptions: BinderOptions }) {
   const { entries } = useBinderDetail(binderOptions);
   return <Rail {...rail} pages={pocketsByPage(entries)} />;
 }
@@ -319,11 +307,7 @@ function Rail({
             onClick={() => onSelect(page)}
             className="group shrink-0 rounded-md outline-none"
           >
-            <PageThumbnail
-              layout={layout}
-              pockets={pages.get(page)}
-              current={on}
-            />
+            <PageThumbnail layout={layout} pockets={pages.get(page)} current={on} />
           </button>
         );
       })}
@@ -356,22 +340,13 @@ export function ViewerLeaf({ flyRef, leafRef, cover, back }: LeafProps) {
       aria-hidden
       className="pointer-events-none absolute z-20 origin-top-left perspective-[2000px] not-data-leaf:hidden data-[leaf=resting]:opacity-[0.001]"
     >
-      <div
-        ref={leafRef}
-        className="absolute inset-0 origin-left rounded-[inherit] transform-3d"
-      >
+      <div ref={leafRef} className="absolute inset-0 origin-left rounded-[inherit] transform-3d">
         <div className="absolute inset-0 rounded-[inherit] backface-hidden">
-          <BinderCover
-            binder={cover}
-            fill
-            className="size-full rounded-[inherit]"
-          />
+          <BinderCover binder={cover} fill className="size-full rounded-[inherit]" />
         </div>
         {/* a pixel behind the cover rather than a hidden back face, so it's painted before the swing turns it over */}
         {back !== undefined && (
-          <div className="absolute inset-0 -translate-z-px rotate-y-180">
-            {back}
-          </div>
+          <div className="absolute inset-0 -translate-z-px rotate-y-180">{back}</div>
         )}
       </div>
     </div>
@@ -394,9 +369,7 @@ export function ShareButton({
 
   function share() {
     const scheme = env.VITE_APP_ENV === "development" ? "http" : "https";
-    void copy(
-      `${scheme}://${env.VITE_BASE_URL}/@${username}?binder=${encodeURIComponent(slug)}`,
-    );
+    void copy(`${scheme}://${env.VITE_BASE_URL}/@${username}?binder=${encodeURIComponent(slug)}`);
     toast.success(m.binder_viewer_link_copied());
   }
 

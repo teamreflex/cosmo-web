@@ -6,29 +6,16 @@ import { listShelfQuery, objektListDetailKey } from "@/lib/queries/lists";
 import type { ObjektList } from "@apollo/database/web/types";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconEdit, IconLoader2 } from "@tabler/icons-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
-import {
-  type ListType,
-  updateObjektListSchema,
-} from "../../lib/universal/schema/objekt-list";
+import { type ListType, updateObjektListSchema } from "../../lib/universal/schema/objekt-list";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "../ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import ListFormFields from "./list-form-fields";
 
 type Props = {
@@ -56,13 +43,7 @@ export default function UpdateList({ objektList }: Props) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={m.aria_edit_list()}
-          />
-        }
+        render={<Button variant="outline" size="icon-sm" aria-label={m.aria_edit_list()} />}
       >
         <IconEdit />
       </DialogTrigger>
@@ -136,15 +117,11 @@ function UpdateListForm({ objektList, lists, onSubmit }: FormProps) {
           type: "want",
           discoverable: objektList.discoverable,
           pairListId:
-            lists.find(
-              (l) => l.type === "have" && l.linkedWantListId === objektList.id,
-            )?.id ?? null,
+            lists.find((l) => l.type === "have" && l.linkedWantListId === objektList.id)?.id ??
+            null,
         },
       } satisfies {
-        [T in ListType]: Extract<
-          z.input<typeof updateObjektListSchema>,
-          { type: T }
-        >;
+        [T in ListType]: Extract<z.input<typeof updateObjektListSchema>, { type: T }>;
       }
     )[objektList.type],
   });
@@ -155,11 +132,7 @@ function UpdateListForm({ objektList, lists, onSubmit }: FormProps) {
         onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
         className="flex w-full flex-col gap-3"
       >
-        <ListFormFields
-          type={objektList.type}
-          lists={lists}
-          listId={objektList.id}
-        />
+        <ListFormFields type={objektList.type} lists={lists} listId={objektList.id} />
         <Button type="submit" disabled={mutation.isPending}>
           <span>{m.common_save()}</span>
           {mutation.isPending && <IconLoader2 className="animate-spin" />}

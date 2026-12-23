@@ -28,9 +28,7 @@ describe("numeric(14,2) amounts", () => {
 
 test("formats every currency with two decimals, KRW included", () => {
   expect(formatPayment(300, "USD", "en-US")).toBe("$3.00");
-  expect(formatPayment(500_000, "KRW", "en-US", "code")).toBe(
-    "KRW\u00a05,000.00",
-  );
+  expect(formatPayment(500_000, "KRW", "en-US", "code")).toBe("KRW\u00a05,000.00");
   // plain text for emails and Discord names the currency by its code
   expect(formatPaymentText(1250, "USD")).toBe("USD\u00a012.50");
 });
@@ -61,19 +59,18 @@ describe("parsePaymentItem", () => {
       { markedPaidAt: at, confirmedAt: later, method: "wise" },
       { stage: "confirmed", at: later, method: "wise" },
     ],
-  ] satisfies [
-    string,
-    Partial<Parameters<typeof parsePaymentItem>[0]>,
-    PaymentProgress,
-  ][])("a payment %s", (_, stamps, progress) => {
-    expect(parsePaymentItem({ ...row, ...stamps })).toEqual({
-      id: 7,
-      sender: "to",
-      amount: 300,
-      currency: "USD",
-      progress,
-    });
-  });
+  ] satisfies [string, Partial<Parameters<typeof parsePaymentItem>[0]>, PaymentProgress][])(
+    "a payment %s",
+    (_, stamps, progress) => {
+      expect(parsePaymentItem({ ...row, ...stamps })).toEqual({
+        id: 7,
+        sender: "to",
+        amount: 300,
+        currency: "USD",
+        progress,
+      });
+    },
+  );
 
   test("throws on a row the write paths never produce", () => {
     expect(() => parsePaymentItem({ ...row, amount: null })).toThrow();

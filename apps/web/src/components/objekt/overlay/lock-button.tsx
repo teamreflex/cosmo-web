@@ -14,9 +14,7 @@ export default function LockObjekt({ tokenId, isLocked }: Props) {
   return (
     <OverlayIconButton
       disabled={isPending}
-      aria-label={
-        isLocked ? m.objekt_overlay_unlock_aria() : m.objekt_overlay_lock_aria()
-      }
+      aria-label={isLocked ? m.objekt_overlay_unlock_aria() : m.objekt_overlay_lock_aria()}
       onClick={toggle}
     >
       {isPending ? (

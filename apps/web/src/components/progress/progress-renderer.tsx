@@ -20,9 +20,7 @@ export default function ProgressRenderer(props: Props) {
   const { filters } = useProgressFilters();
   const { getArtistForMember } = useArtists();
 
-  const memberArtist = filters.member
-    ? getArtistForMember(filters.member)
-    : undefined;
+  const memberArtist = filters.member ? getArtistForMember(filters.member) : undefined;
 
   return (
     <div className="container flex flex-col gap-6 pt-4">
@@ -32,9 +30,7 @@ export default function ProgressRenderer(props: Props) {
             onReset={reset}
             fallbackRender={({ resetErrorBoundary }) => (
               <div className="flex flex-col items-center gap-2 py-6 text-sm font-semibold">
-                <p className="text-center text-sm font-semibold">
-                  {m.progress_error_fetching()}
-                </p>
+                <p className="text-center text-sm font-semibold">{m.progress_error_fetching()}</p>
 
                 <Button variant="outline" onClick={resetErrorBoundary}>
                   <IconRefresh className="mr-2" /> {m.error_try_again()}

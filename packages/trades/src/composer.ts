@@ -70,11 +70,7 @@ export function addExactWant<TWant extends CountedWant>(
  * The row's count after stepping it by `delta`, kept between one and the
  * per-row cap and within what the listing's total has room for.
  */
-export function stepCount(
-  wants: readonly CountedWant[],
-  index: number,
-  delta: number,
-) {
+export function stepCount(wants: readonly CountedWant[], index: number, delta: number) {
   const current = wants[index]?.count ?? 1;
   const room = MAX_TOTAL_WANTED - totalWanted(wants);
   return Math.max(1, Math.min(current + delta, MAX_PER_ROW, current + room));
@@ -84,11 +80,7 @@ export function stepCount(
  * Whether stepping the row by `delta` would change it, for disabling the
  * stepper's buttons.
  */
-export function canStep(
-  wants: readonly CountedWant[],
-  index: number,
-  delta: number,
-) {
+export function canStep(wants: readonly CountedWant[], index: number, delta: number) {
   return stepCount(wants, index, delta) !== wants[index]?.count;
 }
 
@@ -111,10 +103,7 @@ function withCounts<TWant extends CountedWant>(
  * The option's rows with what each takes across all of its trades as its count, which the composer
  * steps.
  */
-export function optionTotals<TWant extends CountedWant>({
-  wants,
-  trades,
-}: SplitOption<TWant>) {
+export function optionTotals<TWant extends CountedWant>({ wants, trades }: SplitOption<TWant>) {
   return withCounts(wants, (count) => count * trades);
 }
 
@@ -129,10 +118,9 @@ function splitInto<TWant extends CountedWant>(
 // every number of trades that splits each row's total evenly, fewest first
 function tradeSplits(totals: readonly CountedWant[]) {
   const counts = totals.flatMap(({ count }) => count ?? []);
-  return Array.from(
-    { length: Math.min(...counts, MAX_PER_ROW) },
-    (_, index) => index + 1,
-  ).filter((trades) => counts.every((count) => count % trades === 0));
+  return Array.from({ length: Math.min(...counts, MAX_PER_ROW) }, (_, index) => index + 1).filter(
+    (trades) => counts.every((count) => count % trades === 0),
+  );
 }
 
 /**
@@ -146,8 +134,7 @@ export function splitTotals<TWant extends CountedWant>(
 ): SplitOption<TWant> {
   const splits = tradeSplits(totals);
   const total = totalWanted(totals);
-  const trades =
-    splits.find((split) => total / split <= perTrade) ?? splits.at(-1) ?? 1;
+  const trades = splits.find((split) => total / split <= perTrade) ?? splits.at(-1) ?? 1;
   return splitInto(totals, trades);
 }
 
@@ -172,10 +159,7 @@ type ArtistColumn = "member" | "season" | "class";
  * Each artist's members, and the seasons and classes its collections use,
  * keyed lowercase as ranges store artists.
  */
-export type ArtistValues = ReadonlyMap<
-  string,
-  Readonly<Record<ArtistColumn, readonly string[]>>
->;
+export type ArtistValues = ReadonlyMap<string, Readonly<Record<ArtistColumn, readonly string[]>>>;
 
 /**
  * Sets a range row's artists, or clears them for any artist. Adding one
@@ -191,10 +175,7 @@ export function setRangeArtists<TRange extends ComposerRange>(
 ): TRange {
   const next = [...new Set(artists.map(toStoredArtist))];
   const current = (filter.artist ?? []).map(toStoredArtist);
-  if (
-    next.length === current.length &&
-    next.every((artist) => current.includes(artist))
-  ) {
+  if (next.length === current.length && next.every((artist) => current.includes(artist))) {
     return filter;
   }
 
@@ -208,9 +189,7 @@ export function setRangeArtists<TRange extends ComposerRange>(
   const prune = (column: ArtistColumn) => {
     const dropped = held(removed, column);
     const kept = held(next, column);
-    return (filter[column] ?? []).filter(
-      (value) => kept.has(value) || !dropped.has(value),
-    );
+    return (filter[column] ?? []).filter((value) => kept.has(value) || !dropped.has(value));
   };
   return {
     ...filter,
@@ -234,10 +213,7 @@ export function rangeArtistUnused(
   return (
     member.length > 0 &&
     artist.some(
-      (name) =>
-        !rosters
-          .get(toStoredArtist(name))
-          ?.some((roster) => member.includes(roster)),
+      (name) => !rosters.get(toStoredArtist(name))?.some((roster) => member.includes(roster)),
     )
   );
 }
@@ -260,10 +236,7 @@ type SummaryLabels = {
  * "Atom02 · ARTMS · First" reads the same in the composer, the feed and the
  * listing page. Empty columns are left out.
  */
-export function rangeSummaryColumns(
-  filter: ComposerRange,
-  labels: SummaryLabels,
-) {
+export function rangeSummaryColumns(filter: ComposerRange, labels: SummaryLabels) {
   return [
     filter.season ?? [],
     (filter.artist ?? []).map(labels.artist),

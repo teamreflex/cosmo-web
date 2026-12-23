@@ -4,8 +4,7 @@ import { block } from "./fixtures/base-mainnet";
 
 // neither is logged in the block
 const ABSENT_ADDRESS = "0x10267cb8322ed0c6ee9931cf4171308e716cc998";
-const ABSENT_TOPIC =
-  "0xa02957988806bd9d30dcd2845b047aa4f45bede519fbd15ebafe428505b0900f";
+const ABSENT_TOPIC = "0xa02957988806bd9d30dcd2845b047aa4f45bede519fbd15ebafe428505b0900f";
 
 // a USDC Transfer: topic1 is the sender, topic2 the receiver
 const transfer = block.logs[0];

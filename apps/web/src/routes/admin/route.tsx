@@ -3,11 +3,7 @@ import { ADMIN_SHELL_PERMISSIONS } from "@/components/admin/permissions";
 import { AdminSidebar } from "@/components/admin/sidebar";
 import StaffRoleMeta from "@/components/admin/staff-role-meta";
 import { Separator } from "@/components/ui/separator";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { currentAccountQuery } from "@/lib/queries/core";
 import { reportCountsQuery } from "@/lib/queries/reports";
 import { can } from "@apollo/auth";

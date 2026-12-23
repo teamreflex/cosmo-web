@@ -1,9 +1,4 @@
-import {
-  ChatUnavailable,
-  RateLimited,
-  SessionEnded,
-  TokenExpired,
-} from "@apollo/chat/errors";
+import { ChatUnavailable, RateLimited, SessionEnded, TokenExpired } from "@apollo/chat/errors";
 import { describe, expect, test } from "bun:test";
 import {
   applyUpdates,
@@ -32,9 +27,7 @@ describe("rejoinPlan", () => {
   });
 
   test("other drops back off from a second, doubling up to 15 seconds", () => {
-    const waits = [0, 3, 4].map(
-      (failures) => rejoinPlan(new ChatUnavailable(), failures).wait,
-    );
+    const waits = [0, 3, 4].map((failures) => rejoinPlan(new ChatUnavailable(), failures).wait);
     expect(waits).toEqual([1000, 8000, 15_000]);
     expect(rejoinPlan(new ChatUnavailable(), 0)).toMatchObject({
       fresh: false,
@@ -43,9 +36,7 @@ describe("rejoinPlan", () => {
   });
 
   test("a rate limit waits as long as the server says", () => {
-    expect(rejoinPlan(new RateLimited({ retryAfterMs: 4200 }), 3).wait).toBe(
-      4200,
-    );
+    expect(rejoinPlan(new RateLimited({ retryAfterMs: 4200 }), 3).wait).toBe(4200);
   });
 });
 

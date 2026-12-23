@@ -1,33 +1,16 @@
-import {
-  address,
-  array,
-  bool,
-  bytes,
-  bytes4,
-  bytes32,
-  string,
-  uint256,
-} from "@subsquid/evm-codec";
+import { address, array, bool, bytes, bytes4, bytes32, string, uint256 } from "@subsquid/evm-codec";
 import { func } from "../abi.support.js";
 import type { FunctionArguments, FunctionReturn } from "../abi.support.js";
 
 /** DEFAULT_ADMIN_ROLE() */
 export const DEFAULT_ADMIN_ROLE = func("0xa217fddf", {}, bytes32);
-export type DEFAULT_ADMIN_ROLEParams = FunctionArguments<
-  typeof DEFAULT_ADMIN_ROLE
->;
-export type DEFAULT_ADMIN_ROLEReturn = FunctionReturn<
-  typeof DEFAULT_ADMIN_ROLE
->;
+export type DEFAULT_ADMIN_ROLEParams = FunctionArguments<typeof DEFAULT_ADMIN_ROLE>;
+export type DEFAULT_ADMIN_ROLEReturn = FunctionReturn<typeof DEFAULT_ADMIN_ROLE>;
 
 /** ERROR_ALREADY_WHITELISTED() */
 export const ERROR_ALREADY_WHITELISTED = func("0x4b691084", {}, string);
-export type ERROR_ALREADY_WHITELISTEDParams = FunctionArguments<
-  typeof ERROR_ALREADY_WHITELISTED
->;
-export type ERROR_ALREADY_WHITELISTEDReturn = FunctionReturn<
-  typeof ERROR_ALREADY_WHITELISTED
->;
+export type ERROR_ALREADY_WHITELISTEDParams = FunctionArguments<typeof ERROR_ALREADY_WHITELISTED>;
+export type ERROR_ALREADY_WHITELISTEDReturn = FunctionReturn<typeof ERROR_ALREADY_WHITELISTED>;
 
 /** ERROR_TO_ADDRESS_NOT_IN_WHITELIST() */
 export const ERROR_TO_ADDRESS_NOT_IN_WHITELIST = func("0xc120e7ca", {}, string);
@@ -73,12 +56,8 @@ export type TRANSFERER_ROLEReturn = FunctionReturn<typeof TRANSFERER_ROLE>;
 
 /** UPGRADE_INTERFACE_VERSION() */
 export const UPGRADE_INTERFACE_VERSION = func("0xad3cb1cc", {}, string);
-export type UPGRADE_INTERFACE_VERSIONParams = FunctionArguments<
-  typeof UPGRADE_INTERFACE_VERSION
->;
-export type UPGRADE_INTERFACE_VERSIONReturn = FunctionReturn<
-  typeof UPGRADE_INTERFACE_VERSION
->;
+export type UPGRADE_INTERFACE_VERSIONParams = FunctionArguments<typeof UPGRADE_INTERFACE_VERSION>;
+export type UPGRADE_INTERFACE_VERSIONReturn = FunctionReturn<typeof UPGRADE_INTERFACE_VERSION>;
 
 /** addWhitelist(uint256,address) */
 export const addWhitelist = func("0x3e0b892a", {
@@ -228,12 +207,8 @@ export const safeBatchTransferFrom = func("0x2eb2c2d6", {
   values: array(uint256),
   data: bytes,
 });
-export type SafeBatchTransferFromParams = FunctionArguments<
-  typeof safeBatchTransferFrom
->;
-export type SafeBatchTransferFromReturn = FunctionReturn<
-  typeof safeBatchTransferFrom
->;
+export type SafeBatchTransferFromParams = FunctionArguments<typeof safeBatchTransferFrom>;
+export type SafeBatchTransferFromReturn = FunctionReturn<typeof safeBatchTransferFrom>;
 
 /** safeTransferFrom(address,address,uint256,uint256,bytes) */
 export const safeTransferFrom = func("0xf242432a", {
@@ -251,9 +226,7 @@ export const setApprovalForAll = func("0xa22cb465", {
   operator: address,
   approved: bool,
 });
-export type SetApprovalForAllParams = FunctionArguments<
-  typeof setApprovalForAll
->;
+export type SetApprovalForAllParams = FunctionArguments<typeof setApprovalForAll>;
 export type SetApprovalForAllReturn = FunctionReturn<typeof setApprovalForAll>;
 
 /** setURI(string) */
@@ -268,9 +241,7 @@ export const setWhitelistCheck = func("0xfcbb42ef", {
   id: uint256,
   isWhitelistCheckEnabled: bool,
 });
-export type SetWhitelistCheckParams = FunctionArguments<
-  typeof setWhitelistCheck
->;
+export type SetWhitelistCheckParams = FunctionArguments<typeof setWhitelistCheck>;
 export type SetWhitelistCheckReturn = FunctionReturn<typeof setWhitelistCheck>;
 
 /** supportsInterface(bytes4) */
@@ -281,9 +252,7 @@ export const supportsInterface = func(
   },
   bool,
 );
-export type SupportsInterfaceParams = FunctionArguments<
-  typeof supportsInterface
->;
+export type SupportsInterfaceParams = FunctionArguments<typeof supportsInterface>;
 export type SupportsInterfaceReturn = FunctionReturn<typeof supportsInterface>;
 
 /** upgradeToAndCall(address,bytes) */

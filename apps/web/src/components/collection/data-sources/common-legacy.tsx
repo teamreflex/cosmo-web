@@ -11,12 +11,7 @@ type LegacyOverlayProps = {
   isPin: boolean;
 };
 
-export function LegacyOverlay({
-  collection,
-  token,
-  authenticated,
-  isPin,
-}: LegacyOverlayProps) {
+export function LegacyOverlay({ collection, token, authenticated, isPin }: LegacyOverlayProps) {
   const isLocked = useLockedObjekt(token.tokenId);
   const isPinned = usePinnedObjekt(token.tokenId);
 

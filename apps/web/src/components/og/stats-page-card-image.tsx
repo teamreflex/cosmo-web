@@ -109,9 +109,7 @@ export default function StatsPageCardImage({ card }: Props) {
           gap: 16,
         }}
       >
-        <div style={{ fontSize: 30, fontWeight: 600 }}>
-          Collections by artist
-        </div>
+        <div style={{ fontSize: 30, fontWeight: 600 }}>Collections by artist</div>
         <div style={{ height: 72, display: "flex", gap: ARTIST_BAR.gap }}>
           {card.artists.map((artist, index) => {
             const width = widths[index] ?? 0;

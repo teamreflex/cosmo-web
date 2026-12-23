@@ -1,16 +1,10 @@
 import { StatCell } from "@/components/ui/stat-cell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  type ObjektMetadataTab,
-  objektMetadataTabSchema,
-} from "@/hooks/use-metadata-dialog";
+import { type ObjektMetadataTab, objektMetadataTabSchema } from "@/hooks/use-metadata-dialog";
 import { m } from "@/i18n/messages";
 import { formatCount } from "@/lib/client/number";
 import { lazyWithPreload } from "@/lib/lazy";
-import {
-  objektMetadataQuery,
-  objektPriceHistoryQuery,
-} from "@/lib/queries/objekt-queries";
+import { objektMetadataQuery, objektPriceHistoryQuery } from "@/lib/queries/objekt-queries";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { defaultPriceHistoryRange } from "@/lib/universal/objekts";
 import { noop, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -38,15 +32,12 @@ export default function Metadata(props: Props) {
   function preloadPricing() {
     PricingPanel.preload();
     queryClient
-      .query(
-        objektPriceHistoryQuery(props.objekt.slug, defaultPriceHistoryRange),
-      )
+      .query(objektPriceHistoryQuery(props.objekt.slug, defaultPriceHistoryRange))
       .catch(noop);
   }
 
   const total = formatCount(data.total);
-  const description =
-    data.data?.description ?? data.data?.event?.description ?? null;
+  const description = data.data?.description ?? data.data?.event?.description ?? null;
 
   return (
     <div className="flex flex-col">
@@ -61,44 +52,28 @@ export default function Metadata(props: Props) {
           value={total}
           mono
         />
-        <StatCell
-          label={m.objekt_metadata_tradable()}
-          value={`${data.percentage}%`}
-          mono
-        />
+        <StatCell label={m.objekt_metadata_tradable()} value={`${data.percentage}%`} mono />
       </div>
 
       {/* tabs */}
       <Tabs
         value={props.tab}
-        onValueChange={(value) =>
-          props.setTab(objektMetadataTabSchema.parse(value))
-        }
+        onValueChange={(value) => props.setTab(objektMetadataTabSchema.parse(value))}
         variant="navbar"
         className="flex flex-col gap-0"
       >
         <TabsList>
-          <TabsTrigger value="metadata">
-            {m.objekt_metadata_information()}
-          </TabsTrigger>
-          <TabsTrigger value="serials">
-            {m.objekt_metadata_serials()}
-          </TabsTrigger>
+          <TabsTrigger value="metadata">{m.objekt_metadata_information()}</TabsTrigger>
+          <TabsTrigger value="serials">{m.objekt_metadata_serials()}</TabsTrigger>
           {!data.unobtainable && (
-            <TabsTrigger
-              value="pricing"
-              onPointerEnter={preloadPricing}
-              onFocus={preloadPricing}
-            >
+            <TabsTrigger value="pricing" onPointerEnter={preloadPricing} onFocus={preloadPricing}>
               {m.objekt_metadata_pricing_tab()}
             </TabsTrigger>
           )}
         </TabsList>
 
         <TabsContent value="metadata" className="flex flex-col px-4 py-3">
-          {description !== null && (
-            <p className="min-h-10 text-sm sm:text-base">{description}</p>
-          )}
+          {description !== null && <p className="min-h-10 text-sm sm:text-base">{description}</p>}
         </TabsContent>
 
         <TabsContent value="serials" className="px-4 py-3">
@@ -107,11 +82,7 @@ export default function Metadata(props: Props) {
 
         {!data.unobtainable && (
           <TabsContent value="pricing">
-            <Suspense
-              fallback={
-                <LazyFallback className="h-56 border-b border-border" />
-              }
-            >
+            <Suspense fallback={<LazyFallback className="h-56 border-b border-border" />}>
               <PricingPanel slug={props.objekt.slug} data={data.priceStats} />
             </Suspense>
           </TabsContent>

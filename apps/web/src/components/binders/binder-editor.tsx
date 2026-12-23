@@ -2,11 +2,7 @@ import { useBinderEditor } from "@/hooks/use-binder-editor";
 import { usePinsCache } from "@/hooks/use-profile-pins";
 import { m } from "@/i18n/messages";
 import { isSideBySide, SIDE_BY_SIDE } from "@/lib/client/binder-editor";
-import {
-  binderMenuKey,
-  binderQuery,
-  binderShelfQuery,
-} from "@/lib/queries/binders";
+import { binderMenuKey, binderQuery, binderShelfQuery } from "@/lib/queries/binders";
 import { binderGrid, isBinderPin } from "@/lib/universal/binders";
 import type { BinderDetail } from "@/lib/universal/binders";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
@@ -22,12 +18,7 @@ import { useEventCallback } from "usehooks-ts";
 import ArrangePagesDialog from "./arrange-pages-dialog";
 import { BinderPage } from "./binder-page";
 import BinderSettingsDialog from "./binder-settings-dialog";
-import {
-  EditorHeader,
-  EditorHints,
-  EditorStatus,
-  PageControls,
-} from "./editor-controls";
+import { EditorHeader, EditorHints, EditorStatus, PageControls } from "./editor-controls";
 import { DeleteBinderDialog, RemovePageDialog } from "./editor-dialogs";
 import EditorDndContext from "./editor-dnd";
 import EditorPageStrip from "./editor-page-strip";
@@ -62,9 +53,9 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
   const queryClient = useQueryClient();
   const pins = usePinsCache();
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<
-    "settings" | "delete" | "remove-page" | "arrange" | null
-  >(null);
+  const [dialog, setDialog] = useState<"settings" | "delete" | "remove-page" | "arrange" | null>(
+    null,
+  );
   const [sheetOpen, setSheetOpen] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
@@ -93,34 +84,26 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
   }, [sheetOpen, selected]);
 
   function pocketButton(slot: number) {
-    return (
-      pageRef.current?.querySelector<HTMLElement>(
-        `[data-slot="${slot}"] > button`,
-      ) ?? null
-    );
+    return pageRef.current?.querySelector<HTMLElement>(`[data-slot="${slot}"] > button`) ?? null;
   }
 
   // stable, so a pocket only re-renders when its own contents or state change
-  const tapPocket = useEventCallback(
-    (slot: number, event: MouseEvent<HTMLButtonElement>) => {
-      editor.select(slot);
-      // a key press carries on into the sheet, once it's shown
-      if (event.detail === 0 && !isSideBySide()) {
-        flushSync(() => setSheetOpen(true));
-        sheetRef.current?.focus({ preventScroll: true });
-      } else {
-        setSheetOpen(true);
-      }
-    },
-  );
+  const tapPocket = useEventCallback((slot: number, event: MouseEvent<HTMLButtonElement>) => {
+    editor.select(slot);
+    // a key press carries on into the sheet, once it's shown
+    if (event.detail === 0 && !isSideBySide()) {
+      flushSync(() => setSheetOpen(true));
+      sheetRef.current?.focus({ preventScroll: true });
+    } else {
+      setSheetOpen(true);
+    }
+  });
   const clearPocket = useEventCallback((slot: number) => {
     editor.clear(slot);
     // its clear button goes with the objekt
     pocketButton(slot)?.focus({ preventScroll: true });
   });
-  const setCover = useEventCallback((tokenId: number | null) =>
-    editor.setCover(tokenId),
-  );
+  const setCover = useEventCallback((tokenId: number | null) => editor.setCover(tokenId));
 
   function closeSheet(focusSlot = selected) {
     setSheetOpen(false);
@@ -188,9 +171,7 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
       queryKey: binderShelfQuery(owner.userId).queryKey,
     });
     void queryClient.resetQueries({ queryKey: binderMenuKey });
-    pins.update((current) =>
-      current.filter((pin) => !isBinderPin(binder.id)(pin)),
-    );
+    pins.update((current) => current.filter((pin) => !isBinderPin(binder.id)(pin)));
     await navigate({
       to: "/@{$username}",
       params: { username: owner.username },
@@ -204,11 +185,7 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
   return (
     // the narrow layout sits flush with the screen edges, the navbar and the bottom
     <div className="-mx-4 -my-4 lg:mx-0 lg:my-0">
-      <EditorDndContext
-        editor={editor}
-        pickerRef={sheetRef}
-        stripRef={stripRef}
-      >
+      <EditorDndContext editor={editor} pickerRef={sheetRef} stripRef={stripRef}>
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:overflow-hidden lg:rounded-xl lg:border lg:border-border xl:grid-cols-[minmax(0,1fr)_minmax(300px,440px)]">
           <div className="flex min-w-0 flex-col lg:gap-2.5 lg:border-r lg:border-border lg:p-4.5">
             <EditorHeader
@@ -245,8 +222,7 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
                       selected={selected === slot}
                       picking={sheetOpen}
                       isCover={
-                        entry !== undefined &&
-                        entry.objekt.objekt.tokenId === binder.coverTokenId
+                        entry !== undefined && entry.objekt.objekt.tokenId === binder.coverTokenId
                       }
                       onSelect={tapPocket}
                       onClear={clearPocket}
@@ -270,11 +246,7 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
               stripRef={stripRef}
               className="justify-center-safe max-lg:px-3"
             />
-            <PageControls
-              editor={editor}
-              sheetOpen={sheetOpen}
-              onRemoveLastPage={removeLastPage}
-            />
+            <PageControls editor={editor} sheetOpen={sheetOpen} onRemoveLastPage={removeLastPage} />
             <EditorHints />
           </div>
 
@@ -312,11 +284,7 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
         onConfirm={() => editor.removeLastPage()}
         focusAfterRemove={() => pocketButton(0)}
       />
-      <ArrangePagesDialog
-        editor={editor}
-        open={dialog === "arrange"}
-        onOpenChange={closeDialog}
-      />
+      <ArrangePagesDialog editor={editor} open={dialog === "arrange"} onOpenChange={closeDialog} />
     </div>
   );
 }
@@ -325,10 +293,7 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
  * Scroll a pocket into the strip between the navbar and the picker sheet, if
  * it's outside it.
  */
-function revealAboveSheet(
-  element: Element | null | undefined,
-  sheet: HTMLElement | null,
-) {
+function revealAboveSheet(element: Element | null | undefined, sheet: HTMLElement | null) {
   if (!element || sheet === null) return;
   // the sheet's resting height, while it may still be sliding up
   const visibleBottom = window.innerHeight - sheet.offsetHeight;

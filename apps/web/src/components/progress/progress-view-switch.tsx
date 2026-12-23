@@ -37,9 +37,7 @@ export default function ProgressViewSwitch({ view, search }: Props) {
           className={segmentClassName}
         >
           <IconChartPie />
-          <span className="sr-only lg:not-sr-only">
-            {m.progress_overview()}
-          </span>
+          <span className="sr-only lg:not-sr-only">{m.progress_overview()}</span>
         </Link>
         <Link
           to="/@{$username}/grid"
@@ -59,10 +57,7 @@ export default function ProgressViewSwitch({ view, search }: Props) {
           to="/@{$username}/grid"
           params={{ username }}
           search={search}
-          className={cn(
-            buttonVariants({ variant: "outline", size: "sm" }),
-            "md:hidden",
-          )}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "md:hidden")}
         >
           <IconLayoutGrid />
           <span className="sr-only sm:not-sr-only">{m.grid_title()}</span>

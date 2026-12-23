@@ -44,13 +44,7 @@ type Season = keyof typeof seasonConfig;
 /**
  * The seasons tripleS and ARTMS cycle through, after which the number goes up.
  */
-const cosmoCycle = new Set<Season>([
-  "atom",
-  "binary",
-  "cream",
-  "divine",
-  "ever",
-]);
+const cosmoCycle = new Set<Season>(["atom", "binary", "cream", "divine", "ever"]);
 
 function isSeason(name: string): name is Season {
   return Object.hasOwn(seasonConfig, name);
@@ -92,8 +86,7 @@ export function seasonBadgeVariant(season: string) {
  * that started the previous summer, so they're attributed to that cycle.
  */
 function seasonSortValue(season: Season, number: number) {
-  const cycle =
-    season === "winter" || season === "spring" ? number - 1 : number;
+  const cycle = season === "winter" || season === "spring" ? number - 1 : number;
   return cycle * 10 + seasonConfig[season].order;
 }
 

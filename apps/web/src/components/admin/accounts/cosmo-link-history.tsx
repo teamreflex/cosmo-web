@@ -10,23 +10,11 @@ import { env } from "@/lib/env/client";
 import { cosmoLinkHistoryQuery } from "@/lib/queries/cosmo-link-history";
 import type { CosmoLinkHistoryEntry } from "@/lib/universal/cosmo-link-history";
 import { cn } from "@/lib/utils";
-import type {
-  CosmoLinkEvent,
-  CosmoLinkReason,
-} from "@apollo/database/web/types";
+import type { CosmoLinkEvent, CosmoLinkReason } from "@apollo/database/web/types";
 import { shortAddress } from "@apollo/util";
 import { IconHistory, IconRefresh } from "@tabler/icons-react";
-import {
-  QueryErrorResetBoundary,
-  useSuspenseInfiniteQuery,
-} from "@tanstack/react-query";
-import {
-  type ReactNode,
-  Suspense,
-  useDeferredValue,
-  useId,
-  useState,
-} from "react";
+import { QueryErrorResetBoundary, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { type ReactNode, Suspense, useDeferredValue, useId, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useDebounceValue } from "usehooks-ts";
 
@@ -96,18 +84,14 @@ export default function CosmoLinkHistory() {
             onReset={reset}
             fallbackRender={({ resetErrorBoundary }) => (
               <div className="flex flex-col items-center gap-2 rounded-md border bg-card py-12 max-md:-mx-4 max-md:rounded-none max-md:border-x-0">
-                <p className="text-sm text-destructive">
-                  {m.admin_accounts_history_error()}
-                </p>
+                <p className="text-sm text-destructive">{m.admin_accounts_history_error()}</p>
                 <Button variant="outline" onClick={resetErrorBoundary}>
                   <IconRefresh /> {m.common_retry()}
                 </Button>
               </div>
             )}
           >
-            <Suspense
-              fallback={<Skeleton className="h-64 w-full rounded-md" />}
-            >
+            <Suspense fallback={<Skeleton className="h-64 w-full rounded-md" />}>
               <HistoryLog search={loadedQuery} stale={loadedQuery !== query} />
             </Suspense>
           </ErrorBoundary>
@@ -128,8 +112,9 @@ type HistoryLogProps = {
  * varying share of the screen.
  */
 function HistoryLog({ search, stale }: HistoryLogProps) {
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useSuspenseInfiniteQuery(cosmoLinkHistoryQuery(search));
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
+    cosmoLinkHistoryQuery(search),
+  );
   const rows = data.pages.flatMap((page) => page.rows);
 
   return (
@@ -204,10 +189,7 @@ function HistoryRow({ entry }: { entry: CosmoLinkHistoryEntry }) {
         historyRow,
       )}
     >
-      <div
-        role="cell"
-        className="flex min-w-0 items-baseline gap-2 [grid-area:cosmo]"
-      >
+      <div role="cell" className="flex min-w-0 items-baseline gap-2 [grid-area:cosmo]">
         <span className="truncate font-medium">{entry.cosmo.username}</span>
         <span className="font-mono text-xs text-muted-foreground">
           {shortAddress(entry.cosmo.address)}
@@ -215,10 +197,7 @@ function HistoryRow({ entry }: { entry: CosmoLinkHistoryEntry }) {
       </div>
 
       <div role="cell" className="[grid-area:event]">
-        <StatusPill
-          tone={entry.event === "linked" ? "fg" : "muted"}
-          className="font-sans"
-        >
+        <StatusPill tone={entry.event === "linked" ? "fg" : "muted"} className="font-sans">
           {eventLabels[entry.event]()}
         </StatusPill>
       </div>
@@ -245,12 +224,8 @@ function HistoryRow({ entry }: { entry: CosmoLinkHistoryEntry }) {
           </span>
         )}
         {/* tells apart deleted accounts, which share a label */}
-        <span className="font-mono text-xs text-muted-foreground">
-          {entry.user.id.slice(0, 8)}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {reasonLabels[entry.reason]()}
-        </span>
+        <span className="font-mono text-xs text-muted-foreground">{entry.user.id.slice(0, 8)}</span>
+        <span className="text-xs text-muted-foreground">{reasonLabels[entry.reason]()}</span>
       </div>
 
       <div

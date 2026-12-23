@@ -3,10 +3,9 @@ import { DrizzlePostgresClient } from "drizzle-orm/postgres/client/effect/node";
 import { makeWithDefaults } from "drizzle-orm/postgres/effect";
 import { Config, Context, Layer } from "effect";
 
-export class DatabaseIndexer extends Context.Service<DatabaseIndexer>()(
-  "app/Database/Indexer",
-  { make: makeWithDefaults({ relations }) },
-) {
+export class DatabaseIndexer extends Context.Service<DatabaseIndexer>()("app/Database/Indexer", {
+  make: makeWithDefaults({ relations }),
+}) {
   static readonly layer = Layer.effect(this, this.make).pipe(
     Layer.provide(
       DrizzlePostgresClient.layerConfig({

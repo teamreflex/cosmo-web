@@ -8,9 +8,7 @@ import { createHash } from "node:crypto";
  * cached shape's version, so entries in an older shape expire unread.
  */
 export function pinCacheKey(value: string) {
-  const hash = createHash("md5")
-    .update(decodeURIComponent(value).toLowerCase())
-    .digest("hex");
+  const hash = createHash("md5").update(decodeURIComponent(value).toLowerCase()).digest("hex");
   return `pins:v5:${hash}`;
 }
 

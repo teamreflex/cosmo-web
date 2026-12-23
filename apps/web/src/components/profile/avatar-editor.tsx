@@ -40,12 +40,7 @@ type Props = {
  * mounted under the cropper, so going back finds its filters and scroll
  * position as they were.
  */
-export default function AvatarEditor({
-  address,
-  username,
-  hasPicture,
-  onSaved,
-}: Props) {
+export default function AvatarEditor({ address, username, hasPicture, onSaved }: Props) {
   const locks = useProfileLocks();
   const [picked, setPicked] = useState<Objekt.Objekt | null>(null);
 
@@ -53,9 +48,7 @@ export default function AvatarEditor({
     <>
       <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-border px-4 py-1.5 text-sm text-muted-foreground md:px-5">
         <p className="min-w-0 flex-1">
-          {picked === null
-            ? m.profile_avatar_pick_hint()
-            : m.profile_avatar_crop_hint()}
+          {picked === null ? m.profile_avatar_pick_hint() : m.profile_avatar_crop_hint()}
         </p>
         {hasPicture && <RemoveButton onRemoved={onSaved} />}
       </div>
@@ -63,21 +56,14 @@ export default function AvatarEditor({
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           inert={picked !== null}
-          className={cn(
-            "flex min-h-0 flex-1 flex-col",
-            picked !== null && "invisible",
-          )}
+          className={cn("flex min-h-0 flex-1 flex-col", picked !== null && "invisible")}
         >
           <ObjektPicker
             address={address}
             lockedTokenIds={new Set(locks)}
             className="min-h-0 flex-1"
             renderCard={(objekt, { priority }) => (
-              <PickerCard
-                objekt={objekt}
-                priority={priority}
-                onPick={setPicked}
-              />
+              <PickerCard objekt={objekt} priority={priority} onPick={setPicked} />
             )}
           />
         </div>
@@ -120,11 +106,7 @@ const PickerCard = memo(function PickerCard({
         style={{ "--objekt-background-color": collection.backgroundColor }}
         className="relative block aspect-photocard w-full cursor-pointer touch-manipulation overflow-hidden rounded-photocard bg-secondary outline-2 -outline-offset-2 outline-transparent transition-[outline-color] duration-150 hover:outline-(--objekt-background-color) focus-visible:outline-offset-2 focus-visible:outline-cosmo"
       >
-        <ObjektCardFace
-          collection={collection}
-          serial={objekt.objekt.serial}
-          priority={priority}
-        />
+        <ObjektCardFace collection={collection} serial={objekt.objekt.serial} priority={priority} />
       </button>
     </div>
   );
@@ -226,12 +208,7 @@ function AvatarCropper({
             <span className="hidden truncate sm:inline">{username}</span>
           </span>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={mutation.isPending}
-          onClick={onBack}
-        >
+        <Button type="button" variant="outline" disabled={mutation.isPending} onClick={onBack}>
           <IconChevronLeft />
           {m.common_back()}
         </Button>
@@ -302,10 +279,7 @@ function CropPreview({
 }) {
   return (
     <span
-      className={cn(
-        "relative block shrink-0 overflow-hidden rounded-full bg-muted",
-        className,
-      )}
+      className={cn("relative block shrink-0 overflow-hidden rounded-full bg-muted", className)}
     >
       {area !== null && (
         <img

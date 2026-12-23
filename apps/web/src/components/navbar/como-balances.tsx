@@ -13,9 +13,7 @@ type Props = {
 
 export default function UserBalances(props: Props) {
   const { selected } = useArtists();
-  const { data: balances } = useSuspenseQuery(
-    tokenBalancesQuery(props.address),
-  );
+  const { data: balances } = useSuspenseQuery(tokenBalancesQuery(props.address));
 
   return (
     <>
@@ -39,13 +37,7 @@ export function ComoBalanceErrorFallback() {
   );
 }
 
-function Balance({
-  artist,
-  balance,
-}: {
-  artist: CosmoArtistBFF;
-  balance?: ComoBalance;
-}) {
+function Balance({ artist, balance }: { artist: CosmoArtistBFF; balance?: ComoBalance }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 px-4 first:pl-0 last:pr-0">
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

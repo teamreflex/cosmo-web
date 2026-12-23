@@ -432,18 +432,10 @@ module.exports = class Data1792234623962 {
       `DROP TRIGGER IF EXISTS "leaderboard_histogram_insert" ON "progress_leaderboard";`,
     );
     await db.query(`DROP FUNCTION IF EXISTS leaderboard_histogram_trigger();`);
-    await db.query(
-      `DROP TRIGGER IF EXISTS "collection_leaderboard_update" ON "collection";`,
-    );
-    await db.query(
-      `DROP TRIGGER IF EXISTS "objekt_leaderboard_delete" ON "objekt";`,
-    );
-    await db.query(
-      `DROP TRIGGER IF EXISTS "objekt_leaderboard_update" ON "objekt";`,
-    );
-    await db.query(
-      `DROP TRIGGER IF EXISTS "objekt_leaderboard_insert" ON "objekt";`,
-    );
+    await db.query(`DROP TRIGGER IF EXISTS "collection_leaderboard_update" ON "collection";`);
+    await db.query(`DROP TRIGGER IF EXISTS "objekt_leaderboard_delete" ON "objekt";`);
+    await db.query(`DROP TRIGGER IF EXISTS "objekt_leaderboard_update" ON "objekt";`);
+    await db.query(`DROP TRIGGER IF EXISTS "objekt_leaderboard_insert" ON "objekt";`);
     await db.query(`DROP FUNCTION IF EXISTS leaderboard_collection_trigger();`);
     await db.query(`DROP FUNCTION IF EXISTS leaderboard_objekt_trigger();`);
     await db.query(
@@ -455,8 +447,6 @@ module.exports = class Data1792234623962 {
     await db.query(`DROP TABLE IF EXISTS "progress_histogram";`);
     await db.query(`DROP TABLE IF EXISTS "progress_leaderboard";`);
     await db.query(`DROP TABLE IF EXISTS "collection_owner";`);
-    await db.query(
-      `ALTER TABLE "collection" DROP COLUMN IF EXISTS "unobtainable";`,
-    );
+    await db.query(`ALTER TABLE "collection" DROP COLUMN IF EXISTS "unobtainable";`);
   }
 };

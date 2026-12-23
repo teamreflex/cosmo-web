@@ -4,16 +4,10 @@ import {
   fetchBinderPreviewImages,
   lockOwnedBinder,
 } from "@/lib/server/binders.server";
-import {
-  linkedOwners,
-  requireLinkedAccount,
-} from "@/lib/server/cosmo-accounts.server";
+import { linkedOwners, requireLinkedAccount } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
-import {
-  authenticatedMiddleware,
-  cosmoMiddleware,
-} from "@/lib/server/middlewares";
+import { authenticatedMiddleware, cosmoMiddleware } from "@/lib/server/middlewares";
 import { frontPinPosition } from "@/lib/server/pins.server";
 import {
   binderPreviewTokenIds,
@@ -74,8 +68,7 @@ export const $fetchBinderShelf = createServerFn({ method: "GET" })
         coverTokenId: true,
       },
       extras: {
-        entryCount: (table) =>
-          db.$count(binderEntries, eq(binderEntries.binderId, table.id)),
+        entryCount: (table) => db.$count(binderEntries, eq(binderEntries.binderId, table.id)),
       },
       with: {
         entries: {
@@ -87,9 +80,7 @@ export const $fetchBinderShelf = createServerFn({ method: "GET" })
       },
     });
 
-    const images = await fetchBinderPreviewImages(
-      rows.flatMap(binderPreviewTokenIds),
-    );
+    const images = await fetchBinderPreviewImages(rows.flatMap(binderPreviewTokenIds));
 
     return rows.map((row) => toBinderPreview(row, images));
   });
@@ -252,10 +243,7 @@ export const $updateBinder = createServerFn({ method: "POST" })
       }
 
       if (data.layout !== undefined && data.layout !== binder.layout) {
-        const entryCount = await tx.$count(
-          binderEntries,
-          eq(binderEntries.binderId, binder.id),
-        );
+        const entryCount = await tx.$count(binderEntries, eq(binderEntries.binderId, binder.id));
         if (entryCount > 0) {
           throw new ExpectedError("binder_layout_locked");
         }
@@ -304,12 +292,7 @@ export const $deleteBinder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const deleted = await db
       .delete(binders)
-      .where(
-        and(
-          eq(binders.id, data.binderId),
-          eq(binders.userId, context.session.user.id),
-        ),
-      )
+      .where(and(eq(binders.id, data.binderId), eq(binders.userId, context.session.user.id)))
       .returning({ id: binders.id });
 
     if (deleted.length > 0) {
@@ -340,11 +323,7 @@ export const $placeObjekt = createServerFn({ method: "POST" })
     }
 
     const changesPreview = await db.transaction(async (tx) => {
-      const binder = await lockOwnedBinder(
-        tx,
-        data.binderId,
-        context.session.user.id,
-      );
+      const binder = await lockOwnedBinder(tx, data.binderId, context.session.user.id);
       if (!isPocketInRange(binder.layout, binder.pageCount, data)) {
         throw new ExpectedError("pocket_out_of_range");
       }
@@ -356,10 +335,7 @@ export const $placeObjekt = createServerFn({ method: "POST" })
             eq(binderEntries.binderId, binder.id),
             or(
               eq(binderEntries.tokenId, data.tokenId),
-              and(
-                eq(binderEntries.page, data.page),
-                eq(binderEntries.slot, data.slot),
-              ),
+              and(eq(binderEntries.page, data.page), eq(binderEntries.slot, data.slot)),
             ),
           ),
         )
@@ -388,11 +364,7 @@ export const $placeObjekt = createServerFn({ method: "POST" })
         })
         .where(eq(binders.id, binder.id));
 
-      return (
-        coverReplaced ||
-        data.page === 0 ||
-        removed.some((entry) => entry.page === 0)
-      );
+      return coverReplaced || data.page === 0 || removed.some((entry) => entry.page === 0);
     });
 
     if (changesPreview) {
@@ -408,80 +380,62 @@ export const $placeObjekt = createServerFn({ method: "POST" })
 export const $addToBinder = createServerFn({ method: "POST" })
   .validator(addToBinderSchema)
   .middleware([cosmoMiddleware])
-  .handler(
-    async ({
-      data,
-      context,
-    }): Promise<Exclude<BinderPlacement, { kind: "full" }>> => {
-      // any of the caller's accounts may own it
-      const owned = await indexer.query.objekts.findFirst({
-        where: {
-          id: String(data.tokenId),
-          owner: {
-            in: linkedOwners(context.cosmoLinks),
-          },
+  .handler(async ({ data, context }): Promise<Exclude<BinderPlacement, { kind: "full" }>> => {
+    // any of the caller's accounts may own it
+    const owned = await indexer.query.objekts.findFirst({
+      where: {
+        id: String(data.tokenId),
+        owner: {
+          in: linkedOwners(context.cosmoLinks),
         },
-        columns: { id: true },
-      });
-      if (owned === undefined) {
-        throw new ExpectedError("objekt_not_owned");
+      },
+      columns: { id: true },
+    });
+    if (owned === undefined) {
+      throw new ExpectedError("objekt_not_owned");
+    }
+
+    const placement = await db.transaction(async (tx) => {
+      const binder = await lockOwnedBinder(tx, data.binderId, context.session.user.id);
+      const entries = await tx
+        .select({
+          page: binderEntries.page,
+          slot: binderEntries.slot,
+          tokenId: binderEntries.tokenId,
+        })
+        .from(binderEntries)
+        .where(eq(binderEntries.binderId, binder.id));
+
+      const result = placeInBinder(binder.layout, binder.pageCount, entries, data.tokenId);
+      if (result.kind === "already") return result;
+      if (result.kind === "full") {
+        throw new ExpectedError("binder_page_limit_reached");
       }
 
-      const placement = await db.transaction(async (tx) => {
-        const binder = await lockOwnedBinder(
-          tx,
-          data.binderId,
-          context.session.user.id,
-        );
-        const entries = await tx
-          .select({
-            page: binderEntries.page,
-            slot: binderEntries.slot,
-            tokenId: binderEntries.tokenId,
-          })
-          .from(binderEntries)
-          .where(eq(binderEntries.binderId, binder.id));
-
-        const result = placeInBinder(
-          binder.layout,
-          binder.pageCount,
-          entries,
-          data.tokenId,
-        );
-        if (result.kind === "already") return result;
-        if (result.kind === "full") {
-          throw new ExpectedError("binder_page_limit_reached");
-        }
-
-        await tx.insert(binderEntries).values({
-          binderId: binder.id,
-          page: result.page,
-          slot: result.slot,
-          tokenId: data.tokenId,
-        });
-
-        await tx
-          .update(binders)
-          .set({
-            updatedAt: new Date(),
-            pageCount:
-              result.kind === "new-page" ? binder.pageCount + 1 : undefined,
-          })
-          .where(eq(binders.id, binder.id));
-
-        return result;
+      await tx.insert(binderEntries).values({
+        binderId: binder.id,
+        page: result.page,
+        slot: result.slot,
+        tokenId: data.tokenId,
       });
 
-      // page 1 draws the collage, and the cover label shows the page count
-      if (
-        placement.kind === "new-page" ||
-        (placement.kind === "existing" && placement.page === 0)
-      ) {
-        await clearOwnerPinCaches(context.cosmoLinks);
-      }
-      return placement;
-    },
-  );
+      await tx
+        .update(binders)
+        .set({
+          updatedAt: new Date(),
+          pageCount: result.kind === "new-page" ? binder.pageCount + 1 : undefined,
+        })
+        .where(eq(binders.id, binder.id));
+
+      return result;
+    });
+
+    // page 1 draws the collage, and the cover label shows the page count
+    if (placement.kind === "new-page" || (placement.kind === "existing" && placement.page === 0)) {
+      await clearOwnerPinCaches(context.cosmoLinks);
+    }
+    return placement;
+  });
 
 /**
  * Empty one pocket. Clearing the cover objekt falls back to the collage.
@@ -491,11 +445,7 @@ export const $clearPocket = createServerFn({ method: "POST" })
   .middleware([cosmoMiddleware])
   .handler(async ({ data, context }) => {
     const changesPreview = await db.transaction(async (tx) => {
-      const binder = await lockOwnedBinder(
-        tx,
-        data.binderId,
-        context.session.user.id,
-      );
+      const binder = await lockOwnedBinder(tx, data.binderId, context.session.user.id);
 
       const [removed] = await tx
         .delete(binderEntries)
@@ -538,11 +488,7 @@ export const $swapPockets = createServerFn({ method: "POST" })
     if (from.page === to.page && from.slot === to.slot) return;
 
     const changesPreview = await db.transaction(async (tx) => {
-      const binder = await lockOwnedBinder(
-        tx,
-        data.binderId,
-        context.session.user.id,
-      );
+      const binder = await lockOwnedBinder(tx, data.binderId, context.session.user.id);
       if (
         !isPocketInRange(binder.layout, binder.pageCount, from) ||
         !isPocketInRange(binder.layout, binder.pageCount, to)
@@ -556,14 +502,8 @@ export const $swapPockets = createServerFn({ method: "POST" })
           and(
             eq(binderEntries.binderId, binder.id),
             or(
-              and(
-                eq(binderEntries.page, from.page),
-                eq(binderEntries.slot, from.slot),
-              ),
-              and(
-                eq(binderEntries.page, to.page),
-                eq(binderEntries.slot, to.slot),
-              ),
+              and(eq(binderEntries.page, from.page), eq(binderEntries.slot, from.slot)),
+              and(eq(binderEntries.page, to.page), eq(binderEntries.slot, to.slot)),
             ),
           ),
         )
@@ -572,16 +512,12 @@ export const $swapPockets = createServerFn({ method: "POST" })
 
       await tx.insert(binderEntries).values(
         removed.map((entry) => {
-          const target =
-            entry.page === from.page && entry.slot === from.slot ? to : from;
+          const target = entry.page === from.page && entry.slot === from.slot ? to : from;
           return { ...entry, page: target.page, slot: target.slot };
         }),
       );
 
-      await tx
-        .update(binders)
-        .set({ updatedAt: new Date() })
-        .where(eq(binders.id, binder.id));
+      await tx.update(binders).set({ updatedAt: new Date() }).where(eq(binders.id, binder.id));
 
       return from.page === 0 || to.page === 0;
     });
@@ -604,11 +540,7 @@ export const $movePage = createServerFn({ method: "POST" })
     if (from === to) return;
 
     const changesPreview = await db.transaction(async (tx) => {
-      const binder = await lockOwnedBinder(
-        tx,
-        data.binderId,
-        context.session.user.id,
-      );
+      const binder = await lockOwnedBinder(tx, data.binderId, context.session.user.id);
       if (from >= binder.pageCount || to >= binder.pageCount) {
         throw new ExpectedError("page_out_of_range");
       }
@@ -631,10 +563,7 @@ export const $movePage = createServerFn({ method: "POST" })
         })),
       );
 
-      await tx
-        .update(binders)
-        .set({ updatedAt: new Date() })
-        .where(eq(binders.id, binder.id));
+      await tx.update(binders).set({ updatedAt: new Date() }).where(eq(binders.id, binder.id));
 
       // page 1 draws the collage
       return Math.min(from, to) === 0;
@@ -671,9 +600,7 @@ export const $addBinderPage = createServerFn({ method: "POST" })
         binders,
         and(eq(binders.id, data.binderId), eq(binders.userId, userId)),
       );
-      throw new ExpectedError(
-        exists > 0 ? "binder_page_limit_reached" : "binder_not_found",
-      );
+      throw new ExpectedError(exists > 0 ? "binder_page_limit_reached" : "binder_not_found");
     }
 
     // the cover label shows the page count
@@ -690,22 +617,13 @@ export const $removeLastBinderPage = createServerFn({ method: "POST" })
   .middleware([cosmoMiddleware])
   .handler(async ({ data, context }) => {
     const result = await db.transaction(async (tx) => {
-      const binder = await lockOwnedBinder(
-        tx,
-        data.binderId,
-        context.session.user.id,
-      );
+      const binder = await lockOwnedBinder(tx, data.binderId, context.session.user.id);
       if (binder.pageCount === 1) return undefined;
 
       const pageCount = binder.pageCount - 1;
       const removed = await tx
         .delete(binderEntries)
-        .where(
-          and(
-            eq(binderEntries.binderId, binder.id),
-            gte(binderEntries.page, pageCount),
-          ),
-        )
+        .where(and(eq(binderEntries.binderId, binder.id), gte(binderEntries.page, pageCount)))
         .returning({ tokenId: binderEntries.tokenId });
 
       const [row] = await tx
@@ -713,9 +631,7 @@ export const $removeLastBinderPage = createServerFn({ method: "POST" })
         .set({
           pageCount,
           updatedAt: new Date(),
-          coverTokenId: removed.some(
-            (entry) => entry.tokenId === binder.coverTokenId,
-          )
+          coverTokenId: removed.some((entry) => entry.tokenId === binder.coverTokenId)
             ? null
             : undefined,
         })
@@ -741,11 +657,7 @@ export const $pinBinder = createServerFn({ method: "POST" })
   .validator(binderPinSchema)
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const link = await requireLinkedAccount(
-      db,
-      context.session.user.id,
-      data.address,
-    );
+    const link = await requireLinkedAccount(db, context.session.user.id, data.address);
     const binder = await db.query.binders.findFirst({
       where: { id: data.binderId, userId: context.session.user.id },
       columns: { id: true },
@@ -782,16 +694,10 @@ export const $unpinBinder = createServerFn({ method: "POST" })
   .validator(binderPinSchema)
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const link = await requireLinkedAccount(
-      db,
-      context.session.user.id,
-      data.address,
-    );
+    const link = await requireLinkedAccount(db, context.session.user.id, data.address);
     const deleted = await db
       .delete(pins)
-      .where(
-        and(eq(pins.binderId, data.binderId), eq(pins.address, link.address)),
-      )
+      .where(and(eq(pins.binderId, data.binderId), eq(pins.address, link.address)))
       .returning({ id: pins.id });
 
     if (deleted.length > 0) {

@@ -43,18 +43,13 @@ export class CurrentUser extends Context.Service<
  * it when the token expires or the user is disconnected. Clients provide the
  * half that attaches their current token.
  */
-export class ChatAuth extends RpcMiddleware.Service<
-  ChatAuth,
-  { provides: CurrentUser }
->()("chat/ChatAuth", {
-  error: Schema.Union([
-    Unauthorized,
-    TokenExpired,
-    SessionEnded,
-    ChatUnavailable,
-  ]),
-  requiredForClient: true,
-}) {}
+export class ChatAuth extends RpcMiddleware.Service<ChatAuth, { provides: CurrentUser }>()(
+  "chat/ChatAuth",
+  {
+    error: Schema.Union([Unauthorized, TokenExpired, SessionEnded, ChatUnavailable]),
+    requiredForClient: true,
+  },
+) {}
 
 /**
  * The trade's history after `afterId`, `CaughtUp`, then its new messages and
@@ -63,12 +58,7 @@ export class ChatAuth extends RpcMiddleware.Service<
 export const Join = Rpc.make("Join", {
   payload: { tradeId: TradeId, afterId: Schema.optionalKey(MessageId) },
   success: JoinItem,
-  error: Schema.Union([
-    ChatNotFound,
-    StaffAccessRequired,
-    RateLimited,
-    ChatUnavailable,
-  ]),
+  error: Schema.Union([ChatNotFound, StaffAccessRequired, RateLimited, ChatUnavailable]),
   stream: true,
 });
 
@@ -96,30 +86,17 @@ export const Report = Rpc.make("Report", {
   payload: {
     messageId: MessageId,
     reason: Schema.Literals(messageReportReasons),
-    note: Schema.optionalKey(
-      Schema.String.check(Schema.isMaxLength(MAX_MESSAGE_LENGTH)),
-    ),
+    note: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(MAX_MESSAGE_LENGTH))),
   },
   success: Schema.Struct({ reportId: ReportId }),
-  error: Schema.Union([
-    MessageNotFound,
-    Forbidden,
-    AlreadyReported,
-    RateLimited,
-    ChatUnavailable,
-  ]),
+  error: Schema.Union([MessageNotFound, Forbidden, AlreadyReported, RateLimited, ChatUnavailable]),
 });
 
 // staff remove a message from a trade whose chat they may read, audited as Send is
 export const Remove = Rpc.make("Remove", {
   payload: { messageId: MessageId, reportId: Schema.optionalKey(ReportId) },
 
-  error: Schema.Union([
-    MessageNotFound,
-    Forbidden,
-    StaffAccessRequired,
-    ChatUnavailable,
-  ]),
+  error: Schema.Union([MessageNotFound, Forbidden, StaffAccessRequired, ChatUnavailable]),
 });
 
 /**
@@ -138,10 +115,6 @@ export const ReportedMessage = Rpc.make("ReportedMessage", {
   error: Schema.Union([Forbidden, ReportNotFound, ChatUnavailable]),
 });
 
-export class ChatRpcs extends RpcGroup.make(
-  Join,
-  Send,
-  Report,
-  Remove,
-  ReportedMessage,
-).middleware(ChatAuth) {}
+export class ChatRpcs extends RpcGroup.make(Join, Send, Report, Remove, ReportedMessage).middleware(
+  ChatAuth,
+) {}

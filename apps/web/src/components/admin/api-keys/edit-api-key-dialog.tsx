@@ -16,10 +16,7 @@ import { formatError } from "@/lib/client/errors";
 import { $updateApiKey } from "@/lib/functions/api-keys";
 import { apiKeysQuery } from "@/lib/queries/api-keys";
 import type { AdminApiKey } from "@/lib/universal/api-keys";
-import {
-  type UpdateApiKeyInput,
-  updateApiKeySchema,
-} from "@/lib/universal/schema/api-keys";
+import { type UpdateApiKeyInput, updateApiKeySchema } from "@/lib/universal/schema/api-keys";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconLoader2, IconPencil } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -85,18 +82,13 @@ export default function EditApiKeyDialog({ apiKey }: Props) {
         <DialogHeader>
           <DialogTitle>{m.admin_api_key_edit()}</DialogTitle>
         </DialogHeader>
-        <form
-          onSubmit={form.handleSubmit(handleSubmit)}
-          className="flex flex-col gap-4"
-        >
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
           <Controller
             control={form.control}
             name="name"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="edit-api-key-name">
-                  {m.admin_api_key_name()}
-                </FieldLabel>
+                <FieldLabel htmlFor="edit-api-key-name">{m.admin_api_key_name()}</FieldLabel>
                 <Input id="edit-api-key-name" {...field} />
                 <FieldError errors={[fieldState.error]} />
               </Field>
@@ -107,9 +99,7 @@ export default function EditApiKeyDialog({ apiKey }: Props) {
             name="enabled"
             render={({ field }) => (
               <Field orientation="horizontal">
-                <FieldLabel htmlFor="edit-api-key-enabled">
-                  {m.admin_api_key_enabled()}
-                </FieldLabel>
+                <FieldLabel htmlFor="edit-api-key-enabled">{m.admin_api_key_enabled()}</FieldLabel>
                 <Switch
                   id="edit-api-key-enabled"
                   checked={field.value}

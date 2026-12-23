@@ -31,16 +31,9 @@ export const ListGridItem = memo(function ListGridItem({
   return (
     <>
       <ExpandableObjekt collection={collection} priority={priority}>
-        <ObjektSidebar
-          collection={collection}
-          serial={item.entrySerial ?? undefined}
-        />
+        <ObjektSidebar collection={collection} serial={item.entrySerial ?? undefined} />
         {authenticated && (
-          <ListOverlay
-            id={item.id}
-            collection={collection}
-            objektList={objektList}
-          />
+          <ListOverlay id={item.id} collection={collection} objektList={objektList} />
         )}
         {currency !== null && (
           <SalePriceOverlay

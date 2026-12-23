@@ -25,8 +25,7 @@ import { client, collectionColumns, copyRows, db } from "./database";
 
 const [cutoffArg, minGapArg] = process.argv.slice(2);
 const cutoff = Date.parse(cutoffArg ?? "2025-12-15T00:00:00Z");
-const minGap =
-  minGapArg === undefined ? RESERVATION_MIN_GAP : Number(minGapArg);
+const minGap = minGapArg === undefined ? RESERVATION_MIN_GAP : Number(minGapArg);
 
 const collectionRows = await db.select(collectionColumns).from(collections);
 const kinds = collectionRows.map((row) => ({
@@ -34,9 +33,7 @@ const kinds = collectionRows.map((row) => ({
   kind: collectionKind(row.slug, row.onOffline),
   physical: row.onOffline === "offline",
 }));
-const collectionIndex = new Map(
-  collectionRows.map((row, index) => [row.id, index]),
-);
+const collectionIndex = new Map(collectionRows.map((row, index) => [row.id, index]));
 
 /**
  * Every objekt as parallel typed arrays, which keeps 20M+ rows to a few
@@ -64,8 +61,7 @@ function grow() {
 for await (const [id, collectionId, serial, mintedAt] of copyRows(
   "select id, collection_id, serial, (extract(epoch from minted_at) * 1000)::bigint from objekt where id ~ '^[0-9]+$'",
 )) {
-  const owner =
-    collectionId === undefined ? undefined : collectionIndex.get(collectionId);
+  const owner = collectionId === undefined ? undefined : collectionIndex.get(collectionId);
   if (owner === undefined) {
     continue;
   }
@@ -194,10 +190,7 @@ for (const [collection, rows] of rowsByCollection) {
           reservations: reservationsOf(collection, objekts),
         };
   const estimates = new Map(
-    estimateSerials(input, new Map(), cutoff).map((update) => [
-      update.tokenId,
-      update.serial,
-    ]),
+    estimateSerials(input, new Map(), cutoff).map((update) => [update.tokenId, update.serial]),
   );
 
   const started = Math.min(...objekts.map((objekt) => objekt.mintedAt));
@@ -235,8 +228,7 @@ for (const [collection, rows] of rowsByCollection) {
   }
 }
 
-const percent = (part: number, whole: number) =>
-  `${((part / whole) * 100).toFixed(2)}%`;
+const percent = (part: number, whole: number) => `${((part / whole) * 100).toFixed(2)}%`;
 for (const [segment, entry] of tallies) {
   const commonErrors = [...entry.errors]
     .toSorted((a, b) => b[1] - a[1])

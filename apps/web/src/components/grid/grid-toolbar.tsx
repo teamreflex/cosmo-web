@@ -14,10 +14,7 @@ export default function GridToolbar() {
         updateArtist={setActiveArtist}
         updateMember={setActiveMember}
       />
-      <ProgressViewSwitch
-        view="grid"
-        search={{ artist: filters.artist, member: filters.member }}
-      />
+      <ProgressViewSwitch view="grid" search={{ artist: filters.artist, member: filters.member }} />
     </>
   );
 }

@@ -73,6 +73,4 @@ export type ListingPickRefusal = z.output<typeof listingPickRefusalSchema>;
  */
 export const offerPartnerTokenRefusalSchema = z.object({ tokenId: z.int() });
 
-export type OfferPartnerTokenRefusal = z.output<
-  typeof offerPartnerTokenRefusalSchema
->;
+export type OfferPartnerTokenRefusal = z.output<typeof offerPartnerTokenRefusalSchema>;

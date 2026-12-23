@@ -40,15 +40,10 @@ export function transactionCalls(tx: TransactionInput): Call[] {
   }
 
   if (handleOps.is(tx.input)) {
-    return handleOps
-      .decode(tx.input)
-      .ops.flatMap((op) => forwardedCalls(op.callData) ?? []);
+    return handleOps.decode(tx.input).ops.flatMap((op) => forwardedCalls(op.callData) ?? []);
   }
 
-  return [
-    { to: addr(tx.to), input: tx.input },
-    ...(forwardedCalls(tx.input) ?? []),
-  ];
+  return [{ to: addr(tx.to), input: tx.input }, ...(forwardedCalls(tx.input) ?? [])];
 }
 
 /**
@@ -70,14 +65,9 @@ export function operationCalls(
   // the EntryPoint runs a sender's nonce once, so the pair names one operation
   const op = handleOps
     .decode(bundle.input)
-    .ops.find(
-      (op) =>
-        addr(op.sender) === operation.sender && op.nonce === operation.nonce,
-    );
+    .ops.find((op) => addr(op.sender) === operation.sender && op.nonce === operation.nonce);
   if (op === undefined) {
-    throw new Error(
-      `user operation ${operation.sender}:${operation.nonce} is not in the bundle`,
-    );
+    throw new Error(`user operation ${operation.sender}:${operation.nonce} is not in the bundle`);
   }
 
   const calls = forwardedCalls(op.callData);

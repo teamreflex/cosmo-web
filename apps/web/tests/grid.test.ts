@@ -79,9 +79,7 @@ function fullSeasonCatalog(
   rewards = ["201", "202", "203", "204", "205", "206"],
 ): GridCatalogRow[] {
   return [
-    ...range(101, 120).map((no) =>
-      catalogRow(season, member, "First", `${no}Z`),
-    ),
+    ...range(101, 120).map((no) => catalogRow(season, member, "First", `${no}Z`)),
     ...rewards.map((no) => catalogRow(season, member, "Special", `${no}Z`)),
   ];
 }
@@ -112,9 +110,7 @@ describe("buildGridLedger", () => {
       artist: "tripleS",
       catalog: fullSeasonCatalog("Atom02", "SeoYeon"),
       owned: [
-        ...range(101, 108).map((no) =>
-          ownedRow("Atom02", "SeoYeon", "First", `${no}Z`, true),
-        ),
+        ...range(101, 108).map((no) => ownedRow("Atom02", "SeoYeon", "First", `${no}Z`, true)),
         ownedRow("Atom02", "SeoYeon", "First", "109Z", true, 2),
       ],
     });
@@ -132,23 +128,16 @@ describe("buildGridLedger", () => {
     expect(editions[2]?.numbers).toHaveLength(4);
 
     expect(editions[0]?.completable).toBe(1);
-    expect(editions[0]?.rewards.map((r) => r.collectionNo)).toEqual([
-      "201",
-      "202",
-    ]);
+    expect(editions[0]?.rewards.map((r) => r.collectionNo)).toEqual(["201", "202"]);
     expect(editions[1]?.completable).toBe(0);
-    expect(
-      editions[1]?.numbers.find((n) => n.collectionNo === "109")?.usable,
-    ).toBe(2);
+    expect(editions[1]?.numbers.find((n) => n.collectionNo === "109")?.usable).toBe(2);
   });
 
   it("emits only the first edition when the catalog has a single edition", () => {
     const ledger = build({
       artist: "tripleS",
       catalog: [
-        ...range(101, 108).map((no) =>
-          catalogRow("Cream02", "SeoYeon", "First", `${no}Z`),
-        ),
+        ...range(101, 108).map((no) => catalogRow("Cream02", "SeoYeon", "First", `${no}Z`)),
         catalogRow("Cream02", "SeoYeon", "Special", "201Z"),
         catalogRow("Cream02", "SeoYeon", "Special", "202Z"),
       ],
@@ -172,14 +161,8 @@ describe("buildGridLedger", () => {
 
     const triples = build({ artist: "tripleS", catalog, owned });
     const editions = triples.members[0]?.seasons[0]?.editions ?? [];
-    expect(editions[1]?.rewards.map((r) => r.collectionNo)).toEqual([
-      "216",
-      "217",
-    ]);
-    expect(editions[2]?.rewards.map((r) => r.collectionNo)).toEqual([
-      "218",
-      "219",
-    ]);
+    expect(editions[1]?.rewards.map((r) => r.collectionNo)).toEqual(["216", "217"]);
+    expect(editions[2]?.rewards.map((r) => r.collectionNo)).toEqual(["218", "219"]);
 
     // artms Atom01 uses the standard numbering
     const artmsCatalog = fullSeasonCatalog("Atom01", "HeeJin");
@@ -189,19 +172,14 @@ describe("buildGridLedger", () => {
       owned: [ownedRow("Atom01", "HeeJin", "First", "101Z", true)],
     });
     const artmsEditions = artms.members[0]?.seasons[0]?.editions ?? [];
-    expect(artmsEditions[1]?.rewards.map((r) => r.collectionNo)).toEqual([
-      "203",
-      "204",
-    ]);
+    expect(artmsEditions[1]?.rewards.map((r) => r.collectionNo)).toEqual(["203", "204"]);
   });
 
   it("pools A and Z variants together and prefers the Z slug", () => {
     const ledger = build({
       artist: "tripleS",
       catalog: [
-        ...range(101, 108).map((no) =>
-          catalogRow("Atom02", "SeoYeon", "First", `${no}Z`),
-        ),
+        ...range(101, 108).map((no) => catalogRow("Atom02", "SeoYeon", "First", `${no}Z`)),
         catalogRow("Atom02", "SeoYeon", "First", "101A"),
       ],
       owned: [
@@ -300,14 +278,8 @@ describe("buildGridLedger", () => {
       ],
     });
 
-    expect(ledger.members.map((member) => member.member)).toEqual([
-      "HeeJin",
-      "Choerry",
-    ]);
-    expect(ledger.members[1]?.seasons.map((s) => s.season)).toEqual([
-      "Binary01",
-      "Atom01",
-    ]);
+    expect(ledger.members.map((member) => member.member)).toEqual(["HeeJin", "Choerry"]);
+    expect(ledger.members[1]?.seasons.map((s) => s.season)).toEqual(["Binary01", "Atom01"]);
   });
 
   it("attaches non-transferable tokens to their number pool sorted by serial", () => {
@@ -341,8 +313,7 @@ describe("buildGridLedger", () => {
       owned: [ownedRow("Atom02", "SeoYeon", "First", "101A", true)],
     });
 
-    const [pool, other] =
-      ledger.members[0]?.seasons[0]?.editions[0]?.numbers ?? [];
+    const [pool, other] = ledger.members[0]?.seasons[0]?.editions[0]?.numbers ?? [];
     expect(pool?.slug).toBe("atom02-seoyeon-101z");
     expect(pool?.slugs).toEqual(["atom02-seoyeon-101z", "atom02-seoyeon-101a"]);
     expect(other?.slugs).toEqual(["atom02-seoyeon-102z"]);
@@ -352,9 +323,7 @@ describe("buildGridLedger", () => {
 describe("idntt units", () => {
   const idnttCatalog = [
     ...["DoHun", "HeeJu", "TaeIn"].flatMap((member) => [
-      ...range(101, 108).map((no) =>
-        catalogRow("Summer25", member, "Basic", `${no}Z`),
-      ),
+      ...range(101, 108).map((no) => catalogRow("Summer25", member, "Basic", `${no}Z`)),
       catalogRow("Summer25", member, "Special", "301Z"),
       catalogRow("Summer25", member, "Special", "302Z"),
     ]),
@@ -394,9 +363,7 @@ describe("idntt units", () => {
 
     expect(season?.maxUnits).toBe(1);
 
-    const pairs = new Map(
-      season?.pairs.map((p) => [p.members.join("+"), p]) ?? [],
-    );
+    const pairs = new Map(season?.pairs.map((p) => [p.members.join("+"), p]) ?? []);
     expect(pairs.get("DoHun+HeeJu")?.owned).toBe(1);
     expect(pairs.get("DoHun+HeeJu")?.achievable).toBe(true);
     expect(pairs.get("DoHun+TaeIn")?.achievable).toBe(false);
@@ -406,16 +373,11 @@ describe("idntt units", () => {
   it("falls back to the raw alias when a member reference is missing", () => {
     const ledger = build({
       artist: "idntt",
-      catalog: [
-        ...idnttCatalog,
-        catalogRow("Summer25", "id1 X id99", "Unit", "401Z"),
-      ],
+      catalog: [...idnttCatalog, catalogRow("Summer25", "id1 X id99", "Unit", "401Z")],
       owned: [ownedRow("Summer25", "id1 X id99", "Unit", "401Z", false, 1)],
     });
 
-    const pair = ledger.units?.[0]?.pairs.find((p) =>
-      p.members.includes("id99"),
-    );
+    const pair = ledger.units?.[0]?.pairs.find((p) => p.members.includes("id99"));
     expect(pair?.members).toEqual(["DoHun", "id99"]);
   });
 
@@ -428,10 +390,7 @@ describe("idntt units", () => {
 
     const editions = ledger.members[0]?.seasons[0]?.editions ?? [];
     expect(editions.map((e) => e.edition)).toEqual([1]);
-    expect(editions[0]?.rewards.map((r) => r.collectionNo)).toEqual([
-      "301",
-      "302",
-    ]);
+    expect(editions[0]?.rewards.map((r) => r.collectionNo)).toEqual(["301", "302"]);
   });
 });
 
@@ -440,9 +399,7 @@ describe("applyGridOverrides", () => {
     artist: "tripleS",
     catalog: fullSeasonCatalog("Atom02", "SeoYeon"),
     owned: [
-      ...range(102, 108).map((no) =>
-        ownedRow("Atom02", "SeoYeon", "First", `${no}Z`, true),
-      ),
+      ...range(102, 108).map((no) => ownedRow("Atom02", "SeoYeon", "First", `${no}Z`, true)),
       ownedRow("Atom02", "SeoYeon", "First", "101Z", false),
     ],
     sourceTokens: [token("Atom02", "SeoYeon", "101Z", "9001", 7)],
@@ -480,16 +437,12 @@ describe("summarizeGrid", () => {
         ],
         owned: [
           // Atom02: the 1st edition twice over, one number of the 2nd, and one reward
-          ...range(101, 108).map((no) =>
-            ownedRow("Atom02", "HeeJin", "First", `${no}Z`, true, 2),
-          ),
+          ...range(101, 108).map((no) => ownedRow("Atom02", "HeeJin", "First", `${no}Z`, true, 2)),
           ownedRow("Atom02", "HeeJin", "First", "109Z", true),
           ownedRow("Atom02", "HeeJin", "Special", "201Z", false),
           // Atom01: a copy that can't be used, and the 3rd edition once
           ownedRow("Atom01", "HeeJin", "First", "101Z", false),
-          ...range(117, 120).map((no) =>
-            ownedRow("Atom01", "HeeJin", "First", `${no}Z`, true),
-          ),
+          ...range(117, 120).map((no) => ownedRow("Atom01", "HeeJin", "First", `${no}Z`, true)),
         ],
       }),
     );
@@ -524,9 +477,7 @@ describe("excludeLockedTokens", () => {
   const input: GridLedgerInput = {
     artist: "tripleS",
     catalog: fullSeasonCatalog("Atom02", "SeoYeon"),
-    owned: range(101, 108).map((no) =>
-      ownedRow("Atom02", "SeoYeon", "First", `${no}Z`, true),
-    ),
+    owned: range(101, 108).map((no) => ownedRow("Atom02", "SeoYeon", "First", `${no}Z`, true)),
     sourceTokens: range(101, 108).map((no, i) =>
       token("Atom02", "SeoYeon", `${no}Z`, `${1000 + i}`, i, true),
     ),
@@ -541,13 +492,9 @@ describe("excludeLockedTokens", () => {
     // lock the transferable copy backing number 101 (token id 1000)
     const excluded = excludeLockedTokens(edition, new Set([1000]));
     expect(excluded.completable).toBe(0);
-    expect(excluded.numbers.find((n) => n.collectionNo === "101")?.usable).toBe(
-      0,
-    );
+    expect(excluded.numbers.find((n) => n.collectionNo === "101")?.usable).toBe(0);
     // untouched pools keep their usable copy
-    expect(excluded.numbers.find((n) => n.collectionNo === "102")?.usable).toBe(
-      1,
-    );
+    expect(excluded.numbers.find((n) => n.collectionNo === "102")?.usable).toBe(1);
   });
 
   it("counts locked candidates, ignoring unknown ids", () => {
@@ -578,9 +525,7 @@ describe("sparesFor", () => {
   if (!edition) throw new Error("expected a 3rd edition");
 
   const spares = (target: number, held: number[], limit: number) =>
-    sparesFor(edition.numbers, target, new Set(held), limit).map(
-      (spare) => spare.tokenId,
-    );
+    sparesFor(edition.numbers, target, new Set(held), limit).map((spare) => spare.tokenId);
 
   it("spares what a pool holds beyond the target, highest serial first", () => {
     expect(spares(2, [], 10)).toEqual(["1175", "1174", "1173"]);

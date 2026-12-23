@@ -36,10 +36,6 @@ describe("resultKey", () => {
       ],
       false,
     );
-    expect(key.rows.map((row) => row.title)).toEqual([
-      "Why Not?",
-      "Algorithm",
-      "Love Me Like",
-    ]);
+    expect(key.rows.map((row) => row.title)).toEqual(["Why Not?", "Algorithm", "Love Me Like"]);
   });
 });

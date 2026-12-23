@@ -88,7 +88,6 @@ export function useAddCollectionToList({
     /** the add landed */
     isDone: mutation.isSuccess,
     /** `add` hands off to the serial picker instead of adding */
-    opensPicker:
-      list.type === "sale" || (list.type === "have" && tokenId === undefined),
+    opensPicker: list.type === "sale" || (list.type === "have" && tokenId === undefined),
   };
 }

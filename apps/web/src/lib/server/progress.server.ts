@@ -18,18 +18,13 @@ export const NON_PROGRESS_CLASSES = ["Welcome", "Zero"];
 
 // the member's collections that progress counts
 const progressCollections = (member: string) =>
-  and(
-    eq(collections.member, member),
-    notInArray(collections.class, NON_PROGRESS_CLASSES),
-  );
+  and(eq(collections.member, member), notInArray(collections.class, NON_PROGRESS_CLASSES));
 
 /**
  * Fetch all collections for the given member.
  * They only change when collections drop or staff edit one, so they're cached for 15 minutes.
  */
-export async function fetchTotal(
-  member: string,
-): Promise<ProgressCollection[]> {
+export async function fetchTotal(member: string): Promise<ProgressCollection[]> {
   // hashed because remember() lowercases its key, and some units' names differ only by case
   const hash = createHash("md5").update(member).digest("hex");
   return await remember(`progress-collections:${hash}`, CACHE_TTL, async () => {
@@ -78,11 +73,7 @@ type FetchLeaderboard = {
 /**
  * Count the member's obtainable collections for the given filters.
  */
-export async function countObtainable({
-  member,
-  onlineType,
-  season,
-}: FetchLeaderboard) {
+export async function countObtainable({ member, onlineType, season }: FetchLeaderboard) {
   const [row] = await indexer
     .select({ total: count() })
     .from(collections)
@@ -108,9 +99,7 @@ export async function fetchProgress(address: string, member: string) {
     .select({ collectionId: collectionOwners.collectionId })
     .from(collectionOwners)
     .innerJoin(collections, eq(collectionOwners.collectionId, collections.id))
-    .where(
-      and(eq(collectionOwners.owner, address), eq(collections.member, member)),
-    )
+    .where(and(eq(collectionOwners.owner, address), eq(collections.member, member)))
     .comment({ fn: "fetchProgress" });
 }
 
@@ -121,11 +110,7 @@ const LEADERBOARD_COUNT = 25;
  * read from the trigger-maintained leaderboard. Ties are ordered by address so the
  * ranking stays stable between requests.
  */
-export async function fetchLeaderboard({
-  member,
-  onlineType,
-  season,
-}: FetchLeaderboard) {
+export async function fetchLeaderboard({ member, onlineType, season }: FetchLeaderboard) {
   return await indexer
     .select({
       owner: progressLeaderboard.owner,

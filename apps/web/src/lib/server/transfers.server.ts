@@ -13,30 +13,10 @@ import {
   tradedIds,
   unfinishedChains,
 } from "@/lib/universal/transfer-grouping";
-import type {
-  TransferObjekt,
-  TransferResult,
-  TransferType,
-} from "@/lib/universal/transfers";
-import {
-  collections,
-  objekts,
-  transfers,
-} from "@apollo/database/indexer/schema";
+import type { TransferObjekt, TransferResult, TransferType } from "@/lib/universal/transfers";
+import { collections, objekts, transfers } from "@apollo/database/indexer/schema";
 import { Addresses, isEqual } from "@apollo/util";
-import {
-  and,
-  between,
-  desc,
-  eq,
-  gte,
-  inArray,
-  lte,
-  ne,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, between, desc, eq, gte, inArray, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import { union, unionAll } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import { decodeCursor, encodeCursor } from "./cursor.server";
@@ -116,10 +96,7 @@ const SPIN_ADDRESS = sql.raw(`'${Addresses.SPIN}'`);
  * Pairing spins, finding trades and grouping batches and mints all happen in memory on the
  * neighbourhood.
  */
-export async function fetchTransferRows(
-  address: string,
-  params: Payload,
-): Promise<TransferResult> {
+export async function fetchTransferRows(address: string, params: Payload): Promise<TransferResult> {
   const addr = address.toLowerCase();
   const type = params.type ?? "all";
   const isSpinAddress = isEqual(addr, Addresses.SPIN);
@@ -152,9 +129,7 @@ export async function fetchTransferRows(
     now: Date.now(),
   };
 
-  const kept = candidates
-    .filter((c) => matchesInMemory(params, c, context))
-    .slice(0, PER_PAGE);
+  const kept = candidates.filter((c) => matchesInMemory(params, c, context)).slice(0, PER_PAGE);
   /**
    * Only transfers in a kept candidate's chain or mint batch are looked up,
    * and those already match its type branch and, on the spin address, its
@@ -165,9 +140,7 @@ export async function fetchTransferRows(
   );
   const groups = new Map<string, ChainItem[]>([
     ...chains,
-    ...batchMints(
-      inStream.filter((t) => !context.rewardIds.has(t.transfer.id)),
-    ),
+    ...batchMints(inStream.filter((t) => !context.rewardIds.has(t.transfer.id))),
   ]);
   const listed = rowTransfers(
     kept,
@@ -214,16 +187,10 @@ export async function fetchTransferRows(
  * else after the last candidate examined, else nowhere when the walk ran out.
  */
 function nextCursor(kept: ChainItem[], candidates: ChainItem[], limit: number) {
-  const last = (
-    kept.length === PER_PAGE
-      ? kept
-      : candidates.length === limit
-        ? candidates
-        : []
-  ).at(-1);
-  return last
-    ? encodeCursor(last.transfer.timestamp.toISOString(), last.transfer.id)
-    : undefined;
+  const last = (kept.length === PER_PAGE ? kept : candidates.length === limit ? candidates : []).at(
+    -1,
+  );
+  return last ? encodeCursor(last.transfer.timestamp.toISOString(), last.transfer.id) : undefined;
 }
 
 /**
@@ -256,11 +223,7 @@ async function walk(
   limit: number,
 ): Promise<Candidate[]> {
   const where = [...extra, ...cursorFilter(cursor)];
-  const [first, second] = branchConditions(
-    address,
-    type,
-    params.counterparty,
-  ).map((condition) =>
+  const [first, second] = branchConditions(address, type, params.counterparty).map((condition) =>
     walkQuery(params, condition, where)
       .orderBy(desc(transfers.timestamp), desc(transfers.id))
       .limit(limit),
@@ -268,9 +231,7 @@ async function walk(
 
   if (!first) return [];
   if (!second) return first;
-  return union(first, second)
-    .orderBy(desc(transfers.timestamp), desc(transfers.id))
-    .limit(limit);
+  return union(first, second).orderBy(desc(transfers.timestamp), desc(transfers.id)).limit(limit);
 }
 
 /**
@@ -290,10 +251,7 @@ function branchConditions(
     eq(transfers.to, address),
     counterparty ? eq(transfers.from, counterparty) : undefined,
   );
-  const sent = and(
-    outgoing,
-    sql`${transfers.to} not in (${NULL_ADDRESS}, ${SPIN_ADDRESS})`,
-  );
+  const sent = and(outgoing, sql`${transfers.to} not in (${NULL_ADDRESS}, ${SPIN_ADDRESS})`);
   const received = and(incoming, ne(transfers.from, NULL_ADDRESS));
 
   switch (type) {
@@ -353,19 +311,12 @@ async function fetchNeighbourhood(
   );
   if (!first) return [];
   // a transfer to yourself shows up from both sides
-  const nearby = uniqueItems(
-    second ? await unionAll(first, second, ...rest) : await first,
-  );
+  const nearby = uniqueItems(second ? await unionAll(first, second, ...rest) : await first);
 
   // with no reach every chain looks unfinished, and there are no trades to find
   const unfinished =
     reach > 0
-      ? unfinishedChains(
-          address,
-          candidates,
-          chainTransfers(address, nearby),
-          windows,
-        )
+      ? unfinishedChains(address, candidates, chainTransfers(address, nearby), windows)
       : [];
   if (unfinished.length === 0) return nearby;
 
@@ -381,10 +332,7 @@ async function fetchNeighbourhood(
  * depends on both collections, so the spins' and mints' collections are read first, as one
  * statement. A neighbourhood without both a spin and a mint has nothing to pair and skips it.
  */
-async function pairNearbySpins(
-  address: string,
-  neighbourhood: { transfer: Nearby }[],
-) {
+async function pairNearbySpins(address: string, neighbourhood: { transfer: Nearby }[]) {
   const spins = neighbourhood.filter(
     ({ transfer: { from, to } }) => from === address && to === Addresses.SPIN,
   );
@@ -407,9 +355,7 @@ async function pairNearbySpins(
         .from(collections)
         .where(
           inArray(collections.id, [
-            ...new Set(
-              [...spins, ...mints].map((t) => t.transfer.collectionId),
-            ),
+            ...new Set([...spins, ...mints].map((t) => t.transfer.collectionId)),
           ]),
         )
     ).map((collection) => [collection.id, collection] as const),
@@ -437,24 +383,15 @@ async function fetchChainRest(
 ): Promise<Nearby[]> {
   const ts = transfers.timestamp;
   const gap = sql`${`${TRADE_GAP_MS} milliseconds`}::interval`;
-  const timestamptz = (ms: number) =>
-    sql`${new Date(ms).toISOString()}::timestamptz`;
+  const timestamptz = (ms: number) => sql`${new Date(ms).toISOString()}::timestamptz`;
 
   // each step probes both senders for the pair's furthest transfer in range
   const walk = (direction: "older" | "newer") => {
     const name = sql.raw(direction);
     const [start, range, order] =
       direction === "older"
-        ? [
-            sql`oldest`,
-            sql`${ts} >= older.at - ${gap} and ${ts} < older.at`,
-            sql`asc`,
-          ]
-        : [
-            sql`newest`,
-            sql`${ts} > newer.at and ${ts} <= newer.at + ${gap}`,
-            sql`desc`,
-          ];
+        ? [sql`oldest`, sql`${ts} >= older.at - ${gap} and ${ts} < older.at`, sql`asc`]
+        : [sql`newest`, sql`${ts} > newer.at and ${ts} <= newer.at + ${gap}`, sql`desc`];
     return sql`${name}(n, counterparty, at) as (
       select n, counterparty, ${start} from chain
       union all
@@ -494,22 +431,14 @@ async function fetchChainRest(
       group by n, counterparty
     `);
 
-  const sent = (
-    from: string | SQL.Aliased<string>,
-    to: string | SQL.Aliased<string>,
-  ) =>
+  const sent = (from: string | SQL.Aliased<string>, to: string | SQL.Aliased<string>) =>
     nearbyQuery(
       params,
-      and(
-        eq(transfers.from, from),
-        eq(transfers.to, to),
-        between(ts, span.lo, span.hi),
-      ),
+      and(eq(transfers.from, from), eq(transfers.to, to), between(ts, span.lo, span.hi)),
     );
-  const pair = unionAll(
-    sent(address, span.counterparty),
-    sent(span.counterparty, address),
-  ).as("pair");
+  const pair = unionAll(sent(address, span.counterparty), sent(span.counterparty, address)).as(
+    "pair",
+  );
 
   return indexer
     .with(span)
@@ -537,10 +466,9 @@ function nearbyQuery(params: Payload, where: SQL | undefined) {
     ? indexer
         .select({
           ...nearbyColumns,
-          inCollections:
-            sql<boolean>`coalesce(${and(...byCollection)}, false)`.as(
-              "in_collections",
-            ),
+          inCollections: sql<boolean>`coalesce(${and(...byCollection)}, false)`.as(
+            "in_collections",
+          ),
         })
         .from(transfers)
         .leftJoin(collections, eq(transfers.collectionId, collections.id))
@@ -558,10 +486,7 @@ function nearbyQuery(params: Payload, where: SQL | undefined) {
  * Load transfers with their serial and collection, looked up through the
  * owner's address indexes by timestamp rather than the random UUID key.
  */
-async function hydrate(
-  address: string,
-  items: ChainItem[],
-): Promise<TransferObjekt[]> {
+async function hydrate(address: string, items: ChainItem[]): Promise<TransferObjekt[]> {
   const sides = [
     {
       column: transfers.from,
@@ -579,9 +504,9 @@ async function hydrate(
             eq(column, address),
             inArray(
               transfers.timestamp,
-              [
-                ...new Set(times.map((t) => t.transfer.timestamp.getTime())),
-              ].map((ms) => new Date(ms)),
+              [...new Set(times.map((t) => t.transfer.timestamp.getTime()))].map(
+                (ms) => new Date(ms),
+              ),
             ),
           ),
         ],
@@ -659,9 +584,7 @@ function matchesInMemory(
     case "mint":
       return !rewardIds.has(id);
     case "spin":
-      return (
-        !params.outcome || spinOutcome(t, pairs.has(id), now) === params.outcome
-      );
+      return !params.outcome || spinOutcome(t, pairs.has(id), now) === params.outcome;
     default:
       return true;
   }

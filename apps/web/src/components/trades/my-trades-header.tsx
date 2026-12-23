@@ -31,12 +31,8 @@ export default function MyTradesHeader({ tab }: { tab: MyTradesPageTab }) {
         >
           <TabsList aria-label={m.my_trades_tabs()} className="max-md:h-10">
             <TabsTrigger value="active">{m.my_trades_tab_active()}</TabsTrigger>
-            <TabsTrigger value="finished">
-              {m.my_trades_tab_finished()}
-            </TabsTrigger>
-            <TabsTrigger value="listings">
-              {m.my_trades_tab_listings()}
-            </TabsTrigger>
+            <TabsTrigger value="finished">{m.my_trades_tab_finished()}</TabsTrigger>
+            <TabsTrigger value="listings">{m.my_trades_tab_listings()}</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

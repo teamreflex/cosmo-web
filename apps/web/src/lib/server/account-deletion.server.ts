@@ -33,10 +33,7 @@ import { closeOpenOffers, liveTradesBlocker } from "./trades.server";
 import { publishUserEvent } from "./user-events.server";
 import { clearVerification } from "./verification-codes.server";
 
-type BlockerCheck = (
-  executor: DbOrTx,
-  userId: string,
-) => Promise<DeletionBlocker | null>;
+type BlockerCheck = (executor: DbOrTx, userId: string) => Promise<DeletionBlocker | null>;
 
 /**
  * Each check returns a blocker or null, and deletion is refused while any
@@ -85,10 +82,7 @@ export async function createDeletionToken(userId: string) {
       .delete(authSchema.verification)
       .where(
         and(
-          like(
-            authSchema.verification.identifier,
-            deletionTokenIdentifier("%"),
-          ),
+          like(authSchema.verification.identifier, deletionTokenIdentifier("%")),
           eq(authSchema.verification.value, userId),
         ),
       );
@@ -158,10 +152,7 @@ export async function deleteAccount(
         .delete(authSchema.verification)
         .where(
           and(
-            eq(
-              authSchema.verification.identifier,
-              deletionTokenIdentifier(proof.token),
-            ),
+            eq(authSchema.verification.identifier, deletionTokenIdentifier(proof.token)),
             eq(authSchema.verification.value, userId),
             gt(authSchema.verification.expiresAt, new Date()),
           ),
@@ -244,10 +235,7 @@ async function purgeAccount(tx: WebTx, userId: string) {
     .where(
       inArray(
         objektListEntries.objektListId,
-        tx
-          .select({ id: objektLists.id })
-          .from(objektLists)
-          .where(eq(objektLists.userId, userId)),
+        tx.select({ id: objektLists.id }).from(objektLists).where(eq(objektLists.userId, userId)),
       ),
     );
   for (const link of unlinked) {
@@ -258,19 +246,14 @@ async function purgeAccount(tx: WebTx, userId: string) {
     .where(
       inArray(
         binderEntries.binderId,
-        tx
-          .select({ id: binders.id })
-          .from(binders)
-          .where(eq(binders.userId, userId)),
+        tx.select({ id: binders.id }).from(binders).where(eq(binders.userId, userId)),
       ),
     );
 
   await closeOpenOffers(tx, userId, { by: "deletion" });
 
   // reset-password and deletion tokens, whose value is the user id
-  await tx
-    .delete(authSchema.verification)
-    .where(eq(authSchema.verification.value, userId));
+  await tx.delete(authSchema.verification).where(eq(authSchema.verification.value, userId));
 
   await tx.delete(authSchema.user).where(eq(authSchema.user.id, userId));
 
