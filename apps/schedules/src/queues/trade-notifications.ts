@@ -1,9 +1,6 @@
 import { insertNotifications } from "@/notifications";
 import { objektListEntries, objektLists } from "@apollo/database/web/schema";
-import {
-  type TradeNotificationsJob,
-  TradeNotificationsQueue,
-} from "@apollo/queue";
+import { type TradeNotificationsJob, TradeNotificationsQueue } from "@apollo/queue";
 import { DatabaseWeb } from "@apollo/services/database-web";
 import { and, eq, exists, inArray, isNotNull, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -14,15 +11,11 @@ import { createQueueWorker } from "../queue";
  * All added collections are matched in one query,
  * then one notification is inserted per (watcher, collection).
  */
-const handle = Effect.fn("handleTradeNotifications")(function* (
-  job: TradeNotificationsJob,
-) {
+const handle = Effect.fn("handleTradeNotifications")(function* (job: TradeNotificationsJob) {
   if (!(yield* isSourceListTradeActive(job))) return;
 
   const watchers =
-    job.side === "have"
-      ? yield* fetchHaveAddWatchers(job)
-      : yield* fetchWantAddWatchers(job);
+    job.side === "have" ? yield* fetchHaveAddWatchers(job) : yield* fetchWantAddWatchers(job);
 
   yield* insertNotifications(
     watchers.map(({ userId, slug }) => ({
@@ -43,10 +36,7 @@ const fetchHaveAddWatchers = Effect.fn("fetchHaveAddWatchers")(function* (
   job: TradeNotificationsJob,
 ) {
   const db = yield* DatabaseWeb;
-  const sourceWants = yield* fetchTradeActiveCollections(
-    job.sourceUserId,
-    "want",
-  );
+  const sourceWants = yield* fetchTradeActiveCollections(job.sourceUserId, "want");
   if (sourceWants.length === 0) return [];
 
   const watcherWant = alias(objektLists, "watcher_want");
@@ -61,10 +51,7 @@ const fetchHaveAddWatchers = Effect.fn("fetchHaveAddWatchers")(function* (
       slug: watcherWantEntry.collectionId,
     })
     .from(watcherWant)
-    .innerJoin(
-      watcherWantLink,
-      eq(watcherWantLink.linkedWantListId, watcherWant.id),
-    )
+    .innerJoin(watcherWantLink, eq(watcherWantLink.linkedWantListId, watcherWant.id))
     .innerJoin(
       watcherWantEntry,
       and(
@@ -81,10 +68,7 @@ const fetchHaveAddWatchers = Effect.fn("fetchHaveAddWatchers")(function* (
           db
             .select({ id: watcherHave.id })
             .from(watcherHave)
-            .innerJoin(
-              watcherHaveEntry,
-              eq(watcherHaveEntry.objektListId, watcherHave.id),
-            )
+            .innerJoin(watcherHaveEntry, eq(watcherHaveEntry.objektListId, watcherHave.id))
             .where(
               and(
                 eq(watcherHave.type, "have"),
@@ -107,10 +91,7 @@ const fetchWantAddWatchers = Effect.fn("fetchWantAddWatchers")(function* (
   job: TradeNotificationsJob,
 ) {
   const db = yield* DatabaseWeb;
-  const sourceHaves = yield* fetchTradeActiveCollections(
-    job.sourceUserId,
-    "have",
-  );
+  const sourceHaves = yield* fetchTradeActiveCollections(job.sourceUserId, "have");
   if (sourceHaves.length === 0) return [];
 
   const watcherHave = alias(objektLists, "watcher_have");
@@ -142,14 +123,8 @@ const fetchWantAddWatchers = Effect.fn("fetchWantAddWatchers")(function* (
           db
             .select({ id: watcherWant.id })
             .from(watcherWant)
-            .innerJoin(
-              watcherWantLink,
-              eq(watcherWantLink.linkedWantListId, watcherWant.id),
-            )
-            .innerJoin(
-              watcherWantEntry,
-              eq(watcherWantEntry.objektListId, watcherWant.id),
-            )
+            .innerJoin(watcherWantLink, eq(watcherWantLink.linkedWantListId, watcherWant.id))
+            .innerJoin(watcherWantEntry, eq(watcherWantEntry.objektListId, watcherWant.id))
             .where(
               and(
                 eq(watcherWant.type, "want"),
@@ -167,10 +142,7 @@ const fetchWantAddWatchers = Effect.fn("fetchWantAddWatchers")(function* (
  * A trade-active list of one side: a discoverable have list paired with a
  * want list, or a discoverable want list a have list is paired with.
  */
-function tradeActive(
-  db: DatabaseWeb["Service"],
-  side: TradeNotificationsJob["side"],
-) {
+function tradeActive(db: DatabaseWeb["Service"], side: TradeNotificationsJob["side"]) {
   const pairedHave = alias(objektLists, "paired_have");
   return and(
     eq(objektLists.type, side),
@@ -211,20 +183,18 @@ const isSourceListTradeActive = Effect.fn("isSourceListTradeActive")(function* (
 /**
  * Distinct collections across the user's trade-active lists of one side.
  */
-const fetchTradeActiveCollections = Effect.fn("fetchTradeActiveCollections")(
-  function* (userId: string, side: TradeNotificationsJob["side"]) {
-    const db = yield* DatabaseWeb;
-    const rows = yield* db
-      .selectDistinct({ slug: objektListEntries.collectionId })
-      .from(objektLists)
-      .innerJoin(
-        objektListEntries,
-        eq(objektListEntries.objektListId, objektLists.id),
-      )
-      .where(and(eq(objektLists.userId, userId), tradeActive(db, side)));
-    return rows.map((r) => r.slug);
-  },
-);
+const fetchTradeActiveCollections = Effect.fn("fetchTradeActiveCollections")(function* (
+  userId: string,
+  side: TradeNotificationsJob["side"],
+) {
+  const db = yield* DatabaseWeb;
+  const rows = yield* db
+    .selectDistinct({ slug: objektListEntries.collectionId })
+    .from(objektLists)
+    .innerJoin(objektListEntries, eq(objektListEntries.objektListId, objektLists.id))
+    .where(and(eq(objektLists.userId, userId), tradeActive(db, side)));
+  return rows.map((r) => r.slug);
+});
 
 /**
  * Notifies users with a mutual trade match when someone adds collections to a

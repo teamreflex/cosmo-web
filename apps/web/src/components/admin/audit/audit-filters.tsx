@@ -108,9 +108,7 @@ export default function AuditFilters({ filters, className }: Props) {
             {staffAuditActions.map((action) => (
               <SelectItem key={action} value={action}>
                 <span className="font-mono text-xs">{action}</span>
-                <span className="text-xs text-muted-foreground">
-                  {auditActionLabel(action)}
-                </span>
+                <span className="text-xs text-muted-foreground">{auditActionLabel(action)}</span>
               </SelectItem>
             ))}
           </SelectContent>

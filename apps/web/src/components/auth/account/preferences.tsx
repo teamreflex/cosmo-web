@@ -89,11 +89,7 @@ export default function PreferencesSection({ user }: Props) {
 
   return (
     <AccountSection id="preferences" title={m.account_section_preferences()}>
-      <AccountRow
-        label={
-          <label htmlFor="settings-language">{m.settings_language()}</label>
-        }
-      >
+      <AccountRow label={<label htmlFor="settings-language">{m.settings_language()}</label>}>
         <Select
           name="language"
           items={languageItems}
@@ -116,9 +112,7 @@ export default function PreferencesSection({ user }: Props) {
         </Select>
       </AccountRow>
 
-      <AccountRow
-        label={<label htmlFor="settings-theme">{m.settings_theme()}</label>}
-      >
+      <AccountRow label={<label htmlFor="settings-theme">{m.settings_theme()}</label>}>
         <Select
           name="theme"
           items={themeItems}
@@ -147,11 +141,7 @@ export default function PreferencesSection({ user }: Props) {
             name="gridColumns"
             render={({ field, fieldState }) => (
               <AccountRow
-                label={
-                  <label htmlFor="settings-columns">
-                    {m.settings_objekt_columns()}
-                  </label>
-                }
+                label={<label htmlFor="settings-columns">{m.settings_objekt_columns()}</label>}
               >
                 <Select
                   name="gridColumns"
@@ -161,10 +151,7 @@ export default function PreferencesSection({ user }: Props) {
                   }}
                   defaultValue={field.value.toString()}
                 >
-                  <SelectTrigger
-                    id="settings-columns"
-                    className="w-full sm:w-56"
-                  >
+                  <SelectTrigger id="settings-columns" className="w-full sm:w-56">
                     <SelectValue placeholder={m.settings_objekt_columns()} />
                   </SelectTrigger>
                   <SelectContent>
@@ -185,11 +172,7 @@ export default function PreferencesSection({ user }: Props) {
             name="currency"
             render={({ field, fieldState }) => (
               <AccountRow
-                label={
-                  <label htmlFor="settings-currency">
-                    {m.settings_currency()}
-                  </label>
-                }
+                label={<label htmlFor="settings-currency">{m.settings_currency()}</label>}
               >
                 <CurrencySelect
                   id="settings-currency"
@@ -209,9 +192,7 @@ export default function PreferencesSection({ user }: Props) {
             render={({ field, fieldState }) => (
               <AccountRow
                 label={
-                  <label htmlFor="settings-collection-mode">
-                    {m.settings_collection_mode()}
-                  </label>
+                  <label htmlFor="settings-collection-mode">{m.settings_collection_mode()}</label>
                 }
               >
                 <DataSourceSelector
@@ -227,14 +208,9 @@ export default function PreferencesSection({ user }: Props) {
         </div>
 
         <div className="flex justify-end border-t border-border px-4 py-4 sm:px-6">
-          <Button
-            type="submit"
-            disabled={mutation.isPending || !form.formState.isDirty}
-          >
+          <Button type="submit" disabled={mutation.isPending || !form.formState.isDirty}>
             <span>{m.common_save()}</span>
-            {mutation.isPending && (
-              <IconLoader2 className="h-4 w-4 animate-spin" />
-            )}
+            {mutation.isPending && <IconLoader2 className="h-4 w-4 animate-spin" />}
           </Button>
         </div>
       </form>

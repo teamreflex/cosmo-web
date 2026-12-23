@@ -20,10 +20,7 @@ type Props = {
  * that the window closed with neither rating. Ratings sit beside the trade
  * instead. Below tablet width Leave feedback moves to the phone bar.
  */
-export default function FeedbackPrompt({
-  trade: { feedback },
-  onLeave,
-}: Props) {
+export default function FeedbackPrompt({ trade: { feedback }, onLeave }: Props) {
   switch (feedback.state) {
     case "open":
       return (
@@ -41,9 +38,7 @@ export default function FeedbackPrompt({
             message={m.feedback_closed}
             inputs={{ when: "" }}
             markup={{
-              time: () => (
-                <Timestamp date={feedback.closedAt} format={tradeTimeFormat} />
-              ),
+              time: () => <Timestamp date={feedback.closedAt} format={tradeTimeFormat} />,
             }}
           />
         </AlertDescription>

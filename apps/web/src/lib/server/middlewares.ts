@@ -1,8 +1,5 @@
 import { env } from "@/lib/env/client";
-import {
-  ExpectedError,
-  isExpectedError,
-} from "@/lib/universal/errors/expected";
+import { ExpectedError, isExpectedError } from "@/lib/universal/errors/expected";
 import { isMaskedError, MaskedError } from "@/lib/universal/errors/masked";
 import { can, parseRole } from "@apollo/auth";
 import type { Permissions } from "@apollo/auth";
@@ -24,8 +21,7 @@ export const sessionMiddleware = createMiddleware({ type: "request" }).server(
 
     return next({
       context: {
-        getSession: () =>
-          (session ??= auth.api.getSession({ headers: request.headers })),
+        getSession: () => (session ??= auth.api.getSession({ headers: request.headers })),
       },
     });
   },
@@ -46,12 +42,7 @@ export const errorMaskingMiddleware = createMiddleware({
   try {
     return await next();
   } catch (error) {
-    if (
-      isExpectedError(error) ||
-      isMaskedError(error) ||
-      isRedirect(error) ||
-      isNotFound(error)
-    ) {
+    if (isExpectedError(error) || isMaskedError(error) || isRedirect(error) || isNotFound(error)) {
       throw error;
     }
     // without Sentry, as in local development, this is the failure's only trace

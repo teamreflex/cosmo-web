@@ -20,10 +20,7 @@ export default function TradingAs({ name, ended = false, className }: Props) {
 
   return (
     <span
-      className={cn(
-        "flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground",
-        className,
-      )}
+      className={cn("flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground", className)}
     >
       <img
         src="/cosmo.webp"

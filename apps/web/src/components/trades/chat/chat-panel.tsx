@@ -1,7 +1,4 @@
-import {
-  ReportFormDialog,
-  ReportQuote,
-} from "@/components/reports/report-dialog";
+import { ReportFormDialog, ReportQuote } from "@/components/reports/report-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
@@ -20,12 +17,7 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { Marker, MarkerContent } from "@/components/ui/marker";
-import {
-  Message,
-  MessageContent,
-  MessageFooter,
-  MessageHeader,
-} from "@/components/ui/message";
+import { Message, MessageContent, MessageFooter, MessageHeader } from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -39,27 +31,15 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { ChatClient, conversationAtom } from "@/lib/client/chat";
-import {
-  type Conversation,
-  noConversation,
-} from "@/lib/client/chat-conversation";
+import { type Conversation, noConversation } from "@/lib/client/chat-conversation";
 import { formatCount, partyName } from "@/lib/client/trade-listings";
-import {
-  chatDayFormat,
-  chatTimeFormat,
-  tradeTimeFormat,
-} from "@/lib/client/trades";
+import { chatDayFormat, chatTimeFormat, tradeTimeFormat } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
 import { currentAccountQuery, removeViewerQueries } from "@/lib/queries/core";
 import { tradeQuery } from "@/lib/queries/trades";
 import type { TradeView } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
-import {
-  type ChatItem,
-  isKnownEvent,
-  isStaffSender,
-  MAX_MESSAGE_LENGTH,
-} from "@apollo/chat/items";
+import { type ChatItem, isKnownEvent, isStaffSender, MAX_MESSAGE_LENGTH } from "@apollo/chat/items";
 import { globalChatWriting, staffMessaging } from "@apollo/chat/policy";
 import { sanitizeMessage } from "@apollo/chat/sanitize";
 import {
@@ -72,37 +52,17 @@ import { CHAT_RETENTION_DAYS } from "@apollo/trades/timers";
 import { accountName } from "@apollo/util";
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import {
-  useMessageScroller,
-  useMessageScrollerScrollable,
-} from "@shadcn/react/message-scroller";
-import {
-  IconArrowDown,
-  IconDots,
-  IconLoader2,
-  IconSend2,
-} from "@tabler/icons-react";
+import { useMessageScroller, useMessageScrollerScrollable } from "@shadcn/react/message-scroller";
+import { IconArrowDown, IconDots, IconLoader2, IconSend2 } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Cause, Exit, Option, Redacted } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import {
-  type KeyboardEvent,
-  useEffect,
-  useId,
-  useState,
-  useTransition,
-} from "react";
+import { type KeyboardEvent, useEffect, useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { useCopyToClipboard } from "usehooks-ts";
 import { describeEvent, eventNote } from "../trade-events";
-import {
-  type ChatEvent,
-  type ChatMessage,
-  type ChatRow,
-  chatRows,
-  unreadAfter,
-} from "./chat-rows";
+import { type ChatEvent, type ChatMessage, type ChatRow, chatRows, unreadAfter } from "./chat-rows";
 import { useChatArrivals } from "./use-chat-arrivals";
 
 type Props = {
@@ -124,27 +84,17 @@ type Props = {
  * nothing is open, ended trades included. A trade event refetches the trade,
  * so the page around it stays current.
  */
-export default function ChatPanel({
-  trade,
-  side,
-  reportId,
-  onIncoming,
-  className,
-}: Props) {
+export default function ChatPanel({ trade, side, reportId, onIncoming, className }: Props) {
   const result = useAtomValue(conversationAtom(trade.id));
   const retry = useAtomRefresh(conversationAtom(trade.id));
   const hasPermission = useHasPermission();
   // as canSendChat decides
   const canSend =
     side === null
-      ? hasPermission(
-          reportId === undefined ? globalChatWriting : staffMessaging,
-        )
+      ? hasPermission(reportId === undefined ? globalChatWriting : staffMessaging)
       : trade.state.status === "accepted" || trade.state.status === "disputed";
   const failed = AsyncResult.isFailure(result);
-  const conversation = AsyncResult.isSuccess(result)
-    ? result.value
-    : noConversation;
+  const conversation = AsyncResult.isSuccess(result) ? result.value : noConversation;
   const refusal = failed
     ? Option.getOrUndefined(Cause.findErrorOption(result.cause))?._tag
     : undefined;
@@ -201,12 +151,8 @@ export default function ChatPanel({
         <ChatEnded closed={refusal === "StaffAccessRequired"} onRetry={retry} />
       ) : (
         <>
-          <ConnectionBanner
-            connection={conversation.connection}
-            onRetry={retry}
-          />
-          {conversation.connection.state !== "connecting" ||
-          conversation.items.length > 0 ? (
+          <ConnectionBanner connection={conversation.connection} onRetry={retry} />
+          {conversation.connection.state !== "connecting" || conversation.items.length > 0 ? (
             <Conversation
               trade={trade}
               side={side}
@@ -316,25 +262,16 @@ function Conversation({
           <MessageScrollerViewport>
             <MessageScrollerContent className="px-3 py-3">
               {rows.length === 0 ? (
-                <p className="m-auto px-4 text-center text-muted-foreground">
-                  {m.chat_empty()}
-                </p>
+                <p className="m-auto px-4 text-center text-muted-foreground">{m.chat_empty()}</p>
               ) : (
                 rows.map((row) => (
                   <MessageScrollerItem
                     key={row.key}
                     messageId={row.key}
                     // a run's bubbles sit closer together than separate rows
-                    className={cn(
-                      row.kind === "message" && !row.first && "-mt-1.5",
-                    )}
+                    className={cn(row.kind === "message" && !row.first && "-mt-1.5")}
                   >
-                    <Row
-                      row={row}
-                      trade={trade}
-                      side={side}
-                      onReport={setReporting}
-                    />
+                    <Row row={row} trade={trade} side={side} onReport={setReporting} />
                   </MessageScrollerItem>
                 ))
               )}
@@ -343,11 +280,7 @@ function Conversation({
           <LatestButton items={items} side={side} />
         </MessageScroller>
         {canSend ? (
-          <Composer
-            tradeId={trade.id}
-            staff={side === null}
-            reportId={reportId}
-          />
+          <Composer tradeId={trade.id} staff={side === null} reportId={reportId} />
         ) : (
           <ReadOnlyNote trade={trade} side={side} />
         )}
@@ -386,9 +319,7 @@ function Row({
     case "event":
       return <EventMarker event={row.event} trade={trade} side={side} />;
     case "message":
-      return (
-        <MessageRow row={row} trade={trade} side={side} onReport={onReport} />
-      );
+      return <MessageRow row={row} trade={trade} side={side} onReport={onReport} />;
   }
 }
 
@@ -407,10 +338,7 @@ function EventMarker({
   side: TradeSide | null;
 }) {
   const known = isKnownEvent(event) ? event : null;
-  const line =
-    known === null
-      ? m.chat_event_unknown()
-      : describeEvent(trade, side, known, at);
+  const line = known === null ? m.chat_event_unknown() : describeEvent(trade, side, known, at);
   if (line === null) return null;
   const note = known === null ? null : eventNote(known);
 
@@ -418,11 +346,7 @@ function EventMarker({
     <Marker variant="event">
       <MarkerContent className="flex flex-col gap-0.5">
         <span className="wrap-anywhere">
-          <Timestamp
-            date={at}
-            format={chatTimeFormat}
-            className="tabular-nums"
-          />
+          <Timestamp date={at} format={chatTimeFormat} className="tabular-nums" />
           {" · "}
           {line}
         </span>
@@ -479,8 +403,7 @@ function MessageRow({
               dir="auto"
               className={cn(
                 "whitespace-pre-wrap",
-                body === null &&
-                  "border-dashed border-border text-muted-foreground italic",
+                body === null && "border-dashed border-border text-muted-foreground italic",
                 // the run's last bubble points at its sender
                 last && (align === "end" ? "rounded-br-xs" : "rounded-bl-xs"),
               )}
@@ -501,11 +424,7 @@ function MessageRow({
         </div>
         {last && (
           <MessageFooter>
-            <Timestamp
-              date={message.sentAt}
-              format={chatTimeFormat}
-              className="tabular-nums"
-            />
+            <Timestamp date={message.sentAt} format={chatTimeFormat} className="tabular-nums" />
           </MessageFooter>
         )}
       </MessageContent>
@@ -594,13 +513,7 @@ function MessageActions({
  * Scrolls to the newest message, counting the other party's and staff's
  * messages that arrived while the reader was scrolled up.
  */
-function LatestButton({
-  items,
-  side,
-}: {
-  items: Conversation["items"];
-  side: TradeSide | null;
-}) {
+function LatestButton({ items, side }: { items: Conversation["items"]; side: TradeSide | null }) {
   const scrollable = useMessageScrollerScrollable();
   const newest = items.at(-1)?.id ?? 0;
   const [seen, setSeen] = useState(newest);
@@ -692,9 +605,7 @@ function Composer({
           void queryClient.invalidateQueries({
             queryKey: tradeQuery(tradeId).queryKey,
           });
-          setFailure(
-            reason._tag === "ChatReadOnly" ? "read_only" : "no_open_report",
-          );
+          setFailure(reason._tag === "ChatReadOnly" ? "read_only" : "no_open_report");
           return;
         default:
           setFailure("failed");
@@ -703,11 +614,7 @@ function Composer({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      !event.nativeEvent.isComposing
-    ) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       submit();
     }
@@ -759,17 +666,11 @@ function Composer({
               aria-label={m.chat_send()}
               disabled={body === "" || tooLong || pending}
             >
-              {pending ? (
-                <IconLoader2 className="animate-spin" />
-              ) : (
-                <IconSend2 />
-              )}
+              {pending ? <IconLoader2 className="animate-spin" /> : <IconSend2 />}
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        {error !== null && (
-          <FieldError errors={[{ message: errorText[error]() }]} />
-        )}
+        {error !== null && <FieldError errors={[{ message: errorText[error]() }]} />}
       </Field>
     </form>
   );
@@ -780,13 +681,7 @@ function Composer({
  * and an ended trade's chat is read-only, with its bodies deleted
  * CHAT_RETENTION_DAYS later.
  */
-function ReadOnlyNote({
-  trade,
-  side,
-}: {
-  trade: TradeView;
-  side: TradeSide | null;
-}) {
+function ReadOnlyNote({ trade, side }: { trade: TradeView; side: TradeSide | null }) {
   const [now] = useState(Date.now);
   if (side === null) {
     return (
@@ -798,12 +693,8 @@ function ReadOnlyNote({
   const { endedAt } = trade;
   if (endedAt === null) return null;
   const status = trade.state.status;
-  const deletedAt = new Date(
-    endedAt.getTime() + CHAT_RETENTION_DAYS * 24 * 60 * 60 * 1000,
-  );
-  const date = (when: Date) => () => (
-    <Timestamp date={when} format={tradeTimeFormat} />
-  );
+  const deletedAt = new Date(endedAt.getTime() + CHAT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  const date = (when: Date) => () => <Timestamp date={when} format={tradeTimeFormat} />;
 
   return (
     <div className="flex flex-col gap-1 border-t border-border px-4 py-3 text-xs text-muted-foreground">
@@ -822,11 +713,7 @@ function ReadOnlyNote({
       </p>
       <p>
         <ParaglideMessage
-          message={
-            deletedAt.getTime() <= now
-              ? m.chat_retention_deleted
-              : m.chat_retention_pending
-          }
+          message={deletedAt.getTime() <= now ? m.chat_retention_deleted : m.chat_retention_pending}
           inputs={{ date: "", days: CHAT_RETENTION_DAYS }}
           markup={{ date: date(deletedAt) }}
         />
@@ -858,13 +745,7 @@ function ReportMessageDialog({
     setShown(message);
   }
 
-  function submit({
-    reason,
-    note,
-  }: {
-    reason: MessageReportReason;
-    note: string | undefined;
-  }) {
+  function submit({ reason, note }: { reason: MessageReportReason; note: string | undefined }) {
     if (shown === null) return;
     startTransition(async () => {
       const exit = await report({
@@ -909,8 +790,7 @@ function ReportMessageDialog({
           <ReportQuote
             by={
               <>
-                {name} ·{" "}
-                <Timestamp date={shown.sentAt} format={tradeTimeFormat} />
+                {name} · <Timestamp date={shown.sentAt} format={tradeTimeFormat} />
               </>
             }
           >
@@ -946,13 +826,9 @@ function ChatEnded({
 }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-      <p className="font-medium">
-        {closed ? m.chat_closed_to_staff() : m.chat_unavailable()}
-      </p>
+      <p className="font-medium">{closed ? m.chat_closed_to_staff() : m.chat_unavailable()}</p>
       {closed ? (
-        <p className="text-xs text-muted-foreground">
-          {m.chat_closed_to_staff_body()}
-        </p>
+        <p className="text-xs text-muted-foreground">{m.chat_closed_to_staff_body()}</p>
       ) : (
         <Button variant="outline" size="sm" onClick={onRetry}>
           {m.chat_try_again()}

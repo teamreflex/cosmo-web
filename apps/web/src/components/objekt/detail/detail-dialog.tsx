@@ -1,15 +1,5 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerTitle,
-} from "@/components/ui/drawer";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { PropsWithChildren } from "react";
 
@@ -24,13 +14,7 @@ type Props = PropsWithChildren<{
  * Two-column objekt dialog shell: a Dialog on desktop, a Drawer on mobile.
  * The title and description are for screen readers only.
  */
-export default function DetailDialog({
-  title,
-  description,
-  open,
-  onOpenChange,
-  children,
-}: Props) {
+export default function DetailDialog({ title, description, open, onOpenChange, children }: Props) {
   const isDesktop = useMediaQuery();
 
   if (isDesktop) {

@@ -1,14 +1,4 @@
-import {
-  Config,
-  Context,
-  Data,
-  Duration,
-  Effect,
-  Layer,
-  Redacted,
-  Schedule,
-  Schema,
-} from "effect";
+import { Config, Context, Data, Duration, Effect, Layer, Redacted, Schedule, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 
 const ExchangerateResponse = Schema.Union([
@@ -22,62 +12,50 @@ const ExchangerateResponse = Schema.Union([
   }),
 ]);
 
-export class Exchangerate extends Context.Service<Exchangerate>()(
-  "app/Exchangerate",
-  {
-    make: Effect.gen(function* () {
-      const apiKey = yield* Config.Redacted("EXCHANGERATE_API_KEY");
-      const client = yield* HttpClient.HttpClient;
+export class Exchangerate extends Context.Service<Exchangerate>()("app/Exchangerate", {
+  make: Effect.gen(function* () {
+    const apiKey = yield* Config.Redacted("EXCHANGERATE_API_KEY");
+    const client = yield* HttpClient.HttpClient;
 
-      /**
-       * Latest USD-base rates from exchangerate-api.com: 1 USD = N <currency>.
-       */
-      const latestUsdRates = client
-        .get(
-          `https://v6.exchangerate-api.com/v6/${Redacted.value(apiKey)}/latest/USD`,
-        )
-        .pipe(
-          Effect.andThen(
-            HttpClientResponse.schemaBodyJson(ExchangerateResponse),
-          ),
-          Effect.catchTags({
-            SchemaError: (cause) =>
-              Effect.fail(new FxRatesDecodeError({ cause })),
-            // don't wrap the http client error: it carries the request URL,
-            // which embeds the API key and would leak into logs
-            HttpClientError: (error) =>
-              Effect.fail(
-                error.response === undefined
-                  ? new FetchFxRatesError({
-                      status: undefined,
-                      description: error.reason._tag,
-                    })
-                  : new FetchFxRatesError({
-                      status: error.response.status,
-                      description: "exchangerate-api responded with an error",
-                    }),
-              ),
-          }),
-          Effect.retry({
-            schedule: Schedule.exponential(Duration.seconds(1)),
-            times: 2,
-          }),
-          Effect.flatMap((json) =>
-            json.result === "success"
-              ? Effect.succeed(json.conversion_rates)
-              : Effect.fail(
-                  new FxRatesApiError({ errorType: json["error-type"] }),
-                ),
-          ),
-        );
+    /**
+     * Latest USD-base rates from exchangerate-api.com: 1 USD = N <currency>.
+     */
+    const latestUsdRates = client
+      .get(`https://v6.exchangerate-api.com/v6/${Redacted.value(apiKey)}/latest/USD`)
+      .pipe(
+        Effect.andThen(HttpClientResponse.schemaBodyJson(ExchangerateResponse)),
+        Effect.catchTags({
+          SchemaError: (cause) => Effect.fail(new FxRatesDecodeError({ cause })),
+          // don't wrap the http client error: it carries the request URL,
+          // which embeds the API key and would leak into logs
+          HttpClientError: (error) =>
+            Effect.fail(
+              error.response === undefined
+                ? new FetchFxRatesError({
+                    status: undefined,
+                    description: error.reason._tag,
+                  })
+                : new FetchFxRatesError({
+                    status: error.response.status,
+                    description: "exchangerate-api responded with an error",
+                  }),
+            ),
+        }),
+        Effect.retry({
+          schedule: Schedule.exponential(Duration.seconds(1)),
+          times: 2,
+        }),
+        Effect.flatMap((json) =>
+          json.result === "success"
+            ? Effect.succeed(json.conversion_rates)
+            : Effect.fail(new FxRatesApiError({ errorType: json["error-type"] })),
+        ),
+      );
 
-      return { latestUsdRates };
-    }),
-  },
-) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(FetchHttpClient.layer),
-  );
+    return { latestUsdRates };
+  }),
+}) {
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(FetchHttpClient.layer));
 }
 
 /**

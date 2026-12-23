@@ -1,19 +1,5 @@
-import {
-  Config,
-  Context,
-  Data,
-  Duration,
-  Effect,
-  Layer,
-  Schedule,
-  Schema,
-} from "effect";
-import {
-  FetchHttpClient,
-  HttpBody,
-  HttpClient,
-  HttpClientResponse,
-} from "effect/http";
+import { Config, Context, Data, Duration, Effect, Layer, Schedule, Schema } from "effect";
+import { FetchHttpClient, HttpBody, HttpClient, HttpClientResponse } from "effect/http";
 
 /**
  * How long one call may take, retries included. eRPC moves to its next
@@ -54,9 +40,7 @@ export class Chain extends Context.Service<Chain>()("app/Chain", {
     /**
      * The timestamp of a block, through eth_getBlockByNumber.
      */
-    const blockTimestamp = Effect.fn("Chain.blockTimestamp")(function* (
-      height: number,
-    ) {
+    const blockTimestamp = Effect.fn("Chain.blockTimestamp")(function* (height: number) {
       const response = yield* client
         .post(endpoint, {
           body: HttpBody.jsonUnsafe({
@@ -70,14 +54,11 @@ export class Chain extends Context.Service<Chain>()("app/Chain", {
           Effect.andThen(HttpClientResponse.schemaBodyJson(BlockResponse)),
           Effect.timeoutOrElse({
             duration: REQUEST_TIMEOUT,
-            orElse: () =>
-              Effect.fail(new ChainRpcError({ description: "timed out" })),
+            orElse: () => Effect.fail(new ChainRpcError({ description: "timed out" })),
           }),
           Effect.catchTags({
             SchemaError: (cause) =>
-              Effect.fail(
-                new ChainRpcError({ description: "bad response", cause }),
-              ),
+              Effect.fail(new ChainRpcError({ description: "bad response", cause })),
             HttpClientError: (cause) =>
               Effect.fail(
                 new ChainRpcError({
@@ -109,9 +90,7 @@ export class Chain extends Context.Service<Chain>()("app/Chain", {
     return { blockTimestamp };
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(FetchHttpClient.layer),
-  );
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(FetchHttpClient.layer));
 }
 
 /**

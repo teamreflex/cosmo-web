@@ -9,10 +9,7 @@ if (!("groupBy" in Map)) {
   Object.defineProperty(Map, "groupBy", {
     writable: true,
     configurable: true,
-    value: function groupBy<K, T>(
-      items: Iterable<T>,
-      callback: (item: T, index: number) => K,
-    ) {
+    value: function groupBy<K, T>(items: Iterable<T>, callback: (item: T, index: number) => K) {
       const groups = new Map<K, T[]>();
       let index = 0;
       for (const item of items) {
@@ -30,10 +27,7 @@ if (!("toSorted" in Array.prototype)) {
   Object.defineProperty(Array.prototype, "toSorted", {
     writable: true,
     configurable: true,
-    value: function toSorted<T>(
-      this: ArrayLike<T>,
-      compareFn?: (a: T, b: T) => number,
-    ) {
+    value: function toSorted<T>(this: ArrayLike<T>, compareFn?: (a: T, b: T) => number) {
       return Array.from(this).sort(compareFn);
     },
   });

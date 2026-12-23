@@ -38,20 +38,13 @@ function chunkSize(reservation: Reservation): number {
 
 function chunkStart(reservation: Reservation, tokenId: number): number {
   const size = chunkSize(reservation);
-  return (
-    reservation.lo +
-    1 +
-    Math.floor((tokenId - reservation.lo - 1) / size) * size
-  );
+  return reservation.lo + 1 + Math.floor((tokenId - reservation.lo - 1) / size) * size;
 }
 
 /**
  * The anchor closest to the token id, given anchors ordered by token id.
  */
-function nearest(
-  sorted: readonly Anchor[],
-  tokenId: number,
-): Anchor | undefined {
+function nearest(sorted: readonly Anchor[], tokenId: number): Anchor | undefined {
   let low = 0;
   let high = sorted.length;
   while (low < high) {
@@ -96,10 +89,7 @@ function anchoredStart(chunk: Chunk): number | undefined {
  * chunks it has objekts in and any unscanned chunks between them; unscanned
  * chunks next to another collection's can't be attributed.
  */
-function ownChunkStarts(
-  reservation: Reservation,
-  owned: ReadonlySet<number>,
-): number[] {
+function ownChunkStarts(reservation: Reservation, owned: ReadonlySet<number>): number[] {
   const size = chunkSize(reservation);
   const starts: number[] = [];
   for (let start = reservation.lo + 1; start < reservation.hi; start += size) {
@@ -109,9 +99,7 @@ function ownChunkStarts(
     return starts;
   }
 
-  const foreign = new Set(
-    reservation.foreign.map((tokenId) => chunkStart(reservation, tokenId)),
-  );
+  const foreign = new Set(reservation.foreign.map((tokenId) => chunkStart(reservation, tokenId)));
   const included: number[] = [];
   let unscanned: number[] | undefined;
   for (const start of starts) {
@@ -258,8 +246,7 @@ function estimate(
   const reservation = findRange(reservations, objekt.tokenId);
   if (reservation === undefined) {
     const anchor = nearest(anchors, objekt.tokenId);
-    return anchor &&
-      Math.abs(anchor.tokenId - objekt.tokenId) <= LOOSE_ANCHOR_RANGE
+    return anchor && Math.abs(anchor.tokenId - objekt.tokenId) <= LOOSE_ANCHOR_RANGE
       ? anchor.serial + (objekt.tokenId - anchor.tokenId)
       : objekt.serial;
   }
@@ -293,9 +280,7 @@ export function reservedSerials(
     .flatMap((objekt): Anchor[] => {
       const serial =
         confirmations.get(objekt.tokenId) ??
-        (objekt.mintedAt <= cutoff && objekt.serial > 0
-          ? objekt.serial
-          : undefined);
+        (objekt.mintedAt <= cutoff && objekt.serial > 0 ? objekt.serial : undefined);
       return serial === undefined ? [] : [{ tokenId: objekt.tokenId, serial }];
     })
     .sort((a, b) => a.tokenId - b.tokenId);
@@ -310,10 +295,7 @@ export function reservedSerials(
     } else if (objekt.mintedAt <= cutoff) {
       serials.set(objekt.tokenId, objekt.serial);
     } else {
-      serials.set(
-        objekt.tokenId,
-        estimate(objekt, sortedReservations, chunks, starts, anchors),
-      );
+      serials.set(objekt.tokenId, estimate(objekt, sortedReservations, chunks, starts, anchors));
     }
   }
   return serials;

@@ -38,9 +38,7 @@ export default function MemberSelect({ artists, value = [], onChange }: Props) {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
-        render={
-          <Button variant="outline" className="flex items-center gap-2" />
-        }
+        render={<Button variant="outline" className="flex items-center gap-2" />}
       >
         <span>{m.grid_members()}</span>
         <IconChevronDown className="h-4 w-4 opacity-50" />

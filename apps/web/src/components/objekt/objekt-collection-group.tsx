@@ -15,11 +15,7 @@ import { useShallow } from "zustand/react/shallow";
 import { ObjektCount, ObjektNewIndicator, ObjektSidebar } from "./common";
 import DetailContent from "./detail/detail-content";
 import DetailDialog from "./detail/detail-dialog";
-import {
-  CornerOverlay,
-  OverlayIcon,
-  OverlayIconButton,
-} from "./overlay/corner-overlay";
+import { CornerOverlay, OverlayIcon, OverlayIconButton } from "./overlay/corner-overlay";
 
 interface Props {
   group: Objekt.Group;
@@ -28,20 +24,12 @@ interface Props {
   priority?: boolean;
 }
 
-export default function GroupedObjekt({
-  group,
-  showLocked,
-  priority = false,
-}: Props) {
+export default function GroupedObjekt({ group, showLocked, priority = false }: Props) {
   const hasSelected = useObjektSelection(
-    useShallow((state) =>
-      state.hasSelected(group.objekts.map((o) => tokenKey(o.tokenId))),
-    ),
+    useShallow((state) => state.hasSelected(group.objekts.map((o) => tokenKey(o.tokenId)))),
   );
 
-  const lastAcquiredAt = Math.max(
-    ...group.objekts.map((o) => new Date(o.acquiredAt).getTime()),
-  );
+  const lastAcquiredAt = Math.max(...group.objekts.map((o) => new Date(o.acquiredAt).getTime()));
 
   return (
     <Detail
@@ -153,8 +141,7 @@ function RootObjekt({
         }}
         className={cn(
           "group/objekt relative aspect-photocard touch-manipulation overflow-hidden rounded-photocard bg-secondary outline outline-transparent transition-[transform,translate,box-shadow,outline-color] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:outline-(--objekt-background-color)",
-          hasSelected &&
-            "outline-2 outline-foreground hover:outline-foreground",
+          hasSelected && "outline-2 outline-foreground hover:outline-foreground",
         )}
       >
         <img
@@ -162,10 +149,7 @@ function RootObjekt({
           onPointerOver={prefetch}
           onLoad={onLoad}
           onClick={onClick}
-          className={cn(
-            "w-full transition-opacity",
-            isLoaded === false && "opacity-0",
-          )}
+          className={cn("w-full transition-opacity", isLoaded === false && "opacity-0")}
           {...imageProps}
           width={291}
           height={450}
@@ -175,11 +159,7 @@ function RootObjekt({
         />
 
         <ObjektSidebar collection={collection} />
-        <RootObjektOverlay
-          collection={collection}
-          count={count}
-          lastAcquiredAt={lastAcquiredAt}
-        />
+        <RootObjektOverlay collection={collection} count={count} lastAcquiredAt={lastAcquiredAt} />
       </div>
     </div>
   );
@@ -192,11 +172,7 @@ type RootObjektOverlayProps = {
   lastAcquiredAt: number;
 };
 
-function RootObjektOverlay({
-  collection,
-  count,
-  lastAcquiredAt,
-}: RootObjektOverlayProps) {
+function RootObjektOverlay({ collection, count, lastAcquiredAt }: RootObjektOverlayProps) {
   const { open } = useMetadataDialog();
   const queryClient = useQueryClient();
 
@@ -241,7 +217,5 @@ function GroupNewIndicator(props: { lastAcquiredAt: number }) {
   // capture mount time once rather than reading Date.now() during render
   const [now] = useState(() => Date.now());
 
-  return (
-    now - props.lastAcquiredAt < 24 * 60 * 60 * 1000 && <ObjektNewIndicator />
-  );
+  return now - props.lastAcquiredAt < 24 * 60 * 60 * 1000 && <ObjektNewIndicator />;
 }

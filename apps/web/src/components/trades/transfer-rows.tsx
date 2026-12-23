@@ -1,9 +1,5 @@
 import { m } from "@/i18n/messages";
-import {
-  formatAmount,
-  partyName,
-  paymentMethodLabel,
-} from "@/lib/client/trade-listings";
+import { formatAmount, partyName, paymentMethodLabel } from "@/lib/client/trade-listings";
 import {
   itemLabel,
   pinnedLabel,
@@ -13,11 +9,7 @@ import {
 } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
 import { substituteCandidatesQuery } from "@/lib/queries/trades";
-import type {
-  TradeItemView,
-  TradePaymentView,
-  TradeView,
-} from "@/lib/universal/trades";
+import type { TradeItemView, TradePaymentView, TradeView } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
 import type { TradeSide } from "@apollo/database/web/types";
 import { otherSide, partyAction } from "@apollo/trades/lifecycle";
@@ -59,11 +51,7 @@ export default function TransferRows({ trade, side, children }: Props) {
       aria-label={m.trade_page_transfers()}
       className="@container overflow-clip rounded-lg border border-border bg-card text-sm"
     >
-      {(
-        (side === "from"
-          ? ["to", "from"]
-          : ["from", "to"]) satisfies TradeSide[]
-      ).map((sender) => {
+      {((side === "from" ? ["to", "from"] : ["from", "to"]) satisfies TradeSide[]).map((sender) => {
         const sent = trade.items.filter((item) => item.sender === sender);
         const payment = trade.payment?.sender === sender ? trade.payment : null;
         if (sent.length === 0 && payment === null) return null;
@@ -113,17 +101,14 @@ export default function TransferRows({ trade, side, children }: Props) {
                     problemAt={
                       trade.events.findLast(
                         ({ event }) =>
-                          (event.type === "token_moved" ||
-                            event.type === "token_untransferable") &&
+                          (event.type === "token_moved" || event.type === "token_untransferable") &&
                           event.tokenId === item.tokenId,
                       )?.createdAt
                     }
                   />
                 );
               })}
-              {payment !== null && (
-                <PaymentRow trade={trade} payment={payment} side={side} />
-              )}
+              {payment !== null && <PaymentRow trade={trade} payment={payment} side={side} />}
             </ul>
           </div>
         );
@@ -167,16 +152,10 @@ function PaymentRow({
     ).ok;
   const { progress } = payment;
   const when =
-    progress.stage === "unpaid" ? null : (
-      <Timestamp date={progress.at} format={tradeTimeFormat} />
-    );
+    progress.stage === "unpaid" ? null : <Timestamp date={progress.at} format={tradeTimeFormat} />;
 
   const action = offered("mark_paid") ? (
-    <MarkPaidDialog
-      tradeId={trade.id}
-      listingId={trade.listingId}
-      payment={payment}
-    />
+    <MarkPaidDialog tradeId={trade.id} listingId={trade.listingId} payment={payment} />
   ) : offered("confirm_payment") ? (
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
@@ -213,15 +192,11 @@ function PaymentRow({
             </span>
           )}
           {when !== null && (
-            <span className="text-xs text-muted-foreground @lg:hidden">
-              {when}
-            </span>
+            <span className="text-xs text-muted-foreground @lg:hidden">{when}</span>
           )}
         </div>
         {action !== null && (
-          <div className="ms-auto shrink-0 @max-lg:ms-0 @max-lg:basis-full">
-            {action}
-          </div>
+          <div className="ms-auto shrink-0 @max-lg:ms-0 @max-lg:basis-full">{action}</div>
         )}
       </div>
       <span className="w-32 shrink-0 text-right text-xs text-muted-foreground tabular-nums @max-lg:hidden">
@@ -264,11 +239,7 @@ const paymentBadges = {
  * trade it would leave. A token that reached them before the drain recorded
  * it is about to settle the item, so it isn't offered.
  */
-function substituteOffer(
-  trade: TradeView,
-  item: TradeItemView,
-  side: TradeSide | null,
-) {
+function substituteOffer(trade: TradeView, item: TradeItemView, side: TradeSide | null) {
   if (side === null || item.status === "arrived") return null;
   const result = partyAction(
     trade.state,
@@ -299,9 +270,7 @@ function SubstituteAction({
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const prefetch = () =>
-    void queryClient
-      .query(substituteCandidatesQuery(trade.id, item.id))
-      .catch(noop);
+    void queryClient.query(substituteCandidatesQuery(trade.id, item.id)).catch(noop);
 
   return (
     <>
@@ -369,10 +338,7 @@ function TransferRow({
       {/* any action sits under the name as a quiet link, so the row's columns never move */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
         <div className="flex max-w-full min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 @lg:flex-nowrap">
-          <span
-            className="min-w-0 truncate font-medium @max-lg:basis-full"
-            title={itemLabel(item)}
-          >
+          <span className="min-w-0 truncate font-medium @max-lg:basis-full" title={itemLabel(item)}>
             {itemLabel(item)}
           </span>
           {item.substitute === null ? (
@@ -400,10 +366,7 @@ function TransferRow({
                 <ParaglideMessage
                   message={m.trade_page_substitute_from}
                   inputs={{
-                    name: substituteSourceName(
-                      item.substitute.from,
-                      senderName,
-                    ),
+                    name: substituteSourceName(item.substitute.from, senderName),
                   }}
                   markup={plain}
                 />
@@ -423,9 +386,7 @@ function TransferRow({
             </span>
           )}
           {when !== null && (
-            <span className="text-xs text-muted-foreground @lg:hidden">
-              {when}
-            </span>
+            <span className="text-xs text-muted-foreground @lg:hidden">{when}</span>
           )}
         </div>
         {action}
@@ -433,9 +394,7 @@ function TransferRow({
       <span className="w-32 shrink-0 text-right text-xs text-muted-foreground tabular-nums @max-lg:hidden">
         {when}
       </span>
-      <ItemBadge
-        {...(item.substitute === null ? statusBadges[status] : substituteBadge)}
-      />
+      <ItemBadge {...(item.substitute === null ? statusBadges[status] : substituteBadge)} />
       {item.txHash === null || item.transferredAt === null ? (
         <span className="size-8 shrink-0 @max-lg:hidden" />
       ) : (
@@ -490,8 +449,7 @@ const statusBadges = {
   },
   moved: {
     label: m.trade_page_item_moved,
-    className:
-      "border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-400",
+    className: "border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-400",
   },
   untransferable: {
     label: m.trade_page_item_untransferable,
@@ -508,13 +466,7 @@ const statusBadges = {
 } satisfies Record<TradeItemStatus, { label: () => string; className: string }>;
 
 // a payment's or an objekt's status at the end of its row
-function ItemBadge({
-  label,
-  className,
-}: {
-  label: () => string;
-  className: string;
-}) {
+function ItemBadge({ label, className }: { label: () => string; className: string }) {
   return (
     <Badge variant="outline" className={cn("shrink-0", className)}>
       {label()}

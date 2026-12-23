@@ -26,11 +26,7 @@ type Props = {
   authenticated: boolean;
 };
 
-export default function SerialTicket({
-  collection,
-  token,
-  authenticated,
-}: Props) {
+export default function SerialTicket({ collection, token, authenticated }: Props) {
   const isLocked = useLockedObjekt(token.tokenId);
   const isPinned = usePinnedObjekt(token.tokenId);
   const objektLists = useObjektLists();
@@ -49,8 +45,7 @@ export default function SerialTicket({
     }
   }, [token.acquiredAt]);
 
-  const isTradable =
-    token.transferable && token.nonTransferableReason === undefined;
+  const isTradable = token.transferable && token.nonTransferableReason === undefined;
 
   function openDetail() {
     queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
@@ -106,17 +101,11 @@ export default function SerialTicket({
 
       {/* status pills */}
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
-        {isTradable && (
-          <StatusPill tone="accent">{m.common_tradable()}</StatusPill>
-        )}
-        {isPinned && (
-          <StatusPill tone="accent">{m.objekt_overlay_pinned()}</StatusPill>
-        )}
+        {isTradable && <StatusPill tone="accent">{m.common_tradable()}</StatusPill>}
+        {isPinned && <StatusPill tone="accent">{m.objekt_overlay_pinned()}</StatusPill>}
         {isLocked && <StatusPill tone="muted">{m.common_locked()}</StatusPill>}
         {!isTradable && token.nonTransferableReason && (
-          <StatusPill tone="muted">
-            {reasonLabel(token.nonTransferableReason)}
-          </StatusPill>
+          <StatusPill tone="muted">{reasonLabel(token.nonTransferableReason)}</StatusPill>
         )}
       </div>
 
@@ -133,15 +122,8 @@ export default function SerialTicket({
             tokenId={token.tokenId}
             isPinned={isPinned}
           />
-          <AddToList
-            collection={collection}
-            lists={objektLists}
-            tokenId={token.tokenId}
-          />
-          <AddToBinder
-            collectionName={collection.collectionId}
-            tokenId={token.tokenId}
-          />
+          <AddToList collection={collection} lists={objektLists} tokenId={token.tokenId} />
+          <AddToBinder collectionName={collection.collectionId} tokenId={token.tokenId} />
           <LockObjekt tokenId={token.tokenId} isLocked={isLocked} />
         </div>
       )}

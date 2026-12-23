@@ -53,9 +53,7 @@ export default function CosmoAccounts({ accounts }: Props) {
   if (accounts.length === 0) {
     return (
       <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-6 sm:px-6">
-        <span className="text-sm text-muted-foreground">
-          {m.account_cosmo_empty()}
-        </span>
+        <span className="text-sm text-muted-foreground">{m.account_cosmo_empty()}</span>
         <LinkCosmo />
       </div>
     );
@@ -64,11 +62,7 @@ export default function CosmoAccounts({ accounts }: Props) {
   return (
     <>
       {accounts.map((account) => (
-        <CosmoAccountRow
-          key={account.address}
-          account={account}
-          alone={accounts.length === 1}
-        />
+        <CosmoAccountRow key={account.address} account={account} alone={accounts.length === 1} />
       ))}
       <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-6 sm:px-6">
         <span className="text-sm text-muted-foreground">
@@ -77,10 +71,7 @@ export default function CosmoAccounts({ accounts }: Props) {
             max: MAX_COSMO_LINKS,
           })}
         </span>
-        <LinkCosmo
-          label={m.link_cosmo_another()}
-          disabled={accounts.length >= MAX_COSMO_LINKS}
-        />
+        <LinkCosmo label={m.link_cosmo_another()} disabled={accounts.length >= MAX_COSMO_LINKS} />
       </div>
     </>
   );
@@ -103,9 +94,7 @@ function CosmoAccountRow({ account, alone }: RowProps) {
   const makePrimary = useMutation({
     mutationFn: () => $setPrimaryCosmo({ data: { address: account.address } }),
     onSuccess: async () => {
-      toast.success(
-        m.account_cosmo_primary_switched({ name: account.username }),
-      );
+      toast.success(m.account_cosmo_primary_switched({ name: account.username }));
       // Make primary stays pending until the list no longer shows it
       await invalidateLinks();
     },
@@ -128,19 +117,14 @@ function CosmoAccountRow({ account, alone }: RowProps) {
         >
           {account.username}
         </Link>
-        {account.isPrimary && (
-          <Badge variant="pill">{m.account_cosmo_primary()}</Badge>
-        )}
+        {account.isPrimary && <Badge variant="pill">{m.account_cosmo_primary()}</Badge>}
       </div>
       <span className="col-span-2 font-mono text-xs break-all text-muted-foreground sm:col-span-1 sm:col-start-2 sm:row-start-2 sm:self-start">
         {account.address}
       </span>
 
       {locked && (
-        <p
-          id={hintId}
-          className="col-span-2 text-xs text-muted-foreground sm:sr-only"
-        >
+        <p id={hintId} className="col-span-2 text-xs text-muted-foreground sm:sr-only">
           {m.account_cosmo_primary_unlink_hint()}
         </p>
       )}
@@ -227,9 +211,7 @@ function UnlinkCosmo({ account }: { account: LinkedCosmo }) {
           {({ reset }) => (
             <ErrorBoundary
               onReset={reset}
-              fallbackRender={({ error }) => (
-                <CheckFailed name={account.username} error={error} />
-              )}
+              fallbackRender={({ error }) => <CheckFailed name={account.username} error={error} />}
             >
               <Suspense fallback={<Pending name={account.username} />}>
                 <UnlinkContent
@@ -255,11 +237,7 @@ type UnlinkContentProps = {
 /**
  * Mounted only while the dialog is open, so each open checks again.
  */
-function UnlinkContent({
-  account,
-  onPendingChange,
-  onClose,
-}: UnlinkContentProps) {
+function UnlinkContent({ account, onPendingChange, onClose }: UnlinkContentProps) {
   const { data: check } = useSuspenseQuery(cosmoUnlinkQuery(account.address));
   const queryClient = useQueryClient();
   const invalidateLinks = useInvalidateLinks();
@@ -291,9 +269,7 @@ function UnlinkContent({
   return (
     <>
       <AlertDialogHeader>
-        <AlertDialogTitle>
-          {m.cosmo_unlink_title({ name: account.username })}
-        </AlertDialogTitle>
+        <AlertDialogTitle>{m.cosmo_unlink_title({ name: account.username })}</AlertDialogTitle>
         <AlertDialogDescription>
           {m.cosmo_unlink_description({ appName: env.VITE_APP_NAME })}
         </AlertDialogDescription>
@@ -322,22 +298,14 @@ function UnlinkContent({
   );
 }
 
-function Blocked({
-  name,
-  blockers,
-}: {
-  name: string;
-  blockers: readonly UnlinkBlocker[];
-}) {
+function Blocked({ name, blockers }: { name: string; blockers: readonly UnlinkBlocker[] }) {
   const trades = blockers.some((blocker) => blocker.kind === "live-trades");
   const listings = blockers.some((blocker) => blocker.kind === "open-listings");
 
   return (
     <>
       <AlertDialogHeader>
-        <AlertDialogTitle>
-          {m.cosmo_unlink_blocked_title({ name })}
-        </AlertDialogTitle>
+        <AlertDialogTitle>{m.cosmo_unlink_blocked_title({ name })}</AlertDialogTitle>
         <AlertDialogDescription>
           {trades && listings
             ? m.cosmo_unlink_blocked_both()
@@ -358,9 +326,7 @@ function Pending({ name }: { name: string }) {
   return (
     <>
       <AlertDialogHeader>
-        <AlertDialogTitle className="sr-only">
-          {m.cosmo_unlink_title({ name })}
-        </AlertDialogTitle>
+        <AlertDialogTitle className="sr-only">{m.cosmo_unlink_title({ name })}</AlertDialogTitle>
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-2/3" />
@@ -380,9 +346,7 @@ function CheckFailed({ name, error }: { name: string; error: unknown }) {
       </AlertDialogHeader>
       {/* a genuine failure's message is for Sentry, not the viewer */}
       <p className="text-sm text-destructive">
-        {isExpectedError(error)
-          ? formatError(error)
-          : m.cosmo_unlink_check_failed()}
+        {isExpectedError(error) ? formatError(error) : m.cosmo_unlink_check_failed()}
       </p>
       <AlertDialogFooter>
         <CloseButton />
@@ -392,9 +356,5 @@ function CheckFailed({ name, error }: { name: string; error: unknown }) {
 }
 
 function CloseButton() {
-  return (
-    <AlertDialogCancel className="max-sm:h-11">
-      {m.common_close()}
-    </AlertDialogCancel>
-  );
+  return <AlertDialogCancel className="max-sm:h-11">{m.common_close()}</AlertDialogCancel>;
 }

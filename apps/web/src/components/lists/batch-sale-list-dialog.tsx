@@ -9,10 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAddToList } from "@/hooks/use-add-to-list";
-import {
-  isTokenSelection,
-  useObjektSelection,
-} from "@/hooks/use-objekt-selection";
+import { isTokenSelection, useObjektSelection } from "@/hooks/use-objekt-selection";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import { $addObjektsToSaleList } from "@/lib/functions/lists";
@@ -34,27 +31,16 @@ type Props = {
   currency: string;
 };
 
-export default function BatchSaleListDialog({
-  open,
-  onOpenChange,
-  list,
-  currency,
-}: Props) {
+export default function BatchSaleListDialog({ open, onOpenChange, list, currency }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>
-            {m.batch_sale_title({ listName: list.name })}
-          </DialogTitle>
+          <DialogTitle>{m.batch_sale_title({ listName: list.name })}</DialogTitle>
           <DialogDescription>{m.batch_sale_description()}</DialogDescription>
         </DialogHeader>
 
-        <BatchSaleBody
-          list={list}
-          currency={currency}
-          onClose={() => onOpenChange(false)}
-        />
+        <BatchSaleBody list={list} currency={currency} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -67,14 +53,10 @@ type BodyProps = {
 };
 
 function BatchSaleBody({ list, currency, onClose }: BodyProps) {
-  const selected = Array.from(
-    useObjektSelection((state) => state.selected).values(),
-  );
+  const selected = Array.from(useObjektSelection((state) => state.selected).values());
 
   // only owned, transferable serials can be listed for sale
-  const eligible = selected
-    .filter(isTokenSelection)
-    .filter((s) => s.token.transferable);
+  const eligible = selected.filter(isTokenSelection).filter((s) => s.token.transferable);
 
   const form = useForm({
     resolver: standardSchemaResolver(addObjektsToSaleListSchema),
@@ -128,9 +110,7 @@ function BatchSaleBody({ list, currency, onClose }: BodyProps) {
       </ScrollArea>
 
       <Button type="submit" disabled={mutation.isPending}>
-        <span>
-          {m.list_picker_add_count({ count: eligible.length.toString() })}
-        </span>
+        <span>{m.list_picker_add_count({ count: eligible.length.toString() })}</span>
         {mutation.isPending && <IconLoader2 className="animate-spin" />}
       </Button>
     </form>
@@ -145,13 +125,7 @@ type RowProps = {
   control: Control<AddToSaleListInput>;
 };
 
-function BatchSaleRow({
-  index,
-  collection,
-  token,
-  currency,
-  control,
-}: RowProps) {
+function BatchSaleRow({ index, collection, token, currency, control }: RowProps) {
   const { field: price, fieldState } = useController({
     control,
     name: `entries.${index}.price`,
@@ -167,9 +141,7 @@ function BatchSaleRow({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold">
-          {collection.collectionId}
-        </span>
+        <span className="truncate text-sm font-semibold">{collection.collectionId}</span>
         <span className="font-mono text-xxs tracking-widest text-muted-foreground tabular-nums">
           {formatSerial(token.serial)}
         </span>
@@ -186,9 +158,7 @@ function BatchSaleRow({
             aria-invalid={fieldState.invalid}
             onChange={(e) => {
               const next = e.target.valueAsNumber;
-              price.onChange(
-                e.target.value === "" || Number.isNaN(next) ? null : next,
-              );
+              price.onChange(e.target.value === "" || Number.isNaN(next) ? null : next);
             }}
             className="[appearance:textfield] pr-11 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             aria-label={`${m.list_sale_price()} (${currency})`}
@@ -198,9 +168,7 @@ function BatchSaleRow({
           </span>
         </div>
         {fieldState.error && (
-          <p className="mt-1 text-xxs text-destructive">
-            {fieldState.error.message}
-          </p>
+          <p className="mt-1 text-xxs text-destructive">{fieldState.error.message}</p>
         )}
       </div>
     </div>

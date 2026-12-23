@@ -56,12 +56,7 @@ type Pane = "list" | "binder";
  * tick and what is true of the objekt. Open, it lists the actions, and lists and binders push in
  * over them.
  */
-export default function ActionSheet({
-  collection,
-  token,
-  isLocked,
-  isPinned,
-}: Props) {
+export default function ActionSheet({ collection, token, isLocked, isPinned }: Props) {
   const sheet = useOverlaySheet<Pane>();
   const isSelected = useObjektSelection(
     useShallow((state) => state.isSelected(tokenKey(token.tokenId))),
@@ -105,11 +100,7 @@ export default function ActionSheet({
             />
           }
           second={
-            <SheetCellButton
-              data-sheet-focus
-              aria-label={m.common_back()}
-              onClick={sheet.pop}
-            >
+            <SheetCellButton data-sheet-focus aria-label={m.common_back()} onClick={sheet.pop}>
               <OverlayIcon icon={IconChevronLeft} />
             </SheetCellButton>
           }
@@ -125,15 +116,9 @@ export default function ActionSheet({
           }
           second={
             sheet.pane === "binder" ? (
-              <SheetTitle
-                wide={m.objekt_overlay_add_to_binder()}
-                narrow={m.binder_binders()}
-              />
+              <SheetTitle wide={m.objekt_overlay_add_to_binder()} narrow={m.binder_binders()} />
             ) : (
-              <SheetTitle
-                wide={m.objekt_overlay_add_to_list()}
-                narrow={m.list_lists()}
-              />
+              <SheetTitle wide={m.objekt_overlay_add_to_list()} narrow={m.list_lists()} />
             )
           }
         />
@@ -214,9 +199,7 @@ function ActionSheetBody({
             tokenId={token.tokenId}
             isPinned={isPinned}
           />
-          {reason === undefined && (
-            <LockRow tokenId={token.tokenId} isLocked={isLocked} />
-          )}
+          {reason === undefined && <LockRow tokenId={token.tokenId} isLocked={isLocked} />}
           <SheetRow
             icon={IconPlaylistAdd}
             label={m.objekt_overlay_add_to_list()}
@@ -230,17 +213,13 @@ function ActionSheetBody({
             short={m.binder_binders()}
             pushes
             // without a lock beside the pin, the grid of a narrow card has an odd cell to fill
-            className={cn(
-              reason !== undefined && "col-span-2 @card-wide:col-span-1",
-            )}
+            className={cn(reason !== undefined && "col-span-2 @card-wide:col-span-1")}
             onPointerEnter={warmBinders}
             onFocus={warmBinders}
             onClick={() => onPush("binder")}
           />
           {reason !== undefined && (
-            <SheetCaption icon={IconMailOff}>
-              {reasonLabel(reason)}
-            </SheetCaption>
+            <SheetCaption icon={IconMailOff}>{reasonLabel(reason)}</SheetCaption>
           )}
         </SheetPane>
 
@@ -268,11 +247,7 @@ function ActionSheetBody({
         </SheetPane>
       </SheetTrack>
 
-      <ListSerialPicker
-        pick={pick}
-        collection={collection}
-        onClose={() => setPick(undefined)}
-      />
+      <ListSerialPicker pick={pick} collection={collection} onClose={() => setPick(undefined)} />
     </>
   );
 }
@@ -292,17 +267,12 @@ function PinRow(props: PinTarget) {
 }
 
 function LockRow(props: { tokenId: number; isLocked: boolean }) {
-  const { isPending, toggle } = useToggleObjektLock(
-    props.tokenId,
-    props.isLocked,
-  );
+  const { isPending, toggle } = useToggleObjektLock(props.tokenId, props.isLocked);
 
   return (
     <SheetRow
       icon={props.isLocked ? IconLock : IconLockOpen}
-      label={
-        props.isLocked ? m.objekt_overlay_unlock() : m.objekt_overlay_lock()
-      }
+      label={props.isLocked ? m.objekt_overlay_unlock() : m.objekt_overlay_lock()}
       pressed={props.isLocked}
       pending={isPending}
       onClick={toggle}

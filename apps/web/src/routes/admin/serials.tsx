@@ -10,8 +10,7 @@ import { Suspense } from "react";
 
 export const Route = createFileRoute("/admin/serials")({
   staleTime: Infinity,
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ site: ["manage"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ site: ["manage"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
     await context.queryClient.query({
@@ -19,8 +18,7 @@ export const Route = createFileRoute("/admin/serials")({
       staleTime: "static",
     });
   },
-  head: () =>
-    defineHead({ title: m.admin_serials_title(), canonical: "/admin/serials" }),
+  head: () => defineHead({ title: m.admin_serials_title(), canonical: "/admin/serials" }),
   pendingComponent: PendingComponent,
   component: RouteComponent,
 });

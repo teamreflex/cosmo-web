@@ -1,8 +1,5 @@
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
-import type {
-  NotificationCollection,
-  NotificationListItem,
-} from "@/lib/universal/notifications";
+import type { NotificationCollection, NotificationListItem } from "@/lib/universal/notifications";
 import { cn } from "@/lib/utils";
 import {
   type Icon as TablerIcon,
@@ -79,11 +76,7 @@ export function RowAvatar({
       {user === null ? (
         <UserAvatar deleted className="size-8 text-sm" />
       ) : (
-        <UserAvatar
-          username={user.username}
-          avatar={user.avatar}
-          className="size-8"
-        />
+        <UserAvatar username={user.username} avatar={user.avatar} className="size-8" />
       )}
       <TypeBadge type={type} />
     </div>
@@ -91,9 +84,7 @@ export function RowAvatar({
 }
 
 function UnreadDot() {
-  return (
-    <span className="absolute top-4.5 right-3.5 size-2 rounded-full bg-foreground" />
-  );
+  return <span className="absolute top-4.5 right-3.5 size-2 rounded-full bg-foreground" />;
 }
 
 // a closed listing shows its own icon tile in place of an avatar and badge

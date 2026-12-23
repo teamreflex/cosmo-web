@@ -3,10 +3,7 @@ import { useProgressFilters } from "@/hooks/use-progress-filters";
 import { m } from "@/i18n/messages";
 import { filterDataQuery } from "@/lib/queries/core";
 import { progressBreakdownQuery } from "@/lib/queries/progress";
-import type {
-  ObjektProgression,
-  SeasonProgress,
-} from "@/lib/universal/progress";
+import type { ObjektProgression, SeasonProgress } from "@/lib/universal/progress";
 import { classSort, seasonSort } from "@/lib/utils";
 import type { ValidArtist, ValidOnlineType } from "@apollo/cosmo/types/common";
 import { useSuspenseQueries } from "@tanstack/react-query";
@@ -32,18 +29,11 @@ export default function ProgressMember(props: Props) {
   const { filters, setFilter } = useProgressFilters();
   const { getArtist } = useArtists();
   const [progressQuery, filterQuery] = useSuspenseQueries({
-    queries: [
-      progressBreakdownQuery(props.address, props.member),
-      filterDataQuery,
-    ],
+    queries: [progressBreakdownQuery(props.address, props.member), filterDataQuery],
   });
 
   const onlineType = filters.filter ?? undefined;
-  const { rows, classes } = buildBreakdown(
-    progressQuery.data,
-    onlineType,
-    props.artist,
-  );
+  const { rows, classes } = buildBreakdown(progressQuery.data, onlineType, props.artist);
 
   const totals = rows.reduce(
     (acc, row) => ({
@@ -54,8 +44,7 @@ export default function ProgressMember(props: Props) {
     }),
     { owned: 0, total: 0, bonus: 0, complete: 0 },
   );
-  const percentage =
-    totals.total === 0 ? 0 : Math.floor((totals.owned / totals.total) * 100);
+  const percentage = totals.total === 0 ? 0 : Math.floor((totals.owned / totals.total) * 100);
 
   return (
     <div className="flex flex-col gap-6 pb-8">
@@ -63,10 +52,7 @@ export default function ProgressMember(props: Props) {
         <div className="flex h-78 min-w-0 flex-col justify-between gap-5 rounded-xl border bg-card p-5 sm:h-48 md:h-58 md:p-7">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-4">
-              <MemberAvatar
-                member={props.member}
-                className="size-14 md:size-18"
-              />
+              <MemberAvatar member={props.member} className="size-14 md:size-18" />
               <div className="flex min-w-0 flex-col gap-1.5">
                 <h2 className="truncate font-cosmo text-2xl leading-none uppercase md:text-4xl">
                   {props.member}
@@ -77,38 +63,24 @@ export default function ProgressMember(props: Props) {
               </div>
             </div>
             <p className="flex shrink-0 items-baseline gap-2">
-              <span className="text-4xl font-bold tabular-nums md:text-6xl">
-                {percentage}%
-              </span>
-              <span className="text-sm text-muted-foreground">
-                {m.progress_complete_suffix()}
-              </span>
+              <span className="text-4xl font-bold tabular-nums md:text-6xl">{percentage}%</span>
+              <span className="text-sm text-muted-foreground">{m.progress_complete_suffix()}</span>
             </p>
           </div>
 
           <div className="h-2 overflow-hidden rounded-full bg-muted md:h-2.5">
-            <div
-              className="h-full rounded-full bg-cosmo"
-              style={{ width: `${percentage}%` }}
-            />
+            <div className="h-full rounded-full bg-cosmo" style={{ width: `${percentage}%` }} />
           </div>
 
           <dl className="grid grid-cols-2 gap-x-7 gap-y-3 sm:grid-cols-[repeat(4,minmax(0,auto))] sm:justify-start">
             <Total label={m.progress_collected()}>
               {totals.owned}
-              <span className="font-medium text-muted-foreground">
-                {" "}
-                / {totals.total}
-              </span>
+              <span className="font-medium text-muted-foreground"> / {totals.total}</span>
             </Total>
             <Total label={m.progress_missing()}>
-              <span className="text-cosmo-text">
-                {totals.total - totals.owned}
-              </span>
+              <span className="text-cosmo-text">{totals.total - totals.owned}</span>
             </Total>
-            <Total label={m.progress_unobtainable_owned()}>
-              {totals.bonus}
-            </Total>
+            <Total label={m.progress_unobtainable_owned()}>{totals.bonus}</Total>
             <Total label={m.progress_seasons_complete()}>
               {m.progress_of_total({
                 count: totals.complete,
@@ -118,11 +90,7 @@ export default function ProgressMember(props: Props) {
           </dl>
         </div>
 
-        <ProgressRankCard
-          address={props.address}
-          member={props.member}
-          onlineType={onlineType}
-        />
+        <ProgressRankCard address={props.address} member={props.member} onlineType={onlineType} />
       </section>
 
       <ProgressBreakdown
@@ -146,12 +114,8 @@ export default function ProgressMember(props: Props) {
 function Total(props: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col-reverse gap-0.5">
-      <dt className="truncate text-xs text-muted-foreground md:text-sm">
-        {props.label}
-      </dt>
-      <dd className="truncate text-xl font-bold tabular-nums">
-        {props.children}
-      </dd>
+      <dt className="truncate text-xs text-muted-foreground md:text-sm">{props.label}</dt>
+      <dd className="truncate text-xl font-bold tabular-nums">{props.children}</dd>
     </div>
   );
 }
@@ -167,18 +131,13 @@ function buildBreakdown(
   artist: ValidArtist,
 ) {
   const bySeason = Map.groupBy(
-    progress.filter(
-      (p) => onlineType === undefined || p.collection.onOffline === onlineType,
-    ),
+    progress.filter((p) => onlineType === undefined || p.collection.onOffline === onlineType),
     (p) => p.collection.season,
   );
 
   const rows = Array.from(bySeason, ([season, inSeason]): BreakdownRow => {
     const cells = new Map<string, SeasonProgress>();
-    for (const [className, collections] of Map.groupBy(
-      inSeason,
-      (p) => p.collection.class,
-    )) {
+    for (const [className, collections] of Map.groupBy(inSeason, (p) => p.collection.class)) {
       const obtainable = collections.filter((p) => !p.collection.unobtainable);
       if (obtainable.length === 0) continue;
       const owned = obtainable.filter((p) => p.obtained).length;
@@ -205,9 +164,9 @@ function buildBreakdown(
     .filter((row) => row.cells.size > 0)
     .sort((a, b) => seasonSort(a.season, b.season));
 
-  const classes = Array.from(
-    new Set(rows.flatMap((row) => Array.from(row.cells.keys()))),
-  ).sort((a, b) => classSort(a, b, artist));
+  const classes = Array.from(new Set(rows.flatMap((row) => Array.from(row.cells.keys())))).sort(
+    (a, b) => classSort(a, b, artist),
+  );
 
   return { rows, classes };
 }

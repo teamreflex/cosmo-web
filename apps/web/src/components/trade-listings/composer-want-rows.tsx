@@ -8,13 +8,7 @@ import {
   offersOpen,
 } from "@/lib/universal/trade-listing-form";
 import { MAX_LISTING_OPTIONS } from "@apollo/trades/caps";
-import {
-  addExactWant,
-  canAddWant,
-  canStep,
-  stepCount,
-  totalWanted,
-} from "@apollo/trades/composer";
+import { addExactWant, canAddWant, canStep, stepCount, totalWanted } from "@apollo/trades/composer";
 import type { ListingInput } from "@apollo/trades/listing";
 import { IconPlus } from "@tabler/icons-react";
 import { Fragment, useRef, useState } from "react";
@@ -59,19 +53,13 @@ export default function ComposerOptions(props: Props) {
     name: "options",
     compute: (options) => options.length,
   });
-  const [keys, setKeys] = useState(() =>
-    Array.from({ length: count }, (_, index) => index),
-  );
+  const [keys, setKeys] = useState(() => Array.from({ length: count }, (_, index) => index));
   const next = useRef(count);
   const canAdd = count < MAX_LISTING_OPTIONS;
   const several = count > 1;
 
   function addOption() {
-    form.setValue(
-      "options",
-      [...form.getValues("options"), []],
-      dirtyOptions(form),
-    );
+    form.setValue("options", [...form.getValues("options"), []], dirtyOptions(form));
     setKeys((current) => [...current, next.current++]);
   }
 
@@ -132,9 +120,7 @@ export default function ComposerOptions(props: Props) {
         </Button>
       )}
 
-      <FieldError
-        errors={[formState.errors.options?.root, formState.errors.options]}
-      />
+      <FieldError errors={[formState.errors.options?.root, formState.errors.options]} />
     </section>
   );
 }
@@ -298,17 +284,12 @@ function OptionRows({
                 count={want.count}
                 ranges={want.ranges}
                 error={
-                  form.getFieldState(
-                    `options.${option}.${index}.ranges`,
-                    formState,
-                  ).error?.message
+                  form.getFieldState(`options.${option}.${index}.ranges`, formState).error?.message
                 }
                 rangeErrors={want.ranges.map(
                   (_, range) =>
-                    form.getFieldState(
-                      `options.${option}.${index}.ranges.${range}`,
-                      formState,
-                    ).error?.message,
+                    form.getFieldState(`options.${option}.${index}.ranges.${range}`, formState)
+                      .error?.message,
                 )}
                 stepper={stepper}
                 offersNote={index === firstRange}
@@ -334,10 +315,7 @@ function OptionRows({
       })}
 
       {searching && (
-        <ComposerExactSearch
-          onPick={pickCollection}
-          onClose={() => setSearching(false)}
-        />
+        <ComposerExactSearch onPick={pickCollection} onClose={() => setSearching(false)} />
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -388,9 +366,7 @@ function OptionRows({
         </Button>
       </div>
       {!roomForRow && (
-        <p className="text-xs text-muted-foreground">
-          {m.listing_composer_wants_full()}
-        </p>
+        <p className="text-xs text-muted-foreground">{m.listing_composer_wants_full()}</p>
       )}
     </div>
   );

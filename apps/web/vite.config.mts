@@ -40,9 +40,7 @@ export default defineConfig({
                   test: (id) =>
                     /[\\/]node_modules[\\/]/.test(id) &&
                     !/[\\/]@sentry[\\/]/.test(id) &&
-                    !/[\\/]@tanstack[\\/](react-)?start(-client)?(-core)?[\\/]/.test(
-                      id,
-                    ),
+                    !/[\\/]@tanstack[\\/](react-)?start(-client)?(-core)?[\\/]/.test(id),
                   includeDependenciesRecursively: false,
                   priority: 2,
                 },

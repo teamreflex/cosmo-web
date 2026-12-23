@@ -1,9 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useObjektSelection } from "@/hooks/use-objekt-selection";
 import { m } from "@/i18n/messages";
@@ -21,9 +17,7 @@ export default function BatchSelectionPopover() {
 
   return (
     <Popover>
-      <PopoverTrigger
-        render={<Button type="button" variant="outline" size="sm" />}
-      >
+      <PopoverTrigger render={<Button type="button" variant="outline" size="sm" />}>
         {m.batch_show_selection()}
       </PopoverTrigger>
       <PopoverContent align="center" className="w-72 p-0">

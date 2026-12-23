@@ -45,10 +45,7 @@ export const $fetchProgressBreakdown = createServerFn({ method: "GET" })
     }
 
     const totals = await fetchTotal(data.member);
-    const progress = await fetchProgress(
-      data.address.toLowerCase(),
-      data.member,
-    );
+    const progress = await fetchProgress(data.address.toLowerCase(), data.member);
 
     const owned = new Set(progress.map((p) => p.collectionId));
     return totals.map((collection) => ({
@@ -76,9 +73,7 @@ export const $fetchProgressLeaderboard = createServerFn({ method: "GET" })
     const leaderboard = await fetchLeaderboard(data);
 
     // fetch profiles for each address
-    const addressMap = await fetchKnownAddresses(
-      leaderboard.map((a) => a.owner),
-    );
+    const addressMap = await fetchKnownAddresses(leaderboard.map((a) => a.owner));
 
     // map the nickname onto the results
     const results = leaderboard.map((row) => {
@@ -121,9 +116,7 @@ export const $fetchProgressRank = createServerFn({ method: "GET" })
     const [standing] = await indexer
       .select({
         count: progressLeaderboard.count,
-        collectors: sql<number>`sum(${progressHistogram.owners})`.mapWith(
-          Number,
-        ),
+        collectors: sql<number>`sum(${progressHistogram.owners})`.mapWith(Number),
         above:
           sql<number>`coalesce(sum(${progressHistogram.owners}) filter (where ${progressHistogram.count} > ${progressLeaderboard.count}), 0)`.mapWith(
             Number,
@@ -215,19 +208,12 @@ export const $fetchArtistStatsByAddress = createServerFn({ method: "GET" })
         member: collections.member,
         artist: collections.artist,
         class: collections.class,
-        count: sql<number>`sum(${collectionOwners.copies})::int`.mapWith(
-          Number,
-        ),
+        count: sql<number>`sum(${collectionOwners.copies})::int`.mapWith(Number),
       })
       .from(collectionOwners)
       .innerJoin(collections, eq(collectionOwners.collectionId, collections.id))
       .where(eq(collectionOwners.owner, data.address.toLowerCase()))
-      .groupBy(
-        collections.season,
-        collections.member,
-        collections.artist,
-        collections.class,
-      )
+      .groupBy(collections.season, collections.member, collections.artist, collections.class)
       .comment({ fn: "fetchArtistStatsByAddress" });
 
     // transform stats into ArtistStats format
@@ -263,20 +249,21 @@ export const $fetchArtistStatsByAddress = createServerFn({ method: "GET" })
     }
 
     // convert the intermediate map format back to the desired final structure
-    const finalStats: ArtistStats[] = Array.from(artistsMap.values()).map(
-      (processingStats) => ({
-        artistName: processingStats.artistName,
-        seasons: Array.from(processingStats.seasons.entries()).map(
-          ([name, c]) => ({ name, count: c }),
-        ),
-        members: Array.from(processingStats.members.entries()).map(
-          ([name, c]) => ({ name, count: c }),
-        ),
-        classes: Array.from(processingStats.classes.entries()).map(
-          ([name, c]) => ({ name, count: c }),
-        ),
-      }),
-    );
+    const finalStats: ArtistStats[] = Array.from(artistsMap.values()).map((processingStats) => ({
+      artistName: processingStats.artistName,
+      seasons: Array.from(processingStats.seasons.entries()).map(([name, c]) => ({
+        name,
+        count: c,
+      })),
+      members: Array.from(processingStats.members.entries()).map(([name, c]) => ({
+        name,
+        count: c,
+      })),
+      classes: Array.from(processingStats.classes.entries()).map(([name, c]) => ({
+        name,
+        count: c,
+      })),
+    }));
 
     return finalStats;
   });

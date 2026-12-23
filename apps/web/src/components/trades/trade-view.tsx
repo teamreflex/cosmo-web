@@ -10,17 +10,9 @@ import {
   tradeTimeFormat,
 } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
-import type {
-  TradeParty,
-  TradeView as Trade,
-  TradeViewer,
-} from "@/lib/universal/trades";
+import type { TradeParty, TradeView as Trade, TradeViewer } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
-import type {
-  TradeCanceller,
-  TradeSide,
-  TradeStatus,
-} from "@apollo/database/web/types";
+import type { TradeCanceller, TradeSide, TradeStatus } from "@apollo/database/web/types";
 import {
   cancelMode,
   cancelRequestOf,
@@ -47,13 +39,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import {
-  type ComponentProps,
-  type ReactNode,
-  Suspense,
-  use,
-  useState,
-} from "react";
+import { type ComponentProps, type ReactNode, Suspense, use, useState } from "react";
 import { browser } from "react-dom";
 import { toast } from "sonner";
 import { useCopyToClipboard } from "usehooks-ts";
@@ -67,13 +53,7 @@ import ListingBottomBar from "../trade-listings/listing-bottom-bar";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Badge } from "../ui/badge";
 import { Button, buttonVariants } from "../ui/button";
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "../ui/item";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "../ui/item";
 import { Skeleton } from "../ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { Timestamp } from "../ui/timestamp";
@@ -115,13 +95,7 @@ type Props = {
  */
 export default function TradeView({ trade, viewer }: Props) {
   if (viewer.kind === "staff") {
-    return (
-      <StaffView
-        trade={trade}
-        report={viewer.report}
-        chatReportId={viewer.chatReportId}
-      />
-    );
+    return <StaffView trade={trade} report={viewer.report} chatReportId={viewer.chatReportId} />;
   }
   return trade.stage === "offer" ? (
     <OfferView trade={trade} side={viewer.side} />
@@ -144,9 +118,7 @@ function PartyView({
   trade: Extract<Trade, { stage: "trade" }>;
   side: TradeSide;
 }) {
-  const [dialog, setDialog] = useState<
-    "cancel" | "request" | "agree" | "dispute" | null
-  >(null);
+  const [dialog, setDialog] = useState<"cancel" | "request" | "agree" | "dispute" | null>(null);
   const feedbackLeave = useFeedbackLeave(trade, side);
   const { feedback } = trade;
   const counterparty = trade.parties[otherSide(side)];
@@ -220,11 +192,7 @@ function PartyView({
             {bar && (
               <div className="flex flex-wrap gap-2 max-md:hidden">
                 {copyName !== null && <CopyCosmoId username={copyName} />}
-                <PartyActions
-                  cancel={cancel}
-                  dispute={offered.dispute}
-                  onOpen={setDialog}
-                />
+                <PartyActions cancel={cancel} dispute={offered.dispute} onOpen={setDialog} />
               </div>
             )}
           </ActionStrip>
@@ -238,10 +206,7 @@ function PartyView({
                     {copyName !== null && (
                       <CopyCosmoId
                         username={copyName}
-                        className={cn(
-                          "h-11 flex-1",
-                          barRows === 2 && "basis-full",
-                        )}
+                        className={cn("h-11 flex-1", barRows === 2 && "basis-full")}
                       />
                     )}
                     <PartyActions
@@ -256,11 +221,7 @@ function PartyView({
             : feedback.state === "open"
               ? {
                   rows: 1,
-                  children: (
-                    <FeedbackBar
-                      onLeave={() => feedbackLeave.leave(feedback)}
-                    />
-                  ),
+                  children: <FeedbackBar onLeave={() => feedbackLeave.leave(feedback)} />,
                 }
               : undefined
         }
@@ -331,9 +292,7 @@ function cancelOptions(state: TradeState, side: TradeSide, facts: PartyFacts) {
         ? "payment_due"
         : "already_started";
   const cancel: CancelChoice =
-    request === null
-      ? (cancelMode(state, side, facts) ?? (later ? "recording" : null))
-      : null;
+    request === null ? (cancelMode(state, side, facts) ?? (later ? "recording" : null)) : null;
   return {
     request,
     cancel,
@@ -341,9 +300,7 @@ function cancelOptions(state: TradeState, side: TradeSide, facts: PartyFacts) {
     withdraw: allows({ type: "withdraw_cancel", by: side }),
     decline: allows({ type: "decline_cancel", by: side }),
     agree: allows({ type: "agree_cancel", by: side }),
-    agreeLater:
-      facts.arrived &&
-      partyAction(state, { type: "agree_cancel", by: side }, settled).ok,
+    agreeLater: facts.arrived && partyAction(state, { type: "agree_cancel", by: side }, settled).ok,
   };
 }
 
@@ -356,9 +313,9 @@ function cancelOptions(state: TradeState, side: TradeSide, facts: PartyFacts) {
  */
 function OfferView({ trade, side }: { trade: OfferTrade; side: TradeSide }) {
   const [dialog, setDialog] = useState<OfferButton | null>(null);
-  const actions = (
-    ["decline", "counter", "accept", "withdraw"] satisfies OfferButton[]
-  ).filter((type) => transition(trade.state, { type, by: side }).ok);
+  const actions = (["decline", "counter", "accept", "withdraw"] satisfies OfferButton[]).filter(
+    (type) => transition(trade.state, { type, by: side }).ok,
+  );
 
   return (
     <>
@@ -382,11 +339,7 @@ function OfferView({ trade, side }: { trade: OfferTrade; side: TradeSide }) {
                 rows: 1,
                 children: (
                   <div className="flex flex-1 gap-2">
-                    <OfferActions
-                      actions={actions}
-                      onOpen={setDialog}
-                      className="h-11 flex-1"
-                    />
+                    <OfferActions actions={actions} onOpen={setDialog} className="h-11 flex-1" />
                   </div>
                 ),
               }
@@ -394,12 +347,7 @@ function OfferView({ trade, side }: { trade: OfferTrade; side: TradeSide }) {
               ? undefined
               : {
                   rows: 1,
-                  children: (
-                    <CounterLink
-                      counterId={trade.counter.id}
-                      className="h-11 flex-1"
-                    />
-                  ),
+                  children: <CounterLink counterId={trade.counter.id} className="h-11 flex-1" />,
                 }
         }
       />
@@ -431,10 +379,7 @@ function OfferView({ trade, side }: { trade: OfferTrade; side: TradeSide }) {
             action={action}
             name={partyName(trade.parties[otherSide(side)])}
             listingId={trade.listingId}
-            payment={acceptPayment(
-              trade.parts[side],
-              trade.parts[otherSide(side)],
-            )}
+            payment={acceptPayment(trade.parts[side], trade.parts[otherSide(side)])}
             kind={
               trade.parent === null
                 ? "offer"
@@ -468,8 +413,7 @@ function StaffView({
   const hasPermission = useHasPermission();
   const [cancelOpen, setCancelOpen] = useState(false);
   const canCancel = hasPermission({ trade: ["cancel"] });
-  const cancellable =
-    canCancel && transition(trade.state, { type: "staff_cancel" }).ok;
+  const cancellable = canCancel && transition(trade.state, { type: "staff_cancel" }).ok;
   // once the trade can't be cancelled, the dialog closes for good
   if (cancelOpen && !cancellable) setCancelOpen(false);
 
@@ -498,11 +442,7 @@ function StaffView({
                   </Link>
                 )}
                 {cancellable && (
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => setCancelOpen(true)}
-                  >
+                  <Button variant="destructive" size="sm" onClick={() => setCancelOpen(true)}>
                     <IconX />
                     {m.admin_dispute_cancel()}
                   </Button>
@@ -513,9 +453,7 @@ function StaffView({
         }
         strip={
           trade.stage === "offer" &&
-          trade.state.status === "pending" && (
-            <OfferStrip trade={trade} side={null} />
-          )
+          trade.state.status === "pending" && <OfferStrip trade={trade} side={null} />
         }
       />
       {canCancel && (
@@ -582,9 +520,7 @@ function TradeLayout({
   // chat runs where the web app knows its URL, and opens once an offer is accepted
   const chat = env.VITE_CHAT_URL !== undefined && trade.stage === "trade";
   const chatTab = chat && tab === "chat";
-  const chatSkeleton = (
-    <Skeleton className={cn(chatHeight, !chatTab && "max-lg:hidden")} />
-  );
+  const chatSkeleton = <Skeleton className={cn(chatHeight, !chatTab && "max-lg:hidden")} />;
 
   return (
     <>
@@ -592,11 +528,7 @@ function TradeLayout({
       <div
         className={cn(
           "container flex flex-col gap-5 pt-5 lg:pt-6",
-          bar === undefined
-            ? "pb-10"
-            : bar.rows === 1
-              ? "pb-28 md:pb-10"
-              : "pb-40 md:pb-10",
+          bar === undefined ? "pb-10" : bar.rows === 1 ? "pb-28 md:pb-10" : "pb-40 md:pb-10",
         )}
       >
         {banner}
@@ -613,31 +545,21 @@ function TradeLayout({
               }
             }}
           >
-            <TabsList
-              aria-label={m.trade_page_tabs_label()}
-              className="w-full max-md:h-10"
-            >
+            <TabsList aria-label={m.trade_page_tabs_label()} className="w-full max-md:h-10">
               <TabsTrigger value="transfers" className="flex-1">
                 {m.trade_page_tab_transfers()}
               </TabsTrigger>
               <TabsTrigger value="chat" className="flex-1">
                 {m.trade_page_tab_chat()}
                 {unread > 0 && (
-                  <Badge className="h-4.5 min-w-4.5 px-1 font-mono tabular-nums">
-                    {unread}
-                  </Badge>
+                  <Badge className="h-4.5 min-w-4.5 px-1 font-mono tabular-nums">{unread}</Badge>
                 )}
               </TabsTrigger>
             </TabsList>
           </Tabs>
         )}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
-          <div
-            className={cn(
-              "flex min-w-0 flex-col gap-4",
-              chatTab && "max-lg:hidden",
-            )}
-          >
+          <div className={cn("flex min-w-0 flex-col gap-4", chatTab && "max-lg:hidden")}>
             {notice}
             <StatePanel trade={trade} side={side} onLeave={onLeave} />
             <TransferRows trade={trade} side={side}>
@@ -652,28 +574,19 @@ function TradeLayout({
             )}
           </div>
           <aside className="flex min-w-0 flex-col gap-4">
-            <div
-              className={cn(
-                "flex min-w-0 flex-col gap-4",
-                chatTab && "max-lg:hidden",
+            <div className={cn("flex min-w-0 flex-col gap-4", chatTab && "max-lg:hidden")}>
+              {((side === null ? ["from", "to"] : [otherSide(side)]) satisfies TradeSide[]).map(
+                (party) => (
+                  <PartyCard
+                    key={party}
+                    party={trade.parties[party]}
+                    role={partyRole(party, trade)}
+                  />
+                ),
               )}
-            >
-              {(
-                (side === null
-                  ? ["from", "to"]
-                  : [otherSide(side)]) satisfies TradeSide[]
-              ).map((party) => (
-                <PartyCard
-                  key={party}
-                  party={trade.parties[party]}
-                  role={partyRole(party, trade)}
-                />
-              ))}
               {side !== null && <TradeFeedback trade={trade} side={side} />}
               {/* the parties read every event in the chat */}
-              {(side === null || !chat) && (
-                <TradeTimeline trade={trade} side={side} />
-              )}
+              {(side === null || !chat) && <TradeTimeline trade={trade} side={side} />}
             </div>
             {chat && (
               <Suspense fallback={chatSkeleton}>
@@ -720,9 +633,7 @@ function ActionStrip({
   children: ReactNode;
 }) {
   const name = partyName(counterparty);
-  const arrived = trade.items.some(
-    (item) => item.sender === side && item.status === "arrived",
-  );
+  const arrived = trade.items.some((item) => item.sender === side && item.status === "arrived");
   const sends = owing && (waiting > 0 || arrived);
   // a payment the viewer still pays, beside their objekts or alone
   const payment =
@@ -799,11 +710,7 @@ function PartyActions({
           variant="outline"
           className={className}
           disabled={cancel === "recording"}
-          title={
-            cancel === "recording"
-              ? m.trade_error_trade_transfer_pending()
-              : undefined
-          }
+          title={cancel === "recording" ? m.trade_error_trade_transfer_pending() : undefined}
           onClick={() => onOpen(cancel === "now" ? "cancel" : "request")}
         >
           <IconX />
@@ -811,11 +718,7 @@ function PartyActions({
         </Button>
       )}
       {dispute && (
-        <Button
-          variant="destructive"
-          className={className}
-          onClick={() => onOpen("dispute")}
-        >
+        <Button variant="destructive" className={className} onClick={() => onOpen("dispute")}>
           <IconFlag />
           {m.trade_page_dispute_open()}
         </Button>
@@ -848,12 +751,7 @@ const stepTones = {
 };
 
 // the statuses a trade shows its steps in; the rest ended without completing
-const steppedStatuses: TradeStatus[] = [
-  "pending",
-  "accepted",
-  "disputed",
-  "completed",
-];
+const steppedStatuses: TradeStatus[] = ["pending", "accepted", "disputed", "completed"];
 
 /**
  * The first step's title for the viewer. The side that didn't set the
@@ -868,9 +766,7 @@ function acceptStepTitle(trade: Trade, side: TradeSide | null) {
 
   if (trade.state.status === "pending") {
     return side === answeredBy
-      ? (counter
-          ? m.trade_page_step_counter_you
-          : m.trade_page_step_offer_you)()
+      ? (counter ? m.trade_page_step_counter_you : m.trade_page_step_offer_you)()
       : m.trade_page_step_offer_them({ name: recipient });
   }
   if (side === null) {
@@ -913,9 +809,7 @@ function TradeSteps({ trade, side }: { trade: Trade; side: TradeSide | null }) {
 
   const offer = status === "pending";
   const completed = status === "completed";
-  const paused =
-    trade.dispute?.event.by === "staff" ||
-    trade.dispute?.event.by === "deadline";
+  const paused = trade.dispute?.event.by === "staff" || trade.dispute?.event.by === "deadline";
   // the payment counts as a transfer, seen once its recipient confirms it
   const transfers = [
     ...trade.items.map((item) => item.status === "sent"),
@@ -956,15 +850,14 @@ function TradeSteps({ trade, side }: { trade: Trade; side: TradeSide | null }) {
           : status === "disputed"
             ? m.trade_page_step_dispute({ step: 2 })
             : m.trade_page_step({ step: 2 }),
-      title: (trade.payment === null
-        ? m.trade_page_step_send
-        : m.trade_page_step_send_payment)({ seen, count }),
+      title: (trade.payment === null ? m.trade_page_step_send : m.trade_page_step_send_payment)({
+        seen,
+        count,
+      }),
     },
     {
       tone: completed ? "done" : "todo",
-      eyebrow: completed
-        ? m.trade_page_step_done({ step: 3 })
-        : m.trade_page_step({ step: 3 }),
+      eyebrow: completed ? m.trade_page_step_done({ step: 3 }) : m.trade_page_step({ step: 3 }),
       title: m.trade_page_step_complete(),
     },
   ];
@@ -994,9 +887,7 @@ function TradeSteps({ trade, side }: { trade: Trade; side: TradeSide | null }) {
             {step.eyebrow}
           </span>
           {/* a COSMO username can be a 42-character address */}
-          <span className="text-sm font-semibold wrap-anywhere tabular-nums">
-            {step.title}
-          </span>
+          <span className="text-sm font-semibold wrap-anywhere tabular-nums">{step.title}</span>
           {offer && index === 0 && (
             <span className="text-xs text-muted-foreground sm:hidden">
               {(trade.payment === null
@@ -1008,10 +899,7 @@ function TradeSteps({ trade, side }: { trade: Trade; side: TradeSide | null }) {
           )}
           {index === 1 &&
             (count > 12 ? (
-              <span
-                aria-hidden
-                className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-muted"
-              >
+              <span aria-hidden className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-muted">
                 <span
                   className="block h-full rounded-full bg-teal-500"
                   style={{ width: `${(seen / count) * 100}%` }}
@@ -1135,9 +1023,7 @@ function StatePanel({
                 message={m.trade_page_completed_last}
                 inputs={{ when: "" }}
                 markup={{
-                  time: () => (
-                    <Timestamp date={last} format={tradeTimeFormat} />
-                  ),
+                  time: () => <Timestamp date={last} format={tradeTimeFormat} />,
                 }}
               />
             </AlertDescription>
@@ -1147,9 +1033,7 @@ function StatePanel({
               <StaffNote note={staff.note} />
             </AlertDescription>
           )}
-          {onLeave !== undefined && (
-            <FeedbackPrompt trade={trade} onLeave={onLeave} />
-          )}
+          {onLeave !== undefined && <FeedbackPrompt trade={trade} onLeave={onLeave} />}
         </Alert>
       );
     }
@@ -1186,9 +1070,7 @@ function CancelledAlert({
   cancelledBy: TradeCanceller;
 }) {
   const appName = env.VITE_APP_NAME;
-  const cancel = trade.events.findLast(
-    ({ event }) => event.type === "cancelled",
-  )?.event;
+  const cancel = trade.events.findLast(({ event }) => event.type === "cancelled")?.event;
   const note = cancel !== undefined && "note" in cancel ? cancel.note : null;
   const sent = trade.items.some((item) => item.status === "sent");
   const unrated = trade.feedback.state === "ineligible";
@@ -1226,9 +1108,7 @@ function CancelledAlert({
           )}
         </AlertDescription>
       )}
-      {onLeave !== undefined && (
-        <FeedbackPrompt trade={trade} onLeave={onLeave} />
-      )}
+      {onLeave !== undefined && <FeedbackPrompt trade={trade} onLeave={onLeave} />}
     </Alert>
   );
 }
@@ -1238,13 +1118,7 @@ function CancelledAlert({
  * next, and when. Its note is only for moderators. A dispute staff opened
  * when a party was banned reads as a neutral pause.
  */
-function DisputedAlert({
-  trade,
-  side,
-}: {
-  trade: Trade;
-  side: TradeSide | null;
-}) {
+function DisputedAlert({ trade, side }: { trade: Trade; side: TradeSide | null }) {
   const appName = env.VITE_APP_NAME;
   const { dispute } = trade;
   if (dispute === null) return null;
@@ -1323,10 +1197,7 @@ function ViewListingLink({ listingId }: { listingId: string }) {
     <Link
       to="/market/listing/$id"
       params={{ id: listingId }}
-      className={cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "w-fit no-underline!",
-      )}
+      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit no-underline!")}
     >
       {m.trade_page_view_listing()}
     </Link>
@@ -1362,9 +1233,7 @@ function PartyCard({ party, role }: { party: TradeParty; role: string }) {
           <PartyLink party={party} />
         </ItemTitle>
         <ItemDescription>{role}</ItemDescription>
-        {party.user !== null && (
-          <FeedbackBadge variant="full" rep={party.rep} />
-        )}
+        {party.user !== null && <FeedbackBadge variant="full" rep={party.rep} />}
       </ItemContent>
     </Item>
   );
@@ -1374,13 +1243,7 @@ function PartyCard({ party, role }: { party: TradeParty; role: string }) {
  * Copies the other party's COSMO ID, which is who the viewer sends to in
  * the COSMO app. It only says so once the copy worked.
  */
-function CopyCosmoId({
-  username,
-  className,
-}: {
-  username: string;
-  className?: string;
-}) {
+function CopyCosmoId({ username, className }: { username: string; className?: string }) {
   const [, copy] = useCopyToClipboard();
 
   return (

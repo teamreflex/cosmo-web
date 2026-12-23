@@ -34,9 +34,7 @@ export default function CollectionRecacheButton({ id, slug }: Props) {
       onClick={() => mutation.mutate({ data: { id } })}
       disabled={mutation.isPending}
     >
-      <IconPhotoDown
-        className={cn("size-4", mutation.isPending && "animate-pulse")}
-      />
+      <IconPhotoDown className={cn("size-4", mutation.isPending && "animate-pulse")} />
       <span>{m.admin_collection_recache_images()}</span>
     </Button>
   );

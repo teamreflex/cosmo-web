@@ -80,9 +80,7 @@ export function Layout({ config, preview, children, footer }: LayoutProps) {
               {children}
             </Section>
             {footer === undefined ? null : (
-              <Section className="px-8 pt-5 text-[13px] leading-[1.5] text-muted">
-                {footer}
-              </Section>
+              <Section className="px-8 pt-5 text-[13px] leading-[1.5] text-muted">{footer}</Section>
             )}
           </Container>
         </Body>
@@ -119,9 +117,5 @@ export function PasteLink({ url }: { url: string }) {
 }
 
 export function Note({ children }: { children: ReactNode }) {
-  return (
-    <Text className="m-0 mt-4 text-[13px] leading-[1.5] text-muted">
-      {children}
-    </Text>
-  );
+  return <Text className="m-0 mt-4 text-[13px] leading-[1.5] text-muted">{children}</Text>;
 }

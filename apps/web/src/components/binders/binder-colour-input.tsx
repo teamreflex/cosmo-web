@@ -18,16 +18,9 @@ type Props = Omit<ComponentProps<"input">, "value" | "onChange"> & {
  * picker beside a hex text input. The remaining props go to the hex input, so
  * a form field's ref, name and blur land on it.
  */
-export default function BinderColourInput({
-  value = "",
-  onChange,
-  presets = [],
-  ...props
-}: Props) {
+export default function BinderColourInput({ value = "", onChange, presets = [], ...props }: Props) {
   // the picker only takes full hexes, so a half-typed one keeps the last colour
-  const [pickerValue, setPickerValue] = useState(
-    fullHexColour(value) ?? "#000000",
-  );
+  const [pickerValue, setPickerValue] = useState(fullHexColour(value) ?? "#000000");
   const typed = fullHexColour(value);
   if (typed !== null && typed !== pickerValue) setPickerValue(typed);
 
@@ -88,8 +81,7 @@ function Swatch({ colour, selected, onSelect }: SwatchProps) {
       style={{ backgroundColor: colour }}
       className={cn(
         "grid size-8 place-items-center rounded-full ring-1 ring-white/15 transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cosmo-text",
-        selected &&
-          "ring-2 ring-foreground ring-offset-2 ring-offset-background",
+        selected && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
       )}
     >
       {selected && <IconCheck className="size-4 text-white drop-shadow" />}

@@ -55,9 +55,7 @@ function RouteComponent() {
 }
 
 function PendingComponent() {
-  const [cells] = useState(() =>
-    Array.from({ length: getCellCount(new Date()) }, (_, i) => i + 1),
-  );
+  const [cells] = useState(() => Array.from({ length: getCellCount(new Date()) }, (_, i) => i + 1));
 
   return (
     <main className="flex flex-col">

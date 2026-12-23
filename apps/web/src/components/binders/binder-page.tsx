@@ -1,11 +1,7 @@
 import { ObjektSidebar } from "@/components/objekt/common";
 import { env } from "@/lib/env/client";
 import { binderGrid } from "@/lib/universal/binders";
-import type {
-  BinderLayout,
-  BinderObjekt,
-  BinderPocketEntry,
-} from "@/lib/universal/binders";
+import type { BinderLayout, BinderObjekt, BinderPocketEntry } from "@/lib/universal/binders";
 import { cn } from "@/lib/utils";
 import { objektFrontImageRef, objektImageUrl } from "@apollo/image";
 import { slugifyObjekt } from "@apollo/util";
@@ -19,12 +15,7 @@ type BinderPageProps = ComponentProps<"div"> & {
  * One binder page: the paper and its grid of pockets, laid out by the
  * binder's layout. Shared by the editor and the viewer.
  */
-export function BinderPage({
-  layout,
-  className,
-  children,
-  ...props
-}: BinderPageProps) {
+export function BinderPage({ layout, className, children, ...props }: BinderPageProps) {
   return (
     <div
       className={cn(
@@ -60,12 +51,7 @@ type PageThumbnailProps = {
  * pages tell apart at a glance. Its border follows the hover and keyboard
  * focus of the `group` button it sits in.
  */
-export function PageThumbnail({
-  layout,
-  pockets,
-  current = false,
-  className,
-}: PageThumbnailProps) {
+export function PageThumbnail({ layout, pockets, current = false, className }: PageThumbnailProps) {
   const { columns, pocketsPerPage } = binderGrid(layout);
 
   return (
@@ -114,11 +100,7 @@ type PocketSleeveProps = {
  * A pocket drawn as a translucent sleeve with a sheen across it, so an empty
  * pocket still reads as a pocket. Empty sleeves show a faint diagonal weave.
  */
-export function PocketSleeve({
-  objekt,
-  priority = false,
-  className,
-}: PocketSleeveProps) {
+export function PocketSleeve({ objekt, priority = false, className }: PocketSleeveProps) {
   return (
     <div className={cn("@container", className)}>
       <div
@@ -128,9 +110,7 @@ export function PocketSleeve({
             "before:absolute before:inset-0 before:bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(255_255_255/0.025)_6px_7px)]",
         )}
       >
-        {objekt !== undefined && (
-          <PocketObjekt objekt={objekt} priority={priority} />
-        )}
+        {objekt !== undefined && <PocketObjekt objekt={objekt} priority={priority} />}
       </div>
     </div>
   );
@@ -157,9 +137,7 @@ function PocketObjekt({
       className="absolute inset-0"
     >
       <img
-        src={
-          ref === null ? undefined : objektImageUrl(env.VITE_CDN_URL, ref, "xs")
-        }
+        src={ref === null ? undefined : objektImageUrl(env.VITE_CDN_URL, ref, "xs")}
         alt={collection.collectionId}
         width={291}
         height={450}

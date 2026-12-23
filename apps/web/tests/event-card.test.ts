@@ -11,8 +11,7 @@ describe("sameName", () => {
 });
 
 test("nameSize sets a long name at the largest size that fits three lines", () => {
-  const name =
-    "Visionary Vision <Performante> MyMusicTaste Showcase Encore Weekend Edition";
+  const name = "Visionary Vision <Performante> MyMusicTaste Showcase Encore Weekend Edition";
   const size = nameSize(name);
   expect(nameLines(name, size)).toBeLessThanOrEqual(3);
   expect(nameLines(name, size + 2)).toBeGreaterThan(3);

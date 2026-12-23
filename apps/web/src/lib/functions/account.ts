@@ -8,10 +8,7 @@ import { sendAccountDeletionEmail } from "@/lib/server/mail.server";
 import { authenticatedMiddleware } from "@/lib/server/middlewares";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { deletionStep } from "@/lib/universal/account-deletion";
-import type {
-  DeletionAvailability,
-  RequestDeletionResult,
-} from "@/lib/universal/account-deletion";
+import type { DeletionAvailability, RequestDeletionResult } from "@/lib/universal/account-deletion";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { deletionProofSchema } from "@/lib/universal/schema/account";
 import { baseUrl } from "@/lib/utils";

@@ -43,9 +43,7 @@ function opening(state: TradeState) {
 
 describe("feedbackOpening eligibility", () => {
   test("not a timed-out trade, where neither side sent anything (ELIG-02)", () => {
-    expect(opening(trade("timed_out", [objekt("from"), objekt("to")]))).toBe(
-      "ineligible",
-    );
+    expect(opening(trade("timed_out", [objekt("from"), objekt("to")]))).toBe("ineligible");
   });
 
   test("a trade staff cancelled, even with nothing sent (ELIG-03)", () => {
@@ -79,17 +77,15 @@ describe("feedbackOpening eligibility", () => {
   });
 
   test("not a disputed trade, whatever arrived (ELIG-05)", () => {
-    expect(
-      opening(trade("disputed", [objekt("from", true), objekt("to", true)])),
-    ).toBe("ineligible");
+    expect(opening(trade("disputed", [objekt("from", true), objekt("to", true)]))).toBe(
+      "ineligible",
+    );
   });
 });
 
 describe("feedbackScored", () => {
   test("a completed trade's rating counts, even with no transfer seen (SCORED-01)", () => {
-    expect(
-      feedbackScored(trade("completed", [objekt("from"), objekt("to")])),
-    ).toBe(true);
+    expect(feedbackScored(trade("completed", [objekt("from"), objekt("to")]))).toBe(true);
   });
 
   test("a rating counts once a token arrived (SCORED-02)", () => {
@@ -107,10 +103,7 @@ describe("feedbackScored", () => {
       feedbackScored({
         status: "cancelled",
         cancelledBy: "staff",
-        items: [
-          objekt("from"),
-          { kind: "payment", sender: "to", stage: "confirmed" },
-        ],
+        items: [objekt("from"), { kind: "payment", sender: "to", stage: "confirmed" }],
       }),
     ).toBe(true);
   });

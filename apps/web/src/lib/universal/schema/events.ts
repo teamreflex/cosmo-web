@@ -72,6 +72,4 @@ export const removeCollectionFromEventSchema = z.object({
 
 export type EventCollectionInput = z.infer<typeof eventCollectionSchema>;
 export type AddCollectionsInput = z.infer<typeof addCollectionsToEventSchema>;
-export type RemoveCollectionInput = z.infer<
-  typeof removeCollectionFromEventSchema
->;
+export type RemoveCollectionInput = z.infer<typeof removeCollectionFromEventSchema>;

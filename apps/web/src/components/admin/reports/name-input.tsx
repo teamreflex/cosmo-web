@@ -12,8 +12,7 @@ import type { ReactNode } from "react";
  * since a COSMO username can be a 42-character address.
  */
 export function nameInput(user: StaffUser | null, place: "row" | "detail") {
-  const text =
-    user === null ? m.admin_reports_deleted_user() : staffUserText(user);
+  const text = user === null ? m.admin_reports_deleted_user() : staffUserText(user);
   return {
     text,
     markup: ({ children }: { children?: ReactNode }) =>

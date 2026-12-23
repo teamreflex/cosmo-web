@@ -1,7 +1,4 @@
-import {
-  OverlayIcon,
-  OverlayIconButton,
-} from "@/components/objekt/overlay/corner-overlay";
+import { OverlayIcon, OverlayIconButton } from "@/components/objekt/overlay/corner-overlay";
 import {
   type AddCollectionToListOptions,
   type ListPick,
@@ -31,11 +28,7 @@ type AddToListProps = {
   tokenId?: number;
 };
 
-export default function AddToList({
-  collection,
-  lists,
-  tokenId,
-}: AddToListProps) {
+export default function AddToList({ collection, lists, tokenId }: AddToListProps) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<ListPick>();
   const collectionName = collection.collectionId;
@@ -84,11 +77,7 @@ export default function AddToList({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ListSerialPicker
-        pick={pick}
-        collection={collection}
-        onClose={() => setPick(undefined)}
-      />
+      <ListSerialPicker pick={pick} collection={collection} onClose={() => setPick(undefined)} />
     </>
   );
 }
@@ -96,9 +85,7 @@ export default function AddToList({
 function ListMenuItem(props: AddCollectionToListOptions) {
   const { add, isPending } = useAddCollectionToList(props);
 
-  return (
-    <ListItemShell list={props.list} isPending={isPending} onClick={add} />
-  );
+  return <ListItemShell list={props.list} isPending={isPending} onClick={add} />;
 }
 
 type ListSerialPickerProps = {
@@ -111,11 +98,7 @@ type ListSerialPickerProps = {
  * The serial picker a have or sale list asks for. It sits beside whatever holds the rows, so
  * closing that doesn't take the picker with it.
  */
-export function ListSerialPicker({
-  pick,
-  collection,
-  onClose,
-}: ListSerialPickerProps) {
+export function ListSerialPicker({ pick, collection, onClose }: ListSerialPickerProps) {
   if (pick === undefined) return null;
 
   return (

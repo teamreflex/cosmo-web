@@ -32,10 +32,7 @@ export default function ProfileSection() {
         appName: env.VITE_APP_NAME,
       })}
     >
-      <AccountRow
-        label={m.common_username()}
-        description={m.account_username_rules()}
-      >
+      <AccountRow label={m.common_username()} description={m.account_username_rules()}>
         <UpdateUsername username={user.displayUsername ?? ""} />
       </AccountRow>
 
@@ -49,17 +46,13 @@ export default function ProfileSection() {
       >
         <div className="flex flex-col gap-3">
           <UpdateEmail email={user.email} verified={user.emailVerified} />
-          {canVerify && !user.emailVerified && (
-            <SendVerificationEmail email={user.email} />
-          )}
+          {canVerify && !user.emailVerified && <SendVerificationEmail email={user.email} />}
         </div>
       </AccountRow>
 
       <AccountRow
         label={m.common_password()}
-        description={
-          hasCredentialAccount ? m.account_password_rules() : undefined
-        }
+        description={hasCredentialAccount ? m.account_password_rules() : undefined}
       >
         {hasCredentialAccount ? (
           <UpdatePassword />

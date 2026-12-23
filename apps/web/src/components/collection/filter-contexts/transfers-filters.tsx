@@ -30,9 +30,7 @@ export function TransfersFilters(props: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[119px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[119px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[119px] border border-transparent dark:border-input" />
@@ -46,9 +44,7 @@ export function TransfersFilters(props: Props) {
       </ErrorBoundary>
 
       <OnlineFilter onOffline={filters.on_offline} onChange={setFilters} />
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[108px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[108px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[108px] border border-transparent dark:border-input" />
@@ -60,20 +56,14 @@ export function TransfersFilters(props: Props) {
           />
         </Suspense>
       </ErrorBoundary>
-      <TransferUserFilter
-        user={props.counterparty}
-        setUser={props.setCounterparty}
-      />
+      <TransferUserFilter user={props.counterparty} setUser={props.setCounterparty} />
       <TransferTypeFilter
         type={props.type}
         setType={props.setType}
         hasCounterparty={props.counterparty !== null}
       />
       {props.type === "spin" && (
-        <SpinOutcomeFilter
-          outcome={props.outcome}
-          setOutcome={props.setOutcome}
-        />
+        <SpinOutcomeFilter outcome={props.outcome} setOutcome={props.setOutcome} />
       )}
     </div>
   );

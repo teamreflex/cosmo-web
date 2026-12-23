@@ -36,8 +36,7 @@ export const ratingStyles = {
     label: m.feedback_rating_negative,
     text: "text-destructive",
     bar: "bg-destructive",
-    checked:
-      "has-data-checked:border-destructive has-data-checked:bg-destructive/8",
+    checked: "has-data-checked:border-destructive has-data-checked:bg-destructive/8",
   },
 } satisfies Record<
   FeedbackRating,

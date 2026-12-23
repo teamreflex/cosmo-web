@@ -10,18 +10,10 @@ import {
 } from "@/components/ui/dialog";
 import type { BinderEditor } from "@/hooks/use-binder-editor";
 import { m } from "@/i18n/messages";
-import {
-  DRAG_DISTANCE,
-  TOUCH_DRAG_DELAY,
-  TOUCH_DRAG_TOLERANCE,
-} from "@/lib/client/binder-editor";
+import { DRAG_DISTANCE, TOUCH_DRAG_DELAY, TOUCH_DRAG_TOLERANCE } from "@/lib/client/binder-editor";
 import { env } from "@/lib/env/client";
 import { binderGrid, pocketsByPage } from "@/lib/universal/binders";
-import type {
-  BinderLayout,
-  BinderObjekt,
-  BinderPocketEntry,
-} from "@/lib/universal/binders";
+import type { BinderLayout, BinderObjekt, BinderPocketEntry } from "@/lib/universal/binders";
 import { cn } from "@/lib/utils";
 import { objektFrontImageRef, objektImageUrl } from "@apollo/image";
 import { slugifyObjekt } from "@apollo/util";
@@ -56,11 +48,7 @@ type Props = {
  * a wrapping grid, each dragged after a short hold or with the keyboard.
  * Every drop saves straight away, like the editor's other changes.
  */
-export default function ArrangePagesDialog({
-  editor,
-  open,
-  onOpenChange,
-}: Props) {
+export default function ArrangePagesDialog({ editor, open, onOpenChange }: Props) {
   const { binder } = editor;
   const gridRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -97,9 +85,7 @@ export default function ArrangePagesDialog({
       startingOver.current = false;
       if (starting && over?.id === active.id) return undefined;
       const page = readPage(over?.data.current);
-      return page === undefined
-        ? undefined
-        : m.binder_editor_drag_over_page({ page: page + 1 });
+      return page === undefined ? undefined : m.binder_editor_drag_over_page({ page: page + 1 });
     },
     onDragEnd: ({ active, over }) => {
       const from = readPage(active.data.current);
@@ -135,9 +121,7 @@ export default function ArrangePagesDialog({
       >
         <DialogHeader>
           <DialogTitle>{m.binder_editor_arrange_pages()}</DialogTitle>
-          <DialogDescription>
-            {m.binder_editor_arrange_pages_description()}
-          </DialogDescription>
+          <DialogDescription>{m.binder_editor_arrange_pages_description()}</DialogDescription>
         </DialogHeader>
 
         <DndContext
@@ -210,14 +194,10 @@ type ArrangePageProps = {
  * doesn't load every page at once.
  */
 function ArrangePage({ id, page, layout, pockets }: ArrangePageProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id, data: { page } });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    data: { page },
+  });
   const { ref: viewRef, isIntersecting: seen } = useIntersectionObserver({
     freezeOnceVisible: true,
   });
@@ -249,11 +229,7 @@ function ArrangePage({ id, page, layout, pockets }: ArrangePageProps) {
         className="grid gap-0.5 rounded-md border border-border bg-muted/60 p-1"
       >
         {Array.from({ length: pocketsPerPage }, (_, slot) => (
-          <ArrangePocket
-            key={slot}
-            objekt={pockets?.get(slot)?.objekt}
-            seen={seen}
-          />
+          <ArrangePocket key={slot} objekt={pockets?.get(slot)?.objekt} seen={seen} />
         ))}
       </span>
       <span
@@ -271,13 +247,7 @@ function ArrangePage({ id, page, layout, pockets }: ArrangePageProps) {
  * into view, the objekt's colour until then, or an empty sleeve. It's its own
  * container, so the corners scale with it like a photocard's.
  */
-function ArrangePocket({
-  objekt,
-  seen,
-}: {
-  objekt: BinderObjekt | undefined;
-  seen: boolean;
-}) {
+function ArrangePocket({ objekt, seen }: { objekt: BinderObjekt | undefined; seen: boolean }) {
   if (objekt === undefined || !seen) {
     return (
       <span className="@container">
@@ -300,9 +270,7 @@ function ArrangePocket({
   return (
     <span className="@container">
       <img
-        src={
-          ref === null ? undefined : objektImageUrl(env.VITE_CDN_URL, ref, "xs")
-        }
+        src={ref === null ? undefined : objektImageUrl(env.VITE_CDN_URL, ref, "xs")}
         alt=""
         loading="lazy"
         decoding="async"

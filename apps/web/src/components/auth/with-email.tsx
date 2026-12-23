@@ -67,10 +67,7 @@ export default function WithEmail(props: Props) {
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex w-full flex-col gap-2"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex w-full flex-col gap-2">
       <Controller
         control={form.control}
         name="email"
@@ -110,16 +107,10 @@ export default function WithEmail(props: Props) {
       <div className="grid grid-cols-2 items-center gap-2">
         <Button type="submit" disabled={mutation.isPending}>
           <span>{m.auth_sign_in()}</span>
-          {mutation.isPending && (
-            <IconLoader2 className="h-4 w-4 animate-spin" />
-          )}
+          {mutation.isPending && <IconLoader2 className="h-4 w-4 animate-spin" />}
         </Button>
 
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={props.onForgotPassword}
-        >
+        <Button type="button" variant="secondary" onClick={props.onForgotPassword}>
           <span>{m.auth_forgot_password()}</span>
         </Button>
       </div>

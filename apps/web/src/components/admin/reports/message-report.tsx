@@ -5,10 +5,7 @@ import { useHasPermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { ChatClient, reportedMessageAtom } from "@/lib/client/chat";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
-import type {
-  AdminReportDetail,
-  ReportTargetMessage,
-} from "@/lib/universal/reports";
+import type { AdminReportDetail, ReportTargetMessage } from "@/lib/universal/reports";
 import { chatReaders } from "@apollo/chat/policy";
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { IconLoader2 } from "@tabler/icons-react";
@@ -50,12 +47,7 @@ export default function MessageReport({ report, message }: Props) {
           <p className="flex-1 text-sm text-muted-foreground">
             {m.admin_reports_message_unavailable()}
           </p>
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={result.waiting}
-            onClick={retry}
-          >
+          <Button variant="outline" size="xs" disabled={result.waiting} onClick={retry}>
             {m.chat_try_again()}
           </Button>
         </div>
@@ -63,9 +55,7 @@ export default function MessageReport({ report, message }: Props) {
         <Skeleton className="h-12 rounded-md" />
       )}
       {message.removed ? (
-        <p className="text-xs text-muted-foreground">
-          {m.admin_reports_message_removed()}
-        </p>
+        <p className="text-xs text-muted-foreground">{m.admin_reports_message_removed()}</p>
       ) : (
         open && <RemoveMessage messageId={message.id} reportId={report.id} />
       )}
@@ -85,13 +75,7 @@ export default function MessageReport({ report, message }: Props) {
  * Blanks the message in the chat and posts a staff event there. The report
  * stays open until staff resolve it.
  */
-function RemoveMessage({
-  messageId,
-  reportId,
-}: {
-  messageId: number;
-  reportId: string;
-}) {
+function RemoveMessage({ messageId, reportId }: { messageId: number; reportId: string }) {
   const hasPermission = useHasPermission();
   const queryClient = useQueryClient();
   const remove = useAtomSet(ChatClient.mutation("Remove"), {

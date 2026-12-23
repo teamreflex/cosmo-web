@@ -6,10 +6,7 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { m } from "@/i18n/messages";
 import { roleLabel } from "@/lib/client/roles";
 import { auditActionLabel, auditBanLength } from "@/lib/client/staff-audit";
-import type {
-  AdminAuditDetail,
-  AdminAuditRow,
-} from "@/lib/universal/staff-audit";
+import type { AdminAuditDetail, AdminAuditRow } from "@/lib/universal/staff-audit";
 import { staffUserText } from "@/lib/universal/staff-users";
 import { cn } from "@/lib/utils";
 import type { StaffAuditAction } from "@apollo/database/web/types";
@@ -102,10 +99,7 @@ export default function AuditRow({ row }: Props) {
         auditRow,
       )}
     >
-      <div
-        role="cell"
-        className="flex min-w-0 items-center gap-2 [grid-area:who]"
-      >
+      <div role="cell" className="flex min-w-0 items-center gap-2 [grid-area:who]">
         {row.staff === null ? (
           <>
             <UserAvatar deleted className="size-5.5" />
@@ -173,13 +167,9 @@ function AuditTarget({ row }: Props) {
               />
             )}
           </span>
-          <span className="font-mono text-xs text-muted-foreground">
-            {shortId(row.target.id)}
-          </span>
+          <span className="font-mono text-xs text-muted-foreground">{shortId(row.target.id)}</span>
           {row.detail !== null && (
-            <span className="text-xs text-muted-foreground">
-              {detailNote(row.detail)}
-            </span>
+            <span className="text-xs text-muted-foreground">{detailNote(row.detail)}</span>
           )}
           {row.report !== null && <ReportLink report={row.report} />}
         </>
@@ -203,9 +193,7 @@ function AuditTarget({ row }: Props) {
             </Link>
           )}
           {row.action === "report:escalate" && (
-            <span className="text-xs text-muted-foreground">
-              {m.admin_audit_note_escalated()}
-            </span>
+            <span className="text-xs text-muted-foreground">{m.admin_audit_note_escalated()}</span>
           )}
         </>
       );
@@ -218,9 +206,7 @@ function AuditTarget({ row }: Props) {
               ? m.admin_audit_target_api_key_unnamed()
               : m.admin_audit_target_api_key({ name: row.target.name })}
           </span>
-          <span className="font-mono text-xs text-muted-foreground">
-            {shortId(row.target.id)}
-          </span>
+          <span className="font-mono text-xs text-muted-foreground">{shortId(row.target.id)}</span>
           <span className="text-xs text-muted-foreground">
             {owner === null ? (
               m.admin_audit_note_api_key_owner_deleted()
@@ -255,17 +241,11 @@ function AuditTarget({ row }: Props) {
       return (
         <>
           <span>{m.admin_audit_target_trade()}</span>
-          <Link
-            to="/trade/$id"
-            params={{ id: row.target.id }}
-            className={idLink}
-          >
+          <Link to="/trade/$id" params={{ id: row.target.id }} className={idLink}>
             {shortId(row.target.id)}
           </Link>
           {row.detail !== null && (
-            <span className="text-xs text-muted-foreground">
-              {detailNote(row.detail)}
-            </span>
+            <span className="text-xs text-muted-foreground">{detailNote(row.detail)}</span>
           )}
           {row.report !== null && <ReportLink report={row.report} />}
         </>
@@ -325,11 +305,7 @@ function TradeContentTarget({
  * The report a user, trade, message or feedback action was taken from,
  * opened in the queue.
  */
-function ReportLink({
-  report,
-}: {
-  report: NonNullable<AdminAuditRow["report"]>;
-}) {
+function ReportLink({ report }: { report: NonNullable<AdminAuditRow["report"]> }) {
   return (
     <Link
       to="/admin/reports"

@@ -59,10 +59,7 @@ export const time = (t: ChainItem) => t.transfer.timestamp.getTime();
 function ascending<T extends ChainItem>(items: T[]) {
   return items
     .map((item) => ({ item, at: time(item) }))
-    .toSorted(
-      (a, b) =>
-        a.at - b.at || a.item.transfer.id.localeCompare(b.item.transfer.id),
-    );
+    .toSorted((a, b) => a.at - b.at || a.item.transfer.id.localeCompare(b.item.transfer.id));
 }
 
 /**
@@ -94,18 +91,13 @@ function chainByGap<T extends ChainItem>(items: T[], gap: number) {
  * within TRADE_GAP_MS of the previous one. Returns transfer id -> its chain,
  * oldest first.
  */
-export function chainTransfers<T extends ChainItem>(
-  address: string,
-  transfers: T[],
-) {
+export function chainTransfers<T extends ChainItem>(address: string, transfers: T[]) {
   const byCounterparty = Map.groupBy(
     transfers.filter((t) => isUserTransfer(address, t)),
     (t) => counterpartyOf(address, t),
   );
   return new Map(
-    [...byCounterparty.values()].flatMap((list) => [
-      ...chainByGap(list, TRADE_GAP_MS),
-    ]),
+    [...byCounterparty.values()].flatMap((list) => [...chainByGap(list, TRADE_GAP_MS)]),
   );
 }
 
@@ -120,23 +112,18 @@ export function unfinishedChains(
   chains: Map<string, ChainItem[]>,
   ranges: { lo: number; hi: number }[],
 ) {
-  return [...new Set(page.map((t) => chains.get(t.transfer.id) ?? []))].flatMap(
-    (chain) => {
-      const [first] = chain;
-      const last = chain.at(-1);
-      if (!first || !last) return [];
+  return [...new Set(page.map((t) => chains.get(t.transfer.id) ?? []))].flatMap((chain) => {
+    const [first] = chain;
+    const last = chain.at(-1);
+    if (!first || !last) return [];
 
-      const oldest = time(first);
-      const newest = time(last);
-      const covered = ranges.some(
-        ({ lo, hi }) =>
-          lo <= oldest - TRADE_GAP_MS && newest + TRADE_GAP_MS <= hi,
-      );
-      return covered
-        ? []
-        : [{ counterparty: counterpartyOf(address, first), oldest, newest }];
-    },
-  );
+    const oldest = time(first);
+    const newest = time(last);
+    const covered = ranges.some(
+      ({ lo, hi }) => lo <= oldest - TRADE_GAP_MS && newest + TRADE_GAP_MS <= hi,
+    );
+    return covered ? [] : [{ counterparty: counterpartyOf(address, first), oldest, newest }];
+  });
 }
 
 /**
@@ -147,8 +134,7 @@ export function unfinishedChains(
  * SPIN_REWARD_DELAY_MS before it. Returns spin id -> mint id.
  */
 export function pairSpins(spins: SpinItem[], mints: SpinItem[]) {
-  const pool = ({ collection }: SpinItem) =>
-    `${collection.artist}:${collection.season}`;
+  const pool = ({ collection }: SpinItem) => `${collection.artist}:${collection.season}`;
   const rewards = Map.groupBy(
     mints.filter((mint) => isSpinReward(mint.collection)),
     pool,
@@ -162,10 +148,7 @@ export function pairSpins(spins: SpinItem[], mints: SpinItem[]) {
     // spins are ascending, so a mint too early for one spin is too early for the rest
     let earliest = 0;
     for (const [i, { item: spin, at: start }] of sortedSpins.entries()) {
-      while (
-        (sortedMints[earliest]?.at ?? Infinity) <
-        start + SPIN_REWARD_DELAY_MS
-      ) {
+      while ((sortedMints[earliest]?.at ?? Infinity) < start + SPIN_REWARD_DELAY_MS) {
         earliest++;
       }
       const reward = sortedMints[earliest];
@@ -200,15 +183,8 @@ export function batchMints<T extends ChainItem>(items: T[]) {
  * Ids of every transfer in a chain or mint batch with one of the page's
  * transfers: the ones the page's rows display.
  */
-export function groupedIds(
-  page: ChainItem[],
-  groups: Map<string, ChainItem[]>,
-) {
-  return new Set(
-    page.flatMap((t) =>
-      (groups.get(t.transfer.id) ?? []).map((m) => m.transfer.id),
-    ),
-  );
+export function groupedIds(page: ChainItem[], groups: Map<string, ChainItem[]>) {
+  return new Set(page.flatMap((t) => (groups.get(t.transfer.id) ?? []).map((m) => m.transfer.id)));
 }
 
 /**
@@ -302,17 +278,11 @@ export function groupTransfers({
 function isUserTransfer(address: string, t: ChainItem) {
   const { from, to } = t.transfer;
   return (
-    from !== Addresses.NULL &&
-    to !== Addresses.NULL &&
-    !(from === address && to === Addresses.SPIN)
+    from !== Addresses.NULL && to !== Addresses.NULL && !(from === address && to === Addresses.SPIN)
   );
 }
 
-export function spinOutcome(
-  spin: ChainItem,
-  rewarded: boolean,
-  now: number,
-): SpinOutcome {
+export function spinOutcome(spin: ChainItem, rewarded: boolean, now: number): SpinOutcome {
   if (rewarded) return "success";
   return now - time(spin) < SPIN_REWARD_WINDOW_MS ? "pending" : "fail";
 }
@@ -322,8 +292,7 @@ export function spinOutcome(
  */
 function isTrade(address: string, chain: ChainItem[]) {
   return (
-    chain.some((t) => t.transfer.from === address) &&
-    chain.some((t) => t.transfer.from !== address)
+    chain.some((t) => t.transfer.from === address) && chain.some((t) => t.transfer.from !== address)
   );
 }
 
@@ -331,11 +300,7 @@ function isTrade(address: string, chain: ChainItem[]) {
  * Build the row for a chain: a trade when both sides sent, otherwise a
  * one-way batch.
  */
-function chainRow(
-  address: string,
-  anchor: TransferObjekt,
-  chain: TransferObjekt[],
-): TransferRow {
+function chainRow(address: string, anchor: TransferObjekt, chain: TransferObjekt[]): TransferRow {
   const { id, timestamp } = anchor.transfer;
   const counterparty = {
     address: counterpartyOf(address, anchor),

@@ -106,9 +106,7 @@ export const watermarkExtra = () =>
  * `parent_id`, so a read words a counter to a counter without a second statement. `offer` for a
  * trade without a parent too, which reads its null `parent_id` instead.
  */
-export const parentKindExtra = (t: {
-  parentId: typeof tradeOffers.parentId;
-}) => {
+export const parentKindExtra = (t: { parentId: typeof tradeOffers.parentId }) => {
   const parent = alias(tradeOffers, "parent");
   return sql<CounterParent["kind"]>`case when exists (${db
     .select({ id: parent.id })
@@ -123,9 +121,7 @@ export function counterParent(row: {
   parentId: string | null;
   parentKind: CounterParent["kind"];
 }): CounterParent | null {
-  return row.parentId === null
-    ? null
-    : { id: row.parentId, kind: row.parentKind };
+  return row.parentId === null ? null : { id: row.parentId, kind: row.parentKind };
 }
 
 /**
@@ -160,11 +156,7 @@ export function toPartyName(
  * Whether an accepted trade's deadline has passed the drain's watermark, so
  * its parties can no longer act.
  */
-export function deadlinePassed(
-  state: TradeState,
-  deadlineAt: Date,
-  watermark: Date | null,
-) {
+export function deadlinePassed(state: TradeState, deadlineAt: Date, watermark: Date | null) {
   return state.status === "accepted" && isTimedOut(deadlineAt, watermark);
 }
 
@@ -205,8 +197,7 @@ type TradeReader = { kind: "user"; userId: string } | { kind: "staff" };
  * trade is still their own, never one to read as staff. Anyone else reads
  * it as staff, and the caller decides whether they may.
  */
-type TradeReadViewer =
-  { kind: "party"; side: TradeSide } | { kind: "former" } | { kind: "staff" };
+type TradeReadViewer = { kind: "party"; side: TradeSide } | { kind: "former" } | { kind: "staff" };
 
 function tradeReadViewer(
   reader: TradeReader,
@@ -220,8 +211,7 @@ function tradeReadViewer(
   if (reader.kind === "staff") return { kind: "staff" };
   if (row.fromUserId === reader.userId) return { kind: "party", side: "from" };
   if (row.toUserId === reader.userId) return { kind: "party", side: "to" };
-  return row.fromCosmo?.userId === reader.userId ||
-    row.toCosmo?.userId === reader.userId
+  return row.fromCosmo?.userId === reader.userId || row.toCosmo?.userId === reader.userId
     ? { kind: "former" }
     : { kind: "staff" };
 }
@@ -322,12 +312,7 @@ export async function readTradeView(
               ),
             ),
           )
-          .where(
-            and(
-              eq(tradeOfferItems.offerId, t.id),
-              isNull(tradeOfferItems.transferredAt),
-            ),
-          )})`,
+          .where(and(eq(tradeOfferItems.offerId, t.id), isNull(tradeOfferItems.transferredAt)))})`,
     },
     with: {
       items: { orderBy: { id: "asc" } },
@@ -367,9 +352,7 @@ export async function readTradeView(
     .flatMap(({ event }) => (event.type === "countered" ? [event] : []))
     .at(-1);
   const counter =
-    countered === undefined
-      ? undefined
-      : await readCounter(countered.counterId, row, listingId);
+    countered === undefined ? undefined : await readCounter(countered.counterId, row, listingId);
 
   const objekts = [...row.items, ...(counter?.items ?? [])];
   const [indexed, reps] = await Promise.all([
@@ -387,23 +370,14 @@ export async function readTradeView(
     readUserReps([row.fromUserId, row.toUserId].flatMap((id) => id ?? [])),
   ]);
   // the accounts behind the addresses accepted copies came from
-  const known = await fetchKnownAddresses(
-    row.items.flatMap((item) => item.substituteFrom ?? []),
-  );
-  const toNamedItem = (item: {
-    tokenId: number | null;
-    slug: string | null;
-  }): TradeNamedItem => {
-    const token =
-      item.tokenId === null ? undefined : indexed.states.get(item.tokenId);
+  const known = await fetchKnownAddresses(row.items.flatMap((item) => item.substituteFrom ?? []));
+  const toNamedItem = (item: { tokenId: number | null; slug: string | null }): TradeNamedItem => {
+    const token = item.tokenId === null ? undefined : indexed.states.get(item.tokenId);
     return {
       tokenId: item.tokenId,
       slug: item.slug,
       serial: token?.kind === "found" ? token.serial : null,
-      collection:
-        item.slug === null
-          ? null
-          : (indexed.collections.get(item.slug) ?? null),
+      collection: item.slug === null ? null : (indexed.collections.get(item.slug) ?? null),
     };
   };
 
@@ -424,10 +398,7 @@ export async function readTradeView(
       stage: "offer",
       proposedBy: row.proposedBy,
       expiresAt: row.expiresAt,
-      closer:
-        events
-          .map(({ event }) => offerCloser(event))
-          .find((by) => by !== null) ?? null,
+      closer: events.map(({ event }) => offerCloser(event)).find((by) => by !== null) ?? null,
       counter:
         countered === undefined
           ? null
@@ -460,8 +431,7 @@ export async function readTradeView(
     },
     items: row.items.flatMap((item, index): TradeItemView[] => {
       if (item.kind === "payment") return [];
-      const token =
-        item.tokenId === null ? undefined : indexed.states.get(item.tokenId);
+      const token = item.tokenId === null ? undefined : indexed.states.get(item.tokenId);
       return [
         {
           ...toNamedItem(item),
@@ -478,15 +448,11 @@ export async function readTradeView(
             isOpenTrade(state.status) &&
             item.tokenId !== null &&
             row.lockedTokenIds.includes(item.tokenId),
-          status: itemStatus(
-            item,
-            token?.kind === "found" ? token : undefined,
-            {
-              status: state.status,
-              fromAddress: row.fromAddress,
-              toAddress: row.toAddress,
-            },
-          ),
+          status: itemStatus(item, token?.kind === "found" ? token : undefined, {
+            status: state.status,
+            fromAddress: row.fromAddress,
+            toAddress: row.toAddress,
+          }),
         },
       ];
     }),
@@ -499,8 +465,7 @@ export async function readTradeView(
             endedAt: row.endedAt,
             now: row.now,
             rows: row.feedback,
-            counterpartExists:
-              (viewer.side === "from" ? row.toUser : row.fromUser) !== null,
+            counterpartExists: (viewer.side === "from" ? row.toUser : row.fromUser) !== null,
           })
         : { state: "none" },
   };

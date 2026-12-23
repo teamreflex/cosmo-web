@@ -35,23 +35,17 @@ type SheetState<TPane extends string> = {
 };
 
 /** A sheet folded back to its chip, whose panes stay as they were until it next opens. */
-function closed<TPane extends string>(
-  state: SheetState<TPane>,
-): SheetState<TPane> {
+function closed<TPane extends string>(state: SheetState<TPane>): SheetState<TPane> {
   return { ...state, status: "closed" };
 }
 
 /** A sheet back on its first pane, with the pane it left kept to slide away. */
-function popped<TPane extends string>(
-  state: SheetState<TPane>,
-): SheetState<TPane> {
+function popped<TPane extends string>(state: SheetState<TPane>): SheetState<TPane> {
   return { ...state, isPushed: false };
 }
 
 /** A sheet that stays open until a press lands elsewhere. */
-function pressed<TPane extends string>(
-  state: SheetState<TPane>,
-): SheetState<TPane> {
+function pressed<TPane extends string>(state: SheetState<TPane>): SheetState<TPane> {
   return { ...state, status: "press" };
 }
 
@@ -90,8 +84,7 @@ export function useOverlaySheet<TPane extends string = never>() {
    */
   function noteFocus() {
     heldFocus.current =
-      !byPointer.current &&
-      (rootRef.current?.contains(document.activeElement) ?? false);
+      !byPointer.current && (rootRef.current?.contains(document.activeElement) ?? false);
   }
 
   function cancelDwell() {
@@ -150,9 +143,7 @@ export function useOverlaySheet<TPane extends string = never>() {
     if (!isOpen) return;
 
     function isInside(target: EventTarget | null) {
-      return (
-        target instanceof Node && (rootRef.current?.contains(target) ?? false)
-      );
+      return target instanceof Node && (rootRef.current?.contains(target) ?? false);
     }
 
     function handlePointerDown(event: globalThis.PointerEvent) {
@@ -161,9 +152,7 @@ export function useOverlaySheet<TPane extends string = never>() {
 
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key !== "Escape" || isInside(event.target)) return;
-      setState((current) =>
-        current.isPushed ? popped(current) : closed(current),
-      );
+      setState((current) => (current.isPushed ? popped(current) : closed(current)));
     }
 
     document.addEventListener("pointerdown", handlePointerDown, true);
@@ -244,10 +233,7 @@ export function useOverlaySheet<TPane extends string = never>() {
           close();
         }
         // a pointer's focus is dropped, so the key press doesn't light up whatever it was left on
-        if (
-          byPointer.current &&
-          document.activeElement instanceof HTMLElement
-        ) {
+        if (byPointer.current && document.activeElement instanceof HTMLElement) {
           document.activeElement.blur();
         }
       },
@@ -260,10 +246,7 @@ export function useOverlaySheet<TPane extends string = never>() {
       onPointerDown: (event: PointerEvent) => {
         if (
           state.status === "hover" &&
-          !(
-            event.target instanceof Element &&
-            event.target.closest("[data-sheet-lead]")
-          )
+          !(event.target instanceof Element && event.target.closest("[data-sheet-lead]"))
         ) {
           setState(pressed);
         }
@@ -277,11 +260,7 @@ export function useOverlaySheet<TPane extends string = never>() {
        * page scrolls or the chip changes width.
        */
       onPointerMove: (event: PointerEvent) => {
-        if (
-          event.pointerType !== "mouse" ||
-          isOpen ||
-          dwell.current !== undefined
-        ) {
+        if (event.pointerType !== "mouse" || isOpen || dwell.current !== undefined) {
           return;
         }
         setArmed(true);

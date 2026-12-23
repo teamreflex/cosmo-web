@@ -27,36 +27,24 @@ export const $fetchPriceHistory = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }): Promise<PriceHistory> => {
     // cached per collection, not range: tracking spans every snapshot
-    const snapshots = await remember(
-      `price-history:${data.slug}`,
-      secondsUntilNextSnapshot(),
-      () =>
-        db.query.collectionPriceHistory.findMany({
-          where: { collectionId: data.slug },
-          columns: {
-            date: true,
-            floorUsd: true,
-            medianUsd: true,
-            listingCount: true,
-          },
-          orderBy: { date: "asc" },
-        }),
+    const snapshots = await remember(`price-history:${data.slug}`, secondsUntilNextSnapshot(), () =>
+      db.query.collectionPriceHistory.findMany({
+        where: { collectionId: data.slug },
+        columns: {
+          date: true,
+          floorUsd: true,
+          medianUsd: true,
+          listingCount: true,
+        },
+        orderBy: { date: "asc" },
+      }),
     );
-    const start =
-      data.range === "all"
-        ? undefined
-        : rangeStart(priceHistoryRangeDays[data.range]);
+    const start = data.range === "all" ? undefined : rangeStart(priceHistoryRangeDays[data.range]);
     const first = snapshots[0];
 
     return {
-      points:
-        start === undefined
-          ? snapshots
-          : snapshots.filter((point) => point.date >= start),
-      tracking:
-        first === undefined
-          ? null
-          : { since: first.date, snapshots: snapshots.length },
+      points: start === undefined ? snapshots : snapshots.filter((point) => point.date >= start),
+      tracking: first === undefined ? null : { since: first.date, snapshots: snapshots.length },
     };
   });
 
@@ -75,8 +63,5 @@ const SNAPSHOT_INTERVAL = 4 * 60 * 60 * 1000;
  * the run itself.
  */
 function secondsUntilNextSnapshot() {
-  return (
-    Math.ceil((SNAPSHOT_INTERVAL - (Date.now() % SNAPSHOT_INTERVAL)) / 1000) +
-    5 * 60
-  );
+  return Math.ceil((SNAPSHOT_INTERVAL - (Date.now() % SNAPSHOT_INTERVAL)) / 1000) + 5 * 60;
 }

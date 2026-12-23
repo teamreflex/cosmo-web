@@ -1,31 +1,14 @@
 import { DatabaseIndexer } from "@/db-indexer";
 import { MarketSync } from "@/market-sync";
-import {
-  collectionMarketStats,
-  collections,
-} from "@apollo/database/indexer/schema";
-import {
-  fxRates,
-  objektListEntries,
-  objektLists,
-} from "@apollo/database/web/schema";
+import { collectionMarketStats, collections } from "@apollo/database/indexer/schema";
+import { fxRates, objektListEntries, objektLists } from "@apollo/database/web/schema";
 import { DatabaseWeb } from "@apollo/services/database-web";
-import {
-  and,
-  desc,
-  eq,
-  getTableName,
-  isNotNull,
-  notExists,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, getTableName, isNotNull, notExists, sql } from "drizzle-orm";
 import { Clock, Duration, Effect, Option, Ref } from "effect";
 import type { ScheduledTask } from "../task";
 
 // what the stats are computed from
-const SOURCE_TABLES = [objektListEntries, objektLists, fxRates].map((table) =>
-  getTableName(table),
-);
+const SOURCE_TABLES = [objektListEntries, objektLists, fxRates].map((table) => getTableName(table));
 
 /**
  * The longest a run can be skipped for.
@@ -48,9 +31,7 @@ const countSourceWrites = Effect.fn("countSourceWrites")(function* () {
           Number,
         ),
     })
-    .from(
-      sql`unnest(${sql.param(SOURCE_TABLES)}::text[]::regclass[]) as source(id)`,
-    );
+    .from(sql`unnest(${sql.param(SOURCE_TABLES)}::text[]::regclass[]) as source(id)`);
   return counters?.writes ?? 0;
 });
 
@@ -84,10 +65,7 @@ export const syncMarketStatsTask = {
 
     // an empty fx_rates would drop every collection from the aggregate and
     // empty the market, so skip the run instead
-    const [anyRate] = yield* webDb
-      .select({ currency: fxRates.currency })
-      .from(fxRates)
-      .limit(1);
+    const [anyRate] = yield* webDb.select({ currency: fxRates.currency }).from(fxRates).limit(1);
     if (anyRate === undefined) {
       yield* Effect.logWarning("Skipping market stats: fx_rates is empty");
       return;
@@ -114,10 +92,7 @@ export const syncMarketStatsTask = {
         lastListedAt: sql<Date>`max(${objektListEntries.createdAt}) at time zone 'utc'`,
       })
       .from(objektListEntries)
-      .innerJoin(
-        objektLists,
-        eq(objektLists.id, objektListEntries.objektListId),
-      )
+      .innerJoin(objektLists, eq(objektLists.id, objektListEntries.objektListId))
       .crossJoinLateral(rate)
       .where(
         and(

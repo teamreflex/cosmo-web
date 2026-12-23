@@ -23,10 +23,7 @@ export function useProgressFilters() {
   /**
    * Sets a single filter.
    */
-  const setFilter = (
-    key: keyof ProgressFilters,
-    value: ProgressFilters[keyof ProgressFilters],
-  ) => {
+  const setFilter = (key: keyof ProgressFilters, value: ProgressFilters[keyof ProgressFilters]) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 

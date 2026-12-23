@@ -9,16 +9,10 @@ export default function IndexListDropdown() {
   if (!data) return null;
 
   function createListUrl(list: ObjektList) {
-    return data?.cosmo
-      ? `/@${data.cosmo.username}/list/${list.slug}`
-      : `/list/${list.id}`;
+    return data?.cosmo ? `/@${data.cosmo.username}/list/${list.slug}` : `/list/${list.id}`;
   }
 
   return (
-    <ListDropdown
-      objektLists={data.objektLists}
-      allowCreate={true}
-      createListUrl={createListUrl}
-    />
+    <ListDropdown objektLists={data.objektLists} allowCreate={true} createListUrl={createListUrl} />
   );
 }

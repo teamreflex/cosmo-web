@@ -1,9 +1,5 @@
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
-import {
-  InputGroup,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { InputGroup, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { m } from "@/i18n/messages";
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
@@ -56,10 +52,7 @@ export default function UpdateUsername({ username }: Props) {
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex w-full flex-col gap-2"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex w-full flex-col gap-2">
       <Controller
         control={form.control}
         name="username"
@@ -73,9 +66,7 @@ export default function UpdateUsername({ username }: Props) {
               />
               <InputGroupButton
                 type="submit"
-                disabled={
-                  mutation.isPending || form.formState.isDirty === false
-                }
+                disabled={mutation.isPending || form.formState.isDirty === false}
               >
                 {mutation.isPending ? (
                   <IconLoader2 className="h-4 w-4 animate-spin" />
@@ -84,9 +75,7 @@ export default function UpdateUsername({ username }: Props) {
                 )}
               </InputGroupButton>
             </InputGroup>
-            <FieldDescription>
-              {m.settings_username_description()}
-            </FieldDescription>
+            <FieldDescription>{m.settings_username_description()}</FieldDescription>
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}

@@ -29,9 +29,7 @@ type Props = {
  * resets on reload.
  */
 export default function IncludeTokensDialog(props: Props) {
-  const pools = props.edition.numbers.filter(
-    (pool) => pool.nonTransferable.length > 0,
-  );
+  const pools = props.edition.numbers.filter((pool) => pool.nonTransferable.length > 0);
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -40,15 +38,11 @@ export default function IncludeTokensDialog(props: Props) {
           <DialogTitle>
             {m.grid_include_dialog_title()} — {props.season} {props.member}
           </DialogTitle>
-          <DialogDescription>
-            {m.grid_include_dialog_description()}
-          </DialogDescription>
+          <DialogDescription>{m.grid_include_dialog_description()}</DialogDescription>
         </DialogHeader>
 
         {pools.length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">
-            {m.grid_include_empty()}
-          </p>
+          <p className="py-4 text-center text-sm text-muted-foreground">{m.grid_include_empty()}</p>
         ) : (
           <ScrollArea className="-mx-6 max-h-72">
             <ul className="flex flex-col">
@@ -60,9 +54,7 @@ export default function IncludeTokensDialog(props: Props) {
                   {pool.nonTransferable.map((token, index) => (
                     <TokenRow
                       key={token.tokenId}
-                      image={
-                        index === 0 ? getObjektFrontImageUrl(pool, "xs") : null
-                      }
+                      image={index === 0 ? getObjektFrontImageUrl(pool, "xs") : null}
                       alt={`${props.season} ${props.member} ${pool.collectionNo}`}
                       collectionNo={token.collectionNo}
                       serial={token.serial}
@@ -114,9 +106,7 @@ function TokenRow(props: {
         <div className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
           {m.detail_sort_serial()}
         </div>
-        <div className="font-mono text-sm font-bold tabular-nums">
-          {formatSerial(props.serial)}
-        </div>
+        <div className="font-mono text-sm font-bold tabular-nums">{formatSerial(props.serial)}</div>
       </div>
 
       <div

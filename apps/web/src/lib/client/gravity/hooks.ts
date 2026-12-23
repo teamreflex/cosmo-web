@@ -11,12 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ChartLine } from "./colors";
 import { findLatestBatch, sumComoPerCandidate } from "./reveals";
 import type { RevealBatch } from "./reveals";
-import {
-  bucketReveals,
-  computeChartSeries,
-  finalizedSegments,
-  slotLineCount,
-} from "./series";
+import { bucketReveals, computeChartSeries, finalizedSegments, slotLineCount } from "./series";
 import type { ChartSeries } from "./series";
 import { buildSlotModel, rankSlots } from "./slots";
 import type { PollSlotModel, SlotRanking } from "./slots";
@@ -37,10 +32,7 @@ const REVEAL_POLLING_INTERVAL = 10_000;
  */
 export function useGravityData(params: GravityPollDetailsParams) {
   const [{ data: poll }, { data: aggregated }] = useSuspenseQueries({
-    queries: [
-      gravityPollDetailsQuery(params),
-      gravityVoteDataQuery(params.pollId),
-    ],
+    queries: [gravityPollDetailsQuery(params), gravityVoteDataQuery(params.pollId)],
   });
 
   return { poll, aggregated };
@@ -50,19 +42,14 @@ export function useGravityData(params: GravityPollDetailsParams) {
  * Track whether a date has passed, triggering a single re-render when it does.
  */
 function useDatePassed(date: string) {
-  const [hasPassed, setHasPassed] = useState(
-    () => new Date() >= new Date(date),
-  );
+  const [hasPassed, setHasPassed] = useState(() => new Date() >= new Date(date));
 
   useEffect(() => {
     if (hasPassed) return;
 
     // a 0ms timeout still fires asynchronously, avoiding a synchronous setState in the effect
     const msUntilDate = new Date(date).getTime() - Date.now();
-    const timeout = setTimeout(
-      () => setHasPassed(true),
-      Math.max(0, msUntilDate),
-    );
+    const timeout = setTimeout(() => setHasPassed(true), Math.max(0, msUntilDate));
     return () => clearTimeout(timeout);
   }, [date, hasPassed]);
 
@@ -80,31 +67,26 @@ export function useReveals(params: UseRevealsOptions): UseRevealsResult {
 
   // poll for reveals during "live" phase using infinite query for accumulation
   // only poll if: voting ended AND the poll isn't finalized
-  const { data, fetchNextPage, refetch, isFetchingNextPage, hasNextPage } =
-    useInfiniteQuery({
-      queryKey: ["gravity", "reveals", pollId],
-      queryFn: ({ pageParam }: { pageParam: number | undefined }) =>
-        $fetchRevealedVotes({
-          data: { pollId, cursor: pageParam },
-        }),
-      initialPageParam: undefined,
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      enabled: () => votingEnded && finalized === null,
-      // a focus/remount refetch replays every accumulated page sequentially and
-      // collapses the batch history the deltas derive from; the interval below
-      // is the only refresher
-      staleTime: Infinity,
-      refetchOnWindowFocus: false,
-    });
+  const { data, fetchNextPage, refetch, isFetchingNextPage, hasNextPage } = useInfiniteQuery({
+    queryKey: ["gravity", "reveals", pollId],
+    queryFn: ({ pageParam }: { pageParam: number | undefined }) =>
+      $fetchRevealedVotes({
+        data: { pollId, cursor: pageParam },
+      }),
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    enabled: () => votingEnded && finalized === null,
+    // a focus/remount refetch replays every accumulated page sequentially and
+    // collapses the batch history the deltas derive from; the interval below
+    // is the only refresher
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
 
   // reveals polled while counting is live; a finalized poll ships its totals instead
-  const reveals = useMemo(
-    (): Reveal[] => data?.pages.flatMap((page) => page.votes) ?? [],
-    [data],
-  );
+  const reveals = useMemo((): Reveal[] => data?.pages.flatMap((page) => page.votes) ?? [], [data]);
 
-  const remainingVotesCount =
-    finalized === null ? aggregated.totalVoteCount - reveals.length : 0;
+  const remainingVotesCount = finalized === null ? aggregated.totalVoteCount - reveals.length : 0;
 
   const liveStatus = useMemo((): LiveStatus => {
     if (!votingStarted) {
@@ -166,9 +148,7 @@ export function useReveals(params: UseRevealsOptions): UseRevealsResult {
 
   const comoPerCandidate = useMemo(
     (): number[] =>
-      finalized === null
-        ? sumComoPerCandidate(reveals)
-        : finalized.comoPerCandidate,
+      finalized === null ? sumComoPerCandidate(reveals) : finalized.comoPerCandidate,
     [finalized, reveals],
   );
 
@@ -183,8 +163,7 @@ export function useReveals(params: UseRevealsOptions): UseRevealsResult {
   // deltas only exist while counting: a finalized poll arrives fully revealed,
   // with no batch history to compare against
   const latestBatch = useMemo(
-    (): RevealBatch | null =>
-      liveStatus === "live" ? findLatestBatch(data?.pages ?? []) : null,
+    (): RevealBatch | null => (liveStatus === "live" ? findLatestBatch(data?.pages ?? []) : null),
     [liveStatus, data],
   );
 
@@ -205,10 +184,7 @@ export function useReveals(params: UseRevealsOptions): UseRevealsResult {
 /**
  * Group a poll's candidates into the slots they are raced in.
  */
-export function usePollSlots(
-  poll: CosmoPollChoices,
-  members: CosmoMemberBFF[],
-): PollSlotModel {
+export function usePollSlots(poll: CosmoPollChoices, members: CosmoMemberBFF[]): PollSlotModel {
   return useMemo(() => buildSlotModel(poll, members), [poll, members]);
 }
 
@@ -230,14 +206,7 @@ export function useChartSeries(
         groups,
         linesPerSlot: slotLineCount(model),
       }),
-    [
-      model,
-      groups,
-      live.chartData,
-      live.revealed,
-      live.comoPerCandidate,
-      live.liveStatus,
-    ],
+    [model, groups, live.chartData, live.revealed, live.comoPerCandidate, live.liveStatus],
   );
 }
 

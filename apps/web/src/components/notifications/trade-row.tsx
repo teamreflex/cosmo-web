@@ -47,11 +47,7 @@ export default function TradeRow({
           </div>
         ) : (
           <RowAvatar
-            user={
-              counterparty === null
-                ? null
-                : { username, avatar: counterparty.avatar }
-            }
+            user={counterparty === null ? null : { username, avatar: counterparty.avatar }}
             type={notification.type}
           />
         )
@@ -62,9 +58,7 @@ export default function TradeRow({
       strip={
         objekts.length > 1
           ? {
-              collections: objekts.flatMap((o) =>
-                o.collection === null ? [] : [o.collection],
-              ),
+              collections: objekts.flatMap((o) => (o.collection === null ? [] : [o.collection])),
               itemCount: objekts.length,
             }
           : null
@@ -320,9 +314,7 @@ function describeTrade(notification: TradeItem, username: string) {
       return notification.token === null ? (
         <ParaglideMessage
           message={
-            counter
-              ? m.notification_offer_stale_edited_counter
-              : m.notification_offer_stale_edited
+            counter ? m.notification_offer_stale_edited_counter : m.notification_offer_stale_edited
           }
           inputs={{ username }}
           markup={bold}
@@ -435,10 +427,7 @@ function describeOfferReceived(notification: TradeItem, username: string) {
 }
 
 type AnswerMessage = (inputs: { username: string }) => string;
-type PaidAnswerMessage = (inputs: {
-  username: string;
-  amount: string;
-}) => string;
+type PaidAnswerMessage = (inputs: { username: string; amount: string }) => string;
 
 /**
  * What the proposer hears when their offer is answered or runs out, by offerWording().
@@ -486,10 +475,7 @@ const offerAnswered = {
 function describeOfferAccepted(notification: TradeItem, username: string) {
   const { payment, yourPart } = notification;
   const copy = offerAnswered[offerWording(notification)];
-  return payment !== null &&
-    copy.paid !== null &&
-    yourPart !== null &&
-    yourPart !== "send" ? (
+  return payment !== null && copy.paid !== null && yourPart !== null && yourPart !== "send" ? (
     <ParaglideMessage
       message={copy.paid[yourPart]}
       inputs={{
@@ -499,10 +485,6 @@ function describeOfferAccepted(notification: TradeItem, username: string) {
       markup={bold}
     />
   ) : (
-    <ParaglideMessage
-      message={copy.accepted}
-      inputs={{ username }}
-      markup={bold}
-    />
+    <ParaglideMessage message={copy.accepted} inputs={{ username }} markup={bold} />
   );
 }

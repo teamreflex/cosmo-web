@@ -15,10 +15,7 @@ import { defineHead } from "@/lib/meta";
 import { currentAccountQuery, selectedArtistsQuery } from "@/lib/queries/core";
 import { objektListByIdQuery } from "@/lib/queries/lists";
 import { objektListQuery } from "@/lib/queries/objekt-queries";
-import {
-  objektListFrontendSchema,
-  sanitizeUuid,
-} from "@/lib/universal/parsers";
+import { objektListFrontendSchema, sanitizeUuid } from "@/lib/universal/parsers";
 import { MetadataDialogProvider } from "@/providers/metadata-dialog-provider";
 import { IconHeartBroken } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
@@ -61,8 +58,7 @@ export const Route = createFileRoute("/list/$id")({
       throw notFound();
     }
 
-    const { user, userDisplay, cosmoUsername, ...objektList } =
-      objektListWithUser;
+    const { user, userDisplay, cosmoUsername, ...objektList } = objektListWithUser;
     // if the user has a cosmo linked, redirect to the profile page
     if (cosmoUsername !== undefined) {
       throw redirect({

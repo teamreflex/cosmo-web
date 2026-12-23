@@ -10,9 +10,7 @@ module.exports = class Data1792479548937 {
     await db.query(
       `CREATE INDEX IF NOT EXISTS "idx_transfer_collection_id" ON "transfer" ("collection_id");`,
     );
-    await db.query(
-      `DROP INDEX IF EXISTS "transfer_collection_timestamp_id_idx";`,
-    );
+    await db.query(`DROP INDEX IF EXISTS "transfer_collection_timestamp_id_idx";`);
 
     // vote.token_id has one value per gravity token and each poll uses one, so the poll_id index already
     // narrows reveal lookups as far as this one could.
@@ -20,9 +18,7 @@ module.exports = class Data1792479548937 {
   }
 
   async down(db) {
-    await db.query(
-      `CREATE INDEX IF NOT EXISTS "idx_vote_token_id" ON "vote" ("token_id");`,
-    );
+    await db.query(`CREATE INDEX IF NOT EXISTS "idx_vote_token_id" ON "vote" ("token_id");`);
     await db.query(
       `CREATE INDEX IF NOT EXISTS "transfer_collection_timestamp_id_idx" ON "transfer" ("collection_id", "timestamp" DESC, "id" DESC);`,
     );

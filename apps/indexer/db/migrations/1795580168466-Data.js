@@ -8,15 +8,9 @@ module.exports = class Data1795580168466 {
      * filled with [member] here; the processor writes the full list on each transfer, and a
      * hand-run backfill covers collections that don't transfer.
      */
-    await db.query(
-      `ALTER TABLE "collection" ADD COLUMN IF NOT EXISTS "members" text[];`,
-    );
-    await db.query(
-      `UPDATE "collection" SET "members" = ARRAY["member"] WHERE "members" IS NULL;`,
-    );
-    await db.query(
-      `ALTER TABLE "collection" ALTER COLUMN "members" SET NOT NULL;`,
-    );
+    await db.query(`ALTER TABLE "collection" ADD COLUMN IF NOT EXISTS "members" text[];`);
+    await db.query(`UPDATE "collection" SET "members" = ARRAY["member"] WHERE "members" IS NULL;`);
+    await db.query(`ALTER TABLE "collection" ALTER COLUMN "members" SET NOT NULL;`);
     /**
      * member filters match any of a collection's members (members && $1). without this
      * index each one scans all of collection, about 10 ms more per filtered objekt query.
@@ -41,18 +35,14 @@ module.exports = class Data1795580168466 {
           AND cardinality(p_members) = (SELECT count(DISTINCT m) FROM unnest(p_members) AS m)
       $$;
     `);
-    await db.query(
-      `ALTER TABLE "collection" DROP CONSTRAINT IF EXISTS "CHK_collection_members";`,
-    );
+    await db.query(`ALTER TABLE "collection" DROP CONSTRAINT IF EXISTS "CHK_collection_members";`);
     await db.query(
       `ALTER TABLE "collection" ADD CONSTRAINT "CHK_collection_members" CHECK (collection_members_valid("members"));`,
     );
   }
 
   async down(db) {
-    await db.query(
-      `ALTER TABLE "collection" DROP CONSTRAINT IF EXISTS "CHK_collection_members";`,
-    );
+    await db.query(`ALTER TABLE "collection" DROP CONSTRAINT IF EXISTS "CHK_collection_members";`);
     await db.query(`DROP FUNCTION IF EXISTS collection_members_valid(text[]);`);
     await db.query(`DROP INDEX IF EXISTS "idx_collection_members";`);
     await db.query(`ALTER TABLE "collection" DROP COLUMN IF EXISTS "members";`);

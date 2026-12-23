@@ -421,11 +421,7 @@
   "feedback_badge_positive": "{percent} positive",
   "feedback_badge_ratings": [
     {
-      "declarations": [
-        "input count",
-        "input formatted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input formatted", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{formatted} rating",
@@ -1311,11 +1307,7 @@
   ],
   "profile_cosmo_accounts_aria": [
     {
-      "declarations": [
-        "input count",
-        "input names",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input names", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Verified COSMO account: {names}",
@@ -3273,11 +3265,7 @@
   "listing_composer_ratio_each_offer": "Each trade is {#b}{give}{/b} of the objekts you're offering.",
   "listing_composer_ratio_times_offer": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "With {offered} offered, people can trade once, choosing which of yours they get. Set it to {offered} to trade everything in one go.",

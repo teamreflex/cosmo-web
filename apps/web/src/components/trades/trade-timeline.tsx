@@ -19,9 +19,7 @@ type Props = {
 export default function TradeTimeline({ trade, side }: Props) {
   return (
     <section className="rounded-lg border border-border bg-card text-sm">
-      <h2 className="border-b border-border px-4 py-3 font-semibold">
-        {m.trade_page_timeline()}
-      </h2>
+      <h2 className="border-b border-border px-4 py-3 font-semibold">{m.trade_page_timeline()}</h2>
       <ol className="flex flex-col gap-3 px-4 py-3">
         {trade.events.map(({ id, createdAt, event }) => {
           const line = describeEvent(trade, side, event, createdAt);
@@ -36,10 +34,7 @@ export default function TradeTimeline({ trade, side }: Props) {
                 />
                 <p className="wrap-anywhere text-foreground/80">{line}</p>
                 {note !== null && (
-                  <p
-                    dir="auto"
-                    className="text-xs wrap-anywhere text-muted-foreground"
-                  >
+                  <p dir="auto" className="text-xs wrap-anywhere text-muted-foreground">
                     {m.trade_page_reason_given({ note })}
                   </p>
                 )}

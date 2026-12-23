@@ -38,10 +38,7 @@ export default function ProfileActions({ address, report }: Props) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          className={cn(
-            capsule,
-            "justify-center px-0 max-md:ms-auto max-md:w-11 md:w-7 md:px-0",
-          )}
+          className={cn(capsule, "justify-center px-0 max-md:ms-auto max-md:w-11 md:w-7 md:px-0")}
           aria-label={m.profile_actions()}
         >
           <IconDots aria-hidden className="size-4" />
@@ -61,10 +58,7 @@ export default function ProfileActions({ address, report }: Props) {
             </span>
           </DropdownMenuItem>
           {report !== undefined && (
-            <DropdownMenuItem
-              className={item}
-              onClick={() => setReportOpen(true)}
-            >
+            <DropdownMenuItem className={item} onClick={() => setReportOpen(true)}>
               <IconFlag aria-hidden />
               {m.report_user({ username: report.username })}
             </DropdownMenuItem>

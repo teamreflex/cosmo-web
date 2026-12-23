@@ -20,9 +20,7 @@ export const syncFxRatesTask = {
 
     // API returns USD-base: 1 USD = N <currency>. Store the inverse (USD per
     // unit of currency) so the aggregation can multiply rather than divide.
-    const today = new Date(yield* Clock.currentTimeMillis)
-      .toISOString()
-      .slice(0, 10);
+    const today = new Date(yield* Clock.currentTimeMillis).toISOString().slice(0, 10);
     const rows = Object.entries(conversionRates)
       .filter(([, rate]) => rate > 0)
       .map(([currency, rate]) => ({

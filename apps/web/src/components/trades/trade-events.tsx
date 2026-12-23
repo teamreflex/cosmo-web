@@ -1,25 +1,10 @@
 import { m } from "@/i18n/messages";
 import { reportReasonLabel } from "@/lib/client/reports";
-import {
-  formatAmount,
-  partyName,
-  paymentMethodLabel,
-} from "@/lib/client/trade-listings";
-import {
-  itemName,
-  offerRoles,
-  pinnedLabel,
-  tradeTimeFormat,
-  txUrl,
-} from "@/lib/client/trades";
+import { formatAmount, partyName, paymentMethodLabel } from "@/lib/client/trade-listings";
+import { itemName, offerRoles, pinnedLabel, tradeTimeFormat, txUrl } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
 import { isOfferCloser, type TradeView } from "@/lib/universal/trades";
-import type {
-  OfferCloser,
-  OfferEvent,
-  TradeEvent,
-  TradeSide,
-} from "@apollo/database/web/types";
+import type { OfferCloser, OfferEvent, TradeEvent, TradeSide } from "@apollo/database/web/types";
 import { otherSide, owedAtDeadline } from "@apollo/trades/lifecycle";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconCheck, IconExternalLink } from "@tabler/icons-react";
@@ -59,9 +44,7 @@ export function describeEvent(
       ) : (
         <ParaglideMessage
           message={
-            side === "to"
-              ? m.trade_page_event_accepted_you
-              : m.trade_page_event_accepted_them
+            side === "to" ? m.trade_page_event_accepted_you : m.trade_page_event_accepted_them
           }
           inputs={{ name: nameOf(otherSide(side)) }}
           markup={bold}
@@ -74,10 +57,7 @@ export function describeEvent(
     case "completed":
       return (
         <>
-          <IconCheck
-            aria-hidden
-            className="inline size-3.5 align-[-0.125em] text-green-500"
-          />{" "}
+          <IconCheck aria-hidden className="inline size-3.5 align-[-0.125em] text-green-500" />{" "}
           {event.by === null
             ? m.trade_page_event_completed()
             : m.trade_page_event_completed_staff({ appName })}
@@ -106,19 +86,10 @@ export function describeEvent(
     case "deadline_extended":
       return (
         <ParaglideMessage
-          message={
-            side === null
-              ? m.trade_page_event_extended_staff
-              : m.trade_page_event_extended
-          }
+          message={side === null ? m.trade_page_event_extended_staff : m.trade_page_event_extended}
           inputs={{ appName, when: "" }}
           markup={{
-            time: () => (
-              <Timestamp
-                date={new Date(event.deadlineAt)}
-                format={tradeTimeFormat}
-              />
-            ),
+            time: () => <Timestamp date={new Date(event.deadlineAt)} format={tradeTimeFormat} />,
           }}
         />
       );
@@ -224,9 +195,7 @@ export function describeEvent(
     }
     default:
       // only a trade that started as an offer writes these
-      return trade.proposedBy === null
-        ? null
-        : describeOfferEvent(trade, side, event);
+      return trade.proposedBy === null ? null : describeOfferEvent(trade, side, event);
   }
 }
 
@@ -256,11 +225,7 @@ function describeCancelRequest(
   return event.by === side ? (
     copy.you()
   ) : (
-    <ParaglideMessage
-      message={copy.them}
-      inputs={{ name: nameOf(event.by) }}
-      markup={bold}
-    />
+    <ParaglideMessage message={copy.them} inputs={{ name: nameOf(event.by) }} markup={bold} />
   );
 }
 
@@ -299,22 +264,16 @@ function viewer(side: TradeSide | null, actor: TradeSide) {
 function closedEvent(by: OfferCloser, counter: boolean) {
   switch (by) {
     case "staff":
-      return (
-        counter
-          ? m.trade_page_event_closed_staff_counter
-          : m.trade_page_event_closed_staff
-      )({ appName: env.VITE_APP_NAME });
+      return (counter ? m.trade_page_event_closed_staff_counter : m.trade_page_event_closed_staff)({
+        appName: env.VITE_APP_NAME,
+      });
     case "deletion":
       return (
-        counter
-          ? m.trade_page_event_closed_deletion_counter
-          : m.trade_page_event_closed_deletion
+        counter ? m.trade_page_event_closed_deletion_counter : m.trade_page_event_closed_deletion
       )();
     case "listing":
       return (
-        counter
-          ? m.trade_page_event_closed_listing_counter
-          : m.trade_page_event_closed_listing
+        counter ? m.trade_page_event_closed_listing_counter : m.trade_page_event_closed_listing
       )();
   }
 }
@@ -439,15 +398,11 @@ function describeOfferEvent(
     case "withdrawn":
       if (isOfferCloser(event.by)) return closedEvent(event.by, counter);
       return side === event.by ? (
-        (counter
-          ? m.trade_page_event_withdrawn_counter_you
-          : m.trade_page_event_withdrawn_you)()
+        (counter ? m.trade_page_event_withdrawn_counter_you : m.trade_page_event_withdrawn_you)()
       ) : (
         <ParaglideMessage
           message={
-            counter
-              ? m.trade_page_event_withdrawn_counter_them
-              : m.trade_page_event_withdrawn_them
+            counter ? m.trade_page_event_withdrawn_counter_them : m.trade_page_event_withdrawn_them
           }
           inputs={{ sender }}
           markup={bold}
@@ -475,15 +430,11 @@ function describeOfferEvent(
       );
     case "expired":
       return side === answeredBy ? (
-        (counter
-          ? m.trade_page_event_expired_counter_you
-          : m.trade_page_event_expired_you)()
+        (counter ? m.trade_page_event_expired_counter_you : m.trade_page_event_expired_you)()
       ) : (
         <ParaglideMessage
           message={
-            counter
-              ? m.trade_page_event_expired_counter_them
-              : m.trade_page_event_expired_them
+            counter ? m.trade_page_event_expired_counter_them : m.trade_page_event_expired_them
           }
           inputs={{ recipient }}
           markup={bold}
@@ -538,21 +489,13 @@ function describeStale(
     />
   ) : item.sender === side ? (
     <ParaglideMessage
-      message={
-        counter
-          ? m.trade_page_event_stale_yours_counter
-          : m.trade_page_event_stale_yours
-      }
+      message={counter ? m.trade_page_event_stale_yours_counter : m.trade_page_event_stale_yours}
       inputs={{ objekt: itemName(item) }}
       markup={bold}
     />
   ) : (
     <ParaglideMessage
-      message={
-        counter
-          ? m.trade_page_event_stale_theirs_counter
-          : m.trade_page_event_stale_theirs
-      }
+      message={counter ? m.trade_page_event_stale_theirs_counter : m.trade_page_event_stale_theirs}
       inputs={{
         objekt: itemName(item),
         name: partyName(trade.parties[item.sender]),

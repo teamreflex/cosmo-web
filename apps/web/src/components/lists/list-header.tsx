@@ -19,13 +19,7 @@ type Props = {
   extras?: ReactNode;
 };
 
-export default function ListHeader({
-  list,
-  ownerName,
-  owner,
-  isOwner,
-  extras,
-}: Props) {
+export default function ListHeader({ list, ownerName, owner, isOwner, extras }: Props) {
   const intent = intentCopy(list.type);
 
   return (
@@ -45,16 +39,12 @@ export default function ListHeader({
 
           <div className="min-w-0">
             <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs lowercase">
-              <span className={cn("font-semibold", intent.labelColor)}>
-                {intent.label}
-              </span>
+              <span className={cn("font-semibold", intent.labelColor)}>{intent.label}</span>
               {list.createdAt && (
                 <>
                   <span className="text-muted-foreground">·</span>
                   {/* the date is in the viewer's timezone */}
-                  <ClientOnly
-                    fallback={<Skeleton className="h-3 w-24 rounded-full" />}
-                  >
+                  <ClientOnly fallback={<Skeleton className="h-3 w-24 rounded-full" />}>
                     <span className="text-muted-foreground">
                       {m.list_header_created({
                         date: format(list.createdAt, "d MMM yy"),
@@ -70,9 +60,7 @@ export default function ListHeader({
             <h1 className="font-cosmo text-2xl leading-none font-black tracking-wide wrap-break-word uppercase md:text-3xl">
               {list.name}
               {list.type === "sale" && list.currency && (
-                <span className="ml-2 text-sm text-muted-foreground">
-                  ({list.currency})
-                </span>
+                <span className="ml-2 text-sm text-muted-foreground">({list.currency})</span>
               )}
             </h1>
           </div>

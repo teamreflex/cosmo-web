@@ -1,6 +1,4 @@
-import NoticePoint, {
-  NoticeDialogContent,
-} from "@/components/market/notice-point";
+import NoticePoint, { NoticeDialogContent } from "@/components/market/notice-point";
 import { m } from "@/i18n/messages";
 import type { ComposerMode } from "@/lib/universal/trade-listing-form";
 import { OFFER_WINDOW } from "@apollo/trades/timers";
@@ -52,11 +50,7 @@ export default function ComposerRangeConfirm({
         footer={
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Field orientation="horizontal" className="gap-2.5 sm:w-auto">
-              <Checkbox
-                id={checkboxId}
-                checked={dismiss}
-                onCheckedChange={setDismiss}
-              />
+              <Checkbox id={checkboxId} checked={dismiss} onCheckedChange={setDismiss} />
               <FieldLabel
                 htmlFor={checkboxId}
                 className="font-normal text-muted-foreground peer-data-checked:text-foreground max-sm:min-h-11"
@@ -65,9 +59,7 @@ export default function ComposerRangeConfirm({
               </FieldLabel>
             </Field>
             <AlertDialogFooter>
-              <AlertDialogCancel className="max-sm:h-11">
-                {m.common_back()}
-              </AlertDialogCancel>
+              <AlertDialogCancel className="max-sm:h-11">{m.common_back()}</AlertDialogCancel>
               <AlertDialogAction
                 type="button"
                 className="max-sm:h-11"

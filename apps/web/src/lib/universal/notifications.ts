@@ -11,16 +11,12 @@ import type { TradePart } from "@apollo/trades/lifecycle";
 import type { TradePayment } from "@apollo/trades/payment";
 import type { CounterParent } from "./trades";
 
-export function isListMatchNotification(
-  type: NotificationType,
-): type is ListMatchNotificationType {
+export function isListMatchNotification(type: NotificationType): type is ListMatchNotificationType {
   return listMatchNotificationTypes.some((listMatch) => listMatch === type);
 }
 
 // false for the enum's retired values, which nothing writes any more
-export function isTradeNotification(
-  type: NotificationType,
-): type is TradeNotificationType {
+export function isTradeNotification(type: NotificationType): type is TradeNotificationType {
   return tradeNotificationTypes.some((trade) => trade === type);
 }
 
@@ -54,8 +50,7 @@ export type NotificationToken = {
  * else their Apollo username (null when they have neither).
  */
 export type TradeActor =
-  | ({ kind: "party" } & NotificationUser)
-  | { kind: "staff"; name: string | null };
+  ({ kind: "party" } & NotificationUser) | { kind: "staff"; name: string | null };
 
 /**
  * What a trade notification shows. `actor` is who caused it, or null when
@@ -181,10 +176,7 @@ export function groupNotifications(rows: NotificationRow[]) {
     ) {
       current.burst.ids.push(row.id);
       current.burst.itemCount++;
-      if (
-        row.collection !== null &&
-        current.burst.collections.length < BURST_COLLECTIONS
-      ) {
+      if (row.collection !== null && current.burst.collections.length < BURST_COLLECTIONS) {
         current.burst.collections.push(row.collection);
       }
       current.oldest = row.createdAt;

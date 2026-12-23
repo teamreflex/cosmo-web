@@ -95,12 +95,8 @@ module.exports = class Data1797894862422 {
         RETURN NULL;
       END $$;
     `);
-    await db.query(
-      `DROP FUNCTION IF EXISTS collection_stats_add(varchar, text);`,
-    );
-    await db.query(
-      `DROP FUNCTION IF EXISTS collection_stats_remove(varchar, text);`,
-    );
+    await db.query(`DROP FUNCTION IF EXISTS collection_stats_add(varchar, text);`);
+    await db.query(`DROP FUNCTION IF EXISTS collection_stats_remove(varchar, text);`);
 
     // the WHEN clause skips the function for the transfers that change none of the counts
     await db.query(`
@@ -173,12 +169,8 @@ module.exports = class Data1797894862422 {
         RETURN NULL;
       END $$;
     `);
-    await db.query(
-      `DROP FUNCTION IF EXISTS collection_stats_add(varchar, text, boolean);`,
-    );
-    await db.query(
-      `DROP FUNCTION IF EXISTS collection_stats_remove(varchar, text, boolean);`,
-    );
+    await db.query(`DROP FUNCTION IF EXISTS collection_stats_add(varchar, text, boolean);`);
+    await db.query(`DROP FUNCTION IF EXISTS collection_stats_remove(varchar, text, boolean);`);
     await db.query(`
       CREATE OR REPLACE TRIGGER "objekt_stats_update" AFTER UPDATE OF "owner", "collection_id" ON "objekt"
       FOR EACH ROW
@@ -188,8 +180,6 @@ module.exports = class Data1797894862422 {
       )
       EXECUTE FUNCTION objekt_stats_update();
     `);
-    await db.query(
-      `ALTER TABLE "collection_stats" DROP COLUMN IF EXISTS "transferable_count";`,
-    );
+    await db.query(`ALTER TABLE "collection_stats" DROP COLUMN IF EXISTS "transferable_count";`);
   }
 };

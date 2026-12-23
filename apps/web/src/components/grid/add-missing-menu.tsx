@@ -32,16 +32,13 @@ type Props = {
 export default function AddMissingMenu(props: Props) {
   const [open, setOpen] = useState(false);
   const { data: account } = useSuspenseQuery(currentAccountQuery);
-  const wantLists =
-    account?.objektLists.filter((list) => list.type === "want") ?? [];
+  const wantLists = account?.objektLists.filter((list) => list.type === "want") ?? [];
 
   const totalNeeded = props.deficits.reduce((acc, d) => acc + d.needed, 0);
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger
-        render={<Button variant="default" className="max-sm:h-10" />}
-      >
+      <DropdownMenuTrigger render={<Button variant="default" className="max-sm:h-10" />}>
         <IconPlaylistAdd />
         {m.grid_add_missing()} ({totalNeeded})
       </DropdownMenuTrigger>
@@ -57,12 +54,7 @@ export default function AddMissingMenu(props: Props) {
 
           <ScrollArea className="flex max-h-44 flex-col">
             {wantLists.map((list) => (
-              <WantListItem
-                key={list.id}
-                list={list}
-                {...props}
-                onDone={() => setOpen(false)}
-              />
+              <WantListItem key={list.id} list={list} {...props} onDone={() => setOpen(false)} />
             ))}
           </ScrollArea>
         </DropdownMenuGroup>

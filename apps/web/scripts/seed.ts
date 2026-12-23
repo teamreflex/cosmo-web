@@ -474,40 +474,20 @@ async function seed() {
       target: indexerSchema.collections.id,
       set: {
         slug: sql.raw(`excluded.${indexerSchema.collections.slug.name}`),
-        collectionId: sql.raw(
-          `excluded.${indexerSchema.collections.collectionId.name}`,
-        ),
+        collectionId: sql.raw(`excluded.${indexerSchema.collections.collectionId.name}`),
         season: sql.raw(`excluded.${indexerSchema.collections.season.name}`),
         member: sql.raw(`excluded.${indexerSchema.collections.member.name}`),
         members: sql.raw(`excluded.${indexerSchema.collections.members.name}`),
-        collectionNo: sql.raw(
-          `excluded.${indexerSchema.collections.collectionNo.name}`,
-        ),
+        collectionNo: sql.raw(`excluded.${indexerSchema.collections.collectionNo.name}`),
         class: sql.raw(`excluded.${indexerSchema.collections.class.name}`),
-        thumbnailImage: sql.raw(
-          `excluded.${indexerSchema.collections.thumbnailImage.name}`,
-        ),
-        frontImage: sql.raw(
-          `excluded.${indexerSchema.collections.frontImage.name}`,
-        ),
-        backImage: sql.raw(
-          `excluded.${indexerSchema.collections.backImage.name}`,
-        ),
-        backgroundColor: sql.raw(
-          `excluded.${indexerSchema.collections.backgroundColor.name}`,
-        ),
-        textColor: sql.raw(
-          `excluded.${indexerSchema.collections.textColor.name}`,
-        ),
-        accentColor: sql.raw(
-          `excluded.${indexerSchema.collections.accentColor.name}`,
-        ),
-        comoAmount: sql.raw(
-          `excluded.${indexerSchema.collections.comoAmount.name}`,
-        ),
-        onOffline: sql.raw(
-          `excluded.${indexerSchema.collections.onOffline.name}`,
-        ),
+        thumbnailImage: sql.raw(`excluded.${indexerSchema.collections.thumbnailImage.name}`),
+        frontImage: sql.raw(`excluded.${indexerSchema.collections.frontImage.name}`),
+        backImage: sql.raw(`excluded.${indexerSchema.collections.backImage.name}`),
+        backgroundColor: sql.raw(`excluded.${indexerSchema.collections.backgroundColor.name}`),
+        textColor: sql.raw(`excluded.${indexerSchema.collections.textColor.name}`),
+        accentColor: sql.raw(`excluded.${indexerSchema.collections.accentColor.name}`),
+        comoAmount: sql.raw(`excluded.${indexerSchema.collections.comoAmount.name}`),
+        onOffline: sql.raw(`excluded.${indexerSchema.collections.onOffline.name}`),
       },
     });
 

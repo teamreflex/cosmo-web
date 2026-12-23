@@ -36,14 +36,7 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 
-const STEPS = [
-  TransfersStep,
-  WantStep,
-  ListingKindStep,
-  MatchesStep,
-  SendingStep,
-  FeedbackStep,
-];
+const STEPS = [TransfersStep, WantStep, ListingKindStep, MatchesStep, SendingStep, FeedbackStep];
 
 const WANT_KINDS = [
   {
@@ -260,11 +253,7 @@ type StepProps = {
  * A step's title and copy under its illustration. Only the active step's
  * title labels the dialog.
  */
-function StepText({
-  active,
-  title,
-  children,
-}: StepProps & { title: string; children: ReactNode }) {
+function StepText({ active, title, children }: StepProps & { title: string; children: ReactNode }) {
   const Title = active ? AlertDialogTitle : "h2";
   return (
     <div className="flex flex-col gap-2">
@@ -275,9 +264,7 @@ function StepText({
 }
 
 function Body({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-sm text-pretty text-muted-foreground">{children}</p>
-  );
+  return <p className="text-sm text-pretty text-muted-foreground">{children}</p>;
 }
 
 function Strong({ children }: { children?: ReactNode }) {
@@ -321,26 +308,18 @@ function TransfersStep({ active }: StepProps) {
 }
 
 function WantStep({ active }: StepProps) {
-  const [selected, setSelected] = useState<(typeof WANT_KINDS)[number]>(
-    WANT_KINDS[0],
-  );
+  const [selected, setSelected] = useState<(typeof WANT_KINDS)[number]>(WANT_KINDS[0]);
 
   return (
     <Tabs
       value={selected.kind}
       onValueChange={(value) =>
-        setSelected(
-          (current) =>
-            WANT_KINDS.find((want) => want.kind === value) ?? current,
-        )
+        setSelected((current) => WANT_KINDS.find((want) => want.kind === value) ?? current)
       }
       className="gap-5"
     >
       <ArtWell className="justify-between gap-3 p-3.5">
-        <TabsList
-          aria-label={m.market_notice_want_kinds()}
-          className="w-full max-w-75"
-        >
+        <TabsList aria-label={m.market_notice_want_kinds()} className="w-full max-w-75">
           {WANT_KINDS.map((want) => (
             <TabsTrigger key={want.kind} value={want.kind}>
               {want.label()}
@@ -355,11 +334,7 @@ function WantStep({ active }: StepProps) {
       </ArtWell>
       <StepText active={active} title={m.market_notice_want_title()}>
         <Body>
-          <ParaglideMessage
-            message={selected.body}
-            inputs={{}}
-            markup={{ b: Strong }}
-          />
+          <ParaglideMessage message={selected.body} inputs={{}} markup={{ b: Strong }} />
         </Body>
         <Body>{m.market_notice_want_mix()}</Body>
       </StepText>
@@ -368,26 +343,18 @@ function WantStep({ active }: StepProps) {
 }
 
 function ListingKindStep({ active }: StepProps) {
-  const [selected, setSelected] = useState<(typeof LISTING_KINDS)[number]>(
-    LISTING_KINDS[0],
-  );
+  const [selected, setSelected] = useState<(typeof LISTING_KINDS)[number]>(LISTING_KINDS[0]);
 
   return (
     <Tabs
       value={selected.kind}
       onValueChange={(value) =>
-        setSelected(
-          (current) =>
-            LISTING_KINDS.find((listing) => listing.kind === value) ?? current,
-        )
+        setSelected((current) => LISTING_KINDS.find((listing) => listing.kind === value) ?? current)
       }
       className="gap-5"
     >
       <ArtWell className="justify-between gap-3 p-3.5">
-        <TabsList
-          aria-label={m.market_notice_listing_kinds()}
-          className="w-full max-w-75"
-        >
+        <TabsList aria-label={m.market_notice_listing_kinds()} className="w-full max-w-75">
           {LISTING_KINDS.map((listing) => (
             <TabsTrigger key={listing.kind} value={listing.kind}>
               {listing.label()}
@@ -402,11 +369,7 @@ function ListingKindStep({ active }: StepProps) {
       </ArtWell>
       <StepText active={active} title={m.market_notice_listing_title()}>
         <Body>
-          <ParaglideMessage
-            message={selected.body}
-            inputs={{}}
-            markup={{ b: Strong }}
-          />
+          <ParaglideMessage message={selected.body} inputs={{}} markup={{ b: Strong }} />
         </Body>
         <Body>{m.market_notice_listing_mix()}</Body>
       </StepText>
@@ -420,11 +383,7 @@ function MatchesStep({ active }: StepProps) {
       <MatchesArt />
       <StepText active={active} title={m.market_notice_matches_title()}>
         <Body>
-          <ParaglideMessage
-            message={m.market_notice_matches}
-            inputs={{}}
-            markup={{ b: Strong }}
-          />
+          <ParaglideMessage message={m.market_notice_matches} inputs={{}} markup={{ b: Strong }} />
         </Body>
       </StepText>
     </>
@@ -442,12 +401,8 @@ function SendingStep({ active }: StepProps) {
         })}
       >
         <ul className="flex flex-col gap-2.5">
-          <Point icon={<IconMessageCircle />}>
-            {m.market_notice_sending_chat()}
-          </Point>
-          <Point icon={<IconProgressCheck />}>
-            {m.market_notice_sending_tracked()}
-          </Point>
+          <Point icon={<IconMessageCircle />}>{m.market_notice_sending_chat()}</Point>
+          <Point icon={<IconProgressCheck />}>{m.market_notice_sending_tracked()}</Point>
           <Point icon={<IconAlertTriangle />} warning>
             {m.market_notice_sending_refunds({ appName: env.VITE_APP_NAME })}
           </Point>

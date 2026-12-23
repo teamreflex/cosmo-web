@@ -10,12 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/i18n/messages";
 import type { ObjektList } from "@apollo/database/web/types";
-import {
-  IconChevronRight,
-  IconCirclePlus,
-  IconLetterCase,
-  IconList,
-} from "@tabler/icons-react";
+import { IconChevronRight, IconCirclePlus, IconLetterCase, IconList } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import CreateListDialog from "./create-list-dialog";
@@ -45,9 +40,7 @@ export default function ListDropdown(props: Props) {
         objektLists={props.objektLists}
       />
 
-      <DropdownMenuTrigger
-        render={<Button variant="outline" size="profile" data-profile />}
-      >
+      <DropdownMenuTrigger render={<Button variant="outline" size="profile" data-profile />}>
         <IconList className="h-5 w-5" />
         <span className="hidden sm:block">{m.list_lists()}</span>
       </DropdownMenuTrigger>
@@ -63,12 +56,8 @@ export default function ListDropdown(props: Props) {
                 <span className="text-sm">{list.name}</span>
 
                 <span className="text-xs">
-                  {list.type === "have" && (
-                    <Badge variant="list-have">{m.list_type_have()}</Badge>
-                  )}
-                  {list.type === "want" && (
-                    <Badge variant="list-want">{m.list_type_want()}</Badge>
-                  )}
+                  {list.type === "have" && <Badge variant="list-have">{m.list_type_have()}</Badge>}
+                  {list.type === "want" && <Badge variant="list-want">{m.list_type_want()}</Badge>}
                   {list.type === "sale" && list.currency && (
                     <Badge variant="secondary">{list.currency}</Badge>
                   )}
@@ -78,9 +67,7 @@ export default function ListDropdown(props: Props) {
             </DropdownMenuItem>
           ))}
           {props.objektLists.length === 0 && (
-            <DropdownMenuItem className="text-sm">
-              {m.list_zero_lists()}
-            </DropdownMenuItem>
+            <DropdownMenuItem className="text-sm">{m.list_zero_lists()}</DropdownMenuItem>
           )}
 
           {props.allowCreate && (

@@ -1,10 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Field,
   FieldDescription,
@@ -17,11 +12,7 @@ import { Input } from "@/components/ui/input";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { $createBinder } from "@/lib/functions/binders";
-import {
-  binderMenuKey,
-  binderQuery,
-  binderShelfQuery,
-} from "@/lib/queries/binders";
+import { binderMenuKey, binderQuery, binderShelfQuery } from "@/lib/queries/binders";
 import {
   type BinderDetail,
   binderGrid,
@@ -31,10 +22,7 @@ import {
   DEFAULT_BINDER_COLOUR,
   fullHexColour,
 } from "@/lib/universal/binders";
-import {
-  type CreateBinder,
-  createBinderSchema,
-} from "@/lib/universal/schema/binder";
+import { type CreateBinder, createBinderSchema } from "@/lib/universal/schema/binder";
 import { track } from "@/lib/utils";
 import type { Binder } from "@apollo/database/web/types";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
@@ -59,12 +47,7 @@ type Props = {
  * Name a new binder and pick its layout and spine colour, then land in its
  * editor, since an empty binder's next step is filling it.
  */
-export default function CreateBinderDialog({
-  username,
-  open,
-  onOpenChange,
-  onCreated,
-}: Props) {
+export default function CreateBinderDialog({ username, open, onOpenChange, onCreated }: Props) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -107,11 +90,7 @@ export default function CreateBinderDialog({
   );
 }
 
-function CreateBinderForm({
-  onCreated,
-}: {
-  onCreated: (binder: Binder) => void;
-}) {
+function CreateBinderForm({ onCreated }: { onCreated: (binder: Binder) => void }) {
   const mutation = useMutation({
     mutationFn: (data: CreateBinder) => $createBinder({ data }),
     onSuccess: onCreated,
@@ -174,9 +153,7 @@ function CreateBinderForm({
                   />
                 ))}
               </div>
-              <FieldDescription>
-                {m.binder_create_layout_locked()}
-              </FieldDescription>
+              <FieldDescription>{m.binder_create_layout_locked()}</FieldDescription>
             </FieldSet>
           )}
         />
@@ -186,14 +163,8 @@ function CreateBinderForm({
           name="colour"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="binder-colour">
-                {m.binder_editor_colour()}
-              </FieldLabel>
-              <BinderColourInput
-                id="binder-colour"
-                aria-invalid={fieldState.invalid}
-                {...field}
-              />
+              <FieldLabel htmlFor="binder-colour">{m.binder_editor_colour()}</FieldLabel>
+              <BinderColourInput id="binder-colour" aria-invalid={fieldState.invalid} {...field} />
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}
@@ -262,12 +233,8 @@ function LayoutOption({ layout, name, checked, onSelect }: LayoutOptionProps) {
           <span key={i} className="aspect-photocard rounded-[1px] bg-current" />
         ))}
       </span>
-      <span className="text-sm font-semibold text-foreground">
-        {binderLayoutLabel(layout)}
-      </span>
-      <span className="text-xs">
-        {m.binder_create_layout_pockets({ count: pocketsPerPage })}
-      </span>
+      <span className="text-sm font-semibold text-foreground">{binderLayoutLabel(layout)}</span>
+      <span className="text-xs">{m.binder_create_layout_pockets({ count: pocketsPerPage })}</span>
     </label>
   );
 }

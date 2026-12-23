@@ -1,9 +1,6 @@
 import ResetFilters from "@/components/collection/reset-filters";
 import { Skeleton } from "@/components/ui/skeleton";
-import type {
-  EventsFilters,
-  SetEventsFilters,
-} from "@/hooks/use-events-filters";
+import type { EventsFilters, SetEventsFilters } from "@/hooks/use-events-filters";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import EventsArtistFilter from "./filter-artist";
@@ -43,24 +40,16 @@ export default function EventsFiltersContainer({ filters, setFilters }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <EventsArtistFilter artist={filters.artist} onChange={setFilters} />
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[96px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[96px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[96px] border border-transparent dark:border-input" />
           }
         >
-          <EventsEraFilter
-            era={filters.era}
-            artist={filters.artist}
-            onChange={setFilters}
-          />
+          <EventsEraFilter era={filters.era} artist={filters.artist} onChange={setFilters} />
         </Suspense>
       </ErrorBoundary>
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[119px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[119px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[119px] border border-transparent dark:border-input" />

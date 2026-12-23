@@ -1,10 +1,6 @@
 import { db } from "@/lib/server/db";
 import type { DbOrTx } from "@/lib/server/db";
-import {
-  fetchStaffUsers,
-  staffUser,
-  staffUserFields,
-} from "@/lib/server/staff-users.server";
+import { fetchStaffUsers, staffUser, staffUserFields } from "@/lib/server/staff-users.server";
 import type { StaffUserRow } from "@/lib/server/staff-users.server";
 import type { StaffAuditQueryInput } from "@/lib/universal/schema/staff-audit";
 import type {
@@ -16,10 +12,7 @@ import type {
 import { parseRole } from "@apollo/auth";
 import { user } from "@apollo/database/auth";
 import { cosmoAccounts, staffAudit } from "@apollo/database/web/schema";
-import type {
-  StaffAuditDetail,
-  StaffAuditTargetType,
-} from "@apollo/database/web/types";
+import type { StaffAuditDetail, StaffAuditTargetType } from "@apollo/database/web/types";
 import { and, EmptyFilter, eq, gt, sql } from "drizzle-orm";
 
 const AUDIT_PAGE_SIZE = 50;
@@ -279,10 +272,7 @@ export async function fetchStaffAudit(input: StaffAuditQueryInput) {
       id: row.id,
       createdAt: row.createdAt,
       action: row.action,
-      staff:
-        row.staff === null
-          ? null
-          : { ...staffUser(row.staff), role: row.staff.role },
+      staff: row.staff === null ? null : { ...staffUser(row.staff), role: row.staff.role },
       report: row.report,
       detail: row.detail === null ? null : toAuditDetail(row.detail),
       target: toAuditTarget(row, users),
@@ -376,10 +366,7 @@ function toAuditDetail(detail: StaffAuditDetail): AdminAuditDetail | null {
  * have no name and sort last.
  */
 export async function fetchAuditStaff(): Promise<AuditStaffMember[]> {
-  const staffIds = db
-    .selectDistinct({ id: staffAudit.staffId })
-    .from(staffAudit)
-    .as("audit_staff");
+  const staffIds = db.selectDistinct({ id: staffAudit.staffId }).from(staffAudit).as("audit_staff");
   const staff = await db
     .select({
       id: staffIds.id,
@@ -401,10 +388,7 @@ export async function fetchAuditStaff(): Promise<AuditStaffMember[]> {
   return staff
     .map((row) => ({
       id: row.id,
-      user:
-        row.user === null
-          ? null
-          : staffUser({ ...row.user, cosmoAccount: row.cosmoAccount }),
+      user: row.user === null ? null : staffUser({ ...row.user, cosmoAccount: row.cosmoAccount }),
     }))
     .toSorted((a, b) =>
       a.user === null || b.user === null

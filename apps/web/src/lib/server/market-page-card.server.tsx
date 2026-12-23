@@ -2,10 +2,7 @@ import MarketPageCardImage from "@/components/og/market-page-card-image";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import { indexer } from "@/lib/server/db/indexer";
 import { fetchCardImages, renderOgCard } from "@/lib/server/og-card.server";
-import type {
-  MarketPageCard,
-  MarketPageCardObjekt,
-} from "@/lib/universal/market-page-card";
+import type { MarketPageCard, MarketPageCardObjekt } from "@/lib/universal/market-page-card";
 import { objektCode } from "@/lib/universal/og-card";
 import { collections } from "@apollo/database/indexer/schema";
 import { inArray } from "drizzle-orm";
@@ -97,10 +94,7 @@ export async function fetchMarketPageCard(): Promise<MarketPageCard> {
     )
     .comment({ fn: "fetchMarketPageCard" });
 
-  const cardObjekt = (
-    trade: FixedTrade,
-    objekt: FixedObjekt,
-  ): MarketPageCardObjekt => {
+  const cardObjekt = (trade: FixedTrade, objekt: FixedObjekt): MarketPageCardObjekt => {
     const front = fronts.find((row) => row.slug === objekt.slug);
     return {
       member: trade.member,

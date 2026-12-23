@@ -22,12 +22,6 @@ export function announceLinks() {
  * announces a change, so its account pickers and owner controls never name
  * an account the viewer unlinked there.
  */
-export function followLinks(
-  queryClient: QueryClient,
-  router: Pick<AnyRouter, "invalidate">,
-) {
-  linksChannel().addEventListener(
-    "message",
-    () => void refetchLinks(queryClient, router),
-  );
+export function followLinks(queryClient: QueryClient, router: Pick<AnyRouter, "invalidate">) {
+  linksChannel().addEventListener("message", () => void refetchLinks(queryClient, router));
 }

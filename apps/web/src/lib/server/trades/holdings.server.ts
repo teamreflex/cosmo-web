@@ -129,10 +129,7 @@ export function liveItem(editedListing?: string) {
     eq(tradeOfferItems.live, true),
     editedListing === undefined
       ? undefined
-      : or(
-          isNull(tradeOfferItems.listingId),
-          ne(tradeOfferItems.listingId, editedListing),
-        ),
+      : or(isNull(tradeOfferItems.listingId), ne(tradeOfferItems.listingId, editedListing)),
   );
 }
 
@@ -147,12 +144,7 @@ export async function readWebTokenFlags(
   tokenIds: readonly number[],
   editedListing?: string,
 ): Promise<TokenFlags> {
-  const flagsFor = await readSharedTokenFlags(
-    executor,
-    tokenIds,
-    [address],
-    editedListing,
-  );
+  const flagsFor = await readSharedTokenFlags(executor, tokenIds, [address], editedListing);
   return flagsFor(address);
 }
 
@@ -192,22 +184,13 @@ export async function readSharedTokenFlags(
           address: sql<string | null>`null`.as("address"),
         })
         .from(tradeOfferItems)
-        .where(
-          and(
-            liveItem(editedListing),
-            inArray(tradeOfferItems.tokenId, [...tokenIds]),
-          ),
-        ),
+        .where(and(liveItem(editedListing), inArray(tradeOfferItems.tokenId, [...tokenIds]))),
     );
-  const live = new Set(
-    rows.flatMap((row) => (row.address === null ? [row.tokenId] : [])),
-  );
+  const live = new Set(rows.flatMap((row) => (row.address === null ? [row.tokenId] : [])));
   return (address: string): TokenFlags => ({
     locked: new Set(
       rows.flatMap((row) =>
-        row.address !== null && isEqual(row.address, address)
-          ? [row.tokenId]
-          : [],
+        row.address !== null && isEqual(row.address, address) ? [row.tokenId] : [],
       ),
     ),
     live,
@@ -230,9 +213,7 @@ export async function countRangeMatches(
       counts: sql<number[]>`array[${sql.join(
         conditions
           // a single range's own count is its row's total
-          .flatMap((wheres) =>
-            wheres.length > 1 ? [or(...wheres), ...wheres] : wheres,
-          )
+          .flatMap((wheres) => (wheres.length > 1 ? [or(...wheres), ...wheres] : wheres))
           .map((where) => sql`count(*) filter (where ${where})`),
         sql`, `,
       )}]::int[]`,
@@ -281,9 +262,7 @@ function wantSlugs(wants: readonly TradeWant[]) {
  * something nobody could give, nor hide a dead range behind a live one.
  * The first bad row, in posted order, decides the refusal.
  */
-export async function resolveWants(
-  wants: ListingOptionTerms["wants"],
-): Promise<ResolvedWant[]> {
+export async function resolveWants(wants: ListingOptionTerms["wants"]): Promise<ResolvedWant[]> {
   const slugs = wantSlugs(wants);
   const ranges = wants.flatMap((want, index) =>
     want.kind === "range" ? [{ index, ranges: want.ranges }] : [],
@@ -295,9 +274,7 @@ export async function resolveWants(
   const counts = await countRangeMatches(ranges.map((row) => row.ranges));
 
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
-  const rangeCounts = new Map(
-    ranges.map(({ index }, position) => [index, counts[position]]),
-  );
+  const rangeCounts = new Map(ranges.map(({ index }, position) => [index, counts[position]]));
   const known = (slug: string) => {
     const objekt = bySlug.get(slug);
     if (!objekt) {
@@ -311,9 +288,7 @@ export async function resolveWants(
         return { kind: "exact", count: want.count, objekt: known(want.slug) };
       case "range":
         if (rangeCounts.get(index)?.perRange.includes(0)) {
-          throw new ExpectedError(
-            "listing_range_empty" satisfies TradeErrorCode,
-          );
+          throw new ExpectedError("listing_range_empty" satisfies TradeErrorCode);
         }
         return { kind: "range", count: want.count, ranges: [...want.ranges] };
       case "choice":
@@ -360,19 +335,12 @@ export async function unusableTokensAt(
       flag: sql<"locked" | "live">`'locked'`.as("flag"),
     })
     .from(lockedObjekts)
-    .where(
-      and(
-        inArray(lockedObjekts.address, [...addresses]),
-        eq(lockedObjekts.locked, true),
-      ),
-    )
+    .where(and(inArray(lockedObjekts.address, [...addresses]), eq(lockedObjekts.locked, true)))
     .unionAll(
       db
         .select({
           address: sql<string | null>`null`.as("address"),
-          tokenId: sql<number | null>`${tradeOfferItems.tokenId}`.as(
-            "token_id",
-          ),
+          tokenId: sql<number | null>`${tradeOfferItems.tokenId}`.as("token_id"),
           flag: sql<"locked" | "live">`'live'`.as("flag"),
         })
         .from(tradeOfferItems)
@@ -382,18 +350,14 @@ export async function unusableTokensAt(
             or(
               slugs.length ? inArray(tradeOfferItems.slug, slugs) : undefined,
               ...wants.flatMap((want) =>
-                want.kind === "range"
-                  ? want.ranges.map(itemRangeConditions)
-                  : [],
+                want.kind === "range" ? want.ranges.map(itemRangeConditions) : [],
               ),
             ),
           ),
         ),
     );
   const live = new Set(
-    rows.flatMap((row) =>
-      row.flag === "live" && row.tokenId !== null ? [row.tokenId] : [],
-    ),
+    rows.flatMap((row) => (row.flag === "live" && row.tokenId !== null ? [row.tokenId] : [])),
   );
   const locked = Map.groupBy(
     rows.flatMap((row) =>
@@ -416,9 +380,7 @@ export async function unusableTokensAt(
 function itemRangeConditions(filter: RangeFilter) {
   return and(
     // a member matches any member the item's collection names, as matchesRange() checks
-    ...(filter.member.length
-      ? [arrayOverlaps(tradeOfferItems.members, filter.member)]
-      : []),
+    ...(filter.member.length ? [arrayOverlaps(tradeOfferItems.members, filter.member)] : []),
     ...(
       [
         [tradeOfferItems.artist, filter.artist],
@@ -426,9 +388,7 @@ function itemRangeConditions(filter: RangeFilter) {
         [tradeOfferItems.class, filter.class],
         [tradeOfferItems.onOffline, filter.on_offline],
       ] as const
-    ).flatMap(([column, values]) =>
-      values.length ? [inArray(column, values)] : [],
-    ),
+    ).flatMap(([column, values]) => (values.length ? [inArray(column, values)] : [])),
   );
 }
 
@@ -460,10 +420,9 @@ export async function readCandidates(
         serial: objekts.serial,
         collectionId: objekts.collectionId,
         ...indexedAttributeColumns,
-        owned:
-          sql<number>`count(*) over (partition by ${objekts.collectionId})::int`
-            .mapWith(Number)
-            .as("owned"),
+        owned: sql<number>`count(*) over (partition by ${objekts.collectionId})::int`
+          .mapWith(Number)
+          .as("owned"),
         // left uncast, so Postgres can stop each partition at `n`
         rank: sql<number>`row_number() over (partition by ${objekts.collectionId} order by ${objekts.serial} desc, ${objekts.id}::int)`
           .mapWith(Number)
@@ -492,14 +451,12 @@ export async function readCandidates(
         .where(lte(usable.rank, n))
         // a stable order keeps each row's short count the same across refetches
         .orderBy(usable.collectionId, usable.rank)
-    ).map(
-      ({ tokenId, serial, collectionId, owned, rank: _, ...attributes }) => ({
-        tokenId: Number(tokenId),
-        serial,
-        collectionId,
-        owned,
-        attributes,
-      }),
-    )
+    ).map(({ tokenId, serial, collectionId, owned, rank: _, ...attributes }) => ({
+      tokenId: Number(tokenId),
+      serial,
+      collectionId,
+      owned,
+      attributes,
+    }))
   );
 }

@@ -18,12 +18,7 @@ export const chatRetentionTask = {
     const ended = db
       .select({ id: tradeOffers.id })
       .from(tradeOffers)
-      .where(
-        lt(
-          tradeOffers.endedAt,
-          sql`now() - make_interval(days => ${CHAT_RETENTION_DAYS})`,
-        ),
-      );
+      .where(lt(tradeOffers.endedAt, sql`now() - make_interval(days => ${CHAT_RETENTION_DAYS})`));
     const blanked = yield* db
       .update(tradeMessages)
       .set({ body: null })
@@ -36,9 +31,7 @@ export const chatRetentionTask = {
       )
       .returning({ id: tradeMessages.id });
     if (blanked.length > 0) {
-      yield* Effect.logInfo(
-        `chat-retention blanked ${blanked.length} messages`,
-      );
+      yield* Effect.logInfo(`chat-retention blanked ${blanked.length} messages`);
     }
   }),
 } satisfies ScheduledTask;

@@ -22,31 +22,12 @@ import { formatError } from "@/lib/client/errors";
 import { $deleteAccount } from "@/lib/functions/account";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery, removeViewerQueries } from "@/lib/queries/core";
-import {
-  type DeletionBlocked,
-  deletionBlockerCount,
-} from "@/lib/universal/account-deletion";
+import { type DeletionBlocked, deletionBlockerCount } from "@/lib/universal/account-deletion";
 import type { AccountErrorCode } from "@/lib/universal/errors/accounts";
 import { type PropsWithClassName, track } from "@/lib/utils";
-import {
-  IconBan,
-  IconLinkOff,
-  IconLoader2,
-  IconLogin2,
-  IconUserOff,
-} from "@tabler/icons-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
-import {
-  createFileRoute,
-  Link,
-  redirect,
-  useLocation,
-  useRouter,
-} from "@tanstack/react-router";
+import { IconBan, IconLinkOff, IconLoader2, IconLogin2, IconUserOff } from "@tabler/icons-react";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, redirect, useLocation, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -142,10 +123,7 @@ function RouteComponent() {
             description={m.delete_account_sign_in_required()}
           >
             {/* returns here, so the emailed token isn't lost */}
-            <SignIn
-              trigger={<Button>{m.auth_sign_in()}</Button>}
-              callbackURL={href}
-            />
+            <SignIn trigger={<Button>{m.auth_sign_in()}</Button>} callbackURL={href} />
           </Notice>
         ) : state.kind === "invalid" ? (
           <Notice
@@ -177,19 +155,14 @@ function RouteComponent() {
               <DeletionBlockerRows blockers={state.blockers} />
             </CardContent>
             <CardFooter className="justify-end">
-              <BackHome
-                variant="outline"
-                className="max-sm:h-11 max-sm:w-full"
-              />
+              <BackHome variant="outline" className="max-sm:h-11 max-sm:w-full" />
             </CardFooter>
           </Card>
         ) : (
           <Card>
             <CardHeader>
               <CardTitle>{m.delete_account_confirm_title()}</CardTitle>
-              <CardDescription>
-                {m.delete_account_finish_description()}
-              </CardDescription>
+              <CardDescription>{m.delete_account_finish_description()}</CardDescription>
             </CardHeader>
             <CardFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Link

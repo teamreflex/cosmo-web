@@ -56,10 +56,7 @@ export function possibleRequests(logsBloom: string, requests: LogRequest[]) {
  * A block that came empty is cleared by its header's bloom, or asked again by hash, which a node
  * without the block answers with an error instead of an empty list.
  */
-export async function assertLogsComplete(
-  ctx: ProcessorContext<Store>,
-  requests: LogRequest[],
-) {
+export async function assertLogsComplete(ctx: ProcessorContext<Store>, requests: LogRequest[]) {
   const unproven = ctx.blocks
     .filter((block) => block.logs.length === 0)
     .flatMap(({ header }) =>
@@ -69,30 +66,21 @@ export async function assertLogsComplete(
       })),
     );
 
-  const { failed, failure } = await settleAll(
-    unproven,
-    async ({ header, request }) => {
-      const topics = [
-        request.topic0,
-        request.topic1 ?? null,
-        request.topic2 ?? null,
-      ];
-      while (topics.at(-1) === null) {
-        topics.pop();
-      }
+  const { failed, failure } = await settleAll(unproven, async ({ header, request }) => {
+    const topics = [request.topic0, request.topic1 ?? null, request.topic2 ?? null];
+    while (topics.at(-1) === null) {
+      topics.pop();
+    }
 
-      const logs = LogsResult.parse(
-        await ctx._chain.client.call("eth_getLogs", [
-          { blockHash: header.hash, address: request.address, topics },
-        ]),
-      );
-      if (logs.length > 0) {
-        throw new Error(
-          `block ${header.height} has ${logs.length} logs the batch lacks`,
-        );
-      }
-    },
-  );
+    const logs = LogsResult.parse(
+      await ctx._chain.client.call("eth_getLogs", [
+        { blockHash: header.hash, address: request.address, topics },
+      ]),
+    );
+    if (logs.length > 0) {
+      throw new Error(`block ${header.height} has ${logs.length} logs the batch lacks`);
+    }
+  });
   const failedBlocks = failed.map(({ header }) => header.height);
 
   // fail hard so the batch is fetched again instead of committed without its logs

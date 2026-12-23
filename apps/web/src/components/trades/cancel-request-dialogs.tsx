@@ -6,11 +6,7 @@ import { $agreeCancel, $requestCancel } from "@/lib/functions/trades";
 import { track } from "@/lib/utils";
 import type { TradeSide } from "@apollo/database/web/types";
 import type { TradePart } from "@apollo/trades/lifecycle";
-import {
-  IconAlertCircle,
-  IconCheck,
-  IconInfoCircle,
-} from "@tabler/icons-react";
+import { IconAlertCircle, IconCheck, IconInfoCircle } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -44,10 +40,7 @@ type Line = { tone: "check" | "alert" | "info"; text: ReactNode };
 
 const lineIcons = {
   check: (
-    <IconCheck
-      aria-hidden
-      className="mt-0.5 size-4 shrink-0 text-teal-600 dark:text-teal-400"
-    />
+    <IconCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-teal-600 dark:text-teal-400" />
   ),
   alert: (
     <IconAlertCircle
@@ -55,12 +48,7 @@ const lineIcons = {
       className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
     />
   ),
-  info: (
-    <IconInfoCircle
-      aria-hidden
-      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-    />
-  ),
+  info: <IconInfoCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />,
 };
 
 // nothing sent or paid moves back with a cancel, which both dialogs warn of

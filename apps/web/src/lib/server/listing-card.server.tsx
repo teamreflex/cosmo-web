@@ -56,9 +56,7 @@ type Roster = {
  * offered, so a filled listing's card isn't empty. Undefined for an id that
  * isn't a listing.
  */
-export async function fetchListingCard(
-  id: string,
-): Promise<ListingCard | undefined> {
+export async function fetchListingCard(id: string): Promise<ListingCard | undefined> {
   const read = await readPublicListing(id);
   if (read === null) return undefined;
   const { listing } = read;
@@ -79,12 +77,7 @@ export async function fetchListingCard(
         ),
       ),
     ),
-    logos: new Map(
-      Object.entries(artists).map(([key, artist]) => [
-        key,
-        artist.logoImageUrl,
-      ]),
-    ),
+    logos: new Map(Object.entries(artists).map(([key, artist]) => [key, artist.logoImageUrl])),
   };
 
   const ratio = pillRatio(listing, listing.items.length);
@@ -112,9 +105,7 @@ export async function fetchListingCard(
  * their Apollo username, else "Deleted user", with their rating in the
  * feed's words when they have one.
  */
-function cardPoster(
-  listing: Pick<TradeListing, "poster" | "cosmoUsername" | "rep">,
-): CardPoster {
+function cardPoster(listing: Pick<TradeListing, "poster" | "cosmoUsername" | "rep">): CardPoster {
   const name = listing.cosmoUsername ?? listing.poster?.username;
   if (name === undefined) {
     return { kind: "deleted", name: m.common_deleted_user() };
@@ -150,18 +141,13 @@ function cardOffering(listing: TradeListing): CardOffering {
         // "each · open to offers", as the feed words a buy listing's price
         ...(posterPays.amount === null
           ? []
-          : [
-              [m.listing_payment_each_unit(), ...offerLines(posterPays)].join(
-                " · ",
-              ),
-            ]),
+          : [[m.listing_payment_each_unit(), ...offerLines(posterPays)].join(" · ")]),
         m.market_listings_buying_up_to({ count: listing.units.maxUnits }),
       ]),
     };
   }
   const pool = poolItems(listing);
-  const offered =
-    listing.state.status === "open" && pool.length > 0 ? pool : listing.items;
+  const offered = listing.state.status === "open" && pool.length > 0 ? pool : listing.items;
   return {
     kind: "objekts",
     objekts: offered
@@ -170,8 +156,7 @@ function cardOffering(listing: TradeListing): CardOffering {
     count: offered.length,
     serial: offered[0]?.serial ?? null,
     unit:
-      listing.units.kind === "pool" &&
-      hasRatio(listing.units.unitSize, listing.items.length)
+      listing.units.kind === "pool" && hasRatio(listing.units.unitSize, listing.items.length)
         ? listing.units.unitSize
         : null,
     payment: posterPays === null ? null : askingPriceText(posterPays),
@@ -215,10 +200,7 @@ function cardObjekt(
 ): CardObjekt {
   return {
     name: objektCardName(collection ?? attributes),
-    image:
-      collection === null
-        ? null
-        : getObjektFrontImageUrl(collection, "thumbnail"),
+    image: collection === null ? null : getObjektFrontImageUrl(collection, "thumbnail"),
     frame: collection === null ? null : parseColour(collection.backgroundColor),
   };
 }
@@ -255,16 +237,12 @@ function cardWant(want: ListingFeedWant, roster: Roster): CardWant {
  */
 function cardRange(filter: RangeFilter, roster: Roster): CardRange {
   const memberName = rangeMember([filter]);
-  const member =
-    memberName === null ? undefined : roster.members.get(memberName);
+  const member = memberName === null ? undefined : roster.members.get(memberName);
   const artist = rangeArtist([filter]);
   const [season, ...seasons] = filter.season;
   return {
     picture:
-      member?.photo ??
-      (artist === null
-        ? null
-        : (roster.logos.get(artist.toLowerCase()) ?? null)),
+      member?.photo ?? (artist === null ? null : (roster.logos.get(artist.toLowerCase()) ?? null)),
     color: member?.color ?? null,
     lead:
       filter.member.length > 0
@@ -281,11 +259,9 @@ function cardRange(filter: RangeFilter, roster: Roster): CardRange {
               text: m.listing_chip_seasons({ count: filter.season.length }),
               color: null,
             },
-    details: [
-      filter.collectionNo,
-      filter.class,
-      filter.on_offline.map(onOfflineLabel),
-    ].flatMap((values) => (values.length === 0 ? [] : [values.join(" / ")])),
+    details: [filter.collectionNo, filter.class, filter.on_offline.map(onOfflineLabel)].flatMap(
+      (values) => (values.length === 0 ? [] : [values.join(" / ")]),
+    ),
   };
 }
 
@@ -297,8 +273,5 @@ export async function renderListingCard(card: ListingCard) {
   const scene = cardScene(card, m.listing_slip_any_one_of());
   const sources = cardImages(card, scene);
   const { images, shown } = await fetchCardImages(sources.all, sources.ranges);
-  return await renderOgCard(
-    <ListingCardImage card={card} scene={scene} shown={shown} />,
-    images,
-  );
+  return await renderOgCard(<ListingCardImage card={card} scene={scene} shown={shown} />, images);
 }

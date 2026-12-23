@@ -15,18 +15,8 @@ export function estimateSerials(
 ): SerialUpdate[] {
   const serials =
     collection.kind === "sequential"
-      ? sequentialSerials(
-          collection.objekts,
-          collection.claimBlocks,
-          confirmations,
-          cutoff,
-        )
-      : reservedSerials(
-          collection.objekts,
-          collection.reservations,
-          confirmations,
-          cutoff,
-        );
+      ? sequentialSerials(collection.objekts, collection.claimBlocks, confirmations, cutoff)
+      : reservedSerials(collection.objekts, collection.reservations, confirmations, cutoff);
 
   return collection.objekts.flatMap((objekt) => {
     const serial = serials.get(objekt.tokenId);
@@ -53,10 +43,7 @@ export function estimateAbove(
 ): SerialUpdate[] {
   return estimateSerials(
     { kind: "sequential", objekts: [anchor, ...objekts], claimBlocks: [] },
-    new Map(confirmations).set(
-      anchor.tokenId,
-      confirmations.get(anchor.tokenId) ?? anchor.serial,
-    ),
+    new Map(confirmations).set(anchor.tokenId, confirmations.get(anchor.tokenId) ?? anchor.serial),
     cutoff,
   );
 }

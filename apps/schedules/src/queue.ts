@@ -10,10 +10,7 @@ import { Effect, Layer } from "effect";
  * - One loop per queue: the web database client has a single connection, so
  *   more would only wait on each other
  */
-export const createQueueWorker = <E, R>(
-  name: string,
-  take: Effect.Effect<void, E, R>,
-) =>
+export const createQueueWorker = <E, R>(name: string, take: Effect.Effect<void, E, R>) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       yield* Effect.logInfo(`Starting worker: ${name}`);

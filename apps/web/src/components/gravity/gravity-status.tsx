@@ -1,33 +1,19 @@
 import { m } from "@/i18n/messages";
 import type { LiveStatus } from "@/lib/client/gravity/types";
-import {
-  IconActivity,
-  IconCircleCheck,
-  IconClock,
-  IconLoader2,
-} from "@tabler/icons-react";
+import { IconActivity, IconCircleCheck, IconClock, IconLoader2 } from "@tabler/icons-react";
 
 type StatusProps = {
   liveStatus: LiveStatus;
   isRefreshing?: boolean;
 };
 
-export default function GravityStatus({
-  liveStatus,
-  isRefreshing = false,
-}: StatusProps) {
+export default function GravityStatus({ liveStatus, isRefreshing = false }: StatusProps) {
   const statusConfig = getStatusConfig();
   const config = statusConfig[liveStatus];
 
   return (
     <div className="flex items-center gap-2">
-      <span>
-        {isRefreshing ? (
-          <IconLoader2 className="size-4 animate-spin" />
-        ) : (
-          config.icon
-        )}
-      </span>
+      <span>{isRefreshing ? <IconLoader2 className="size-4 animate-spin" /> : config.icon}</span>
       <p className="text-sm font-semibold">{config.text}</p>
     </div>
   );

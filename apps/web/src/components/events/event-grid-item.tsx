@@ -11,10 +11,7 @@ type Props = {
 };
 
 export default function EventGridItem(props: Props) {
-  const collection = useMemo(
-    () => Objekt.fromIndexer(props.item),
-    [props.item],
-  );
+  const collection = useMemo(() => Objekt.fromIndexer(props.item), [props.item]);
 
   return (
     <ExpandableObjekt collection={collection} priority={props.priority}>

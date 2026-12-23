@@ -53,9 +53,7 @@ export async function remember<T>(
       return JSON.parse(cached) as T;
     }
 
-    const decoded = Schema.decodeUnknownExit(Schema.fromJsonString(schema))(
-      cached,
-    );
+    const decoded = Schema.decodeUnknownExit(Schema.fromJsonString(schema))(cached);
     if (Exit.isSuccess(decoded)) {
       return decoded.value;
     }
@@ -93,11 +91,7 @@ type ResponseCacheHeaders = {
  * Default cache headers for API responses, in order of priority.
  */
 export function cacheHeaders(cache: CacheHeaders) {
-  const tags = cache.tags
-    ? Array.isArray(cache.tags)
-      ? cache.tags
-      : [cache.tags]
-    : [];
+  const tags = cache.tags ? (Array.isArray(cache.tags) ? cache.tags : [cache.tags]) : [];
 
   const headers: ResponseCacheHeaders = {
     "Cache-Control": `public, max-age=${cache.browser ?? 30}, s-maxage=${cache.cdn}, stale-while-revalidate=30`,

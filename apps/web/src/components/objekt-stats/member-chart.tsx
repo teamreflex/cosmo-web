@@ -30,9 +30,7 @@ export default function MemberChart({ artists, data, selectedMembers }: Props) {
 
   // get all hours from data
   const hours = new Set(
-    Object.values(data).flatMap((breakdown) =>
-      breakdown.map((b) => b.timestamp),
-    ),
+    Object.values(data).flatMap((breakdown) => breakdown.map((b) => b.timestamp)),
   );
 
   const chartData = Array.from(hours).map((hour) => {
@@ -70,10 +68,7 @@ export default function MemberChart({ artists, data, selectedMembers }: Props) {
           tickFormatter={(value, index) => (index % 2 === 0 ? value : "")}
         />
         <YAxis tickLine={false} axisLine={false} tickMargin={8} />
-        <ChartTooltip
-          cursor={false}
-          content={<ChartTooltipContent indicator="dot" limit={10} />}
-        />
+        <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" limit={10} />} />
         {members.map((member) => (
           <Area
             key={member.id}

@@ -35,10 +35,7 @@ export default function MemberFilter({
   const displayArtistId = openArtistId ?? lastOpenArtistId;
   const displayArtist = selected.find((a) => a.id === displayArtistId);
 
-  function handleOpenChange(
-    open: boolean,
-    details: PopoverPrimitive.Root.ChangeEventDetails,
-  ) {
+  function handleOpenChange(open: boolean, details: PopoverPrimitive.Root.ChangeEventDetails) {
     if (open) return;
     /**
      * A press on the open artist's own logo toggles it closed in handleOpen,
@@ -47,9 +44,8 @@ export default function MemberFilter({
     if (
       details.reason === "outside-press" &&
       details.event.target instanceof Element &&
-      details.event.target
-        .closest("[data-artist-trigger]")
-        ?.getAttribute("data-artist-id") === openArtistId
+      details.event.target.closest("[data-artist-trigger]")?.getAttribute("data-artist-id") ===
+        openArtistId
     ) {
       details.cancel();
       return;
@@ -71,11 +67,7 @@ export default function MemberFilter({
 
     // if we just closed (within 300ms) and clicking the same artist that was open,
     // this is part of the close event, ignore it
-    if (
-      openArtistId === null &&
-      lastOpenArtistId === artistId &&
-      timeSinceClose < 300
-    ) {
+    if (openArtistId === null && lastOpenArtistId === artistId && timeSinceClose < 300) {
       return;
     }
 

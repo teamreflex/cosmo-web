@@ -1,9 +1,5 @@
 import { m } from "@/i18n/messages";
-import {
-  listingTypesOfListing,
-  pillRatio,
-  posterName,
-} from "@/lib/client/trade-listings";
+import { listingTypesOfListing, pillRatio, posterName } from "@/lib/client/trade-listings";
 import {
   askingCards,
   askingFullLines,
@@ -12,16 +8,9 @@ import {
   offeringLines,
   slipHides,
 } from "@/lib/universal/listing-slip";
-import type {
-  ListingFeedRow as FeedRow,
-  ListingSlip,
-} from "@/lib/universal/trade-listings";
+import type { ListingFeedRow as FeedRow, ListingSlip } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
-import {
-  IconArrowDown,
-  IconArrowRight,
-  IconChevronDown,
-} from "@tabler/icons-react";
+import { IconArrowDown, IconArrowRight, IconChevronDown } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import FeedbackBadge from "../feedback/feedback-badge";
@@ -105,13 +94,8 @@ export function ListingSlipRow({
   const types = listingTypesOfListing(row).map((type) => (
     <ListingTypeBadge key={type} type={type} />
   ));
-  const toggleLabel = open
-    ? m.listing_slip_show_less()
-    : m.listing_slip_show_all();
-  const chevron = cn(
-    "transition-transform motion-reduce:transition-none",
-    open && "rotate-180",
-  );
+  const toggleLabel = open ? m.listing_slip_show_less() : m.listing_slip_show_all();
+  const chevron = cn("transition-transform motion-reduce:transition-none", open && "rotate-180");
   const toggle = {
     "aria-expanded": open,
     "aria-controls": `${giveId} ${getId}`,
@@ -182,11 +166,7 @@ export function ListingSlipRow({
           time={
             <>
               <span className="md:hidden">{"· "}</span>
-              <Timestamp
-                date={row.bumpedAt}
-                relative="narrow"
-                className="whitespace-nowrap"
-              />
+              <Timestamp date={row.bumpedAt} relative="narrow" className="whitespace-nowrap" />
             </>
           }
           end={children}

@@ -20,11 +20,7 @@ export function validateAssignment(
     if (tokenIds.length !== want.count) return false;
     for (const tokenId of tokenIds) {
       const objekt = attributes.get(tokenId);
-      if (
-        seen.has(tokenId) ||
-        objekt === undefined ||
-        !fitsWant(want, objekt)
-      ) {
+      if (seen.has(tokenId) || objekt === undefined || !fitsWant(want, objekt)) {
         return false;
       }
       seen.add(tokenId);

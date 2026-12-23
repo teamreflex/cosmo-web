@@ -1,13 +1,8 @@
 import { m } from "@/i18n/messages";
-import {
-  type MarketListedWindow,
-  marketListedWindows,
-} from "@/lib/universal/market";
+import { type MarketListedWindow, marketListedWindows } from "@/lib/universal/market";
 import { getRouteApi } from "@tanstack/react-router";
 import FilterChip from "../collection/filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "../collection/single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "../collection/single-select-list";
 
 const route = getRouteApi("/market/collections");
 
@@ -45,19 +40,12 @@ export default function MarketListedFilter() {
   return (
     <FilterChip
       label={m.filter_listed()}
-      valueLabel={
-        value === "any" ? m.filter_value_all() : labelMap[value].toLowerCase()
-      }
+      valueLabel={value === "any" ? m.filter_value_all() : labelMap[value].toLowerCase()}
       active={value !== "any"}
       width={200}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

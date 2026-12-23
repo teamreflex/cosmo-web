@@ -4,10 +4,7 @@ import {
   requireLinkedAddress,
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
-import {
-  authenticatedMiddleware,
-  authMiddleware,
-} from "@/lib/server/middlewares";
+import { authenticatedMiddleware, authMiddleware } from "@/lib/server/middlewares";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
 import {
@@ -20,15 +17,8 @@ import {
   refuseUnchangedCounter,
 } from "@/lib/server/trades/claim.server";
 import { counterableOffer } from "@/lib/server/trades/counter.server";
-import {
-  readListingViewer,
-  readPublicListing,
-} from "@/lib/server/trades/detail.server";
-import {
-  countRangeMatches,
-  liveItem,
-  readTokenStates,
-} from "@/lib/server/trades/holdings.server";
+import { readListingViewer, readPublicListing } from "@/lib/server/trades/detail.server";
+import { countRangeMatches, liveItem, readTokenStates } from "@/lib/server/trades/holdings.server";
 import {
   checkTerms,
   editedListing,
@@ -58,10 +48,7 @@ import {
   refusePoster,
 } from "@/lib/server/trades/trade.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
-import {
-  postListingInputSchema,
-  tradeListingInputSchema,
-} from "@/lib/universal/schema/trades";
+import { postListingInputSchema, tradeListingInputSchema } from "@/lib/universal/schema/trades";
 import {
   type ListingViewer,
   type ListingWriteResult,
@@ -189,11 +176,7 @@ export const $editListing = createServerFn({ method: "POST" })
           seen.map((offer) => offer.toUserId),
         );
         const offers = await lockListingOffers(tx, seen);
-        const [listing] = await ownListing(
-          tx,
-          actor.userId,
-          data.listingId,
-        ).for("update");
+        const [listing] = await ownListing(tx, actor.userId, data.listingId).for("update");
         refuseEdit(listing);
         await refuseUnitsChange(tx, listing, data.units);
         const locked = new Set(offers.map((offer) => offer.id));
@@ -216,25 +199,12 @@ export const $editListing = createServerFn({ method: "POST" })
           .where(eq(tradeOffers.id, data.listingId));
         await tx
           .delete(tradeOfferItems)
-          .where(
-            and(
-              eq(tradeOfferItems.offerId, data.listingId),
-              isNull(tradeOfferItems.leftAt),
-            ),
-          );
-        await tx
-          .delete(tradeListingWants)
-          .where(eq(tradeListingWants.listingId, data.listingId));
+          .where(and(eq(tradeOfferItems.offerId, data.listingId), isNull(tradeOfferItems.leftAt)));
+        await tx.delete(tradeListingWants).where(eq(tradeListingWants.listingId, data.listingId));
         await insertTerms(tx, data.listingId, terms);
         return {
           result: { kind: "saved", listingId: data.listingId },
-          ended: await endListingOffers(
-            tx,
-            actor.userId,
-            offers,
-            users,
-            "edit",
-          ),
+          ended: await endListingOffers(tx, actor.userId, offers, users, "edit"),
         };
       },
     );
@@ -359,12 +329,7 @@ export const $claimListing = createServerFn({ method: "POST" })
     };
     const preflight = await preflightClaim(sender, data);
     const claim = await db.transaction(async (tx) =>
-      insertClaim(
-        tx,
-        actor,
-        preflight,
-        await lockAndRecheck(tx, sender, preflight),
-      ),
+      insertClaim(tx, actor, preflight, await lockAndRecheck(tx, sender, preflight)),
     );
     await publishTradeUpdates([claim.tradeId]);
     return claim;
@@ -390,10 +355,7 @@ export const $counterListingOffer = createServerFn({ method: "POST" })
     const { claimer } = offer;
     const links = await getCosmoLinks(db, userId);
     // the caller still holds their own pinned account
-    requireHeldAddress(
-      links,
-      offer.by === "from" ? parties.fromAddress : claimer.address,
-    );
+    requireHeldAddress(links, offer.by === "from" ? parties.fromAddress : claimer.address);
     const sender: ClaimSender =
       offer.by === "from"
         ? { by: "from", claimer, countered: tradeId }
@@ -481,15 +443,11 @@ export const $fetchTradeTokenStates = createServerFn({ method: "GET" })
         flag: sql<"locked" | "live">`'locked'`.as("flag"),
       })
       .from(lockedObjekts)
-      .where(
-        and(eq(lockedObjekts.address, address), eq(lockedObjekts.locked, true)),
-      )
+      .where(and(eq(lockedObjekts.address, address), eq(lockedObjekts.locked, true)))
       .union(
         db
           .select({
-            tokenId: sql<number | null>`${tradeOfferItems.tokenId}`.as(
-              "token_id",
-            ),
+            tokenId: sql<number | null>`${tradeOfferItems.tokenId}`.as("token_id"),
             flag: sql<"locked" | "live">`'live'`.as("flag"),
           })
           .from(tradeOfferItems)
@@ -497,10 +455,7 @@ export const $fetchTradeTokenStates = createServerFn({ method: "GET" })
           .where(
             and(
               liveItem(edited),
-              or(
-                eq(tradeOffers.fromAddress, address),
-                eq(tradeOffers.toAddress, address),
-              ),
+              or(eq(tradeOffers.fromAddress, address), eq(tradeOffers.toAddress, address)),
             ),
           ),
       )
@@ -530,11 +485,7 @@ export const $fetchOfferedTokenRefusals = createServerFn({ method: "GET" })
     const address = await requireLinkedAddress(db, userId, data.address);
     return tokenRefusals(
       data.tokenIds,
-      await readTokenStates(
-        address,
-        data.tokenIds,
-        await editedListing(userId, data.listingId),
-      ),
+      await readTokenStates(address, data.tokenIds, await editedListing(userId, data.listingId)),
       address,
     );
   });
@@ -549,10 +500,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
   .validator(tradeListingInputSchema)
   .middleware([authMiddleware])
   .handler(
-    async ({
-      data,
-      context,
-    }): Promise<{ listing: TradeListing; viewer: ListingViewer } | null> => {
+    async ({ data, context }): Promise<{ listing: TradeListing; viewer: ListingViewer } | null> => {
       const read = await readPublicListing(data.listingId);
       if (read === null) return null;
       const { listing, poster } = read;
@@ -567,9 +515,7 @@ export const $fetchTradeListing = createServerFn({ method: "GET" })
             units: listing.units,
             options: listing.options,
             pool: poolItems(listing).map((item) => item.tokenId),
-            free: listing.items.filter(
-              (item) => item.availability.kind === "free",
-            ).length,
+            free: listing.items.filter((item) => item.availability.kind === "free").length,
             posterRefusal: poster.refusal,
           },
           context.session?.user.id,

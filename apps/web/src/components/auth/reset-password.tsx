@@ -53,10 +53,7 @@ export default function ResetPassword({ token }: Props) {
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex w-full flex-col gap-2"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex w-full flex-col gap-2">
       <Controller
         control={form.control}
         name="password"

@@ -1,9 +1,6 @@
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
-import {
-  validateEraSlug,
-  validateEventSlug,
-} from "@/lib/server/events/actions.server";
+import { validateEraSlug, validateEventSlug } from "@/lib/server/events/actions.server";
 import { extractDominantColor } from "@/lib/server/events/color-extraction.server";
 import {
   fetchSpotifyAlbum,
@@ -29,18 +26,7 @@ import { collectionData, eras, events } from "@apollo/database/web/schema";
 import { eventTypeKeys } from "@apollo/database/web/types";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import {
-  and,
-  arrayContains,
-  asc,
-  desc,
-  eq,
-  gt,
-  inArray,
-  lt,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, arrayContains, asc, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import * as z from "zod";
 
 /**
@@ -170,9 +156,7 @@ export const $updateEvent = createServerFn({ method: "POST" })
       await validateEventSlug(updateData.slug, id);
     }
 
-    const dominantColor = await extractDominantColor(
-      updateData.imageUrl || null,
-    );
+    const dominantColor = await extractDominantColor(updateData.imageUrl || null);
 
     const [event] = await db
       .update(events)
@@ -344,20 +328,18 @@ export const $fetchEras = createServerFn({ method: "GET" })
 /**
  * Fetches all eras with minimal data for filters.
  */
-export const $fetchErasForFilter = createServerFn({ method: "GET" }).handler(
-  async () => {
-    return db
-      .select({
-        id: eras.id,
-        name: eras.name,
-        imageUrl: eras.imageUrl,
-        spotifyAlbumArt: eras.spotifyAlbumArt,
-        artist: eras.artist,
-      })
-      .from(eras)
-      .orderBy(asc(eras.startDate));
-  },
-);
+export const $fetchErasForFilter = createServerFn({ method: "GET" }).handler(async () => {
+  return db
+    .select({
+      id: eras.id,
+      name: eras.name,
+      imageUrl: eras.imageUrl,
+      spotifyAlbumArt: eras.spotifyAlbumArt,
+      artist: eras.artist,
+    })
+    .from(eras)
+    .orderBy(asc(eras.startDate));
+});
 
 const PER_PAGE_ADMIN = 24;
 
@@ -381,10 +363,7 @@ export const $fetchAdminEras = createServerFn({ method: "GET" })
     const lastEra = rows[rows.length - 1];
     return {
       eras: rows,
-      nextCursor:
-        rows.length === PER_PAGE_ADMIN
-          ? lastEra?.createdAt.toISOString()
-          : undefined,
+      nextCursor: rows.length === PER_PAGE_ADMIN ? lastEra?.createdAt.toISOString() : undefined,
     };
   });
 
@@ -409,10 +388,7 @@ export const $fetchAdminEvents = createServerFn({ method: "GET" })
     const lastEvent = rows[rows.length - 1];
     return {
       events: rows,
-      nextCursor:
-        rows.length === PER_PAGE_ADMIN
-          ? lastEvent?.createdAt.toISOString()
-          : undefined,
+      nextCursor: rows.length === PER_PAGE_ADMIN ? lastEvent?.createdAt.toISOString() : undefined,
     };
   });
 
@@ -474,9 +450,7 @@ export const $fetchPaginatedEvents = createServerFn({ method: "GET" })
       conditions.push(eq(events.eraId, data.era));
     }
     if (data.season?.length) {
-      conditions.push(
-        or(...data.season.map((s) => arrayContains(events.seasons, [s]))),
-      );
+      conditions.push(or(...data.season.map((s) => arrayContains(events.seasons, [s]))));
     }
     if (data.eventType) {
       conditions.push(eq(events.eventType, data.eventType));
@@ -507,9 +481,7 @@ export const $fetchPaginatedEvents = createServerFn({ method: "GET" })
 
     const hasNext = allEvents.length === PER_PAGE_EVENTS;
     const lastEvent = allEvents[allEvents.length - 1];
-    const nextStartAfter = hasNext
-      ? lastEvent?.startDate?.toISOString()
-      : undefined;
+    const nextStartAfter = hasNext ? lastEvent?.startDate?.toISOString() : undefined;
 
     return {
       events: allEvents,

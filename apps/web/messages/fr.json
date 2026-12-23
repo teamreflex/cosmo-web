@@ -421,11 +421,7 @@
   "feedback_badge_positive": "{percent} positives",
   "feedback_badge_ratings": [
     {
-      "declarations": [
-        "input count",
-        "input formatted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input formatted", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "{formatted} évaluation",
@@ -1320,11 +1316,7 @@
   ],
   "profile_cosmo_accounts_aria": [
     {
-      "declarations": [
-        "input count",
-        "input names",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input names", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Compte COSMO vérifié : {names}",
@@ -3291,11 +3283,7 @@
   "listing_composer_ratio_each_offer": "Chaque échange, c'est {#b}{give}{/b} des objekts que vous proposez.",
   "listing_composer_ratio_times_offer": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=one": "Avec {offered} objekts proposés, les gens peuvent échanger une fois, en choisissant lesquels des vôtres ils reçoivent. Réglez-le sur {offered} pour tout échanger d'un coup.",

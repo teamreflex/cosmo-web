@@ -54,12 +54,8 @@ export const FIGURE_CARD = {
  * card on one line.
  */
 export function figureSize(figures: string[]) {
-  const room =
-    FIGURE_CARD.width - 2 * FIGURE_CARD.padding - 2 * FIGURE_CARD.border;
-  return Math.min(
-    64,
-    ...figures.map((figure) => Math.floor(room / bodyWidth(figure))),
-  );
+  const room = FIGURE_CARD.width - 2 * FIGURE_CARD.padding - 2 * FIGURE_CARD.border;
+  return Math.min(64, ...figures.map((figure) => Math.floor(room / bodyWidth(figure))));
 }
 
 /**
@@ -80,10 +76,7 @@ export const ARTIST_BAR = {
  */
 export function segmentContent(width: number, name: string) {
   const room = width - 2 * ARTIST_BAR.padding - 2 * ARTIST_BAR.border;
-  if (
-    room >=
-    ARTIST_BAR.logo + ARTIST_BAR.logoGap + bodyWidth(name) * ARTIST_BAR.nameSize
-  ) {
+  if (room >= ARTIST_BAR.logo + ARTIST_BAR.logoGap + bodyWidth(name) * ARTIST_BAR.nameSize) {
     return "logo-name";
   }
   return room >= ARTIST_BAR.logo ? "logo" : "empty";

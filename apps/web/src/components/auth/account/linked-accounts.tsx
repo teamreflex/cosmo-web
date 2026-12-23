@@ -1,9 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { LinkedAccount, Provider } from "@/hooks/use-account";
 import {
   linkedAccountSchema,
@@ -30,18 +26,13 @@ export default function LinkedAccounts() {
     return parsed.success ? [parsed.data] : [];
   });
   const linkableProviders = providers.filter(
-    (providerId) =>
-      !oauthAccounts.some((account) => account.providerId === providerId),
+    (providerId) => !oauthAccounts.some((account) => account.providerId === providerId),
   );
 
   return (
     <div className="flex flex-col gap-2">
       {oauthAccounts.map((account) => (
-        <LinkedAccountItem
-          key={account.id}
-          account={account}
-          disabled={data.length === 1}
-        />
+        <LinkedAccountItem key={account.id} account={account} disabled={data.length === 1} />
       ))}
 
       {linkableProviders.map((providerId) => (
@@ -66,9 +57,7 @@ function LinkedAccountItem(props: LinkedAccountItemProps) {
       <provider.icon className="h-4 w-4 shrink-0" />
       <div className="flex grow items-center gap-2 text-sm">
         <span>{provider.label}</span>
-        <span className="text-xs text-muted-foreground">
-          {props.account.accountId}
-        </span>
+        <span className="text-xs text-muted-foreground">{props.account.accountId}</span>
       </div>
       <Tooltip>
         <TooltipTrigger
@@ -82,15 +71,9 @@ function LinkedAccountItem(props: LinkedAccountItemProps) {
             />
           }
         >
-          {status === "pending" ? (
-            <IconLoader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <IconUnlink />
-          )}
+          {status === "pending" ? <IconLoader2 className="h-4 w-4 animate-spin" /> : <IconUnlink />}
         </TooltipTrigger>
-        <TooltipContent>
-          {m.linked_accounts_unlink({ provider: provider.label })}
-        </TooltipContent>
+        <TooltipContent>{m.linked_accounts_unlink({ provider: provider.label })}</TooltipContent>
       </Tooltip>
     </div>
   );
@@ -117,11 +100,7 @@ function LinkNewAccount(props: LinkNewAccountProps) {
         disabled={status === "pending"}
         aria-label={m.aria_link_account()}
       >
-        {status === "pending" ? (
-          <IconLoader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <IconLink />
-        )}
+        {status === "pending" ? <IconLoader2 className="h-4 w-4 animate-spin" /> : <IconLink />}
       </Button>
     </div>
   );

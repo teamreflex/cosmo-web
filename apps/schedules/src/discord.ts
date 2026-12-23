@@ -1,25 +1,10 @@
 import { DatabaseIndexer } from "@/db-indexer";
 import { collections, objekts } from "@apollo/database/indexer/schema";
-import {
-  cosmoAccounts,
-  tradeOfferItems,
-  user,
-} from "@apollo/database/web/schema";
+import { cosmoAccounts, tradeOfferItems, user } from "@apollo/database/web/schema";
 import { DatabaseWeb } from "@apollo/services/database-web";
-import {
-  type DisputeAlert,
-  disputeWebhookRequest,
-} from "@apollo/trades/disputes";
+import { type DisputeAlert, disputeWebhookRequest } from "@apollo/trades/disputes";
 import { and, asc, eq, inArray } from "drizzle-orm";
-import {
-  Config,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Redacted,
-} from "effect";
+import { Config, Context, Duration, Effect, Layer, Option, Redacted } from "effect";
 import { FetchHttpClient, HttpBody, HttpClient } from "effect/http";
 
 /**
@@ -29,17 +14,13 @@ import { FetchHttpClient, HttpBody, HttpClient } from "effect/http";
  */
 export class Discord extends Context.Service<Discord>()("app/Discord", {
   make: Effect.gen(function* () {
-    const webhook = yield* Config.option(
-      Config.Redacted("DISCORD_DISPUTE_WEBHOOK_URL"),
-    );
+    const webhook = yield* Config.option(Config.Redacted("DISCORD_DISPUTE_WEBHOOK_URL"));
     if (Option.isNone(webhook)) {
       return { alertDispute: (_alert: DisputeAlert) => Effect.void };
     }
 
     const baseUrl = yield* Config.URL("BASE_URL");
-    const client = (yield* HttpClient.HttpClient).pipe(
-      HttpClient.filterStatusOk,
-    );
+    const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
 
     /**
      * Reads the dispute's parties and items, then posts it. Call it after the
@@ -63,10 +44,7 @@ export class Discord extends Context.Service<Discord>()("app/Discord", {
           .from(user)
           .leftJoin(
             cosmoAccounts,
-            and(
-              eq(cosmoAccounts.userId, user.id),
-              eq(cosmoAccounts.isPrimary, true),
-            ),
+            and(eq(cosmoAccounts.userId, user.id), eq(cosmoAccounts.isPrimary, true)),
           )
           .where(inArray(user.id, userIds));
         const items = yield* db
@@ -90,9 +68,7 @@ export class Discord extends Context.Service<Discord>()("app/Discord", {
 
         // the indexer's ids are text; web stores them as integers
         const tokenIds = items.flatMap((item) =>
-          [item.tokenId, item.substituteTokenId].flatMap((id) =>
-            id === null ? [] : [String(id)],
-          ),
+          [item.tokenId, item.substituteTokenId].flatMap((id) => (id === null ? [] : [String(id)])),
         );
         const tokens =
           tokenIds.length === 0
@@ -104,28 +80,19 @@ export class Discord extends Context.Service<Discord>()("app/Discord", {
                   collectionNo: collections.collectionNo,
                 })
                 .from(objekts)
-                .innerJoin(
-                  collections,
-                  eq(objekts.collectionId, collections.id),
-                )
+                .innerJoin(collections, eq(objekts.collectionId, collections.id))
                 .where(inArray(objekts.id, tokenIds));
 
-        const party = (userId: string | null) =>
-          parties.find((row) => row.id === userId) ?? null;
+        const party = (userId: string | null) => parties.find((row) => row.id === userId) ?? null;
         const request = yield* Effect.try(() =>
-          disputeWebhookRequest(
-            Redacted.value(webhook.value),
-            baseUrl.href,
-            alert,
-            {
-              parties: {
-                from: party(alert.fromUserId),
-                to: party(alert.toUserId),
-              },
-              items,
-              tokens: new Map(tokens.map((token) => [Number(token.id), token])),
+          disputeWebhookRequest(Redacted.value(webhook.value), baseUrl.href, alert, {
+            parties: {
+              from: party(alert.fromUserId),
+              to: party(alert.toUserId),
             },
-          ),
+            items,
+            tokens: new Map(tokens.map((token) => [Number(token.id), token])),
+          }),
         );
         yield* client
           .post(request.url, { body: HttpBody.jsonUnsafe(request.body) })
@@ -141,7 +108,5 @@ export class Discord extends Context.Service<Discord>()("app/Discord", {
     return { alertDispute };
   }),
 }) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(FetchHttpClient.layer),
-  );
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(FetchHttpClient.layer));
 }

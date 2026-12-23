@@ -1,8 +1,5 @@
 import { Effect } from "effect";
-import {
-  CosmoArtistListSchema,
-  CosmoArtistWithMembersBFFSchema,
-} from "../schema/artists";
+import { CosmoArtistListSchema, CosmoArtistWithMembersBFFSchema } from "../schema/artists";
 import { type ValidArtist, validArtists } from "../types/common";
 import { bearer, cosmoClient, decodeBody } from "./http";
 
@@ -10,9 +7,7 @@ import { bearer, cosmoClient, decodeBody } from "./http";
  * Fetch the artists within COSMO that the app knows. One it doesn't know yet
  * is left out with a warning, so a new artist never fails the whole list.
  */
-export const fetchArtists = Effect.fn("Cosmo.fetchArtists")(function* (
-  token: string,
-) {
+export const fetchArtists = Effect.fn("Cosmo.fetchArtists")(function* (token: string) {
   const client = yield* cosmoClient;
   const listed = yield* client
     .get("/bff/v3/artists", { headers: bearer(token) })
@@ -47,9 +42,7 @@ export const fetchArtist = Effect.fn("Cosmo.fetchArtist")(function* (
  * Fetch every artist with full member data. The list endpoint only returns
  * summaries, so each artist is fetched individually for the .id field.
  */
-export const fetchAllArtists = Effect.fn("Cosmo.fetchAllArtists")(function* (
-  token: string,
-) {
+export const fetchAllArtists = Effect.fn("Cosmo.fetchAllArtists")(function* (token: string) {
   const artistList = yield* fetchArtists(token);
   return yield* Effect.all(
     artistList.map((artist) => fetchArtist(token, artist.name)),

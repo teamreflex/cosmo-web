@@ -15,9 +15,7 @@ describe("substituteSource", () => {
       substituteSource(
         "0x8F3C000000000000000000000000000000a1d2",
         sender,
-        new Map([
-          ["0x8f3c000000000000000000000000000000a1d2", { username: "alt" }],
-        ]),
+        new Map([["0x8f3c000000000000000000000000000000a1d2", { username: "alt" }]]),
       ),
     ).toEqual({
       kind: "known",
@@ -27,11 +25,7 @@ describe("substituteSource", () => {
 
   test("a copy from an address nobody linked", () => {
     expect(
-      substituteSource(
-        "0x51b70000000000000000000000000000000009ce",
-        sender,
-        new Map(),
-      ),
+      substituteSource("0x51b70000000000000000000000000000000009ce", sender, new Map()),
     ).toEqual({
       kind: "unknown",
       address: "0x51b70000000000000000000000000000000009ce",

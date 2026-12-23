@@ -14,10 +14,7 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/")({
        */
       GET: async ({ request, params }) => {
         if (!(await verifyRequestApiKey(request))) {
-          return Response.json(
-            { error: "invalid authorization" },
-            { status: 401 },
-          );
+          return Response.json({ error: "invalid authorization" }, { status: 401 });
         }
 
         const { searchParams } = new URL(request.url);

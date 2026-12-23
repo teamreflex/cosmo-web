@@ -18,9 +18,7 @@ export default function SerialConfirmationsTable() {
 
   if (data.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        {m.admin_serials_empty()}
-      </p>
+      <p className="py-8 text-center text-sm text-muted-foreground">{m.admin_serials_empty()}</p>
     );
   }
 
@@ -31,12 +29,8 @@ export default function SerialConfirmationsTable() {
           <TableRow>
             <TableHead>{m.admin_serials_token_id()}</TableHead>
             <TableHead>{m.admin_serials_collection()}</TableHead>
-            <TableHead className="text-right">
-              {m.admin_serials_confirmed_serial()}
-            </TableHead>
-            <TableHead className="text-right">
-              {m.admin_serials_stored_serial()}
-            </TableHead>
+            <TableHead className="text-right">{m.admin_serials_confirmed_serial()}</TableHead>
+            <TableHead className="text-right">{m.admin_serials_stored_serial()}</TableHead>
             <TableHead>{m.admin_serials_confirmed_by()}</TableHead>
             <TableHead>{m.admin_serials_confirmed_at()}</TableHead>
             <TableHead className="w-0" />
@@ -47,26 +41,20 @@ export default function SerialConfirmationsTable() {
             <TableRow key={row.tokenId}>
               <TableCell className="font-mono text-xs">{row.tokenId}</TableCell>
               <TableCell>{row.objekt?.slug ?? "—"}</TableCell>
-              <TableCell className="text-right tabular-nums">
-                {row.confirmedSerial}
-              </TableCell>
+              <TableCell className="text-right tabular-nums">{row.confirmedSerial}</TableCell>
               <TableCell className="text-right tabular-nums">
                 {row.objekt === null ? (
                   "—"
                 ) : (
                   <div className="flex items-center justify-end gap-2">
                     {row.objekt.serial !== row.confirmedSerial && (
-                      <Badge variant="outline">
-                        {m.admin_serials_pending()}
-                      </Badge>
+                      <Badge variant="outline">{m.admin_serials_pending()}</Badge>
                     )}
                     <span>{row.objekt.serial}</span>
                   </div>
                 )}
               </TableCell>
-              <TableCell>
-                {row.confirmedBy?.username ?? row.confirmedBy?.id ?? "—"}
-              </TableCell>
+              <TableCell>{row.confirmedBy?.username ?? row.confirmedBy?.id ?? "—"}</TableCell>
               <TableCell>
                 <Timestamp
                   date={row.confirmedAt}

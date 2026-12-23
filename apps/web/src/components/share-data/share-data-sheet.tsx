@@ -44,10 +44,7 @@ export default function ShareDataSheet() {
       }}
     >
       <SheetTrigger render={<Button />}>{m.common_start()}</SheetTrigger>
-      <SheetContent
-        keepMounted={opened}
-        className="gap-0 overflow-y-auto sm:max-w-md"
-      >
+      <SheetContent keepMounted={opened} className="gap-0 overflow-y-auto sm:max-w-md">
         <SheetHeader className="border-b p-5">
           <SheetTitle>{m.share_data_title()}</SheetTitle>
           <SheetDescription>{m.share_data_explanation()}</SheetDescription>
@@ -63,11 +60,7 @@ export default function ShareDataSheet() {
                 </div>
               }
             >
-              <CandidateSelect
-                onContinue={(selection) =>
-                  setState({ step: "auth", selection })
-                }
-              />
+              <CandidateSelect onContinue={(selection) => setState({ step: "auth", selection })} />
             </Suspense>
           )}
 
@@ -100,11 +93,7 @@ function CandidateSelect({ onContinue }: CandidateSelectProps) {
   const { data: candidates } = useSuspenseQuery(scrapeCandidatesQuery);
 
   if (candidates.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        {m.share_data_nothing_needed()}
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">{m.share_data_nothing_needed()}</p>;
   }
 
   return <SelectStep candidates={candidates} onContinue={onContinue} />;

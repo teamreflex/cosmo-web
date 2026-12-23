@@ -3,15 +3,8 @@ import { Hr, Link } from "react-email";
 import type { NotificationItem } from "../content";
 import { Layout } from "./_components/layout";
 import type { RenderConfig } from "./_components/layout";
-import {
-  itemLine,
-  NotificationItemView,
-} from "./_components/notification-items";
-import {
-  previewConfig,
-  sampleItems,
-  sampleManageUrl,
-} from "./_components/samples";
+import { itemLine, NotificationItemView } from "./_components/notification-items";
+import { previewConfig, sampleItems, sampleManageUrl } from "./_components/samples";
 
 type Props = {
   config: RenderConfig;
@@ -48,10 +41,6 @@ export default function NotificationEmail({ config, items, manageUrl }: Props) {
 // a burst rolled up into one email
 NotificationEmail.PreviewProps = {
   config: previewConfig,
-  items: [
-    sampleItems.offer_accepted,
-    sampleItems.offer_received,
-    sampleItems.offer_countered,
-  ],
+  items: [sampleItems.offer_accepted, sampleItems.offer_received, sampleItems.offer_countered],
   manageUrl: sampleManageUrl,
 } satisfies Props;

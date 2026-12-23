@@ -48,9 +48,7 @@ function SidebarText(props: SidebarTextProps) {
  * Band display state: whether to render the band at all, whether this artist
  * uses a custom band image, and the background fallback while it loads.
  */
-function useBandDisplay(
-  collection: Pick<Objekt.Collection, "artist" | "bandImageUrl" | "class">,
-) {
+function useBandDisplay(collection: Pick<Objekt.Collection, "artist" | "bandImageUrl" | "class">) {
   const { hidden } = useObjektBands();
   const [bandLoaded, setBandLoaded] = useState(false);
 
@@ -125,9 +123,7 @@ export function ObjektSidebar({ collection, serial }: ObjektSidebarProps) {
               )}
               <SidebarText
                 type="collection"
-                className={cn(
-                  useCustomBand && "absolute top-1/2 -translate-y-1/2",
-                )}
+                className={cn(useCustomBand && "absolute top-1/2 -translate-y-1/2")}
               >
                 <div className="flex items-center gap-2">
                   <span>{collection.collectionNo}</span>
@@ -246,11 +242,7 @@ export function ObjektGradient({
   if (variantBg) {
     const mask = `radial-gradient(${w}px ${h}px at 50% 30%, rgba(0,0,0,0.4), transparent 70%)`;
     return (
-      <div
-        {...props}
-        className={cn("relative isolate", className)}
-        style={style}
-      >
+      <div {...props} className={cn("relative isolate", className)} style={style}>
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10"
@@ -287,12 +279,7 @@ type ObjektRibbonProps = ComponentProps<"div"> & {
  * Small ribbon sliver colored by the objekt. Certain class/artist combinations
  * get a custom gradient; others use their backgroundColor as a solid fill.
  */
-export function ObjektRibbon({
-  collection,
-  style,
-  className,
-  ...props
-}: ObjektRibbonProps) {
+export function ObjektRibbon({ collection, style, className, ...props }: ObjektRibbonProps) {
   const background = getVariantRibbon(collection) ?? collection.backgroundColor;
 
   return (

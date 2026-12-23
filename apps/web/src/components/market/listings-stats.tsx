@@ -4,10 +4,7 @@ import PriceSparkline from "@/components/objekt/price-sparkline";
 import { StatCell } from "@/components/ui/stat-cell";
 import { useMetadataDialog } from "@/hooks/use-metadata-dialog";
 import { m } from "@/i18n/messages";
-import {
-  objektPriceHistoryQuery,
-  objektQuery,
-} from "@/lib/queries/objekt-queries";
+import { objektPriceHistoryQuery, objektQuery } from "@/lib/queries/objekt-queries";
 import type { ListingStats } from "@/lib/universal/listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { cn } from "@/lib/utils";
@@ -41,10 +38,7 @@ export function ListingsStatsStrip({ collection, stats }: StripProps) {
         label={m.objekt_metadata_market_price()}
         value={<PriceDisplay usd={stats.medianUsd} />}
       />
-      <StatCell
-        label={m.objekt_metadata_max_price()}
-        value={<PriceDisplay usd={stats.maxUsd} />}
-      />
+      <StatCell label={m.objekt_metadata_max_price()} value={<PriceDisplay usd={stats.maxUsd} />} />
       <FloorTrend
         collection={collection}
         className="h-14 w-60 shrink-0 justify-center px-4"
@@ -98,11 +92,7 @@ type TrendProps = {
   chartClassName?: string;
 };
 
-function FloorTrendChart({
-  collection,
-  className,
-  chartClassName,
-}: TrendProps) {
+function FloorTrendChart({ collection, className, chartClassName }: TrendProps) {
   const queryClient = useQueryClient();
   const { open } = useMetadataDialog();
   const floors = useFloorHistory(collection.slug);
@@ -127,11 +117,7 @@ function FloorTrendChart({
           {m.listings_history()}
         </button>
       </div>
-      <PriceSparkline
-        values={floors}
-        label={m.listings_floor_trend()}
-        className={chartClassName}
-      />
+      <PriceSparkline values={floors} label={m.listings_floor_trend()} className={chartClassName} />
     </div>
   );
 }

@@ -4,9 +4,7 @@ import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
 
-type TabsVariant = NonNullable<
-  VariantProps<typeof tabsListVariants>["variant"]
->;
+type TabsVariant = NonNullable<VariantProps<typeof tabsListVariants>["variant"]>;
 
 const TabsVariantContext = React.createContext<TabsVariant>("default");
 
@@ -23,10 +21,7 @@ function Tabs({
       <TabsPrimitive.Root
         data-slot="tabs"
         orientation={orientation}
-        className={cn(
-          "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col",
-          className,
-        )}
+        className={cn("group/tabs flex gap-2 data-[orientation=horizontal]:flex-col", className)}
         {...props}
       />
     </TabsVariantContext.Provider>
@@ -54,11 +49,7 @@ const tabsListVariants = cva(
 /**
  * Arrow keys select the tab they move focus to, rather than only moving focus.
  */
-function TabsList({
-  className,
-  activateOnFocus = true,
-  ...props
-}: TabsPrimitive.List.Props) {
+function TabsList({ className, activateOnFocus = true, ...props }: TabsPrimitive.List.Props) {
   const variant = React.useContext(TabsVariantContext);
   return (
     <TabsPrimitive.List

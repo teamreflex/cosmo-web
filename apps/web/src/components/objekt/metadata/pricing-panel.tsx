@@ -26,17 +26,13 @@ type Props = {
  * note when the collection has never been priced.
  */
 export default function PricingPanel({ slug, data }: Props) {
-  const [range, setRange] = useState<PriceHistoryRange>(
-    defaultPriceHistoryRange,
-  );
+  const [range, setRange] = useState<PriceHistoryRange>(defaultPriceHistoryRange);
   // keeps the current range on screen while the next one loads
   const [pending, startTransition] = useTransition();
 
   return (
     <ErrorBoundary fallback={<Footer stats={data} since={null} />}>
-      <Suspense
-        fallback={<LazyFallback className="h-56 border-b border-border" />}
-      >
+      <Suspense fallback={<LazyFallback className="h-56 border-b border-border" />}>
         <Pricing
           slug={slug}
           stats={data}
@@ -58,9 +54,7 @@ type PricingProps = {
 };
 
 function Pricing(props: PricingProps) {
-  const { data: history } = useSuspenseQuery(
-    objektPriceHistoryQuery(props.slug, props.range),
-  );
+  const { data: history } = useSuspenseQuery(objektPriceHistoryQuery(props.slug, props.range));
   const { tracking } = history;
   const locked = tracking !== null && tracking.snapshots < SPARSE_PRICE_HISTORY;
 
@@ -81,12 +75,7 @@ function Pricing(props: PricingProps) {
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-col transition-opacity",
-        props.pending && "opacity-60",
-      )}
-    >
+    <div className={cn("flex flex-col transition-opacity", props.pending && "opacity-60")}>
       <PriceHistory
         history={history}
         stats={props.stats}
@@ -104,13 +93,7 @@ function Pricing(props: PricingProps) {
  * last updated. Both dates render client-only, since they depend on the
  * viewer's locale and the current time.
  */
-function Footer({
-  stats,
-  since,
-}: {
-  stats: PriceStats | null;
-  since: string | null;
-}) {
+function Footer({ stats, since }: { stats: PriceStats | null; since: string | null }) {
   return (
     <div className="flex flex-col gap-0.5 px-4 py-2 text-xs text-muted-foreground">
       <span>{m.objekt_metadata_pricing_source()}</span>

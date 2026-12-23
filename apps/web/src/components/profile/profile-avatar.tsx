@@ -27,18 +27,9 @@ type Props = {
  * The picture heading a profile. Its owner clicks it to pick one of their
  * objekts and crop a new picture from it.
  */
-export default function ProfileAvatar({
-  username,
-  avatar,
-  ownerAddress,
-}: Props) {
+export default function ProfileAvatar({ username, avatar, ownerAddress }: Props) {
   return ownerAddress === null ? (
-    <UserAvatar
-      className="size-16 md:size-22"
-      username={username}
-      avatar={avatar}
-      priority
-    />
+    <UserAvatar className="size-16 md:size-22" username={username} avatar={avatar} priority />
   ) : (
     <OwnAvatar username={username} avatar={avatar} address={ownerAddress} />
   );
@@ -87,12 +78,7 @@ function OwnAvatar({
         onFocus={AvatarEditor.preload}
         className="group relative w-fit shrink-0 cursor-pointer rounded-full outline-2 outline-offset-2 outline-transparent transition-[outline-color] focus-visible:outline-cosmo"
       >
-        <UserAvatar
-          className="size-16 md:size-22"
-          username={username}
-          avatar={avatar}
-          priority
-        />
+        <UserAvatar className="size-16 md:size-22" username={username} avatar={avatar} priority />
         <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           <IconCamera className="size-6" />
         </span>

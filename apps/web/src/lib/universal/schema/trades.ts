@@ -1,8 +1,4 @@
-import {
-  disputeReasons,
-  paymentMethods,
-  tradeSides,
-} from "@apollo/database/web/types";
+import { disputeReasons, paymentMethods, tradeSides } from "@apollo/database/web/types";
 import {
   accountAddressSchema,
   listingIdInputSchema,
@@ -11,10 +7,7 @@ import {
 import { pgText } from "@apollo/trades/range";
 import { EXTEND_HOURS } from "@apollo/trades/timers";
 import * as z from "zod";
-import {
-  marketActivityStatuses,
-  marketActivityViews,
-} from "../market-activity";
+import { marketActivityStatuses, marketActivityViews } from "../market-activity";
 import { myTradesTabs } from "../trades";
 
 const tradeNoteSchema = pgText()
@@ -70,11 +63,10 @@ export const substituteCandidatesInputSchema = tradeIdInputSchema.extend({
 });
 
 // the receiver of an objekt accepts another copy, named by its transfer, in its place
-export const acceptSubstituteInputSchema =
-  substituteCandidatesInputSchema.extend({
-    tokenId: z.int().nonnegative(),
-    hash: z.string().regex(/^0x[0-9a-f]{64}$/i),
-  });
+export const acceptSubstituteInputSchema = substituteCandidatesInputSchema.extend({
+  tokenId: z.int().nonnegative(),
+  hash: z.string().regex(/^0x[0-9a-f]{64}$/i),
+});
 
 /**
  * A staff action names the dispute report it was taken from, or null for a

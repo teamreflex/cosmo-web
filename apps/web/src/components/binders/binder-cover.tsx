@@ -96,8 +96,7 @@ export default function BinderCover({
   );
 }
 
-const card =
-  "block aspect-photocard w-full rounded-[3cqw] shadow-[0_1.7cqw_4.2cqw_rgb(0_0_0/0.5)]";
+const card = "block aspect-photocard w-full rounded-[3cqw] shadow-[0_1.7cqw_4.2cqw_rgb(0_0_0/0.5)]";
 
 /**
  * One objekt on a cover. A cover filling a whole viewer page draws its
@@ -117,9 +116,7 @@ function CoverObjekt({
   return (
     <img
       src={
-        ref === null
-          ? undefined
-          : objektImageUrl(env.VITE_CDN_URL, ref, fill ? "thumbnail" : "xs")
+        ref === null ? undefined : objektImageUrl(env.VITE_CDN_URL, ref, fill ? "thumbnail" : "xs")
       }
       alt={image.collectionId}
       decoding="async"
@@ -150,10 +147,7 @@ function Artwork({ artwork, fill }: { artwork: BinderArtwork; fill: boolean }) {
           return image === undefined ? (
             <span
               key={`empty-${i}`}
-              className={cn(
-                card,
-                "bg-black/12 shadow-none ring-1 ring-white/12 ring-inset",
-              )}
+              className={cn(card, "bg-black/12 shadow-none ring-1 ring-white/12 ring-inset")}
             />
           ) : (
             <CoverObjekt key={image.tokenId} image={image} fill={fill} />

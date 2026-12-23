@@ -47,9 +47,7 @@ export function getRouter() {
   const dsn = env.VITE_SENTRY_DSN;
   if (!router.isServer && dsn !== undefined) {
     // a blocked or failed chunk just leaves the session unreported
-    import("./lib/client/sentry")
-      .then(({ initSentry }) => initSentry(dsn))
-      .catch(noop);
+    import("./lib/client/sentry").then(({ initSentry }) => initSentry(dsn)).catch(noop);
   }
 
   setupRouterSsrQueryIntegration({

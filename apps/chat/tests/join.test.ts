@@ -44,9 +44,7 @@ function addEvents(state: MemoryState, count: number) {
 }
 
 const body = (item: { _tag: string; body?: unknown }) =>
-  item._tag === "Message" && Redacted.isRedacted(item.body)
-    ? Redacted.value(item.body)
-    : null;
+  item._tag === "Message" && Redacted.isRedacted(item.body) ? Redacted.value(item.body) : null;
 
 describe("Join", () => {
   test("streams the history, then live messages from either party", async () => {
@@ -108,9 +106,10 @@ describe("Join", () => {
           const items = yield* a
             .Join({ tradeId: TRADE })
             .pipe(Stream.take(count + 1), Stream.runCollect);
-          expect(
-            items.map((item) => (item._tag === "CaughtUp" ? null : item.id)),
-          ).toEqual([...state.rows.map((row) => row.id), null]);
+          expect(items.map((item) => (item._tag === "CaughtUp" ? null : item.id))).toEqual([
+            ...state.rows.map((row) => row.id),
+            null,
+          ]);
         }),
       );
     },
@@ -174,14 +173,9 @@ describe("Join", () => {
         const a = yield* client(alice);
         const ids: number[] = [];
         for (const text of ["1", "2", "3"]) {
-          ids.push(
-            (yield* a.Send({ tradeId: TRADE, body: Redacted.make(text) }))
-              .messageId,
-          );
+          ids.push((yield* a.Send({ tradeId: TRADE, body: Redacted.make(text) })).messageId);
         }
-        const stream = yield* collect(
-          a.Join({ tradeId: TRADE, afterId: ids[0] }),
-        );
+        const stream = yield* collect(a.Join({ tradeId: TRADE, afterId: ids[0] }));
         const items = yield* stream.take(2);
         expect(items.map((item) => item.id)).toEqual(ids.slice(1));
         yield* settle;
@@ -261,9 +255,8 @@ describe("Join", () => {
         yield* a.Send({ tradeId: TRADE, body: Redacted.make("ready") });
 
         const first = yield* collect(a.Join({ tradeId: TRADE }));
-        const rest = yield* Effect.forEach(
-          Array.from({ length: MAX_OPEN_STREAMS - 1 }),
-          () => collect(a.Join({ tradeId: TRADE })),
+        const rest = yield* Effect.forEach(Array.from({ length: MAX_OPEN_STREAMS - 1 }), () =>
+          collect(a.Join({ tradeId: TRADE })),
         );
         // a delivered item means each stream holds its slot
         for (const stream of [first, ...rest]) {

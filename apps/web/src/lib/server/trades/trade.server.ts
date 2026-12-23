@@ -38,10 +38,7 @@ import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { AuthErrorCode } from "../../universal/errors/auth";
 import { ExpectedError } from "../../universal/errors/expected";
-import type {
-  ClaimTokenRefusal,
-  TradeErrorCode,
-} from "../../universal/errors/trades";
+import type { ClaimTokenRefusal, TradeErrorCode } from "../../universal/errors/trades";
 import type { ClaimerRefusal } from "../../universal/trade-listings";
 import { db, type DbOrTx, type WebTx } from "../db";
 import { isPostgresError } from "../util.server";
@@ -61,9 +58,9 @@ export function refuseToken({ tokenId, reason }: ClaimTokenRefusal): never {
 }
 
 // refuses a user whose account is gone or banned
-export function refusePoster<
-  T extends { banned: boolean; banExpires: Date | null },
->(row: T | undefined): asserts row is T {
+export function refusePoster<T extends { banned: boolean; banExpires: Date | null }>(
+  row: T | undefined,
+): asserts row is T {
   if (!row) {
     throw new ExpectedError("not_signed_in" satisfies AuthErrorCode);
   }
@@ -154,10 +151,7 @@ export function lockParties(
  * before the wait. Returns a reader of one user's links, empty for an
  * unlinked user.
  */
-export async function readLockedLinks(
-  tx: WebTx,
-  userIds: readonly (string | null)[],
-) {
+export async function readLockedLinks(tx: WebTx, userIds: readonly (string | null)[]) {
   const rows = await tx
     .select({
       userId: cosmoAccounts.userId,
@@ -171,13 +165,10 @@ export async function readLockedLinks(
       ),
     );
   const links = Map.groupBy(
-    rows.flatMap(({ userId, address }) =>
-      userId === null ? [] : [{ userId, address }],
-    ),
+    rows.flatMap(({ userId, address }) => (userId === null ? [] : [{ userId, address }])),
     (link) => link.userId,
   );
-  return (userId: string | null) =>
-    (userId === null ? undefined : links.get(userId)) ?? [];
+  return (userId: string | null) => (userId === null ? undefined : links.get(userId)) ?? [];
 }
 
 /**
@@ -286,11 +277,7 @@ export async function lockPartyTrade(
   parties: { fromUserId: string | null; toUserId: string | null },
   strength: "share" | "no key update" = "share",
 ) {
-  const users = await lockParties(
-    tx,
-    [parties.fromUserId, parties.toUserId],
-    strength,
-  );
+  const users = await lockParties(tx, [parties.fromUserId, parties.toUserId], strength);
   refusePoster(users.find((row) => row.id === userId));
   const trade = await lockTrade(tx, tradeId);
   const by: TradeSide = trade.fromUserId === userId ? "from" : "to";
@@ -302,10 +289,7 @@ export async function lockPartyTrade(
  * a party can't cancel or dispute it, since the timers end it instead.
  */
 export async function isDue(tx: WebTx, trade: LockedTrade) {
-  return (
-    trade.deadlineAt !== null &&
-    isTimedOut(trade.deadlineAt, await readWatermark(tx))
-  );
+  return trade.deadlineAt !== null && isTimedOut(trade.deadlineAt, await readWatermark(tx));
 }
 
 // whether an accepted trade's deadline passed the drain's watermark; a disputed trade's clock is stopped
@@ -327,8 +311,7 @@ export async function partyFacts(
   return {
     deadlinePassed: await isPastDeadline(tx, trade),
     arrived: trade.items.some((item) => {
-      const token =
-        item.tokenId === null ? undefined : tokens.get(item.tokenId);
+      const token = item.tokenId === null ? undefined : tokens.get(item.tokenId);
       return (
         itemStatus(item, token?.kind === "found" ? token : undefined, {
           status: trade.state.status,
@@ -367,17 +350,11 @@ export const partyRefusals = {
  */
 export function answerOffer(
   trade: LockedTrade,
-  event: Extract<
-    TradeEvent,
-    { type: "accept" | "decline" | "counter" | "withdraw" }
-  >,
+  event: Extract<TradeEvent, { type: "accept" | "decline" | "counter" | "withdraw" }>,
 ) {
   const result = transition(trade.state, event);
   if (!result.ok) refuseTrade(partyRefusals[result.reason]);
-  if (
-    trade.expiresAt !== null &&
-    trade.expiresAt.getTime() <= trade.now.getTime()
-  ) {
+  if (trade.expiresAt !== null && trade.expiresAt.getTime() <= trade.now.getTime()) {
     refuseTrade("offer_expired");
   }
   return result.trade;
@@ -402,10 +379,7 @@ export async function refuseClash(
  * live-token index (a token another trade made live after the checks read
  * it) into `refusal`.
  */
-export function refuseLiveClash(
-  write: PromiseLike<unknown>,
-  refusal: TradeErrorCode,
-) {
+export function refuseLiveClash(write: PromiseLike<unknown>, refusal: TradeErrorCode) {
   return refuseClash(write, "trade_offer_items_live_token_idx", refusal);
 }
 
@@ -433,12 +407,7 @@ export async function updateLockedTrade(
   const [updated] = await tx
     .update(tradeOffers)
     .set(set)
-    .where(
-      and(
-        eq(tradeOffers.id, trade.id),
-        eq(tradeOffers.status, trade.state.status),
-      ),
-    )
+    .where(and(eq(tradeOffers.id, trade.id), eq(tradeOffers.status, trade.state.status)))
     .returning({ id: tradeOffers.id });
   if (!updated) throw new Error("Trade changed under its lock");
 }
@@ -465,12 +434,7 @@ export async function endTrade(
   await tx
     .update(tradeOfferItems)
     .set({ live: false })
-    .where(
-      and(
-        eq(tradeOfferItems.offerId, trade.id),
-        eq(tradeOfferItems.live, true),
-      ),
-    );
+    .where(and(eq(tradeOfferItems.offerId, trade.id), eq(tradeOfferItems.live, true)));
 
   const listings = tradeListings(trade.items);
   if (listings.size === 0) return;
@@ -565,9 +529,7 @@ async function closeSpentListings(
         ...listing,
         units: listingUnits(listing),
       });
-      return event === null
-        ? []
-        : [{ id: listing.id, fromUserId: listing.fromUserId, event }];
+      return event === null ? [] : [{ id: listing.id, fromUserId: listing.fromUserId, event }];
     }),
     ({ event }) => event,
   );
@@ -611,8 +573,7 @@ async function closeSpentListings(
  * A dispute a party opens, or one a ban files as staff.
  */
 type Dispute = { reporterId: string; note: string | null } & (
-  | { by: TradeSide; reason: DisputeReason }
-  | { by: "staff"; reason: "party_banned" }
+  { by: TradeSide; reason: DisputeReason } | { by: "staff"; reason: "party_banned" }
 );
 
 /**
@@ -620,11 +581,7 @@ type Dispute = { reporterId: string; note: string | null } & (
  * the timeline event that says why, so nobody agrees to a cancel asked of a
  * different trade. A trade that ended clears it with its status instead.
  */
-export async function clearCancelRequest(
-  tx: WebTx,
-  trade: LockedTrade,
-  next: TradeState,
-) {
+export async function clearCancelRequest(tx: WebTx, trade: LockedTrade, next: TradeState) {
   if (!cancelRequestCleared(trade.state, next)) return;
   await updateLockedTrade(tx, trade, {
     cancelRequestedBy: null,
@@ -687,11 +644,7 @@ export async function disputeTrade(
 /**
  * Appends a timeline event to the trade's message stream.
  */
-export async function insertTradeEvent(
-  tx: WebTx,
-  tradeId: string,
-  event: StoredTradeEvent,
-) {
+export async function insertTradeEvent(tx: WebTx, tradeId: string, event: StoredTradeEvent) {
   await tx.insert(tradeMessages).values({ tradeId, kind: "event", event });
 }
 

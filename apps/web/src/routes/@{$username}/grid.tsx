@@ -43,9 +43,7 @@ export const Route = createFileRoute("/@{$username}/grid")({
     if (artist) {
       const { member, season } = deps.searchParams;
       void context.queryClient
-        .query(
-          gridSummaryQuery(target.cosmo.address, artist, member ?? undefined),
-        )
+        .query(gridSummaryQuery(target.cosmo.address, artist, member ?? undefined))
         .catch(noop);
 
       // a URL naming the season needs no summary to know which one opens
@@ -65,8 +63,7 @@ export const Route = createFileRoute("/@{$username}/grid")({
             username: loaderData.target.cosmo.username,
           })
         : m.grid_title(),
-      canonical:
-        loaderData && `/@${profileIdentifier(loaderData.target.cosmo)}/grid`,
+      canonical: loaderData && `/@${profileIdentifier(loaderData.target.cosmo)}/grid`,
     }),
 });
 

@@ -5,11 +5,7 @@ import { pocketsByPage } from "@/lib/universal/binders";
 import type { BinderLayout, BinderPocketEntry } from "@/lib/universal/binders";
 import { cn } from "@/lib/utils";
 import { useDndMonitor } from "@dnd-kit/core";
-import {
-  horizontalListSortingStrategy,
-  SortableContext,
-  useSortable,
-} from "@dnd-kit/sortable";
+import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useCallback } from "react";
 import type { RefObject } from "react";
@@ -27,11 +23,7 @@ type Props = {
  * Clicking one goes to that page, dragging one along the strip moves its
  * page, and a pocket or picker card dropped on one goes into that page.
  */
-export default function EditorPageStrip({
-  editor,
-  stripRef,
-  className,
-}: Props) {
+export default function EditorPageStrip({ editor, stripRef, className }: Props) {
   const { binder, page } = editor;
   const pages = pocketsByPage(binder.entries);
   const ids = editor.pageKeys.map((key) => `page-${key}`);
@@ -39,9 +31,7 @@ export default function EditorPageStrip({
   // a drag that scrolled the strip and was called off leaves the page on screen out of view
   useDndMonitor({
     onDragCancel: () => {
-      const current = stripRef.current?.querySelector<HTMLElement>(
-        '[aria-current="page"]',
-      );
+      const current = stripRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
       if (current) revealInStrip(current);
     },
   });
@@ -50,10 +40,7 @@ export default function EditorPageStrip({
     <nav
       ref={stripRef}
       aria-label={m.binder_viewer_pages()}
-      className={cn(
-        "relative no-scrollbar flex gap-2 overflow-x-auto p-1",
-        className,
-      )}
+      className={cn("relative no-scrollbar flex gap-2 overflow-x-auto p-1", className)}
     >
       <SortableContext items={ids} strategy={horizontalListSortingStrategy}>
         {ids.map((id, index) => (
@@ -102,14 +89,7 @@ type StripPageProps = {
  * One page in the strip: a sortable thumbnail, and a drop target for pockets
  * and picker cards, ringed while one is over it.
  */
-function StripPage({
-  id,
-  page,
-  layout,
-  pockets,
-  current,
-  onSelect,
-}: StripPageProps) {
+function StripPage({ id, page, layout, pockets, current, onSelect }: StripPageProps) {
   const {
     attributes,
     listeners,

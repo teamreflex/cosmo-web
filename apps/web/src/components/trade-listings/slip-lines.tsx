@@ -15,21 +15,14 @@ import { SlipChipItem } from "./slip-chips";
  * cards, wrapping as the column allows, an "any of" row's under a label
  * saying the claimer gives one of them.
  */
-export function SlipLines({
-  lines,
-  grid = false,
-}: {
-  lines: readonly SlipLine[];
-  grid?: boolean;
-}) {
+export function SlipLines({ lines, grid = false }: { lines: readonly SlipLine[]; grid?: boolean }) {
   const counted = lines.some((line) => line.count !== null);
   const marked = lines.some((line) => line.gutter !== null);
   const counts = lines.some((line) => line.count !== null && line.count > 1);
   return (
     <div className={cn("flex min-w-0 flex-col", grid ? "gap-2" : "gap-1")}>
       {lines.map((line) => {
-        const cards =
-          grid && line.chips.some((chip) => chip.kind === "collection");
+        const cards = grid && line.chips.some((chip) => chip.kind === "collection");
         return (
           <div key={line.key} className="flex min-w-0 items-start gap-1.25">
             {(counted || marked) && (
@@ -100,17 +93,13 @@ function Gutter({ gutter }: { gutter: SlipLine["gutter"] }) {
       );
     case "or":
       return (
-        <span className="text-xxs font-medium text-muted-foreground">
-          {m.listing_range_or()}
-        </span>
+        <span className="text-xxs font-medium text-muted-foreground">{m.listing_range_or()}</span>
       );
     case "option":
       return (
         <span className="inline-flex size-4.5 items-center justify-center rounded-full border border-foreground/25 font-mono text-xxs leading-none font-bold text-muted-foreground">
           <span aria-hidden>{gutter.number}</span>
-          <span className="sr-only">
-            {m.listing_option_label({ number: gutter.number })}
-          </span>
+          <span className="sr-only">{m.listing_option_label({ number: gutter.number })}</span>
         </span>
       );
   }

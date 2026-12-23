@@ -16,13 +16,7 @@ type Props = {
  * Header sort toggle for the detail dialog lists; shows the direction arrow
  * only while active.
  */
-export default function SortButton({
-  active,
-  dir,
-  onClick,
-  className,
-  children,
-}: Props) {
+export default function SortButton({ active, dir, onClick, className, children }: Props) {
   return (
     <button
       type="button"
@@ -39,10 +33,7 @@ export default function SortButton({
       <span>{children}</span>
       {active && (
         <IconArrowDown
-          className={cn(
-            "size-3 transition-transform",
-            dir === "asc" && "rotate-180",
-          )}
+          className={cn("size-3 transition-transform", dir === "asc" && "rotate-180")}
         />
       )}
     </button>

@@ -6,10 +6,7 @@ import { itemName } from "@/lib/client/trades";
 import { $counterOffer } from "@/lib/functions/trade-offers";
 import { counterMatchesQuery } from "@/lib/queries/trades";
 import type { TradeSide } from "@apollo/database/web/types";
-import {
-  QueryErrorResetBoundary,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { QueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import ResponsiveSheet from "../responsive-sheet";
@@ -47,11 +44,7 @@ type Props = {
  * the offer as countered and opens the counter's page. Answering a counter
  * names it a counter.
  */
-export default function CounterOfferSheet({
-  trade,
-  open,
-  onOpenChange,
-}: Props) {
+export default function CounterOfferSheet({ trade, open, onOpenChange }: Props) {
   // the offer's copies from the recipient's side: they give what was asked of them
   const copies = (sender: TradeSide) =>
     new Map(
@@ -84,9 +77,7 @@ export default function CounterOfferSheet({
     (["give", "get"] satisfies OfferSide[])
       .flatMap((side) =>
         [...from[side].values()].flatMap((card) =>
-          without[side].get(card.slug)?.tokenId === card.tokenId
-            ? []
-            : [itemName(card)],
+          without[side].get(card.slug)?.tokenId === card.tokenId ? [] : [itemName(card)],
         ),
       )
       .join(", ");
@@ -145,9 +136,7 @@ export default function CounterOfferSheet({
               picks.get.size === 0 ||
               send.isPending
             }
-            onClick={() =>
-              send.send({ tradeId: trade.id, ...pickedTokenIds(picks) })
-            }
+            onClick={() => send.send({ tradeId: trade.id, ...pickedTokenIds(picks) })}
           >
             {send.isPending && <Spinner />}
             {m.trade_page_counter_send()}
@@ -186,9 +175,7 @@ export default function CounterOfferSheet({
                   tradeId={trade.id}
                   original={original}
                   picks={picks}
-                  onToggle={({ side, card }) =>
-                    setPicks((prev) => togglePick(prev, side, card))
-                  }
+                  onToggle={({ side, card }) => setPicks((prev) => togglePick(prev, side, card))}
                 />
               </Suspense>
             </ErrorBoundary>
@@ -211,19 +198,11 @@ type CounterColumnsProps = {
  * the copy Trade Matches would pick from the offer's two accounts, except
  * the offer's own collections, which keep the offer's exact copies.
  */
-function CounterColumns({
-  tradeId,
-  original,
-  picks,
-  onToggle,
-}: CounterColumnsProps) {
+function CounterColumns({ tradeId, original, picks, onToggle }: CounterColumnsProps) {
   const { data: matches } = useSuspenseQuery(counterMatchesQuery(tradeId));
   const offered = (side: OfferSide) =>
     Object.fromEntries(
-      [...original[side].values()].map(({ slug, tokenId, serial }) => [
-        slug,
-        { tokenId, serial },
-      ]),
+      [...original[side].values()].map(({ slug, tokenId, serial }) => [slug, { tokenId, serial }]),
     );
 
   return (

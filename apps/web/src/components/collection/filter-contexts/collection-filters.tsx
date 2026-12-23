@@ -55,14 +55,9 @@ export default function CollectionFilters({
     <div className="flex flex-wrap items-center gap-2">
       <LockedFilter showLocked={showLocked} setShowLocked={setShowLocked} />
 
-      <TransferableFilter
-        transferable={filters.transferable}
-        onChange={setFilters}
-      />
+      <TransferableFilter transferable={filters.transferable} onChange={setFilters} />
 
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[119px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[119px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[119px] border border-transparent dark:border-input" />
@@ -77,9 +72,7 @@ export default function CollectionFilters({
 
       <OnlineFilter onOffline={filters.on_offline} onChange={setFilters} />
 
-      <ErrorBoundary
-        fallback={<Skeleton className="h-8 w-[108px] bg-destructive" />}
-      >
+      <ErrorBoundary fallback={<Skeleton className="h-8 w-[108px] bg-destructive" />}>
         <Suspense
           fallback={
             <Skeleton className="h-8 w-[108px] border border-transparent dark:border-input" />

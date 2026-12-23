@@ -3,20 +3,12 @@ import LogPanel from "@/components/admin/log-panel";
 import Countdown from "@/components/misc/countdown";
 import { SlipDetail } from "@/components/trade-listings/slip";
 import { tones } from "@/components/trade-listings/state-tones";
-import {
-  DisputeBadge,
-  PausedTime,
-  PaymentCaption,
-} from "@/components/trades/my-trades";
+import { DisputeBadge, PausedTime, PaymentCaption } from "@/components/trades/my-trades";
 import { EndedBadge, PartyAvatar } from "@/components/trades/trade-header";
 import { Badge } from "@/components/ui/badge";
 import { Timestamp } from "@/components/ui/timestamp";
 import { m } from "@/i18n/messages";
-import {
-  objektName,
-  offeredNames,
-  partyName,
-} from "@/lib/client/trade-listings";
+import { objektName, offeredNames, partyName } from "@/lib/client/trade-listings";
 import { marketActivityQuery } from "@/lib/queries/market-activity";
 import {
   isNewSince,
@@ -28,11 +20,7 @@ import type { MyTradeSide, TradePartyName } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
 import { formatSerial } from "@apollo/util";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import {
-  IconArrowRight,
-  IconArrowsExchange,
-  IconArrowsRightLeft,
-} from "@tabler/icons-react";
+import { IconArrowRight, IconArrowsExchange, IconArrowsRightLeft } from "@tabler/icons-react";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -48,8 +36,9 @@ type Props = {
  * changed since the last Refresh are marked.
  */
 export default function MarketFeed({ filters, seen }: Props) {
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useSuspenseInfiniteQuery(marketActivityQuery(filters));
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
+    marketActivityQuery(filters),
+  );
   const rows = data.pages.flatMap((page) => page.rows);
 
   return (
@@ -70,11 +59,7 @@ export default function MarketFeed({ filters, seen }: Props) {
     >
       <MarketTable>
         {rows.map((row) => (
-          <MarketRow
-            key={row.id}
-            row={row}
-            isNew={seen !== null && isNewSince(seen, row)}
-          />
+          <MarketRow key={row.id} row={row} isNew={seen !== null && isNewSince(seen, row)} />
         ))}
       </MarketTable>
     </LogPanel>
@@ -134,10 +119,7 @@ function MarketRow({ row, isNew }: { row: MarketActivityRow; isNew: boolean }) {
         isNew && "bg-cosmo/5 shadow-[inset_2px_0_0_var(--color-cosmo)]",
       )}
     >
-      <div
-        role="cell"
-        className="flex min-w-0 flex-col items-start gap-1 [grid-area:act]"
-      >
+      <div role="cell" className="flex min-w-0 flex-col items-start gap-1 [grid-area:act]">
         <StatusBadge row={row} />
         <span className="flex items-center gap-2">
           <Link to="/trade/$id" params={{ id: row.id }} className={idLink}>
@@ -164,10 +146,7 @@ function MarketRow({ row, isNew }: { row: MarketActivityRow; isNew: boolean }) {
         className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 [grid-area:exchange]"
       >
         <Side side={row.fromSide} />
-        <IconArrowsRightLeft
-          aria-hidden
-          className="size-4 text-muted-foreground"
-        />
+        <IconArrowsRightLeft aria-hidden className="size-4 text-muted-foreground" />
         <Side side={row.toSide} />
       </div>
 
@@ -259,11 +238,7 @@ function StatusDetail({ row }: { row: MarketActivityRow }) {
 }
 
 function Detail({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">
-      {children}
-    </span>
-  );
+  return <span className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">{children}</span>;
 }
 
 // how many of the trade's objekts have arrived
@@ -299,10 +274,7 @@ function Parties({ row }: { row: MarketActivityRow }) {
     <>
       <Party party={first} />
       <span className="flex min-w-0 items-center gap-2">
-        <Arrow
-          aria-hidden
-          className="size-3.5 shrink-0 text-muted-foreground"
-        />
+        <Arrow aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
         <Party party={second} />
       </span>
     </>
@@ -326,9 +298,7 @@ function Side({ side }: { side: MyTradeSide }) {
   return (
     <span className="flex max-w-full min-w-0 flex-col gap-0.5">
       {side.items.length === 0 && side.payment === null ? (
-        <span className="text-xs text-muted-foreground">
-          {m.admin_market_nothing()}
-        </span>
+        <span className="text-xs text-muted-foreground">{m.admin_market_nothing()}</span>
       ) : (
         <>
           <SideObjekts items={side.items} />
@@ -351,11 +321,7 @@ function Origin({ row }: { row: MarketActivityRow }) {
               ? m.admin_market_origin_claim()
               : m.admin_market_origin_listing_offer()}
           </span>
-          <Link
-            to="/market/listing/$id"
-            params={{ id: origin.listingId }}
-            className={idLink}
-          >
+          <Link to="/market/listing/$id" params={{ id: origin.listingId }} className={idLink}>
             {m.admin_market_listing_link({ id: shortId(origin.listingId) })}
           </Link>
         </>
@@ -366,19 +332,11 @@ function Origin({ row }: { row: MarketActivityRow }) {
       return (
         <>
           <span>{m.admin_market_origin_counter()}</span>
-          <Link
-            to="/trade/$id"
-            params={{ id: origin.parentId }}
-            className={idLink}
-          >
+          <Link to="/trade/$id" params={{ id: origin.parentId }} className={idLink}>
             {m.admin_market_counter_link({ id: shortId(origin.parentId) })}
           </Link>
           {origin.listingId !== null && (
-            <Link
-              to="/market/listing/$id"
-              params={{ id: origin.listingId }}
-              className={idLink}
-            >
+            <Link to="/market/listing/$id" params={{ id: origin.listingId }} className={idLink}>
               {m.admin_market_listing_link({ id: shortId(origin.listingId) })}
             </Link>
           )}

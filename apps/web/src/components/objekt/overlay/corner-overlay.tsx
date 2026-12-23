@@ -27,45 +27,26 @@ const cornerOverlayVariants = cva(
   },
 );
 
-type CornerOverlayProps = ComponentProps<"div"> &
-  VariantProps<typeof cornerOverlayVariants>;
+type CornerOverlayProps = ComponentProps<"div"> & VariantProps<typeof cornerOverlayVariants>;
 
 /**
  * Chip anchored to a corner of an objekt card, colored by the objekt's background/text variables.
  * The inner corner is rounded to match the card, and the chip's sizes scale with the card, so it
  * sits inside an `@container` the card's width.
  */
-export function CornerOverlay({
-  corner,
-  variant,
-  className,
-  ...props
-}: CornerOverlayProps) {
-  return (
-    <div
-      {...props}
-      className={cn(cornerOverlayVariants({ corner, variant }), className)}
-    />
-  );
+export function CornerOverlay({ corner, variant, className, ...props }: CornerOverlayProps) {
+  return <div {...props} className={cn(cornerOverlayVariants({ corner, variant }), className)} />;
 }
 
 /** Icon/button row for a bar overlay's leading column. */
-export function OverlayActionRow({
-  className,
-  ...props
-}: ComponentProps<"div">) {
-  return (
-    <div {...props} className={cn("flex items-center gap-2", className)} />
-  );
+export function OverlayActionRow({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("flex items-center gap-2", className)} />;
 }
 
 /**
  * Status text column for a bar overlay: collapsed by default, slides open while the overlay is hovered.
  */
-export function OverlayStatusRail({
-  className,
-  ...props
-}: ComponentProps<"div">) {
+export function OverlayStatusRail({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       {...props}
@@ -82,32 +63,20 @@ type OverlayIconProps = ComponentProps<TablerIcon> & {
 };
 
 /** A Tabler icon sized with the overlay chrome. */
-export function OverlayIcon({
-  icon: Icon,
-  className,
-  ...props
-}: OverlayIconProps) {
-  return (
-    <Icon {...props} className={cn("size-overlay-icon shrink-0", className)} />
-  );
+export function OverlayIcon({ icon: Icon, className, ...props }: OverlayIconProps) {
+  return <Icon {...props} className={cn("size-overlay-icon shrink-0", className)} />;
 }
 
 /**
  * Icon-sized overlay button with the shared hover-scale affordance.
  * The hit area bleeds into the surrounding gap (padding offset by negative margin).
  */
-export function OverlayIconButton({
-  className,
-  ...props
-}: ComponentProps<"button">) {
+export function OverlayIconButton({ className, ...props }: ComponentProps<"button">) {
   return (
     <button
       type="button"
       {...props}
-      className={cn(
-        "-m-1 flex items-center p-1 transition-all hover:scale-110",
-        className,
-      )}
+      className={cn("-m-1 flex items-center p-1 transition-all hover:scale-110", className)}
     />
   );
 }

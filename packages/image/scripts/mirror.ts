@@ -100,26 +100,14 @@ function saveVersion(target: Target, version: string) {
     ? db
         .update(collections)
         .set({ frontImageVersion: version })
-        .where(
-          and(
-            eq(collections.slug, target.slug),
-            eq(collections.frontImage, target.sourceUrl),
-          ),
-        )
+        .where(and(eq(collections.slug, target.slug), eq(collections.frontImage, target.sourceUrl)))
     : db
         .update(collections)
         .set({ backImageVersion: version })
-        .where(
-          and(
-            eq(collections.slug, target.slug),
-            eq(collections.backImage, target.sourceUrl),
-          ),
-        );
+        .where(and(eq(collections.slug, target.slug), eq(collections.backImage, target.sourceUrl)));
 }
 
-console.log(
-  `Mirroring ${targets.length} images into ${env.R2_BUCKET} at ${env.R2_ENDPOINT}`,
-);
+console.log(`Mirroring ${targets.length} images into ${env.R2_BUCKET} at ${env.R2_ENDPOINT}`);
 
 const started = performance.now();
 let done = 0;

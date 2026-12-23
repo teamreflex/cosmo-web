@@ -417,11 +417,7 @@
   "feedback_badge_positive": "好評率 {percent}",
   "feedback_badge_ratings": [
     {
-      "declarations": [
-        "input count",
-        "input formatted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input formatted", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "{formatted} 則評價"
@@ -1288,11 +1284,7 @@
   ],
   "profile_cosmo_accounts_aria": [
     {
-      "declarations": [
-        "input count",
-        "input names",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input names", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "已驗證的 COSMO 帳號：{names}"
@@ -3204,11 +3196,7 @@
   "listing_composer_ratio_each_offer": "每次交換是你提供的 Objekt 中的 {#b}{give}{/b} 張。",
   "listing_composer_ratio_times_offer": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "你提供了 {offered} 張，對方最多可交換 {count} 次，並自選要拿你的哪幾張。設為 {offered} 即可一次換完全部。"

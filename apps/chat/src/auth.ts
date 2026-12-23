@@ -1,10 +1,5 @@
 import { isBanActive } from "@apollo/auth/guard";
-import {
-  ChatUnavailable,
-  SessionEnded,
-  TokenExpired,
-  Unauthorized,
-} from "@apollo/chat/errors";
+import { ChatUnavailable, SessionEnded, TokenExpired, Unauthorized } from "@apollo/chat/errors";
 import { ChatAuth, CurrentUser } from "@apollo/chat/protocol";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { SecureRandom, Signature } from "effect/crypto";
@@ -35,35 +30,30 @@ function refusal({ reason }: JoseError.JoseError) {
  * issuer and audience always checked, expiry judged at the Effect Clock's
  * instant, keys resolved from the Jwks service.
  */
-export class TokenVerifier extends Context.Service<TokenVerifier>()(
-  "chat/TokenVerifier",
-  {
-    make: Effect.gen(function* () {
-      const { issuer, audience } = yield* ChatConfig;
-      const context = yield* Effect.context<Jwks.Jwks | Signature.Signature>();
-      return {
-        verify: Effect.fn("TokenVerifier.verify")(function* (token: string) {
-          const { claims } = yield* Jwt.verifyWithKeySet(Claims, token, {
-            algorithms: ["EdDSA"],
-            issuer,
-            audience,
-          }).pipe(
-            Effect.provideContext(context),
-            Effect.catchTags({
-              JoseError: (error) => Effect.fail(refusal(error)),
-              SchemaError: () => Effect.fail(new Unauthorized()),
-            }),
-          );
-          return claims;
-        }),
-      };
-    }),
-  },
-) {
+export class TokenVerifier extends Context.Service<TokenVerifier>()("chat/TokenVerifier", {
+  make: Effect.gen(function* () {
+    const { issuer, audience } = yield* ChatConfig;
+    const context = yield* Effect.context<Jwks.Jwks | Signature.Signature>();
+    return {
+      verify: Effect.fn("TokenVerifier.verify")(function* (token: string) {
+        const { claims } = yield* Jwt.verifyWithKeySet(Claims, token, {
+          algorithms: ["EdDSA"],
+          issuer,
+          audience,
+        }).pipe(
+          Effect.provideContext(context),
+          Effect.catchTags({
+            JoseError: (error) => Effect.fail(refusal(error)),
+            SchemaError: () => Effect.fail(new Unauthorized()),
+          }),
+        );
+        return claims;
+      }),
+    };
+  }),
+}) {
   static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(
-      Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
-    ),
+    Layer.provide(Signature.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
   );
 
   /**
@@ -81,9 +71,7 @@ export class TokenVerifier extends Context.Service<TokenVerifier>()(
     ),
     Layer.provide(
       FetchHttpClient.layer.pipe(
-        Layer.provide(
-          Layer.succeed(FetchHttpClient.RequestInit, { redirect: "manual" }),
-        ),
+        Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { redirect: "manual" })),
       ),
     ),
   );
@@ -119,17 +107,10 @@ export const ChatAuthLive = Layer.effect(
           .session(claims.sid)
           .pipe(Effect.mapError(() => new ChatUnavailable()));
         const now = yield* Clock.currentTimeMillis;
-        if (
-          found === null ||
-          found.userId !== claims.sub ||
-          found.expiresAt.getTime() <= now
-        ) {
+        if (found === null || found.userId !== claims.sub || found.expiresAt.getTime() <= now) {
           return yield* new SessionEnded();
         }
-        if (
-          found.impersonatedBy !== null ||
-          isBanActive(found, new Date(now))
-        ) {
+        if (found.impersonatedBy !== null || isBanActive(found, new Date(now))) {
           return yield* new Unauthorized();
         }
 
@@ -139,9 +120,7 @@ export const ChatAuthLive = Layer.effect(
             sessionId: claims.sid,
             role: found.role,
           }),
-          Effect.raceFirst(
-            disconnected.pipe(Effect.andThen(Effect.fail(new SessionEnded()))),
-          ),
+          Effect.raceFirst(disconnected.pipe(Effect.andThen(Effect.fail(new SessionEnded())))),
           Effect.raceFirst(
             Effect.sleep(claims.exp * 1000 - now).pipe(
               Effect.andThen(Effect.fail(new TokenExpired())),

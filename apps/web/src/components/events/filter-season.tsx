@@ -1,7 +1,4 @@
-import type {
-  EventsFilters,
-  SetEventsFilters,
-} from "@/hooks/use-events-filters";
+import type { EventsFilters, SetEventsFilters } from "@/hooks/use-events-filters";
 import { useFilterData } from "@/hooks/use-filter-data";
 import { m } from "@/i18n/messages";
 import ArtistGroupedMultiSelect from "../collection/artist-grouped-multiselect";
@@ -14,11 +11,7 @@ type Props = {
   onChange: SetEventsFilters;
 };
 
-export default function EventsSeasonFilter({
-  seasons,
-  artist,
-  onChange,
-}: Props) {
+export default function EventsSeasonFilter({ seasons, artist, onChange }: Props) {
   const { seasons: seasonsData } = useFilterData();
   const value = seasons ?? [];
 

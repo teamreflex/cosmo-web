@@ -58,12 +58,7 @@ import {
 
 export * from "../auth";
 
-export const listType = pgEnum("list_type", [
-  "regular",
-  "have",
-  "want",
-  "sale",
-]);
+export const listType = pgEnum("list_type", ["regular", "have", "want", "sale"]);
 export const notificationType = pgEnum("notification_type", notificationTypes);
 export const binderLayout = pgEnum("binder_layout", ["3x3", "2x2", "4x3"]);
 export const reportTargetType = pgEnum("report_target_type", reportTargetTypes);
@@ -71,10 +66,7 @@ export const reportStatus = pgEnum("report_status", reportStatuses);
 export const cosmoLinkEvent = pgEnum("cosmo_link_event", cosmoLinkEvents);
 export const cosmoLinkReason = pgEnum("cosmo_link_reason", cosmoLinkReasons);
 export const tradeOfferKind = pgEnum("trade_offer_kind", tradeOfferKinds);
-export const tradeOfferStatus = pgEnum(
-  "trade_offer_status",
-  tradeOfferStatuses,
-);
+export const tradeOfferStatus = pgEnum("trade_offer_status", tradeOfferStatuses);
 export const tradeSide = pgEnum("trade_side", tradeSides);
 export const tradeCanceller = pgEnum("trade_canceller", tradeCancellers);
 export const tradeItemKind = pgEnum("trade_item_kind", tradeItemKinds);
@@ -92,12 +84,8 @@ export const cosmoAccounts = pgTable(
     cosmoId: integer("cosmo_id"),
     username: citext("username", { length: 24 }).notNull(),
     address: citext("address", { length: 42 }).notNull(),
-    polygonAddress: citext("polygon_address", { length: 42 }).default(
-      sql`NULL`,
-    ),
-    abstractAddress: citext("abstract_address", { length: 42 }).default(
-      sql`NULL`,
-    ),
+    polygonAddress: citext("polygon_address", { length: 42 }).default(sql`NULL`),
+    abstractAddress: citext("abstract_address", { length: 42 }).default(sql`NULL`),
     userId: text("user_id").default(sql`NULL`),
     isPrimary: boolean("is_primary").notNull().default(false),
   },
@@ -116,9 +104,7 @@ export const cosmoAccounts = pgTable(
      * Serves searchCosmoAccounts' prefix search. LIKE on citext can't use a
      * btree, and text_pattern_ops orders bytewise so a prefix is a range scan.
      */
-    index("cosmo_account_username_prefix_idx").on(
-      sql`lower(${t.username}::text) text_pattern_ops`,
-    ),
+    index("cosmo_account_username_prefix_idx").on(sql`lower(${t.username}::text) text_pattern_ops`),
   ],
 );
 
@@ -188,10 +174,7 @@ export const pins = pgTable(
     index("pins_binder_id_idx")
       .on(t.binderId)
       .where(sql`${t.binderId} IS NOT NULL`),
-    check(
-      "pins_target_chk",
-      sql`num_nonnulls(${t.tokenId}, ${t.binderId}) = 1`,
-    ),
+    check("pins_target_chk", sql`num_nonnulls(${t.tokenId}, ${t.binderId}) = 1`),
   ],
 );
 
@@ -211,10 +194,9 @@ export const objektLists = pgTable(
     type: listType("type").notNull().default("regular"),
     discoverable: boolean("discoverable").notNull().default(false),
     description: text("description"),
-    linkedWantListId: uuid("linked_want_list_id").references(
-      (): AnyPgColumn => objektLists.id,
-      { onDelete: "set null" },
-    ),
+    linkedWantListId: uuid("linked_want_list_id").references((): AnyPgColumn => objektLists.id, {
+      onDelete: "set null",
+    }),
   },
   (t) => [
     uniqueIndex("objekt_lists_user_slug_idx").on(t.userId, t.slug),
@@ -249,10 +231,7 @@ export const objektListEntries = pgTable(
   },
   (t) => [
     // leading column serves entry lookups, created_at serves newest-n shelf previews
-    index("objekt_list_entries_list_created_idx").on(
-      t.objektListId,
-      t.createdAt,
-    ),
+    index("objekt_list_entries_list_created_idx").on(t.objektListId, t.createdAt),
     index("objekt_list_entries_collection_id_idx").on(t.collectionId),
     // covers the market and price stats aggregates, which read only priced listings
     index("objekt_list_entries_priced_idx")
@@ -323,9 +302,7 @@ export const notifications = pgTable(
   "notifications",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    createdAt: timestamp("created_at", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     // better-auth ids are 32 characters
     userId: varchar("user_id", { length: 32 })
       .notNull()
@@ -356,13 +333,9 @@ export const notifications = pgTable(
      */
     index("notifications_user_created_idx").on(t.userId, t.createdAt, t.id),
     // the polled unread badge reads only unread rows
-    index("notifications_user_unread_idx")
-      .on(t.userId, t.createdAt)
-      .where(isNull(t.readAt)),
+    index("notifications_user_unread_idx").on(t.userId, t.createdAt).where(isNull(t.readAt)),
     // send-notification-emails scans only the rows it hasn't claimed
-    index("notifications_email_pending_idx")
-      .on(t.createdAt)
-      .where(isNull(t.emailedAt)),
+    index("notifications_email_pending_idx").on(t.createdAt).where(isNull(t.emailedAt)),
     /**
      * An actor re-adding a collection never notifies the same user twice.
      * Leading with the actor serves the cascade when their account is deleted.
@@ -415,10 +388,7 @@ export const eras = pgTable(
     startDate: timestamp("start_date", { mode: "date" }),
     endDate: timestamp("end_date", { mode: "date" }),
   },
-  (t) => [
-    index("eras_artist_idx").on(t.artist),
-    index("eras_created_at_idx").on(t.createdAt),
-  ],
+  (t) => [index("eras_artist_idx").on(t.artist), index("eras_created_at_idx").on(t.createdAt)],
 );
 
 export const events = pgTable(
@@ -433,9 +403,7 @@ export const events = pgTable(
     name: varchar("name", { length: 128 }).notNull(),
     description: text("description"),
     artist: varchar("artist", { length: 32 }).notNull(),
-    eventType: varchar("event_type", { length: 32 })
-      .notNull()
-      .$type<EventTypeKey>(),
+    eventType: varchar("event_type", { length: 32 }).notNull().$type<EventTypeKey>(),
     twitterUrl: varchar("twitter_url", { length: 255 }),
     discordUrl: varchar("discord_url", { length: 255 }),
     startDate: timestamp("start_date", { mode: "date", withTimezone: true }),
@@ -481,10 +449,7 @@ export const fxRates = pgTable(
   (t) => [
     primaryKey({ columns: [t.date, t.currency] }),
     // latest rate per currency
-    index("fx_rates_currency_date_idx").on(
-      t.currency,
-      t.date.desc().nullsFirst(),
-    ),
+    index("fx_rates_currency_date_idx").on(t.currency, t.date.desc().nullsFirst()),
   ],
 );
 
@@ -535,12 +500,8 @@ export const gravities = pgTable(
     title: varchar("title", { length: 255 }).notNull(),
     description: varchar("description", { length: 255 }).notNull(),
     image: varchar("image", { length: 255 }).notNull(),
-    gravityType: varchar("gravity_type", { length: 32 })
-      .notNull()
-      .$type<CosmoGravityType>(),
-    pollType: varchar("poll_type", { length: 32 })
-      .notNull()
-      .$type<CosmoPollType>(),
+    gravityType: varchar("gravity_type", { length: 32 }).notNull().$type<CosmoGravityType>(),
+    pollType: varchar("poll_type", { length: 32 }).notNull().$type<CosmoPollType>(),
     startDate: timestamp("start_date", { mode: "date" }).notNull(),
     endDate: timestamp("end_date", { mode: "date" }).notNull(),
   },
@@ -579,9 +540,7 @@ export const gravityPollCandidates = pgTable(
     image: varchar("image", { length: 255 }).notNull(),
   },
   (t) => [
-    index("gravity_poll_candidates_cosmo_gravity_poll_id_idx").on(
-      t.cosmoGravityPollId,
-    ),
+    index("gravity_poll_candidates_cosmo_gravity_poll_id_idx").on(t.cosmoGravityPollId),
     index("gravity_poll_candidates_candidate_id_idx").on(t.candidateId),
     index("gravity_poll_candidates_cosmo_id_idx").on(t.cosmoId),
   ],
@@ -598,9 +557,7 @@ export const reports = pgTable(
     }),
     targetType: reportTargetType("target_type").notNull(),
     targetId: text("target_id").notNull(),
-    reason: varchar("reason", { length: 32 })
-      .$type<StoredReportReason>()
-      .notNull(),
+    reason: varchar("reason", { length: 32 }).$type<StoredReportReason>().notNull(),
     note: varchar("note", { length: 1000 }),
     status: reportStatus("status").notNull().default("open"),
     resolvedBy: text("resolved_by").references(() => user.id, {
@@ -633,12 +590,8 @@ export const staffAudit = pgTable(
     id: serial("id").primaryKey(),
     createdAt,
     staffId: text("staff_id").notNull(),
-    action: varchar("action", { length: 48 })
-      .$type<StaffAuditAction>()
-      .notNull(),
-    targetType: varchar("target_type", { length: 16 })
-      .$type<StaffAuditTargetType>()
-      .notNull(),
+    action: varchar("action", { length: 48 }).$type<StaffAuditAction>().notNull(),
+    targetType: varchar("target_type", { length: 16 }).$type<StaffAuditTargetType>().notNull(),
     targetId: text("target_id").notNull(),
     reportId: uuid("report_id").references(() => reports.id, {
       onDelete: "set null",
@@ -663,8 +616,7 @@ function sqlValues(values: readonly string[]) {
   return sql.raw(values.map((value) => `'${value}'`).join(", "));
 }
 
-const tradeTimestamp = (name: string) =>
-  timestamp(name, { mode: "date", withTimezone: true });
+const tradeTimestamp = (name: string) => timestamp(name, { mode: "date", withTimezone: true });
 
 /**
  * Listings and the trades they turn into, plus offers, which are trades that
@@ -695,10 +647,9 @@ export const tradeOffers = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     kind: tradeOfferKind("kind").notNull(),
     status: tradeOfferStatus("status").notNull(),
-    fromUserId: varchar("from_user_id", { length: 32 }).references(
-      () => user.id,
-      { onDelete: "set null" },
-    ),
+    fromUserId: varchar("from_user_id", { length: 32 }).references(() => user.id, {
+      onDelete: "set null",
+    }),
     toUserId: varchar("to_user_id", { length: 32 }).references(() => user.id, {
       onDelete: "set null",
     }),
@@ -724,10 +675,7 @@ export const tradeOffers = pgTable(
      * payment the listing's as the claim read them, so an edit never changes
      * a live trade's. Empty without a payment.
      */
-    paymentMethods: paymentMethod("payment_methods")
-      .array()
-      .notNull()
-      .default([]),
+    paymentMethods: paymentMethod("payment_methods").array().notNull().default([]),
     // the pool objekts one unit of a listing takes; null on trades and buy listings
     unitSize: smallint("unit_size"),
     // the most units a buy listing takes, in place of a pool; null on other rows
@@ -741,14 +689,8 @@ export const tradeOffers = pgTable(
     seasons: varchar("seasons", { length: 32 }).array().notNull().default([]),
     members: varchar("members", { length: 32 }).array().notNull().default([]),
     classes: varchar("classes", { length: 8 }).array().notNull().default([]),
-    onOfflines: varchar("on_offlines", { length: 16 })
-      .array()
-      .notNull()
-      .default([]),
-    collectionNos: varchar("collection_nos", { length: 8 })
-      .array()
-      .notNull()
-      .default([]),
+    onOfflines: varchar("on_offlines", { length: 16 }).array().notNull().default([]),
+    collectionNos: varchar("collection_nos", { length: 8 }).array().notNull().default([]),
     cancelledBy: tradeCanceller("cancelled_by"),
     /**
      * The side asking the other to agree to cancel a live trade, or null.
@@ -863,10 +805,7 @@ export const tradeOffers = pgTable(
       "trade_offers_accepted_chk",
       sql`${t.kind} = 'listing' OR ${t.status} NOT IN ('accepted', 'disputed', 'completed', 'timed_out') OR (${t.deadlineAt} IS NOT NULL AND ${t.acceptedAt} IS NOT NULL)`,
     ),
-    check(
-      "trade_offers_pending_chk",
-      sql`${t.status} <> 'pending' OR ${t.expiresAt} IS NOT NULL`,
-    ),
+    check("trade_offers_pending_chk", sql`${t.status} <> 'pending' OR ${t.expiresAt} IS NOT NULL`),
     check(
       "trade_offers_proposed_chk",
       sql`(${t.status} <> 'pending' OR ${t.proposedBy} IS NOT NULL) AND (${t.kind} = 'trade' OR ${t.proposedBy} IS NULL)`,
@@ -1061,14 +1000,8 @@ export const tradeListingWantRanges = pgTable(
     members: varchar("members", { length: 32 }).array().notNull().default([]),
     seasons: varchar("seasons", { length: 32 }).array().notNull().default([]),
     classes: varchar("classes", { length: 8 }).array().notNull().default([]),
-    onOfflines: varchar("on_offlines", { length: 16 })
-      .array()
-      .notNull()
-      .default([]),
-    collectionNos: varchar("collection_nos", { length: 8 })
-      .array()
-      .notNull()
-      .default([]),
+    onOfflines: varchar("on_offlines", { length: 16 }).array().notNull().default([]),
+    collectionNos: varchar("collection_nos", { length: 8 }).array().notNull().default([]),
   },
   (t) => [primaryKey({ columns: [t.wantId, t.position] })],
 );
@@ -1129,14 +1062,8 @@ export const tradeMessages = pgTable(
       "trade_messages_kind_chk",
       sql`CASE ${t.kind} WHEN 'text' THEN ${t.event} IS NULL ELSE ${t.event} IS NOT NULL AND num_nonnulls(${t.body}, ${t.senderId}, ${t.removedAt}) = 0 END`,
     ),
-    check(
-      "trade_messages_removed_chk",
-      sql`${t.removedAt} IS NULL OR ${t.body} IS NULL`,
-    ),
-    check(
-      "trade_messages_staff_chk",
-      sql`NOT ${t.byStaff} OR ${t.kind} = 'text'`,
-    ),
+    check("trade_messages_removed_chk", sql`${t.removedAt} IS NULL OR ${t.body} IS NULL`),
+    check("trade_messages_staff_chk", sql`NOT ${t.byStaff} OR ${t.kind} = 'text'`),
   ],
 );
 
@@ -1176,10 +1103,9 @@ export const tradeFeedback = pgTable(
     tradeId: uuid("trade_id")
       .notNull()
       .references(() => tradeOffers.id, { onDelete: "cascade" }),
-    fromUserId: varchar("from_user_id", { length: 32 }).references(
-      () => user.id,
-      { onDelete: "set null" },
-    ),
+    fromUserId: varchar("from_user_id", { length: 32 }).references(() => user.id, {
+      onDelete: "set null",
+    }),
     toUserId: varchar("to_user_id", { length: 32 }).references(() => user.id, {
       onDelete: "set null",
     }),
@@ -1206,10 +1132,7 @@ export const tradeFeedback = pgTable(
     // serve the set-null cascades when an account is deleted
     index("trade_feedback_to_user_idx").on(t.toUserId),
     index("trade_feedback_from_user_idx").on(t.fromUserId),
-    check(
-      "trade_feedback_addresses_chk",
-      sql`${t.fromAddress} <> ${t.toAddress}`,
-    ),
+    check("trade_feedback_addresses_chk", sql`${t.fromAddress} <> ${t.toAddress}`),
     // both users are null once both accounts are deleted
     check(
       "trade_feedback_users_chk",
@@ -1258,10 +1181,7 @@ export const lists = pgTable(
     name: varchar("name", { length: 24 }).notNull(),
     slug: citext("slug", { length: 24 }).notNull(),
   },
-  (t) => [
-    index("lists_address_idx").on(t.userAddress),
-    index("lists_slug_idx").on(t.slug),
-  ],
+  (t) => [index("lists_address_idx").on(t.userAddress), index("lists_slug_idx").on(t.slug)],
 );
 
 export const listEntries = pgTable(

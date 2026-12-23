@@ -10,15 +10,12 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+        secondary: "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
           "bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
-        outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        outline: "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         pill: "h-auto rounded-sm border-border bg-transparent px-1.5 py-0.5 text-xxs font-medium tracking-widest text-muted-foreground uppercase [&>svg]:size-2.5!",
-        ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
+        ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
         // status
         success:
@@ -39,8 +36,7 @@ const badgeVariants = cva(
         "grand-gravity": "border-transparent bg-pink-300 text-pink-700",
         "gravity-starts": "border-transparent bg-blue-200 text-gravity-starts",
         "gravity-voting": "border-transparent bg-cosmo text-white",
-        "gravity-counting":
-          "border-transparent bg-amber-200 text-gravity-counting",
+        "gravity-counting": "border-transparent bg-amber-200 text-gravity-counting",
         // spin outcomes
         "spin-success": "border-transparent bg-sky-200 text-sky-800",
         "spin-special": "border-transparent text-neutral-800",

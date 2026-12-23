@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchEventsPageCard,
-  renderEventsPageCard,
-} from "@/lib/server/events-page-card.server";
+import { fetchEventsPageCard, renderEventsPageCard } from "@/lib/server/events-page-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/page/events")({

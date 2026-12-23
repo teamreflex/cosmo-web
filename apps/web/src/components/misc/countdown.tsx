@@ -40,10 +40,7 @@ export default function Countdown({
   className,
 }: PropsWithClassName<{ deadline: Date; pausedAt?: Date }>) {
   const time = (now: Date) => (
-    <time
-      dateTime={deadline.toISOString()}
-      className={cn("font-mono tabular-nums", className)}
-    >
+    <time dateTime={deadline.toISOString()} className={cn("font-mono tabular-nums", className)}>
       {m.common_hours_minutes(timeLeft(now, deadline))}
     </time>
   );

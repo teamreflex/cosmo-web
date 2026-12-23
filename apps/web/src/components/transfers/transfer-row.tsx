@@ -122,9 +122,7 @@ export default function TransferRow({ row }: Props) {
             type="button"
             aria-expanded={open}
             aria-controls={detailsId}
-            aria-label={
-              open ? m.transfer_hide_details() : m.transfer_show_details()
-            }
+            aria-label={open ? m.transfer_hide_details() : m.transfer_show_details()}
             onClick={() => setOpen((prev) => !prev)}
             className="absolute inset-0 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           />
@@ -170,9 +168,7 @@ function Connector({ row }: { row: Row }) {
   if (row.kind !== "spin") return null;
 
   // the shaft breaks up when nothing came back (yet)
-  const dash = { success: undefined, fail: "2.5 3", pending: "0.5 3.5" }[
-    row.outcome
-  ];
+  const dash = { success: undefined, fail: "2.5 3", pending: "0.5 3.5" }[row.outcome];
   return (
     <svg
       width="18"
@@ -203,13 +199,7 @@ function serialLabel(objekt: TransferObjekt) {
  * of the rest, beside its name and serial. A Special or Premier spin reward gets a
  * ring in its class's colors.
  */
-function Side({
-  objekts,
-  reward = false,
-}: {
-  objekts: TransferObjekt[];
-  reward?: boolean;
-}) {
+function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?: boolean }) {
   const [first] = objekts;
   if (!first) return null;
   const multi = objekts.length > 1;
@@ -252,25 +242,16 @@ function Side({
       )}
       <span className="ml-0.5 flex min-w-0 flex-col gap-0.5">
         <span className="truncate font-medium max-sm:whitespace-normal">
-          {multi
-            ? m.transfer_objekt_count({ count: objekts.length })
-            : collectionName(first)}
+          {multi ? m.transfer_objekt_count({ count: objekts.length }) : collectionName(first)}
         </span>
         {multi ? (
           <span className="truncate text-xs text-muted-foreground max-sm:hidden">
             {objekts
-              .map(
-                (o) =>
-                  `${o.collection?.member ?? ""} ${o.collection?.collectionNo ?? ""}`,
-              )
+              .map((o) => `${o.collection?.member ?? ""} ${o.collection?.collectionNo ?? ""}`)
               .join(" · ")}
           </span>
         ) : (
-          serial && (
-            <span className="font-mono text-xs text-muted-foreground">
-              {serial}
-            </span>
-          )
+          serial && <span className="font-mono text-xs text-muted-foreground">{serial}</span>
         )}
       </span>
     </>
@@ -348,20 +329,14 @@ function When({ row, details }: { row: Row; details: DetailTransfer[] }) {
     <div className="order-3 ml-auto flex items-baseline gap-1.5 font-mono text-xs text-muted-foreground lg:order-none lg:col-start-1 lg:row-start-1 lg:ml-0 lg:flex-col lg:items-start lg:justify-center lg:gap-0.5">
       {first && last && time(last.objekt) > time(first.objekt) ? (
         <>
-          <time
-            dateTime={row.timestamp.toISOString()}
-            className="whitespace-nowrap"
-          >
+          <time dateTime={row.timestamp.toISOString()} className="whitespace-nowrap">
             {format(first.objekt.transfer.timestamp, "h:mm")}–
             {format(last.objekt.transfer.timestamp, "h:mm a")}
           </time>
           <span className="font-sans whitespace-nowrap max-sm:hidden">
             {m.transfer_group_meta({
               count: details.length,
-              minutes: Math.max(
-                1,
-                Math.round((time(last.objekt) - time(first.objekt)) / 60_000),
-              ),
+              minutes: Math.max(1, Math.round((time(last.objekt) - time(first.objekt)) / 60_000)),
             })}
           </span>
         </>
@@ -443,10 +418,7 @@ function SpinBadge({ row }: { row: Extract<Row, { kind: "spin" }> }) {
       switch (row.reward?.collection?.class) {
         case "Special":
           return (
-            <Badge
-              variant="spin-special"
-              style={{ background: SPECIAL_RIBBON_LINEAR }}
-            >
+            <Badge variant="spin-special" style={{ background: SPECIAL_RIBBON_LINEAR }}>
               <IconSparkles />
               {row.reward.collection.class}
             </Badge>
@@ -483,13 +455,7 @@ function SpinBadge({ row }: { row: Extract<Row, { kind: "spin" }> }) {
   }
 }
 
-function QuietLabel({
-  icon,
-  children,
-}: {
-  icon: ReactNode;
-  children: ReactNode;
-}) {
+function QuietLabel({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <span className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground [&>svg]:size-3.5">
       {icon}
@@ -524,10 +490,7 @@ function With({ row }: { row: Row }) {
     case "sent":
     case "received":
       return (
-        <UserLink
-          counterparty={row.counterparty}
-          direction={row.kind === "sent" ? "to" : "from"}
-        />
+        <UserLink counterparty={row.counterparty} direction={row.kind === "sent" ? "to" : "from"} />
       );
   }
 }
@@ -543,11 +506,7 @@ function UserLink({
 
   return (
     <>
-      <UserAvatar
-        username={name}
-        avatar={counterparty.avatar}
-        className="size-5.5"
-      />
+      <UserAvatar username={name} avatar={counterparty.avatar} className="size-5.5" />
       {direction && <DirectionPill direction={direction} />}
       {counterparty.address === Addresses.NULL ? (
         <span className="truncate font-mono">{name}</span>
@@ -607,24 +566,14 @@ function detailTransfers(row: Row): DetailTransfer[] {
 function DetailLabel({ objekt, direction }: DetailTransfer) {
   switch (direction) {
     case "sent":
-      return (
-        <QuietLabel icon={<IconArrowUpRight />}>
-          {m.transfer_kind_sent()}
-        </QuietLabel>
-      );
+      return <QuietLabel icon={<IconArrowUpRight />}>{m.transfer_kind_sent()}</QuietLabel>;
     case "received":
-      return (
-        <QuietLabel icon={<IconArrowDownLeft />}>
-          {m.transfer_kind_received()}
-        </QuietLabel>
-      );
+      return <QuietLabel icon={<IconArrowDownLeft />}>{m.transfer_kind_received()}</QuietLabel>;
     case "mint":
       return isScan(objekt) ? (
         <QuietLabel icon={<IconScan />}>{m.transfer_kind_scanned()}</QuietLabel>
       ) : (
-        <QuietLabel icon={<IconCirclePlus />}>
-          {m.transfer_kind_mint()}
-        </QuietLabel>
+        <QuietLabel icon={<IconCirclePlus />}>{m.transfer_kind_mint()}</QuietLabel>
       );
   }
 }
@@ -653,17 +602,10 @@ function Details({ transfers }: { transfers: DetailTransfer[] }) {
               format={{ timeStyle: "medium" }}
               className="font-mono text-xs whitespace-nowrap text-muted-foreground"
             />
-            <div
-              className={cn(
-                "min-w-0",
-                sent ? "lg:col-start-2" : "lg:col-start-4",
-              )}
-            >
+            <div className={cn("min-w-0", sent ? "lg:col-start-2" : "lg:col-start-4")}>
               <DetailCard objekt={objekt} label={label} />
             </div>
-            <div className="max-lg:hidden lg:col-span-3 lg:col-start-5">
-              {label}
-            </div>
+            <div className="max-lg:hidden lg:col-span-3 lg:col-start-5">{label}</div>
           </li>
         );
       })}
@@ -675,27 +617,15 @@ function Details({ transfers }: { transfers: DetailTransfer[] }) {
  * A card in an expanded row. Narrower screens show its direction under the
  * name, since they have no outcome column.
  */
-function DetailCard({
-  objekt,
-  label,
-}: {
-  objekt: TransferObjekt;
-  label: ReactNode;
-}) {
+function DetailCard({ objekt, label }: { objekt: TransferObjekt; label: ReactNode }) {
   const serial = serialLabel(objekt);
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Thumbnail objekt={objekt} size="sm" />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-baseline gap-2.5">
-          <span className="truncate text-xs font-medium">
-            {collectionName(objekt)}
-          </span>
-          {serial && (
-            <span className="font-mono text-xs text-muted-foreground">
-              {serial}
-            </span>
-          )}
+          <span className="truncate text-xs font-medium">{collectionName(objekt)}</span>
+          {serial && <span className="font-mono text-xs text-muted-foreground">{serial}</span>}
         </span>
         <span className="lg:hidden">{label}</span>
       </span>

@@ -14,12 +14,7 @@ export default function Countdown({
   return (
     <Ticker fallback={<CountdownSkeleton className={className} />}>
       {(now) => {
-        const state = getCountdownState(
-          now,
-          pollStartDate,
-          pollEndDate,
-          gravityEndDate,
-        );
+        const state = getCountdownState(now, pollStartDate, pollEndDate, gravityEndDate);
         const variant =
           state.type === "starts_in"
             ? "gravity-starts"
@@ -32,17 +27,13 @@ export default function Countdown({
             {state.type === "starts_in" && (
               <>
                 <span className="font-semibold">{m.gravity_starts_in()}</span>
-                <span className="font-mono">
-                  {calculateTimeLeft(now, state.target)}
-                </span>
+                <span className="font-mono">{calculateTimeLeft(now, state.target)}</span>
               </>
             )}
             {state.type === "voting_ends" && (
               <>
                 <span className="font-semibold">{m.gravity_voting_ends()}</span>
-                <span className="font-mono">
-                  {calculateTimeLeft(now, state.target)}
-                </span>
+                <span className="font-mono">{calculateTimeLeft(now, state.target)}</span>
               </>
             )}
             {state.type === "counting" && (

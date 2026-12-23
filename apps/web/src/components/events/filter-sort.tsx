@@ -1,12 +1,7 @@
-import type {
-  EventsFilters,
-  SetEventsFilters,
-} from "@/hooks/use-events-filters";
+import type { EventsFilters, SetEventsFilters } from "@/hooks/use-events-filters";
 import { m } from "@/i18n/messages";
 import FilterChip from "../collection/filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "../collection/single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "../collection/single-select-list";
 
 type SortValue = "newest" | "oldest";
 
@@ -43,12 +38,7 @@ export default function EventsSortFilter({ sort, onChange }: Props) {
       width={180}
     >
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

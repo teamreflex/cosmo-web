@@ -21,12 +21,7 @@ function segments(count: number): ChartSegment[] {
 }
 
 /** A reveal cast `minutes` into the poll. */
-function reveal(
-  id: string,
-  candidateId: number,
-  amount: number,
-  minutes: number,
-): Reveal {
+function reveal(id: string, candidateId: number, amount: number, minutes: number): Reveal {
   return {
     id,
     candidateId,
@@ -105,11 +100,7 @@ describe("computeChartSeries", () => {
   });
 
   it("drops reveals outside the segments", () => {
-    const outside = [
-      reveal("early", 0, 100, -40),
-      ...reveals,
-      reveal("late", 0, 100, 300),
-    ];
+    const outside = [reveal("early", 0, 100, -40), ...reveals, reveal("late", 0, 100, 300)];
     const { series, frontierSegmentIndex } = computeChartSeries({
       chartData,
       revealed: bucketReveals(chartData, outside),

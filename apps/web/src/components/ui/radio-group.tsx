@@ -2,10 +2,7 @@ import { cn } from "@/lib/utils";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 
-function RadioGroup<Value>({
-  className,
-  ...props
-}: RadioGroupPrimitive.Props<Value>) {
+function RadioGroup<Value>({ className, ...props }: RadioGroupPrimitive.Props<Value>) {
   return (
     <RadioGroupPrimitive
       data-slot="radio-group"

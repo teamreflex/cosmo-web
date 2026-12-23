@@ -16,11 +16,7 @@ export type PinTarget = {
 /**
  * Pin one of the profile's objekts to the top of its grid, or take it out of the pins.
  */
-export function useToggleObjektPin({
-  collectionId,
-  tokenId,
-  isPinned,
-}: PinTarget) {
+export function useToggleObjektPin({ collectionId, tokenId, isPinned }: PinTarget) {
   const pins = usePinsCache();
   const address = useProfileTarget((target) => target.cosmo.address);
   const mutation = useMutation({
@@ -35,10 +31,7 @@ export function useToggleObjektPin({
       if (added === null) {
         track("unpin-objekt");
         pins.update((current) =>
-          current.filter(
-            (pin) =>
-              pin.kind !== "objekt" || pin.objekt.objekt.tokenId !== tokenId,
-          ),
+          current.filter((pin) => pin.kind !== "objekt" || pin.objekt.objekt.tokenId !== tokenId),
         );
         toast.success(m.toast_unpinned({ collectionId }));
       } else {

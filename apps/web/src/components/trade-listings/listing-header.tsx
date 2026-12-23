@@ -31,13 +31,7 @@ type Props = {
 /**
  * Who posted the listing, as the page's heading, with its kinds (one per kind its options make it), state and ratio and, under them, the poster's ratings and when they posted (on their own listing, that it's theirs, when they posted and when it last changed), with the viewer's status and actions at the far end. Phones drop the kind beside a ratio, to leave the name room. The poster's tabs run along its foot. From tablet width it sticks under the navbar, so Accept and the tabs stay in reach.
  */
-export default function ListingHeader({
-  listing,
-  status,
-  actions,
-  tabs,
-  own = false,
-}: Props) {
+export default function ListingHeader({ listing, status, actions, tabs, own = false }: Props) {
   const ratio = pillRatio(listing, listing.items.length);
   /**
    * An edit, or the drain dropping an objekt that left the poster, moves
@@ -92,12 +86,7 @@ export default function ListingHeader({
             ) : (
               listing.poster !== null && (
                 <>
-                  <FeedbackBadge
-                    variant="full"
-                    rep={listing.rep}
-                    narrow
-                    className="md:text-sm"
-                  />
+                  <FeedbackBadge variant="full" rep={listing.rep} narrow className="md:text-sm" />
                   {"\u00a0· "}
                 </>
               )
@@ -112,9 +101,7 @@ export default function ListingHeader({
                 message={m.listing_detail_posted}
                 inputs={{ when: "" }}
                 markup={{
-                  time: () => (
-                    <Timestamp date={listing.createdAt} relative="long" />
-                  ),
+                  time: () => <Timestamp date={listing.createdAt} relative="long" />,
                 }}
               />
             </span>
@@ -125,9 +112,7 @@ export default function ListingHeader({
                   message={m.listing_detail_updated_at}
                   inputs={{ when: "" }}
                   markup={{
-                    time: () => (
-                      <Timestamp date={listing.updatedAt} relative="long" />
-                    ),
+                    time: () => <Timestamp date={listing.updatedAt} relative="long" />,
                   }}
                 />
               </span>
@@ -141,9 +126,7 @@ export default function ListingHeader({
           )}
         </div>
       </div>
-      {tabs !== undefined && (
-        <div className="container no-scrollbar overflow-x-auto">{tabs}</div>
-      )}
+      {tabs !== undefined && <div className="container no-scrollbar overflow-x-auto">{tabs}</div>}
     </div>
   );
 }

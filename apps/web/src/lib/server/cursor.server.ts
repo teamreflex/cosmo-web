@@ -16,12 +16,8 @@ const cursorSchema = z.tuple([
 export function decodeCursor(cursor: string | null | undefined) {
   if (!cursor) return null;
 
-  const parsed = cursorSchema.safeParse(
-    Buffer.from(cursor, "base64").toString().split("|"),
-  );
-  return parsed.success
-    ? { timestamp: parsed.data[0], id: parsed.data[1] }
-    : null;
+  const parsed = cursorSchema.safeParse(Buffer.from(cursor, "base64").toString().split("|"));
+  return parsed.success ? { timestamp: parsed.data[0], id: parsed.data[1] } : null;
 }
 
 export function encodeCursor(timestamp: string, id: string) {

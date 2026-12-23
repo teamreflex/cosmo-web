@@ -85,9 +85,7 @@ function Activity({ row }: { row: MyListingRow }) {
   return (
     <>
       {row.offers > 0 && (
-        <Badge className={tones.cosmo}>
-          {m.my_listings_offers({ count: row.offers })}
-        </Badge>
+        <Badge className={tones.cosmo}>{m.my_listings_offers({ count: row.offers })}</Badge>
       )}
       {row.liveTrades > 0 && (
         <Badge className={tones.muted}>

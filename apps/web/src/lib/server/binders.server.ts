@@ -12,11 +12,7 @@ import { and, eq } from "drizzle-orm";
  * can't change its layout or page count mid-way. Throws unless the binder
  * belongs to the user.
  */
-export async function lockOwnedBinder(
-  tx: WebTx,
-  binderId: string,
-  userId: string,
-) {
+export async function lockOwnedBinder(tx: WebTx, binderId: string, userId: string) {
   const [binder] = await tx
     .select({
       id: binders.id,
@@ -70,10 +66,7 @@ export async function fetchBinderPreviewImages(
  * Clear the owner's cached pins, which draw pinned binders as their cover.
  * Both keys are cleared since the profile can be opened by either.
  */
-export async function clearBinderPinCache(cosmo: {
-  username: string;
-  address: string;
-}) {
+export async function clearBinderPinCache(cosmo: { username: string; address: string }) {
   await clearTag(pinCacheKey(cosmo.username), pinCacheKey(cosmo.address));
 }
 
@@ -81,13 +74,8 @@ export async function clearBinderPinCache(cosmo: {
  * Clear the cached pins of every account the binder owner links, after a
  * change to how their binders look, since any of those accounts may pin one.
  */
-export async function clearOwnerPinCaches(
-  links: readonly { username: string; address: string }[],
-) {
+export async function clearOwnerPinCaches(links: readonly { username: string; address: string }[]) {
   await clearTag(
-    ...links.flatMap((link) => [
-      pinCacheKey(link.username),
-      pinCacheKey(link.address),
-    ]),
+    ...links.flatMap((link) => [pinCacheKey(link.username), pinCacheKey(link.address)]),
   );
 }

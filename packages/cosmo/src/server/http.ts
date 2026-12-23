@@ -1,10 +1,5 @@
 import { Duration, Effect, Schedule, type Schema } from "effect";
-import {
-  HttpClient,
-  HttpClientError,
-  HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
+import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { CosmoApiError, CosmoDecodeError } from "../errors";
 import { COSMO_ENDPOINT } from "../types/common";
 
@@ -23,40 +18,34 @@ const retryStatusCodes = [408, 425, 429, 500, 502, 503, 504];
 const metadataRetryStatusCodes = [408, 409, 425, 429, 500, 502, 503, 504];
 
 const withRetry =
-  (statusCodes: number[], delay: Duration.Input) =>
-  (client: HttpClient.HttpClient) =>
+  (statusCodes: number[], delay: Duration.Input) => (client: HttpClient.HttpClient) =>
     HttpClient.retry(client, {
       times: 1,
       schedule: Schedule.spaced(delay),
       while: (error) =>
         error.reason._tag === "TransportError" ||
-        (error.response !== undefined &&
-          statusCodes.includes(error.response.status)),
+        (error.response !== undefined && statusCodes.includes(error.response.status)),
     });
 
-const withTimeout =
-  (duration: Duration.Input) => (client: HttpClient.HttpClient) =>
-    HttpClient.transform(client, (effect, request) =>
-      Effect.timeoutOrElse(effect, {
-        duration,
-        orElse: () =>
-          Effect.fail(
-            new HttpClientError.HttpClientError({
-              reason: new HttpClientError.TransportError({
-                request,
-                description: "request timed out",
-              }),
+const withTimeout = (duration: Duration.Input) => (client: HttpClient.HttpClient) =>
+  HttpClient.transform(client, (effect, request) =>
+    Effect.timeoutOrElse(effect, {
+      duration,
+      orElse: () =>
+        Effect.fail(
+          new HttpClientError.HttpClientError({
+            reason: new HttpClientError.TransportError({
+              request,
+              description: "request timed out",
             }),
-          ),
-      }),
-    );
+          }),
+        ),
+    }),
+  );
 
 const setBaseRequest = (baseUrl: string, headers: Record<string, string>) =>
   HttpClient.mapRequest((request: HttpClientRequest.HttpClientRequest) =>
-    request.pipe(
-      HttpClientRequest.prependUrl(baseUrl),
-      HttpClientRequest.setHeaders(headers),
-    ),
+    request.pipe(HttpClientRequest.prependUrl(baseUrl), HttpClientRequest.setHeaders(headers)),
   );
 
 export const toApiError = (error: HttpClientError.HttpClientError) =>
@@ -108,10 +97,7 @@ export const cosmoNoRetryClient = Effect.map(cosmoApiBase, withCosmoErrors);
  * COSMO API client: 10s timeout, one retry with a 300ms delay on transient failures and the retryable status codes.
  */
 export const cosmoClient = Effect.map(cosmoApiBase, (client) =>
-  client.pipe(
-    withRetry(retryStatusCodes, Duration.millis(300)),
-    withCosmoErrors,
-  ),
+  client.pipe(withRetry(retryStatusCodes, Duration.millis(300)), withCosmoErrors),
 );
 
 /**

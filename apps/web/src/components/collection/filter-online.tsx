@@ -2,9 +2,7 @@ import type { CosmoFilters, SetCosmoFilters } from "@/hooks/use-cosmo-filters";
 import { m } from "@/i18n/messages";
 import type { ValidOnlineType } from "@apollo/cosmo/types/common";
 import FilterChip from "./filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "./single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "./single-select-list";
 
 type OnlineValue = "any" | ValidOnlineType;
 
@@ -51,24 +49,12 @@ export default function OnlineFilter({
   }
 
   const valueLabel =
-    value === "any"
-      ? unsetLabel
-      : (options.find((o) => o.value === value)?.label ?? value);
+    value === "any" ? unsetLabel : (options.find((o) => o.value === value)?.label ?? value);
 
   return (
-    <FilterChip
-      label={label}
-      valueLabel={valueLabel}
-      active={value !== "any"}
-      width={240}
-    >
+    <FilterChip label={label} valueLabel={valueLabel} active={value !== "any"} width={240}>
       {({ close }) => (
-        <SingleSelectList
-          options={options}
-          value={value}
-          onChange={handleChange}
-          close={close}
-        />
+        <SingleSelectList options={options} value={value} onChange={handleChange} close={close} />
       )}
     </FilterChip>
   );

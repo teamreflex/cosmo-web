@@ -175,9 +175,7 @@ function shownRows(
  * "+N more" so the list keeps to four rows and to the column.
  */
 export function candidateList(candidates: string[], round: boolean) {
-  const lines = candidates.map((title) =>
-    nameLines(title, LIST.size, COLUMN.width),
-  );
+  const lines = candidates.map((title) => nameLines(title, LIST.size, COLUMN.width));
   const row = (count: number) => 1 + 2 * LIST.padding + count * LIST.lineHeight;
   const shown = shownRows(
     candidates.length,
@@ -189,13 +187,10 @@ export function candidateList(candidates: string[], round: boolean) {
       COUNT_HEIGHT -
       LIST.top,
     (count, tail) =>
-      lines.slice(0, count).reduce((sum, name) => sum + row(name.length), 0) +
-      (tail ? row(1) : 0),
+      lines.slice(0, count).reduce((sum, name) => sum + row(name.length), 0) + (tail ? row(1) : 0),
   );
   return {
-    rows: candidates
-      .slice(0, shown)
-      .map((title, index) => lines[index] ?? [title]),
+    rows: candidates.slice(0, shown).map((title, index) => lines[index] ?? [title]),
     more: candidates.length - shown,
   };
 }
@@ -211,14 +206,7 @@ export function shareLabel(como: number, total: number) {
 /**
  * Colours of the key's swatches and the bar's segments, by rank.
  */
-const SWATCHES = [
-  "#f5b841",
-  "#c1c8d6",
-  "#d68c5c",
-  "#a78bfa",
-  "#5eead4",
-  "#f472b6",
-];
+const SWATCHES = ["#f5b841", "#c1c8d6", "#d68c5c", "#a78bfa", "#5eead4", "#f472b6"];
 
 /**
  * Swatch and segment colour of the "N others" row.
@@ -230,14 +218,9 @@ export const OTHERS_SWATCH = "#5b5d66";
  * equal amounts by title, with as many rows as keep to six and to the column and the rest folded
  * into one "N others" row.
  */
-export function resultKey(
-  candidates: { title: string; como: number }[],
-  round: boolean,
-) {
+export function resultKey(candidates: { title: string; como: number }[], round: boolean) {
   const total = candidates.reduce((sum, candidate) => sum + candidate.como, 0);
-  const ranked = candidates.toSorted(
-    (a, b) => b.como - a.como || a.title.localeCompare(b.title),
-  );
+  const ranked = candidates.toSorted((a, b) => b.como - a.como || a.title.localeCompare(b.title));
   // a name has the row's room left of its share
   const lines = ranked.map((candidate) =>
     nameLines(
@@ -250,8 +233,7 @@ export function resultKey(
     ),
   );
   const padding = (rows: number) => (rows > 4 ? 6 : 10);
-  const row = (count: number, rows: number) =>
-    1 + 2 * padding(rows) + count * KEY.lineHeight;
+  const row = (count: number, rows: number) => 1 + 2 * padding(rows) + count * KEY.lineHeight;
   const shown = shownRows(
     ranked.length,
     KEY_CAP,
@@ -264,9 +246,7 @@ export function resultKey(
     (count, tail) => {
       const rows = count + (tail ? 1 : 0);
       return (
-        lines
-          .slice(0, count)
-          .reduce((sum, name) => sum + row(name.length, rows), 0) +
+        lines.slice(0, count).reduce((sum, name) => sum + row(name.length, rows), 0) +
         (tail ? row(1, rows) : 0)
       );
     },

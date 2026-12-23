@@ -44,9 +44,7 @@ describe("reserved ranges", () => {
       { lo: range.lo, hi: atGap },
       { lo: atGap, hi: range.hi },
     ]);
-    expect(splitReservation(range, [atGap - 1])).toEqual([
-      { lo: atGap - 1, hi: range.hi },
-    ]);
+    expect(splitReservation(range, [atGap - 1])).toEqual([{ lo: atGap - 1, hi: range.hi }]);
   });
 
   it("finds a collection's span in each range it has objekts in", () => {
@@ -112,9 +110,7 @@ describe("reserved ranges", () => {
   it("lists the ids between a span's ends that the collection doesn't hold", () => {
     const span = { lo: 100, hi: 400, min: 200, max: 205 };
     // 390 is its own too, but past the span's end
-    expect(spanGaps(span, new Set([200, 202, 203, 205, 390]))).toEqual([
-      201, 204,
-    ]);
+    expect(spanGaps(span, new Set([200, 202, 203, 205, 390]))).toEqual([201, 204]);
     // a single objekt has nothing between its ends
     expect(spanGaps({ ...span, max: 200 }, new Set([200]))).toEqual([]);
   });

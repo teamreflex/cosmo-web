@@ -17,15 +17,9 @@ type Props = {
  * small cards named by their image, or with captions one row per objekt,
  * whose whole name wraps rather than truncates.
  */
-export default function ObjektStrip({
-  items,
-  captions = false,
-  dimmed = null,
-}: Props) {
+export default function ObjektStrip({ items, captions = false, dimmed = null }: Props) {
   return (
-    <ul
-      className={cn("flex", captions ? "flex-col gap-2" : "flex-wrap gap-1.5")}
-    >
+    <ul className={cn("flex", captions ? "flex-col gap-2" : "flex-wrap gap-1.5")}>
       {items.map((item, index) => (
         <li
           key={index}
@@ -43,9 +37,7 @@ export default function ObjektStrip({
             {item.collection !== null && (
               <img
                 src={getObjektFrontImageUrl(item.collection, "xs")}
-                alt={
-                  captions ? "" : objektName(item.collection, item.attributes)
-                }
+                alt={captions ? "" : objektName(item.collection, item.attributes)}
                 width={291}
                 height={450}
                 loading="lazy"

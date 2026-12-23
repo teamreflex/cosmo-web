@@ -1,10 +1,5 @@
 import type { TradeOfferStatus, TradeSide } from "@apollo/database/web/types";
-import {
-  allocate,
-  fitsWant,
-  type InventoryObjekt,
-  scaleWants,
-} from "@apollo/trades/allocate";
+import { allocate, fitsWant, type InventoryObjekt, scaleWants } from "@apollo/trades/allocate";
 import { tradeListingId } from "@apollo/trades/lifecycle";
 import { isEqual } from "@apollo/util";
 import {
@@ -17,11 +12,7 @@ import {
 import { db } from "../db";
 import { readCandidateSide, readPublicListing } from "./detail.server";
 import { readIndexed } from "./feed.server";
-import {
-  readIndexerTokens,
-  type TokenState,
-  unusableTokens,
-} from "./holdings.server";
+import { readIndexerTokens, type TokenState, unusableTokens } from "./holdings.server";
 import { refuseTrade } from "./trade.server";
 
 /**
@@ -44,11 +35,7 @@ export function counterableOffer(
     listingOption: number | null;
   },
 ) {
-  if (
-    offer.listingId === null ||
-    offer.toUserId === null ||
-    offer.toAddress === null
-  ) {
+  if (offer.listingId === null || offer.toUserId === null || offer.toAddress === null) {
     refuseTrade("offer_unavailable");
   }
   // every write of a trade from a listing records the option it gives
@@ -73,10 +60,7 @@ export function counterableOffer(
  * The poster learns which of the claimer's objekts can't be traded, never why, and nothing of the
  * claimer's locks outside the option's want rows.
  */
-export async function readCounterContext(
-  userId: string,
-  tradeId: string,
-): Promise<CounterContext> {
+export async function readCounterContext(userId: string, tradeId: string): Promise<CounterContext> {
   const trade = await db.query.tradeOffers.findFirst({
     where: {
       id: tradeId,
@@ -118,10 +102,7 @@ export async function readCounterContext(
 
   // the claimer's objekts as the indexer has them now, beside their locks and live tokens
   const offered = trade.items.flatMap((item) =>
-    item.sender === "to" &&
-    item.kind === "objekt" &&
-    item.tokenId !== null &&
-    item.slug !== null
+    item.sender === "to" && item.kind === "objekt" && item.tokenId !== null && item.slug !== null
       ? [{ tokenId: item.tokenId, slug: item.slug }]
       : [],
   );
@@ -138,9 +119,7 @@ export async function readCounterContext(
     listing.units.kind === "pool"
       ? {
           ...listing.units,
-          free: listing.items.filter(
-            (item) => item.availability.kind === "free",
-          ).length,
+          free: listing.items.filter((item) => item.availability.kind === "free").length,
         }
       : listing.units,
     unusable,
@@ -151,9 +130,7 @@ export async function readCounterContext(
   // the live side is every live token among the rows' collections, so keep the claimer's own
   const flagged = [...new Set([...unusable.locked, ...unusable.live])];
   const held =
-    flagged.length === 0
-      ? new Map<number, TokenState>()
-      : await readIndexerTokens(flagged);
+    flagged.length === 0 ? new Map<number, TokenState>() : await readIndexerTokens(flagged);
 
   // the claimer's tokens go to the rows afresh, since the trade doesn't store which each was for
   const tokens = terms.given.flatMap((tokenId): InventoryObjekt[] => {
@@ -164,9 +141,7 @@ export async function readCounterContext(
     row.tokenIds.flatMap((tokenId): ListingPick[] => {
       const state = indexed.states.get(tokenId);
       const collection =
-        state?.kind === "found"
-          ? indexed.collections.get(state.attributes.slug)
-          : undefined;
+        state?.kind === "found" ? indexed.collections.get(state.attributes.slug) : undefined;
       return state?.kind === "found" && collection !== undefined
         ? [
             {
@@ -199,8 +174,7 @@ export async function readCounterContext(
           ...terms.given.filter((tokenId) => {
             const state = indexed.states.get(tokenId);
             return (
-              state?.kind === "found" &&
-              (!isEqual(state.owner, address) || !state.transferable)
+              state?.kind === "found" && (!isEqual(state.owner, address) || !state.transferable)
             );
           }),
         ]),

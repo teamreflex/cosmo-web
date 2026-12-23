@@ -165,9 +165,7 @@ export const $fetchPaginatedGravities = createServerFn({ method: "GET" })
 
     const hasNext = results.length === PER_PAGE;
     const lastGravity = results[results.length - 1];
-    const nextStartAfter = hasNext
-      ? lastGravity?.startDate.toISOString()
-      : undefined;
+    const nextStartAfter = hasNext ? lastGravity?.startDate.toISOString() : undefined;
 
     return {
       gravities: results,
@@ -178,11 +176,7 @@ export const $fetchPaginatedGravities = createServerFn({ method: "GET" })
 /**
  * Fetch a gravity, and if it's in the past, cache it for 30 days.
  */
-async function fetchCachedGravity(
-  id: number,
-  isPast: boolean,
-  signal?: AbortSignal,
-) {
+async function fetchCachedGravity(id: number, isPast: boolean, signal?: AbortSignal) {
   async function fn(id: number) {
     const { accessToken } = await getProxiedToken(signal);
     try {
@@ -311,35 +305,29 @@ export const $fetchRevealedVotes = createServerFn({ method: "GET" })
 export const $fetchRecentVotes = createServerFn({ method: "GET" })
   .validator(z.object({ pollId: z.number().int().positive() }))
   .handler(async ({ data }) => {
-    return await remember(
-      `gravity-recent-votes:${data.pollId}`,
-      30,
-      async () => {
-        const votes = await indexer.query.votes.findMany({
-          columns: {
-            id: true,
-            from: true,
-            createdAt: true,
-            amount: true,
-          },
-          where: await fetchIndexedPoll(data.pollId),
-          orderBy: {
-            createdAt: "desc",
-          },
-          limit: 50,
-        });
+    return await remember(`gravity-recent-votes:${data.pollId}`, 30, async () => {
+      const votes = await indexer.query.votes.findMany({
+        columns: {
+          id: true,
+          from: true,
+          createdAt: true,
+          amount: true,
+        },
+        where: await fetchIndexedPoll(data.pollId),
+        orderBy: {
+          createdAt: "desc",
+        },
+        limit: 50,
+      });
 
-        const addressMap = await fetchKnownAddresses(
-          votes.map((vote) => addr(vote.from)),
-        );
+      const addressMap = await fetchKnownAddresses(votes.map((vote) => addr(vote.from)));
 
-        return votes.map((vote) => ({
-          id: vote.id,
-          address: vote.from,
-          createdAt: vote.createdAt.toISOString(),
-          amount: vote.amount,
-          username: addressMap.get(addr(vote.from))?.username,
-        }));
-      },
-    );
+      return votes.map((vote) => ({
+        id: vote.id,
+        address: vote.from,
+        createdAt: vote.createdAt.toISOString(),
+        amount: vote.amount,
+        username: addressMap.get(addr(vote.from))?.username,
+      }));
+    });
   });

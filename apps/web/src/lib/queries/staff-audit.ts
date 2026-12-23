@@ -1,7 +1,4 @@
-import {
-  $fetchAuditStaff,
-  $fetchStaffAudit,
-} from "@/lib/functions/staff-audit";
+import { $fetchAuditStaff, $fetchStaffAudit } from "@/lib/functions/staff-audit";
 import type { StaffAuditFilters } from "@/lib/universal/schema/staff-audit";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
@@ -12,8 +9,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 export function staffAuditQuery(filters: StaffAuditFilters) {
   return infiniteQueryOptions({
     queryKey: ["admin", "audit", filters],
-    queryFn: ({ pageParam }) =>
-      $fetchStaffAudit({ data: { ...filters, cursor: pageParam } }),
+    queryFn: ({ pageParam }) => $fetchStaffAudit({ data: { ...filters, cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     staleTime: 0,

@@ -1,7 +1,4 @@
-import type {
-  MetadataDialogTarget,
-  ObjektMetadataTab,
-} from "@/hooks/use-metadata-dialog";
+import type { MetadataDialogTarget, ObjektMetadataTab } from "@/hooks/use-metadata-dialog";
 import { useObjektSerial } from "@/hooks/use-objekt-serial";
 import { objektQuery } from "@/lib/queries/objekt-queries";
 import { useSuspenseQuery } from "@tanstack/react-query";

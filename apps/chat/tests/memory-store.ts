@@ -79,12 +79,9 @@ export function makeState(): MemoryState {
   };
 }
 
-export class Memory extends Context.Service<Memory, MemoryState>()(
-  "test/Memory",
-) {}
+export class Memory extends Context.Service<Memory, MemoryState>()("test/Memory") {}
 
-const isOpen = (report: MemoryReport) =>
-  report.status === "open" || report.status === "escalated";
+const isOpen = (report: MemoryReport) => report.status === "open" || report.status === "escalated";
 
 /**
  * ChatStore over a MemoryState, with the live store's semantics: ids only
@@ -107,18 +104,14 @@ export function memoryStoreLayer(state: MemoryState) {
       ...text,
       staff: byStaff
         ? {
-            name:
-              row.senderId === null
-                ? null
-                : (state.names.get(row.senderId) ?? null),
+            name: row.senderId === null ? null : (state.names.get(row.senderId) ?? null),
           }
         : null,
     };
   };
 
   const store: ChatStore["Service"] = {
-    session: (sessionId) =>
-      Effect.sync(() => state.sessions.get(sessionId) ?? null),
+    session: (sessionId) => Effect.sync(() => state.sessions.get(sessionId) ?? null),
     trade: (tradeId, viewerId) =>
       Effect.sync(() => {
         const trade = state.trades.get(tradeId);
@@ -127,8 +120,7 @@ export function memoryStoreLayer(state: MemoryState) {
           : {
               ...trade,
               viewerPinned: state.relinks.some(
-                (relink) =>
-                  relink.tradeId === tradeId && relink.userId === viewerId,
+                (relink) => relink.tradeId === tradeId && relink.userId === viewerId,
               ),
             };
       }),
@@ -138,8 +130,7 @@ export function memoryStoreLayer(state: MemoryState) {
           (each) =>
             isOpen(each) &&
             ((each.targetType === "trade" && each.targetId === tradeId) ||
-              (each.targetType === "message" &&
-                state.copies.get(each.id)?.tradeId === tradeId)),
+              (each.targetType === "message" && state.copies.get(each.id)?.tradeId === tradeId)),
         );
         const report = open.find((each) => each.id === preferredId) ?? open[0];
         return report?.id ?? null;
@@ -228,10 +219,7 @@ export function memoryStoreLayer(state: MemoryState) {
     removeMessage: ({ messageId, tradeId, staffId, reportId }) =>
       Effect.sync(() => {
         const index = state.rows.findIndex(
-          (row) =>
-            row.id === messageId &&
-            row.kind === "text" &&
-            row.removedAt === null,
+          (row) => row.id === messageId && row.kind === "text" && row.removedAt === null,
         );
         const row = state.rows[index];
         if (row === undefined || row.kind !== "text") {
@@ -252,12 +240,8 @@ export function memoryStoreLayer(state: MemoryState) {
           reportId,
         });
       }),
-    reportCopy: (reportId) =>
-      Effect.sync(() => state.copies.get(reportId) ?? null),
+    reportCopy: (reportId) => Effect.sync(() => state.copies.get(reportId) ?? null),
   };
 
-  return Layer.mergeAll(
-    Layer.succeed(ChatStore, store),
-    Layer.succeed(Memory, state),
-  );
+  return Layer.mergeAll(Layer.succeed(ChatStore, store), Layer.succeed(Memory, state));
 }

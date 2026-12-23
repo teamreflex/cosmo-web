@@ -16,11 +16,7 @@ import { noticeQuery } from "@/lib/queries/notice";
 import { noticeSchema } from "@/lib/universal/schema/notice";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconDeviceFloppy, IconLoader2 } from "@tabler/icons-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -61,9 +57,7 @@ export default function UpdateNoticeCard() {
             name="message"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="notice-message">
-                  {m.admin_notice_label()}
-                </FieldLabel>
+                <FieldLabel htmlFor="notice-message">{m.admin_notice_label()}</FieldLabel>
                 <Textarea
                   id="notice-message"
                   placeholder={m.admin_notice_placeholder()}

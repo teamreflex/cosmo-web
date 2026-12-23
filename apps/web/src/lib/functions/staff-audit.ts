@@ -1,8 +1,5 @@
 import { staffMiddleware } from "@/lib/server/middlewares";
-import {
-  fetchAuditStaff,
-  fetchStaffAudit,
-} from "@/lib/server/staff-audit.server";
+import { fetchAuditStaff, fetchStaffAudit } from "@/lib/server/staff-audit.server";
 import { staffAuditQuerySchema } from "@/lib/universal/schema/staff-audit";
 import { createServerFn } from "@tanstack/react-start";
 

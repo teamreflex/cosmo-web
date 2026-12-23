@@ -60,19 +60,14 @@ export default function SignUp({ onCancel }: Props) {
     return (
       <div className="flex flex-col items-center gap-2">
         <IconCircleCheck className="h-10 w-10" />
-        <p className="text-sm font-semibold">
-          {m.auth_verification_email_sent()}
-        </p>
+        <p className="text-sm font-semibold">{m.auth_verification_email_sent()}</p>
         <p className="text-sm font-semibold">{m.auth_signing_in()}</p>
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex w-full flex-col gap-2"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex w-full flex-col gap-2">
       <Controller
         control={form.control}
         name="email"
@@ -130,9 +125,7 @@ export default function SignUp({ onCancel }: Props) {
       <div className="grid grid-cols-2 items-center gap-2">
         <Button type="submit" disabled={mutation.isPending}>
           <span>{m.auth_create_account()}</span>
-          {mutation.isPending && (
-            <IconLoader2 className="h-4 w-4 animate-spin" />
-          )}
+          {mutation.isPending && <IconLoader2 className="h-4 w-4 animate-spin" />}
         </Button>
 
         <Button type="button" variant="secondary" onClick={onCancel}>

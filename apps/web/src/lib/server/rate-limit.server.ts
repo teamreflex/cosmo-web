@@ -22,10 +22,7 @@ export async function consumeRateLimit(options: {
   }
 
   const error = Cause.squash(exit.cause);
-  if (
-    error instanceof RateLimiter.RateLimiterError &&
-    error.reason._tag === "RateLimitExceeded"
-  ) {
+  if (error instanceof RateLimiter.RateLimiterError && error.reason._tag === "RateLimitExceeded") {
     throw new ExpectedError("rate_limited");
   }
   throw error instanceof Error ? error : new Error(String(error));

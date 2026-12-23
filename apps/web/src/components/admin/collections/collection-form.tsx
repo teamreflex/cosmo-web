@@ -1,9 +1,4 @@
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -40,30 +35,20 @@ export default function CollectionForm(props: Props) {
 
   // the indexer stores artist ids lowercased (e.g. "triples"), while COSMO
   // artist ids are mixed-case (e.g. "tripleS"), so compare case-insensitively
-  const artist = artistList.find(
-    (a) => a.id.toLowerCase() === selectedArtist.toLowerCase(),
-  );
+  const artist = artistList.find((a) => a.id.toLowerCase() === selectedArtist.toLowerCase());
   const artistItems = artistList.map((a) => ({
     value: a.id.toLowerCase(),
     label: (
       <>
-        <img
-          src={a.logoImageUrl}
-          alt={a.title}
-          className="aspect-square size-4 rounded-full"
-        />
+        <img src={a.logoImageUrl} alt={a.title} className="aspect-square size-4 rounded-full" />
         <span>{a.title}</span>
       </>
     ),
   }));
-  const memberOptions =
-    artist?.artistMembers ?? artistList.flatMap((a) => a.artistMembers);
+  const memberOptions = artist?.artistMembers ?? artistList.flatMap((a) => a.artistMembers);
   const seasonOptions =
-    filterData.seasons.find((s) => s.artistId === selectedArtist)?.seasons ??
-    [];
-  const classOptions =
-    filterData.classes.find((c) => c.artistId === selectedArtist)?.classes ??
-    [];
+    filterData.seasons.find((s) => s.artistId === selectedArtist)?.seasons ?? [];
+  const classOptions = filterData.classes.find((c) => c.artistId === selectedArtist)?.classes ?? [];
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -75,9 +60,7 @@ export default function CollectionForm(props: Props) {
             name="artist"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="artist">
-                  {m.admin_collection_artist()}
-                </FieldLabel>
+                <FieldLabel htmlFor="artist">{m.admin_collection_artist()}</FieldLabel>
                 <Select
                   items={artistItems}
                   value={field.value}
@@ -85,12 +68,7 @@ export default function CollectionForm(props: Props) {
                     if (value !== null) field.onChange(value);
                   }}
                 >
-                  <SelectTrigger
-                    className={cn(
-                      "w-full",
-                      fieldState.isDirty && "border-cosmo",
-                    )}
-                  >
+                  <SelectTrigger className={cn("w-full", fieldState.isDirty && "border-cosmo")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -112,24 +90,15 @@ export default function CollectionForm(props: Props) {
             name="member"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="member">
-                  {m.admin_collection_member()}
-                </FieldLabel>
+                <FieldLabel htmlFor="member">{m.admin_collection_member()}</FieldLabel>
                 <Select
                   value={field.value}
                   onValueChange={(value) => {
                     if (value !== null) field.onChange(value);
                   }}
                 >
-                  <SelectTrigger
-                    className={cn(
-                      "w-full",
-                      fieldState.isDirty && "border-cosmo",
-                    )}
-                  >
-                    <SelectValue
-                      placeholder={m.admin_collection_member_placeholder()}
-                    />
+                  <SelectTrigger className={cn("w-full", fieldState.isDirty && "border-cosmo")}>
+                    <SelectValue placeholder={m.admin_collection_member_placeholder()} />
                   </SelectTrigger>
                   <SelectContent>
                     {memberOptions.map((member) => (
@@ -150,17 +119,13 @@ export default function CollectionForm(props: Props) {
             name="members"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="members">
-                  {m.admin_collection_members()}
-                </FieldLabel>
+                <FieldLabel htmlFor="members">{m.admin_collection_members()}</FieldLabel>
                 <MembersInput
                   value={field.value}
                   onChange={field.onChange}
                   dirty={fieldState.isDirty}
                 />
-                <FieldDescription>
-                  {m.admin_collection_members_description()}
-                </FieldDescription>
+                <FieldDescription>{m.admin_collection_members_description()}</FieldDescription>
                 <FieldError errors={[fieldState.error]} />
               </Field>
             )}
@@ -173,24 +138,15 @@ export default function CollectionForm(props: Props) {
               name="season"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="season">
-                    {m.admin_collection_season()}
-                  </FieldLabel>
+                  <FieldLabel htmlFor="season">{m.admin_collection_season()}</FieldLabel>
                   <Select
                     value={field.value}
                     onValueChange={(value) => {
                       if (value !== null) field.onChange(value);
                     }}
                   >
-                    <SelectTrigger
-                      className={cn(
-                        "w-full",
-                        fieldState.isDirty && "border-cosmo",
-                      )}
-                    >
-                      <SelectValue
-                        placeholder={m.admin_collection_season_placeholder()}
-                      />
+                    <SelectTrigger className={cn("w-full", fieldState.isDirty && "border-cosmo")}>
+                      <SelectValue placeholder={m.admin_collection_season_placeholder()} />
                     </SelectTrigger>
                     <SelectContent>
                       {seasonOptions.map((season) => (
@@ -210,24 +166,15 @@ export default function CollectionForm(props: Props) {
               name="class"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="class">
-                    {m.admin_collection_class()}
-                  </FieldLabel>
+                  <FieldLabel htmlFor="class">{m.admin_collection_class()}</FieldLabel>
                   <Select
                     value={field.value}
                     onValueChange={(value) => {
                       if (value !== null) field.onChange(value);
                     }}
                   >
-                    <SelectTrigger
-                      className={cn(
-                        "w-full",
-                        fieldState.isDirty && "border-cosmo",
-                      )}
-                    >
-                      <SelectValue
-                        placeholder={m.admin_collection_class_placeholder()}
-                      />
+                    <SelectTrigger className={cn("w-full", fieldState.isDirty && "border-cosmo")}>
+                      <SelectValue placeholder={m.admin_collection_class_placeholder()} />
                     </SelectTrigger>
                     <SelectContent>
                       {classOptions.map((cls) => (
@@ -249,9 +196,7 @@ export default function CollectionForm(props: Props) {
             name="collectionNo"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="collectionNo">
-                  {m.admin_collection_no()}
-                </FieldLabel>
+                <FieldLabel htmlFor="collectionNo">{m.admin_collection_no()}</FieldLabel>
                 <Input
                   id="collectionNo"
                   className={cn(fieldState.isDirty && "border-cosmo")}
@@ -278,18 +223,9 @@ export default function CollectionForm(props: Props) {
 
       <div className="flex flex-col gap-4">
         <Section title={m.admin_collection_section_appearance()}>
-          <ColorField
-            name="textColor"
-            label={m.admin_collection_text_color()}
-          />
-          <ColorField
-            name="backgroundColor"
-            label={m.admin_collection_background_color()}
-          />
-          <ColorField
-            name="accentColor"
-            label={m.admin_collection_accent_color()}
-          />
+          <ColorField name="textColor" label={m.admin_collection_text_color()} />
+          <ColorField name="backgroundColor" label={m.admin_collection_background_color()} />
+          <ColorField name="accentColor" label={m.admin_collection_accent_color()} />
         </Section>
 
         <Section title={m.admin_collection_section_attributes()}>
@@ -299,9 +235,7 @@ export default function CollectionForm(props: Props) {
             name="onOffline"
             render={({ field, fieldState }) => (
               <Field orientation="horizontal">
-                <FieldLabel htmlFor="onOffline">
-                  {m.admin_collection_on_offline()}
-                </FieldLabel>
+                <FieldLabel htmlFor="onOffline">{m.admin_collection_on_offline()}</FieldLabel>
                 <div
                   className={cn(
                     "flex gap-0.5 rounded-lg bg-secondary p-0.5",
@@ -336,9 +270,7 @@ export default function CollectionForm(props: Props) {
             name="hasAudio"
             render={({ field, fieldState }) => (
               <Field orientation="horizontal">
-                <FieldLabel htmlFor="hasAudio">
-                  {m.admin_collection_has_audio()}
-                </FieldLabel>
+                <FieldLabel htmlFor="hasAudio">{m.admin_collection_has_audio()}</FieldLabel>
                 <Switch
                   id="hasAudio"
                   checked={field.value}
@@ -355,9 +287,7 @@ export default function CollectionForm(props: Props) {
             name="unobtainable"
             render={({ field, fieldState }) => (
               <Field orientation="horizontal">
-                <FieldLabel htmlFor="unobtainable">
-                  {m.admin_collection_unobtainable()}
-                </FieldLabel>
+                <FieldLabel htmlFor="unobtainable">{m.admin_collection_unobtainable()}</FieldLabel>
                 <Switch
                   id="unobtainable"
                   checked={field.value}
@@ -424,13 +354,7 @@ function sameMembers(a: string[], b: string[]) {
   return a.length === b.length && a.every((name, i) => name === b[i]);
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
       <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
@@ -457,9 +381,7 @@ function ColorField({
       control={form.control}
       name={name}
       render={({ field, fieldState }) => {
-        const swatch = /^#[0-9a-fA-F]{6}$/.test(field.value)
-          ? field.value
-          : "#000000";
+        const swatch = /^#[0-9a-fA-F]{6}$/.test(field.value) ? field.value : "#000000";
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={name}>{label}</FieldLabel>
@@ -474,11 +396,7 @@ function ColorField({
                   fieldState.isDirty && "border-cosmo",
                 )}
               />
-              <Input
-                id={name}
-                className={cn(fieldState.isDirty && "border-cosmo")}
-                {...field}
-              />
+              <Input id={name} className={cn(fieldState.isDirty && "border-cosmo")} {...field} />
             </div>
             <FieldError errors={[fieldState.error]} />
           </Field>

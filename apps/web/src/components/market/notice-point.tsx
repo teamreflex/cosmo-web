@@ -42,12 +42,7 @@ type Props = {
 };
 
 // one point of a notice dialog: an icon beside a title and its explanation
-export default function NoticePoint({
-  icon,
-  title,
-  description,
-  children,
-}: Props) {
+export default function NoticePoint({ icon, title, description, children }: Props) {
   return (
     <li className="flex items-start gap-3.5">
       <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted [&_svg]:size-4.5">

@@ -4,11 +4,7 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { useHasPermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
-import {
-  $dismissReport,
-  $escalateReport,
-  $resolveReport,
-} from "@/lib/functions/reports";
+import { $dismissReport, $escalateReport, $resolveReport } from "@/lib/functions/reports";
 import { currentAccountQuery } from "@/lib/queries/core";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
 import { type AdminReportDetail, reportedUser } from "@/lib/universal/reports";
@@ -16,11 +12,7 @@ import { staffUserText } from "@/lib/universal/staff-users";
 import { cn } from "@/lib/utils";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconLoader2 } from "@tabler/icons-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import BanUserDialog from "./ban-user-dialog";
@@ -89,13 +81,8 @@ export default function ReportActions({ report }: Props) {
     case "dismissed": {
       const { resolver, target } = report;
       // a dispute its parties settled by agreeing to cancel has no resolver
-      const state =
-        target.type === "trade" ? target.trade?.view.state : undefined;
-      if (
-        resolver === null &&
-        state?.status === "cancelled" &&
-        state.cancelledBy === "both"
-      ) {
+      const state = target.type === "trade" ? target.trade?.view.state : undefined;
+      if (resolver === null && state?.status === "cancelled" && state.cancelledBy === "both") {
         return (
           <div className="border-t bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
             {m.admin_reports_resolved_by_parties()}
@@ -113,20 +100,14 @@ export default function ReportActions({ report }: Props) {
                 : m.admin_reports_dismissed_by
             }
             inputs={{
-              name:
-                resolver === null
-                  ? m.admin_reports_deleted_user()
-                  : staffUserText(resolver),
+              name: resolver === null ? m.admin_reports_deleted_user() : staffUserText(resolver),
             }}
             markup={{
               user: ({ children }) =>
                 resolver === null ? (
                   children
                 ) : (
-                  <StaffUserName
-                    user={resolver}
-                    className="font-medium text-foreground"
-                  />
+                  <StaffUserName user={resolver} className="font-medium text-foreground" />
                 ),
             }}
           />
@@ -145,8 +126,7 @@ function OpenActions({ report }: Props) {
   const { data: account } = useSuspenseQuery(currentAccountQuery);
 
   const mutation = useMutation({
-    mutationFn: (action: StatusAction) =>
-      statusActions[action].run({ data: { id: report.id } }),
+    mutationFn: (action: StatusAction) => statusActions[action].run({ data: { id: report.id } }),
     onSuccess: (_, action) => {
       toast.success(statusActions[action].done());
     },
@@ -171,12 +151,10 @@ function OpenActions({ report }: Props) {
       ? user
       : null;
   const showEscalate =
-    !canBan &&
-    hasPermission({ report: ["escalate"] }) &&
-    report.status === "open";
+    !canBan && hasPermission({ report: ["escalate"] }) && report.status === "open";
   const canResolve = !dispute && hasPermission({ report: ["resolve"] });
-  const actions = (["escalate", "dismiss", "resolve"] as const).filter(
-    (action) => (action === "escalate" ? showEscalate : canResolve),
+  const actions = (["escalate", "dismiss", "resolve"] as const).filter((action) =>
+    action === "escalate" ? showEscalate : canResolve,
   );
 
   return (
@@ -229,12 +207,7 @@ function OpenActions({ report }: Props) {
       )}
 
       {banTarget !== null && (
-        <BanUserDialog
-          open={banOpen}
-          onOpenChange={setBanOpen}
-          report={report}
-          user={banTarget}
-        />
+        <BanUserDialog open={banOpen} onOpenChange={setBanOpen} report={report} user={banTarget} />
       )}
     </>
   );
@@ -248,7 +221,5 @@ function actionsCaption(canBan: boolean, targetProtected: boolean) {
   if (!canBan) {
     return m.admin_reports_actions_no_ban();
   }
-  return targetProtected
-    ? m.admin_reports_actions_protected()
-    : m.admin_reports_actions();
+  return targetProtected ? m.admin_reports_actions_protected() : m.admin_reports_actions();
 }

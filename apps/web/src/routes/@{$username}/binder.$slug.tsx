@@ -120,9 +120,7 @@ function NotFoundComponent() {
   return (
     <main className="container flex w-full flex-col items-center justify-center gap-2 py-12">
       <IconHeartBroken className="h-24 w-24" />
-      <p className="text-sm font-semibold">
-        {m.binder_error_binder_not_found()}
-      </p>
+      <p className="text-sm font-semibold">{m.binder_error_binder_not_found()}</p>
     </main>
   );
 }

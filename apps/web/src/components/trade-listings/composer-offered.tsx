@@ -65,10 +65,7 @@ export default function ComposerOffered({
           const shown = tokens.get(tokenId);
           const refusal = refusals.get(tokenId);
           return (
-            <li
-              key={tokenId}
-              className="flex w-[84px] flex-col gap-1.5 md:w-30"
-            >
+            <li key={tokenId} className="flex w-[84px] flex-col gap-1.5 md:w-30">
               <RemovableTile
                 shown={shown}
                 blocked={refusal === undefined ? null : refusalLabel(refusal)}
@@ -100,9 +97,7 @@ export default function ComposerOffered({
           {refused.map((message) => (
             <li key={message}>{message}</li>
           ))}
-          <li>
-            {m.listing_composer_offered_refused({ count: refused.length })}
-          </li>
+          <li>{m.listing_composer_offered_refused({ count: refused.length })}</li>
         </ul>
       )}
       {full && (
@@ -126,17 +121,13 @@ export function TileCaption({ shown }: { shown: ComposerShown }) {
   return (
     <span dir="auto" className="flex flex-col text-xs leading-snug">
       <span className="font-semibold break-words">
-        {collection === null
-          ? shown.name
-          : `${collection.member} ${collection.collectionNo}`}
+        {collection === null ? shown.name : `${collection.member} ${collection.collectionNo}`}
       </span>
       <span className="truncate text-xxs text-muted-foreground md:text-xs">
         {collection?.season}
         {collection !== null && shown.serial !== null && " "}
         {shown.serial !== null && (
-          <span className="font-mono tabular-nums">
-            {formatSerial(shown.serial)}
-          </span>
+          <span className="font-mono tabular-nums">{formatSerial(shown.serial)}</span>
         )}
       </span>
     </span>
@@ -176,10 +167,7 @@ export function RemovableTile({
         size="icon-xs"
         aria-label={[
           m.listing_composer_remove_objekt({
-            objekt: [
-              shown?.name,
-              shown?.serial == null ? null : formatSerial(shown.serial),
-            ]
+            objekt: [shown?.name, shown?.serial == null ? null : formatSerial(shown.serial)]
               .filter((part) => part != null)
               .join(" "),
           }),

@@ -115,11 +115,5 @@ export default defineConfig({
     "typescript/no-generated-empty-object-type": "error",
     "unicorn/no-useless-spread": "error",
   },
-  ignorePatterns: [
-    "node_modules",
-    ".turbo",
-    "dist",
-    "*.gen.ts",
-    "anti-slop/**",
-  ],
+  ignorePatterns: ["node_modules", ".turbo", "dist", "*.gen.ts", "anti-slop/**"],
 });

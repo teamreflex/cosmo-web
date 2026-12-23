@@ -1,8 +1,5 @@
 import { cacheHeaders } from "@/lib/server/cache.server";
-import {
-  fetchStatsPageCard,
-  renderStatsPageCard,
-} from "@/lib/server/stats-page-card.server";
+import { fetchStatsPageCard, renderStatsPageCard } from "@/lib/server/stats-page-card.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/og/page/stats")({

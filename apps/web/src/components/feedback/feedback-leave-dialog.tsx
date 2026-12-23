@@ -34,12 +34,7 @@ import ResponsiveSheet from "../responsive-sheet";
 import { EndedBadge } from "../trades/trade-header";
 import { Button } from "../ui/button";
 import { Field, FieldError, FieldLabel, FieldSet } from "../ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupText,
-  InputGroupTextarea,
-} from "../ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupText, InputGroupTextarea } from "../ui/input-group";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Timestamp } from "../ui/timestamp";
 import RatingIcon from "./rating-icon";
@@ -122,9 +117,7 @@ export default function FeedbackLeaveDialog({
       footer={
         <div className="flex w-full flex-col gap-2">
           {/* a toast would cover the buttons in the phone drawer */}
-          <FieldError>
-            {mutation.error === null ? null : formatError(mutation.error)}
-          </FieldError>
+          <FieldError>{mutation.error === null ? null : formatError(mutation.error)}</FieldError>
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -347,8 +340,7 @@ function SideSummary({
 }) {
   const sent = trade.items.filter((item) => item.sender === sender);
   const payment = trade.payment?.sender === sender ? trade.payment : null;
-  const price =
-    payment === null ? null : formatAmount(payment.amount, payment.currency);
+  const price = payment === null ? null : formatAmount(payment.amount, payment.currency);
   if (sent.length === 0 && price !== null) return price;
   return (
     <>
@@ -370,9 +362,7 @@ function ObjektsSummary({ sent }: { sent: TradeItemView[] }) {
       {only.serial !== null && (
         <>
           {" "}
-          <span className="font-mono tabular-nums">
-            {formatSerial(only.serial)}
-          </span>
+          <span className="font-mono tabular-nums">{formatSerial(only.serial)}</span>
         </>
       )}
     </>

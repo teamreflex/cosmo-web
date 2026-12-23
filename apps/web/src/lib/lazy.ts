@@ -26,11 +26,7 @@ export function lazyWithPreload<P extends object>(
   return Object.assign(
     lazy(() =>
       importOnce().catch((cause: unknown) => {
-        if (
-          cause instanceof Error &&
-          isModuleNotFoundError(cause) &&
-          reloadOnce(cause.message)
-        ) {
+        if (cause instanceof Error && isModuleNotFoundError(cause) && reloadOnce(cause.message)) {
           return new Promise<never>(noop);
         }
         throw cause;

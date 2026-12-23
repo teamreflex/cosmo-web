@@ -110,8 +110,7 @@ export function getAdminItems(): AdminItem[] {
 }
 
 // a link to the record an id names, in an admin log row
-export const idLink =
-  "font-mono text-xs text-cosmo hover:underline dark:text-cosmo-text";
+export const idLink = "font-mono text-xs text-cosmo hover:underline dark:text-cosmo-text";
 
 // a day and a 24-hour time, short enough for a log row's last column
 export const logTimeFormat = {

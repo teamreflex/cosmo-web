@@ -1,8 +1,4 @@
-import type {
-  ListingOfferMode,
-  PaymentMethod,
-  TradeSide,
-} from "@apollo/database/web/types";
+import type { ListingOfferMode, PaymentMethod, TradeSide } from "@apollo/database/web/types";
 import { describe, expect, test } from "bun:test";
 import type * as z from "zod";
 import {
@@ -31,16 +27,8 @@ import {
   offerInputSchema,
   paymentTakesOffers,
 } from "../src/listing";
-import {
-  MAX_NUMERIC_AMOUNT,
-  MAX_PAYMENT_AMOUNT,
-  toNumeric,
-} from "../src/payment";
-import {
-  MAX_RANGE_CLAUSES,
-  MAX_RANGE_VALUES,
-  type RangeFilter,
-} from "../src/range";
+import { MAX_NUMERIC_AMOUNT, MAX_PAYMENT_AMOUNT, toNumeric } from "../src/payment";
+import { MAX_RANGE_CLAUSES, MAX_RANGE_VALUES, type RangeFilter } from "../src/range";
 
 const LISTING_ID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
 const ADDRESS = "0x000000000000000000000000000000000000aaaa";
@@ -56,15 +44,13 @@ const ranges = (filters: Record<string, string[]>[], count = 1) => ({
   ranges: filters,
   count,
 });
-const range = (filter: Record<string, string[]>, count = 1) =>
-  ranges([filter], count);
+const range = (filter: Record<string, string[]>, count = 1) => ranges([filter], count);
 const choice = (slugs: string[], count = 1) => ({
   kind: "choice" as const,
   slugs,
   count,
 });
-const tokens = (count: number) =>
-  Array.from({ length: count }, (_, i) => ({ tokenId: i + 1 }));
+const tokens = (count: number) => Array.from({ length: count }, (_, i) => ({ tokenId: i + 1 }));
 const slugs = (count: number) =>
   Array.from({ length: count }, (_, i) => exact(`atom02-heejin-${100 + i}z`));
 
@@ -102,9 +88,7 @@ const stored = (filter: Partial<RangeFilter>, count = 1) => ({
 function issues<T>(result: z.ZodSafeParseResult<T>) {
   return result.success
     ? []
-    : result.error.issues.map(
-        (issue) => `${issue.path.join(".")}: ${issue.message}`,
-      );
+    : result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
 }
 
 /**
@@ -115,9 +99,9 @@ function expectIssue<T>(result: z.ZodSafeParseResult<T>, issue: string) {
   expect(result.success).toBe(false);
   const found = issues(result);
   if (issue.endsWith("*")) {
-    expect(
-      found.map((each) => each.slice(0, each.indexOf(": ") + 2)),
-    ).toContain(issue.slice(0, -1));
+    expect(found.map((each) => each.slice(0, each.indexOf(": ") + 2))).toContain(
+      issue.slice(0, -1),
+    );
   } else {
     expect(found).toContain(issue);
   }
@@ -132,29 +116,22 @@ const termSchemas = [
 ] as const;
 
 // each schema wraps its own fields in the listing rules
-test.each(termSchemas)(
-  "%s refuses a token offered twice (SCH-04)",
-  (_, schema, extra) => {
-    expectIssue(
-      schema.safeParse({
-        ...extra,
-        offered: [{ tokenId: 5 }, { tokenId: 5 }],
-        options: [wants],
-      }),
-      "offered: Each objekt can only be offered once",
-    );
-  },
-);
+test.each(termSchemas)("%s refuses a token offered twice (SCH-04)", (_, schema, extra) => {
+  expectIssue(
+    schema.safeParse({
+      ...extra,
+      offered: [{ tokenId: 5 }, { tokenId: 5 }],
+      options: [wants],
+    }),
+    "offered: Each objekt can only be offered once",
+  );
+});
 
 /**
  * Terms the listing schema refuses, with the issue each produces.
  */
 const refused = [
-  [
-    "no offered objekts (SCH-02)",
-    { offered: [], wants },
-    "offered: Offer at least one objekt",
-  ],
+  ["no offered objekts (SCH-02)", { offered: [], wants }, "offered: Offer at least one objekt"],
   [
     "no wants (SCH-03)",
     { offered, wants: [] },
@@ -229,11 +206,7 @@ const refused = [
     { offered, wants: [pay("0.00")], payment: usd },
     "options.0.0.amount: An amount must be more than 0",
   ],
-  [
-    "a negative payment",
-    { offered, wants: [pay("-3.00")], payment: usd },
-    "options.0.0.amount: *",
-  ],
+  ["a negative payment", { offered, wants: [pay("-3.00")], payment: usd }, "options.0.0.amount: *"],
   [
     "a payment with three decimals",
     { offered, wants: [pay("3.001")], payment: usd },
@@ -340,16 +313,8 @@ const refused = [
     { offered, wants: [pay("3")], payment: { ...usd, mode: "auction" } },
     "payment.mode: *",
   ],
-  [
-    "a whitespace slug (SCH-17)",
-    { offered, wants: [exact("   ")] },
-    "options.0.0.slug: *",
-  ],
-  [
-    "token id 2^31 (SCH-17)",
-    { offered: [{ tokenId: 2 ** 31 }], wants },
-    "offered.0.tokenId: *",
-  ],
+  ["a whitespace slug (SCH-17)", { offered, wants: [exact("   ")] }, "options.0.0.slug: *"],
+  ["token id 2^31 (SCH-17)", { offered: [{ tokenId: 2 ** 31 }], wants }, "offered.0.tokenId: *"],
   [
     "a range row with no ranges",
     { offered, wants: [ranges([])] },
@@ -419,10 +384,7 @@ const refused = [
       offered,
       wants: [
         choice(
-          Array.from(
-            { length: MAX_CHOICE_OPTIONS + 1 },
-            (_, i) => `atom02-heejin-${100 + i}z`,
-          ),
+          Array.from({ length: MAX_CHOICE_OPTIONS + 1 }, (_, i) => `atom02-heejin-${100 + i}z`),
         ),
       ],
     },
@@ -472,11 +434,7 @@ const accepted: [
   } & Pick<ListingOptionTerms, "wants"> &
     Partial<Pick<ListingOptionTerms, "payment">>,
 ][] = [
-  [
-    "the minimal listing (SCH-01)",
-    { offered, wants },
-    { offered, wants, note: null },
-  ],
+  ["the minimal listing (SCH-01)", { offered, wants }, { offered, wants, note: null }],
   [
     "row counts of 1 and the row cap (SCH-07)",
     {
@@ -546,17 +504,11 @@ const accepted: [
     "ranges that differ in one column",
     {
       offered,
-      wants: [
-        range({ season: ["Atom02"] }),
-        range({ season: ["Atom02"], class: ["First"] }),
-      ],
+      wants: [range({ season: ["Atom02"] }), range({ season: ["Atom02"], class: ["First"] })],
     },
     {
       offered,
-      wants: [
-        stored({ season: ["Atom02"] }),
-        stored({ season: ["Atom02"], class: ["First"] }),
-      ],
+      wants: [stored({ season: ["Atom02"] }), stored({ season: ["Atom02"], class: ["First"] })],
       note: null,
     },
   ],
@@ -585,11 +537,7 @@ const accepted: [
       note: null,
     },
   ],
-  [
-    "a whitespace note (SCH-15)",
-    { offered, wants, note: "   " },
-    { offered, wants, note: null },
-  ],
+  ["a whitespace note (SCH-15)", { offered, wants, note: "   " }, { offered, wants, note: null }],
   [
     "a 500-character note with padding (SCH-15)",
     { offered, wants, note: ` ${"n".repeat(500)} ` },
@@ -610,23 +558,13 @@ const accepted: [
     {
       offered,
       wants: [
-        choice(
-          Array.from(
-            { length: MAX_CHOICE_OPTIONS },
-            (_, i) => `atom02-heejin-${100 + i}z`,
-          ),
-        ),
+        choice(Array.from({ length: MAX_CHOICE_OPTIONS }, (_, i) => `atom02-heejin-${100 + i}z`)),
       ],
     },
     {
       offered,
       wants: [
-        choice(
-          Array.from(
-            { length: MAX_CHOICE_OPTIONS },
-            (_, i) => `atom02-heejin-${100 + i}z`,
-          ),
-        ),
+        choice(Array.from({ length: MAX_CHOICE_OPTIONS }, (_, i) => `atom02-heejin-${100 + i}z`)),
       ],
       note: null,
     },
@@ -635,19 +573,11 @@ const accepted: [
     "choice rows that overlap, beside an exact row of a shared collection",
     {
       offered,
-      wants: [
-        exact(KIMLIP),
-        choice([KIMLIP, HEEJIN]),
-        choice([KIMLIP, HEEJIN, HASEUL]),
-      ],
+      wants: [exact(KIMLIP), choice([KIMLIP, HEEJIN]), choice([KIMLIP, HEEJIN, HASEUL])],
     },
     {
       offered,
-      wants: [
-        exact(KIMLIP),
-        choice([KIMLIP, HEEJIN]),
-        choice([KIMLIP, HEEJIN, HASEUL]),
-      ],
+      wants: [exact(KIMLIP), choice([KIMLIP, HEEJIN]), choice([KIMLIP, HEEJIN, HASEUL])],
       note: null,
     },
   ],
@@ -749,10 +679,7 @@ const accepted: [
 /**
  * A one-option listing's input, from the tables' single list of rows.
  */
-function oneOption<TInput extends { wants: readonly unknown[] }>({
-  wants: rows,
-  ...rest
-}: TInput) {
+function oneOption<TInput extends { wants: readonly unknown[] }>({ wants: rows, ...rest }: TInput) {
   return { ...rest, options: [rows] };
 }
 
@@ -761,12 +688,7 @@ function oneOption<TInput extends { wants: readonly unknown[] }>({
  * shared terms without the option's price.
  */
 function parsedOne(
-  {
-    wants: rows,
-    payment = null,
-    unitSize,
-    ...rest
-  }: (typeof accepted)[number][2],
+  { wants: rows, payment = null, unitSize, ...rest }: (typeof accepted)[number][2],
   offeredCount: number,
 ) {
   return {
@@ -834,15 +756,9 @@ describe("listingInputSchema options", () => {
       [[pay("3")], [exact(KIMLIP), askNothing]],
       "options.1: Enter an amount",
     ],
-  ] satisfies [string, unknown[][], string][])(
-    "refuses %s",
-    (_, options, issue) => {
-      expectIssue(
-        listingInputSchema.safeParse({ offered, options, payment: usd }),
-        issue,
-      );
-    },
-  );
+  ] satisfies [string, unknown[][], string][])("refuses %s", (_, options, issue) => {
+    expectIssue(listingInputSchema.safeParse({ offered, options, payment: usd }), issue);
+  });
 
   test("refuses a claimer's payment in any option beside the poster's", () => {
     expectIssue(
@@ -910,9 +826,8 @@ describe("listingInputSchema options", () => {
   });
 
   test("holds each option to the row and total caps on its own", () => {
-    const half = Array.from(
-      { length: MAX_TOTAL_WANTED / MAX_PER_ROW },
-      (_, i) => exact(`atom02-heejin-${100 + i}z`, MAX_PER_ROW),
+    const half = Array.from({ length: MAX_TOTAL_WANTED / MAX_PER_ROW }, (_, i) =>
+      exact(`atom02-heejin-${100 + i}z`, MAX_PER_ROW),
     );
     expect(
       listingInputSchema.safeParse({
@@ -938,14 +853,12 @@ describe("buy listings", () => {
     ["a buy listing's payment takes offers", { amount: 3 }, 3, true],
     ["a payment on top of objekts doesn't", { amount: 3 }, undefined, false],
     ["the claimer's payment takes offers", undefined, undefined, true],
-  ] satisfies [
-    string,
-    { amount: number } | undefined,
-    number | undefined,
-    boolean,
-  ][])("%s", (_, offeredPayment, maxUnits, expected) => {
-    expect(paymentTakesOffers({ offeredPayment, maxUnits })).toBe(expected);
-  });
+  ] satisfies [string, { amount: number } | undefined, number | undefined, boolean][])(
+    "%s",
+    (_, offeredPayment, maxUnits, expected) => {
+      expect(paymentTakesOffers({ offeredPayment, maxUnits })).toBe(expected);
+    },
+  );
 
   test("parses into the poster's payment for up to its most units", () => {
     expect(listingInputSchema.parse(buy)).toEqual({
@@ -997,11 +910,7 @@ describe("buy listings", () => {
   });
 
   test.each([
-    [
-      "no most units",
-      { maxUnits: undefined },
-      "offered: Offer at least one objekt",
-    ],
+    ["no most units", { maxUnits: undefined }, "offered: Offer at least one objekt"],
     ["most units of 0", { maxUnits: 0 }, "maxUnits: Buy at least one"],
     ["negative most units", { maxUnits: -1 }, "maxUnits: Buy at least one"],
     ["fractional most units", { maxUnits: 1.5 }, "maxUnits: *"],
@@ -1011,11 +920,7 @@ describe("buy listings", () => {
       { maxUnits: MAX_BUY_UNITS + 1 },
       `maxUnits: A listing can buy at most ${MAX_BUY_UNITS}`,
     ],
-    [
-      "a pool beside most units",
-      { offered },
-      "maxUnits: A listing that buys offers no objekts",
-    ],
+    ["a pool beside most units", { offered }, "maxUnits: A listing that buys offers no objekts"],
     [
       "a unit size beside most units",
       { unitSize: 1 },
@@ -1046,11 +951,7 @@ describe("buy listings", () => {
       { payment: { ...usd, mode: "offer_only" } },
       "offeredPayment: A listing that only takes offers has no asking price",
     ],
-    [
-      "no asking price at a fixed price",
-      { offeredPayment: {} },
-      "offeredPayment: Enter an amount",
-    ],
+    ["no asking price at a fixed price", { offeredPayment: {} }, "offeredPayment: Enter an amount"],
     [
       "no asking price on a listing open to offers",
       { offeredPayment: {}, payment: { ...usd, mode: "price_or_offer" } },
@@ -1073,9 +974,7 @@ describe("buy listings", () => {
   });
 
   test("bounds every unit's payment together to numeric(14,2)", () => {
-    expect(MAX_PAYMENT_AMOUNT * MAX_BUY_UNITS).toBeLessThanOrEqual(
-      MAX_NUMERIC_AMOUNT,
-    );
+    expect(MAX_PAYMENT_AMOUNT * MAX_BUY_UNITS).toBeLessThanOrEqual(MAX_NUMERIC_AMOUNT);
     expect(
       listingInputSchema.safeParse({
         ...buy,
@@ -1091,12 +990,7 @@ describe("listingTypesOf", () => {
     ["one objekt option", null, [1], ["trade"]],
     ["one payment-only option", "to", [0], ["sell"]],
     ["objekts or a payment alone", "to", [1, 0], ["trade", "sell"]],
-    [
-      "a payment alone or objekts, in that order",
-      "to",
-      [0, 2],
-      ["trade", "sell"],
-    ],
+    ["a payment alone or objekts, in that order", "to", [0, 2], ["trade", "sell"]],
     ["two payment-only options", "to", [0, 0], ["sell"]],
     ["the poster's payment on top of either option", "from", [1, 2], ["trade"]],
   ] satisfies [string, TradeSide | null, number[], ListingType[]][])(
@@ -1130,17 +1024,14 @@ describe("one option's type", () => {
     ["a payment row beside objekt rows", "pool", "to", 1, "trade"],
     ["the poster's payment on top of objekts", "pool", "from", 1, "trade"],
     ["a buy listing's payment for objekts", "buy", "from", 1, "buy"],
-  ] satisfies [
-    string,
-    ListingUnits["kind"],
-    TradeSide | null,
-    number,
-    ListingType,
-  ][])("%s is a %s", (_, units, paymentSide, objektWants, expected) => {
-    expect(
-      listingTypesOf({ units, paymentSide, options: [{ objektWants }] }),
-    ).toEqual([expected]);
-  });
+  ] satisfies [string, ListingUnits["kind"], TradeSide | null, number, ListingType][])(
+    "%s is a %s",
+    (_, units, paymentSide, objektWants, expected) => {
+      expect(listingTypesOf({ units, paymentSide, options: [{ objektWants }] })).toEqual([
+        expected,
+      ]);
+    },
+  );
 
   test("a pool listing paying on top whose picks are all on their way stays a trade", () => {
     // its one pick was sent in a live trade, so the feed reads no pool objekts
@@ -1173,15 +1064,14 @@ describe("claimListingInputSchema", () => {
   };
 
   test("accepts a sale's claim, which gives no objekts", () => {
-    expect(
-      claimListingInputSchema.safeParse({ ...claim, rows: [] }).success,
-    ).toBe(true);
+    expect(claimListingInputSchema.safeParse({ ...claim, rows: [] }).success).toBe(true);
   });
 
   test("takes an offered amount per unit in minor units", () => {
-    expect(
-      claimListingInputSchema.safeParse({ ...claim, rows: [], amount: "2.5" }),
-    ).toMatchObject({ success: true, data: { amount: 250 } });
+    expect(claimListingInputSchema.safeParse({ ...claim, rows: [], amount: "2.5" })).toMatchObject({
+      success: true,
+      data: { amount: 250 },
+    });
   });
 
   test.each([
@@ -1191,22 +1081,15 @@ describe("claimListingInputSchema", () => {
     ["an offered amount past MAX_PAYMENT_AMOUNT", "100000000.00"],
     ["an offered amount in exponent notation", "1e3"],
   ])("refuses %s", (_, amount) => {
-    expectIssue(
-      claimListingInputSchema.safeParse({ ...claim, rows: [], amount }),
-      "amount: *",
-    );
+    expectIssue(claimListingInputSchema.safeParse({ ...claim, rows: [], amount }), "amount: *");
   });
 
   test("bounds a payment's total to numeric(14,2)", () => {
-    expect(MAX_PAYMENT_AMOUNT * MAX_TOTAL_WANTED).toBeLessThanOrEqual(
-      MAX_NUMERIC_AMOUNT,
-    );
+    expect(MAX_PAYMENT_AMOUNT * MAX_TOTAL_WANTED).toBeLessThanOrEqual(MAX_NUMERIC_AMOUNT);
   });
 
   test("accepts a buy listing's claim, which picks nothing from a pool", () => {
-    expect(
-      claimListingInputSchema.safeParse({ ...claim, picked: [] }).success,
-    ).toBe(true);
+    expect(claimListingInputSchema.safeParse({ ...claim, picked: [] }).success).toBe(true);
   });
 
   test("accepts the row and total caps", () => {
@@ -1215,10 +1098,7 @@ describe("claimListingInputSchema", () => {
       { length: MAX_TOTAL_WANTED - MAX_PER_ROW },
       (_, i) => MAX_PER_ROW + i + 1,
     );
-    expect(
-      claimListingInputSchema.safeParse({ ...claim, rows: [full, rest] })
-        .success,
-    ).toBe(true);
+    expect(claimListingInputSchema.safeParse({ ...claim, rows: [full, rest] }).success).toBe(true);
     expect(
       claimListingInputSchema.safeParse({
         ...claim,
@@ -1235,11 +1115,7 @@ describe("claimListingInputSchema", () => {
     ],
     ["no units", { units: 0 }, "units: *"],
     ["a negative option", { option: -1 }, "option: *"],
-    [
-      "an option past MAX_LISTING_OPTIONS",
-      { option: MAX_LISTING_OPTIONS },
-      "option: *",
-    ],
+    ["an option past MAX_LISTING_OPTIONS", { option: MAX_LISTING_OPTIONS }, "option: *"],
     ["a fractional option", { option: 0.5 }, "option: *"],
     ["an option as text", { option: "1" }, "option: *"],
     ["no option", { option: undefined }, "option: *"],
@@ -1248,16 +1124,9 @@ describe("claimListingInputSchema", () => {
      * MAX_PAYMENT_AMOUNT × MAX_TOTAL_WANTED fits, so one more unit is
      * refused.
      */
-    [
-      "one unit past MAX_TOTAL_WANTED",
-      { units: MAX_TOTAL_WANTED + 1 },
-      "units: *",
-    ],
+    ["one unit past MAX_TOTAL_WANTED", { units: MAX_TOTAL_WANTED + 1 }, "units: *"],
   ])("refuses %s", (_, override, issue) => {
-    expectIssue(
-      claimListingInputSchema.safeParse({ ...claim, ...override }),
-      issue,
-    );
+    expectIssue(claimListingInputSchema.safeParse({ ...claim, ...override }), issue);
   });
 });
 
@@ -1272,11 +1141,7 @@ const claimTermSchemas = [
     claimListingInputSchema,
     { address: ADDRESS, listingId: LISTING_ID, option: 0 },
   ],
-  [
-    "counterListingOfferInputSchema",
-    counterListingOfferInputSchema,
-    { tradeId: LISTING_ID },
-  ],
+  ["counterListingOfferInputSchema", counterListingOfferInputSchema, { tradeId: LISTING_ID }],
 ] as const;
 const claimTerms = {
   seen: new Date("2026-10-11T12:00:00.123Z"),
@@ -1293,10 +1158,7 @@ describe.each(claimTermSchemas)("%s", (_, schema, target) => {
       {
         rows: [
           Array.from({ length: MAX_PER_ROW }, (_, i) => i + 1),
-          Array.from(
-            { length: MAX_TOTAL_WANTED - MAX_PER_ROW + 1 },
-            (_, i) => MAX_PER_ROW + i + 1,
-          ),
+          Array.from({ length: MAX_TOTAL_WANTED - MAX_PER_ROW + 1 }, (_, i) => MAX_PER_ROW + i + 1),
         ],
       },
       `rows: A claim can give at most ${MAX_TOTAL_WANTED} objekts`,
@@ -1307,10 +1169,7 @@ describe.each(claimTermSchemas)("%s", (_, schema, target) => {
       "picked: Each objekt can only be picked once",
     ],
   ])("refuses %s", (_, override, issue) => {
-    expectIssue<unknown>(
-      schema.safeParse({ ...target, ...claimTerms, ...override }),
-      issue,
-    );
+    expectIssue<unknown>(schema.safeParse({ ...target, ...claimTerms, ...override }), issue);
   });
 });
 
@@ -1343,13 +1202,13 @@ describe("counterListingOfferInputSchema", () => {
 describe("offeredTokensInputSchema", () => {
   test("takes one to MAX_POOL token ids", () => {
     const ids = Array.from({ length: MAX_POOL }, (_, i) => i + 1);
-    expect(
-      offeredTokensInputSchema.parse({ address: ADDRESS, tokenIds: ids }),
-    ).toEqual({ address: ADDRESS, tokenIds: ids });
-    expect(
-      offeredTokensInputSchema.safeParse({ address: ADDRESS, tokenIds: [] })
-        .success,
-    ).toBe(false);
+    expect(offeredTokensInputSchema.parse({ address: ADDRESS, tokenIds: ids })).toEqual({
+      address: ADDRESS,
+      tokenIds: ids,
+    });
+    expect(offeredTokensInputSchema.safeParse({ address: ADDRESS, tokenIds: [] }).success).toBe(
+      false,
+    );
     expect(
       offeredTokensInputSchema.safeParse({
         address: ADDRESS,
@@ -1364,11 +1223,7 @@ describe("offeredTokensInputSchema", () => {
  * and a counter the trade it answers.
  */
 const offerSchemas = [
-  [
-    "offerInputSchema",
-    offerInputSchema,
-    { address: ADDRESS, toUserId: "user-b" },
-  ],
+  ["offerInputSchema", offerInputSchema, { address: ADDRESS, toUserId: "user-b" }],
   ["counterOfferInputSchema", counterOfferInputSchema, { tradeId: LISTING_ID }],
 ] as const;
 
@@ -1385,16 +1240,11 @@ test.each(offerSchemas)(
 
 describe("offerInputSchema", () => {
   const target = { address: ADDRESS, toUserId: "user-b" };
-  const ids = (count: number, from = 1) =>
-    Array.from({ length: count }, (_, i) => from + i);
+  const ids = (count: number, from = 1) => Array.from({ length: count }, (_, i) => from + i);
 
   test.each([
     ["one a side (UNIT-02)", [1], [2]],
-    [
-      "MAX_OFFERED a side (UNIT-02)",
-      ids(MAX_OFFERED),
-      ids(MAX_OFFERED, MAX_OFFERED + 1),
-    ],
+    ["MAX_OFFERED a side (UNIT-02)", ids(MAX_OFFERED), ids(MAX_OFFERED, MAX_OFFERED + 1)],
   ])("accepts %s (UNIT-02)", (_, give, get) => {
     expect(offerInputSchema.safeParse({ ...target, give, get })).toEqual({
       success: true,
@@ -1404,20 +1254,9 @@ describe("offerInputSchema", () => {
 
   test.each([
     ["an empty give", { give: [] }, "give: *"],
-    [
-      "one past MAX_OFFERED given",
-      { give: ids(MAX_OFFERED + 1, 10) },
-      "give: *",
-    ],
-    [
-      "a token given twice",
-      { give: [1, 1] },
-      "give: Each objekt can only be in an offer once",
-    ],
+    ["one past MAX_OFFERED given", { give: ids(MAX_OFFERED + 1, 10) }, "give: *"],
+    ["a token given twice", { give: [1, 1] }, "give: Each objekt can only be in an offer once"],
   ])("refuses %s (UNIT-03, UNIT-04)", (_, override, issue) => {
-    expectIssue<unknown>(
-      offerInputSchema.safeParse({ ...target, get: [2], ...override }),
-      issue,
-    );
+    expectIssue<unknown>(offerInputSchema.safeParse({ ...target, get: [2], ...override }), issue);
   });
 });

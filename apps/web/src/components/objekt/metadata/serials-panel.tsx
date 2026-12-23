@@ -6,11 +6,7 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { useObjektSerial } from "@/hooks/use-objekt-serial";
 import { m } from "@/i18n/messages";
 import { objektSerialQuery } from "@/lib/queries/objekt-queries";
-import type {
-  SerialLookup,
-  SerialObjekt,
-  SerialTransfer,
-} from "@/lib/universal/objekts";
+import type { SerialLookup, SerialObjekt, SerialTransfer } from "@/lib/universal/objekts";
 import { cn } from "@/lib/utils";
 import { Addresses, isEqual, padSerial } from "@apollo/util";
 import {
@@ -19,10 +15,7 @@ import {
   IconHeartBroken,
   IconRotate360,
 } from "@tabler/icons-react";
-import {
-  QueryErrorResetBoundary,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { QueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Suspense, useDeferredValue } from "react";
 import type { ReactNode } from "react";
@@ -117,21 +110,13 @@ type LookupProps = {
  */
 function Lookup({ slug, serial, current, onStep }: LookupProps) {
   const { data } = useSuspenseQuery(objektSerialQuery(slug, serial ?? 1));
-  const steps =
-    serial === undefined
-      ? { previous: null, next: data.objekt ? 1 : data.next }
-      : data;
+  const steps = serial === undefined ? { previous: null, next: data.objekt ? 1 : data.next } : data;
 
   return (
     <>
       <StepButtons steps={current ? steps : undefined} onStep={onStep} />
       {serial !== undefined && (
-        <div
-          className={cn(
-            "col-span-full transition-opacity",
-            !current && "opacity-50",
-          )}
-        >
+        <div className={cn("col-span-full transition-opacity", !current && "opacity-50")}>
           <Content objekt={data.objekt} serial={serial} />
         </div>
       )}
@@ -148,18 +133,10 @@ type StepButtonsProps = {
 function StepButtons({ steps, onStep }: StepButtonsProps) {
   return (
     <>
-      <StepButton
-        label={m.aria_next_serial()}
-        target={steps?.next}
-        onStep={onStep}
-      >
+      <StepButton label={m.aria_next_serial()} target={steps?.next} onStep={onStep}>
         <IconChevronUp />
       </StepButton>
-      <StepButton
-        label={m.aria_previous_serial()}
-        target={steps?.previous}
-        onStep={onStep}
-      >
+      <StepButton label={m.aria_previous_serial()} target={steps?.previous} onStep={onStep}>
         <IconChevronDown />
       </StepButton>
     </>
@@ -236,9 +213,7 @@ function Content({ objekt, serial }: ContentProps) {
           className="size-10"
         />
         <div className="flex flex-col">
-          <span className="text-xs text-muted-foreground">
-            {m.objekt_serials_owner()}
-          </span>
+          <span className="text-xs text-muted-foreground">{m.objekt_serials_owner()}</span>
           <span className="font-medium group-hover:underline">
             {objekt.username ?? objekt.address.substring(0, 8) + "..."}
           </span>
@@ -296,9 +271,7 @@ function TransferItem({ transfer }: TransferItemProps) {
             {formatAddress(transfer.from, transfer.fromUsername)}
           </Link>
         ) : (
-          <span className="truncate">
-            {formatAddress(transfer.from, transfer.fromUsername)}
-          </span>
+          <span className="truncate">{formatAddress(transfer.from, transfer.fromUsername)}</span>
         )}
       </div>
 
@@ -324,10 +297,7 @@ function TransferItem({ transfer }: TransferItemProps) {
 
       {/* timestamp */}
       <span className="text-right wrap-break-word text-muted-foreground">
-        <Timestamp
-          date={transfer.timestamp}
-          format={{ dateStyle: "medium", timeStyle: "short" }}
-        />
+        <Timestamp date={transfer.timestamp} format={{ dateStyle: "medium", timeStyle: "short" }} />
       </span>
     </div>
   );

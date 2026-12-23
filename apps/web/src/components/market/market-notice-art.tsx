@@ -47,13 +47,7 @@ const wantLabel = "text-amber-700 dark:text-amber-500";
 export type WantKind = "range" | "choice" | "exact";
 
 // the panel every step's illustration sits in
-export function ArtWell({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
+export function ArtWell({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
       className={cn(
@@ -88,32 +82,17 @@ function Tile({ label, className }: { label?: string; className?: string }) {
   );
 }
 
-function SideLabel({
-  className,
-  children,
-}: {
-  className: string;
-  children: ReactNode;
-}) {
+function SideLabel({ className, children }: { className: string; children: ReactNode }) {
   return (
     <span
-      className={cn(
-        "text-xxs font-medium tracking-widest whitespace-nowrap uppercase",
-        className,
-      )}
+      className={cn("text-xxs font-medium tracking-widest whitespace-nowrap uppercase", className)}
     >
       {children}
     </span>
   );
 }
 
-function Avatar({
-  member,
-  className,
-}: {
-  member: typeof HEEJIN;
-  className?: string;
-}) {
+function Avatar({ member, className }: { member: typeof HEEJIN; className?: string }) {
   return (
     <div
       className={cn(
@@ -151,9 +130,7 @@ export function TransfersArt() {
       <div className="flex items-center gap-3.5">
         <div className="flex flex-col items-center gap-2">
           <Tile label="201Z" className={cn("w-11", TINTS.pink)} />
-          <span className="text-xs font-semibold">
-            {m.market_notice_art_you()}
-          </span>
+          <span className="text-xs font-semibold">{m.market_notice_art_you()}</span>
         </div>
         <div className="mb-6 flex flex-col gap-3 text-muted-foreground">
           <div className="flex flex-col items-center gap-0.5">
@@ -167,9 +144,7 @@ export function TransfersArt() {
         </div>
         <div className="flex flex-col items-center gap-2">
           <Tile label="202Z" className={cn("w-11", TINTS.lilac)} />
-          <span className="text-xs font-semibold">
-            {m.market_notice_art_trader()}
-          </span>
+          <span className="text-xs font-semibold">{m.market_notice_art_trader()}</span>
         </div>
       </div>
       <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-xs font-medium">
@@ -278,16 +253,13 @@ const LISTING_EXAMPLES = {
   ListingType,
   {
     ratio: string;
-    offer:
-      | { kind: "objekts"; tiles: { label: string; tint: string }[] }
-      | { kind: "payment" };
+    offer: { kind: "objekts"; tiles: { label: string; tint: string }[] } | { kind: "payment" };
     want: ListingWant;
     caption: () => string;
   }
 >;
 
-type ListingWant =
-  { kind: "objekt"; label: string } | { kind: "any" } | { kind: "payment" };
+type ListingWant = { kind: "objekt"; label: string } | { kind: "any" } | { kind: "payment" };
 
 // what a trade, a sale and a purchase each swap, with a caption
 export function ListingKindArt({ kind }: { kind: ListingType }) {
@@ -343,9 +315,7 @@ function ExchangeArt({
     <div className="flex flex-col items-center gap-3">
       <div aria-hidden className="flex items-end justify-center gap-2 sm:gap-3">
         <div className="flex flex-col gap-1.5">
-          <SideLabel className={offerLabel}>
-            {m.market_notice_art_offer()}
-          </SideLabel>
+          <SideLabel className={offerLabel}>{m.market_notice_art_offer()}</SideLabel>
           {offer}
         </div>
         <div className="mb-4.5 flex flex-col items-center text-muted-foreground">
@@ -355,15 +325,11 @@ function ExchangeArt({
           <IconArrowRight className="size-5" />
         </div>
         <div className="flex flex-col gap-1.5">
-          <SideLabel className={wantLabel}>
-            {m.market_notice_art_want()}
-          </SideLabel>
+          <SideLabel className={wantLabel}>{m.market_notice_art_want()}</SideLabel>
           {want}
         </div>
       </div>
-      <p className="max-w-85 text-center text-xs text-pretty text-muted-foreground">
-        {caption}
-      </p>
+      <p className="max-w-85 text-center text-xs text-pretty text-muted-foreground">{caption}</p>
     </div>
   );
 }
@@ -386,10 +352,7 @@ function TileStack({ tiles }: { tiles: { label: string; tint: string }[] }) {
 // an open slot for whatever the other side sends that fits
 function WantedTile({ label }: { label: string }) {
   return (
-    <Tile
-      label={label}
-      className={cn("border-[1.5px] border-dashed border-current", wantLabel)}
-    />
+    <Tile label={label} className={cn("border-[1.5px] border-dashed border-current", wantLabel)} />
   );
 }
 
@@ -416,9 +379,7 @@ export function MatchesArt() {
     <ArtWell>
       <ArtCard>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold">
-            {m.market_notice_art_want_list()}
-          </span>
+          <span className="text-xs font-semibold">{m.market_notice_art_want_list()}</span>
           <span className="flex h-6 items-center gap-1 rounded-sm bg-teal-500/15 px-2 text-xxs font-semibold text-teal-700 dark:text-teal-400">
             <IconArrowsExchange className="size-3" />
             {m.market_notice_art_matches({
@@ -440,12 +401,8 @@ export function MatchesArt() {
                   message={m.market_notice_art_match}
                   inputs={{ has: match.has, wants: match.wants }}
                   markup={{
-                    has: ({ children }) => (
-                      <span className={wantLabel}>{children}</span>
-                    ),
-                    wants: ({ children }) => (
-                      <span className={offerLabel}>{children}</span>
-                    ),
+                    has: ({ children }) => <span className={wantLabel}>{children}</span>,
+                    wants: ({ children }) => <span className={offerLabel}>{children}</span>,
                   }}
                 />
               </span>
@@ -503,17 +460,13 @@ export function SendingArt() {
         </div>
         <div className="grid grid-cols-2 gap-2">
           {SIDES.map((side) => (
-            <div
-              key={side.objekt}
-              className="flex flex-col gap-1.5 rounded-md bg-muted/60 p-2"
-            >
+            <div key={side.objekt} className="flex flex-col gap-1.5 rounded-md bg-muted/60 p-2">
               <SideLabel className={side.label}>{side.title()}</SideLabel>
               <div className="flex items-center gap-2">
                 <Tile className={cn("w-6", TINTS.lilac)} />
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-xxs font-semibold">
-                    {side.objekt}{" "}
-                    <span className="font-mono">#{side.serial}</span>
+                    {side.objekt} <span className="font-mono">#{side.serial}</span>
                   </span>
                   <span
                     className={cn(
@@ -558,10 +511,7 @@ export function FeedbackArt() {
             </span>
           </div>
         </div>
-        <div
-          aria-hidden
-          className="flex items-center gap-1.5 text-xxs font-semibold"
-        >
+        <div aria-hidden className="flex items-center gap-1.5 text-xxs font-semibold">
           <span className="flex h-6.5 items-center gap-1 rounded-full bg-teal-500/15 px-2.5 text-teal-700 ring-1 ring-teal-500/50 ring-inset dark:text-teal-300">
             <IconCheck className="size-3" stroke={3} />
             {m.feedback_rating_positive()}
@@ -607,9 +557,7 @@ export function FeedbackArt() {
               {stats.map((stat, i) => (
                 <span key={stat.text} className="whitespace-nowrap">
                   {i > 0 && <span aria-hidden>· </span>}
-                  <span className={cn("font-semibold", stat.className)}>
-                    {stat.text}
-                  </span>
+                  <span className={cn("font-semibold", stat.className)}>{stat.text}</span>
                 </span>
               ))}
             </p>

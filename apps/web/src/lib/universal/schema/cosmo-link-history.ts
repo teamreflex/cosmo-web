@@ -9,6 +9,4 @@ export const cosmoLinkHistoryQuerySchema = z.object({
   cursor: z.number().int().optional(),
 });
 
-export type CosmoLinkHistoryQueryInput = z.infer<
-  typeof cosmoLinkHistoryQuerySchema
->;
+export type CosmoLinkHistoryQueryInput = z.infer<typeof cosmoLinkHistoryQuerySchema>;

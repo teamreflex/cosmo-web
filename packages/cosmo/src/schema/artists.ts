@@ -19,9 +19,7 @@ export const CosmoArtistSchema = Schema.Struct({
   contracts: ContractsSchema,
 });
 
-export const CosmoArtistListSchema = Schema.mutable(
-  Schema.Array(CosmoArtistSchema),
-);
+export const CosmoArtistListSchema = Schema.mutable(Schema.Array(CosmoArtistSchema));
 
 export const CosmoMemberBFFSchema = Schema.Struct({
   id: Schema.Number,

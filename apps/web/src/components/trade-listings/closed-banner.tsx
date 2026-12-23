@@ -2,16 +2,9 @@ import { m } from "@/i18n/messages";
 import { posterName } from "@/lib/client/trade-listings";
 import { env } from "@/lib/env/client";
 import { currentAccountQuery } from "@/lib/queries/core";
-import type {
-  ClosedListingState,
-  TradeListing,
-} from "@/lib/universal/trade-listings";
+import type { ClosedListingState, TradeListing } from "@/lib/universal/trade-listings";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import {
-  IconAlertTriangle,
-  IconHourglassEmpty,
-  IconX,
-} from "@tabler/icons-react";
+import { IconAlertTriangle, IconHourglassEmpty, IconX } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
@@ -55,10 +48,7 @@ export function ClosedAlert({
   state: Exclude<ClosedListingState, { status: "filled" | "withdrawn" }>;
 }) {
   return (
-    <Alert
-      role="status"
-      variant={state.status === "removed" ? "destructive" : "warning"}
-    >
+    <Alert role="status" variant={state.status === "removed" ? "destructive" : "warning"}>
       {state.status === "removed" ? (
         <IconX />
       ) : state.status === "timed_out" ? (

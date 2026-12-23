@@ -1,7 +1,4 @@
-import {
-  $fetchCounterMatches,
-  $fetchOfferSerials,
-} from "@/lib/functions/lists";
+import { $fetchCounterMatches, $fetchOfferSerials } from "@/lib/functions/lists";
 import {
   $fetchCounterContext,
   $fetchMyTrades,
@@ -36,15 +33,10 @@ export const tradeQuery = (id: string) =>
  * the collections each side would give: the viewer's from their account
  * `address`, the partner's from each of their accounts.
  */
-export const offerSerialsQuery = (
-  listId: string,
-  partnerId: string,
-  address: string,
-) =>
+export const offerSerialsQuery = (listId: string, partnerId: string, address: string) =>
   queryOptions({
     queryKey: [...tradesKey, "offer-serials", listId, partnerId, address],
-    queryFn: ({ signal }) =>
-      $fetchOfferSerials({ signal, data: { listId, partnerId, address } }),
+    queryFn: ({ signal }) => $fetchOfferSerials({ signal, data: { listId, partnerId, address } }),
     staleTime: 1000 * 60,
   });
 
@@ -56,8 +48,7 @@ export const offerSerialsQuery = (
 export const counterMatchesQuery = (tradeId: string) =>
   queryOptions({
     queryKey: [...tradesKey, "counter-matches", tradeId],
-    queryFn: ({ signal }) =>
-      $fetchCounterMatches({ signal, data: { tradeId } }),
+    queryFn: ({ signal }) => $fetchCounterMatches({ signal, data: { tradeId } }),
     staleTime: 1000 * 60,
   });
 
@@ -68,8 +59,7 @@ export const counterMatchesQuery = (tradeId: string) =>
 export const counterContextQuery = (tradeId: string) =>
   queryOptions({
     queryKey: [...tradesKey, "counter-context", tradeId],
-    queryFn: ({ signal }) =>
-      $fetchCounterContext({ signal, data: { tradeId } }),
+    queryFn: ({ signal }) => $fetchCounterContext({ signal, data: { tradeId } }),
     staleTime: 0,
     // held as briefly as suspense allows, so reopening never seeds picks from an earlier read
     gcTime: 0,
@@ -85,8 +75,7 @@ export const counterContextQuery = (tradeId: string) =>
 export const substituteCandidatesQuery = (tradeId: string, itemId: number) =>
   queryOptions({
     queryKey: [...tradesKey, "substitutes", tradeId, itemId],
-    queryFn: ({ signal }) =>
-      $fetchSubstituteCandidates({ signal, data: { tradeId, itemId } }),
+    queryFn: ({ signal }) => $fetchSubstituteCandidates({ signal, data: { tradeId, itemId } }),
     staleTime: 0,
   });
 

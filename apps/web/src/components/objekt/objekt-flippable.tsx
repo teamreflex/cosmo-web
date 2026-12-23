@@ -1,9 +1,6 @@
 import { CARD_EDGE_COLOR, useCardFlip } from "@/hooks/use-card-flip";
 import { m } from "@/i18n/messages";
-import {
-  getObjektBackImageUrl,
-  getObjektFrontImageUrl,
-} from "@/lib/client/objekt-util";
+import { getObjektBackImageUrl, getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import { lazyWithPreload } from "@/lib/lazy";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { Fragment, Suspense, useState } from "react";
@@ -27,8 +24,7 @@ type Props = PropsWithChildren<{
  */
 export default function FlippableObjekt({ children, collection }: Props) {
   const [audioPlaying, setAudioPlaying] = useState(false);
-  const { sceneRef, frontRef, backRef, svgRef, edgeRef, handlers } =
-    useCardFlip();
+  const { sceneRef, frontRef, backRef, svgRef, edgeRef, handlers } = useCardFlip();
 
   const hasBackImage = collection.backImage !== "";
   const frontImage = getObjektFrontImageUrl(collection, "grid");
@@ -41,10 +37,7 @@ export default function FlippableObjekt({ children, collection }: Props) {
 
   const audioButton =
     collection.hasAudio && collection.frontMedia ? (
-      <ObjektAudio
-        playing={audioPlaying}
-        onToggle={() => setAudioPlaying((p) => !p)}
-      />
+      <ObjektAudio playing={audioPlaying} onToggle={() => setAudioPlaying((p) => !p)} />
     ) : null;
 
   return (

@@ -18,12 +18,9 @@ describe("numberLegacyListCopies", () => {
   });
 
   test("skips slugs the user already has, ignoring case", () => {
-    expect(
-      numberLegacyListCopies(
-        ["WTT-2", "wtt-3"],
-        [{ name: "wtt", slug: "wtt" }],
-      ),
-    ).toEqual([{ name: "wtt 4", slug: "wtt-4" }]);
+    expect(numberLegacyListCopies(["WTT-2", "wtt-3"], [{ name: "wtt", slug: "wtt" }])).toEqual([
+      { name: "wtt 4", slug: "wtt-4" },
+    ]);
   });
 
   test("numbers slugs apart that only match once truncated", () => {
@@ -42,13 +39,8 @@ describe("numberLegacyListCopies", () => {
   });
 
   test("keeps labels within 24 characters past copy 9", () => {
-    const taken = Array.from(
-      { length: 8 },
-      (_, i) => `${"a".repeat(22)}-${i + 2}`,
-    );
-    const [copy] = numberLegacyListCopies(taken, [
-      { name: "b".repeat(24), slug: "a".repeat(24) },
-    ]);
+    const taken = Array.from({ length: 8 }, (_, i) => `${"a".repeat(22)}-${i + 2}`);
+    const [copy] = numberLegacyListCopies(taken, [{ name: "b".repeat(24), slug: "a".repeat(24) }]);
 
     expect(copy).toEqual({
       name: `${"b".repeat(21)} 10`,

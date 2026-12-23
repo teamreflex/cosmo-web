@@ -1,9 +1,7 @@
 import { Config, Context, Data, Effect, Layer, Redacted } from "effect";
 
 // a stored body or report copy that doesn't decrypt under the key and its trade
-export class MessageUnreadable extends Data.TaggedError(
-  "MessageUnreadable",
-)<{}> {}
+export class MessageUnreadable extends Data.TaggedError("MessageUnreadable")<{}> {}
 
 const NONCE_BYTES = 12;
 const encoder = new TextEncoder();
@@ -50,10 +48,7 @@ function make(key: CryptoKey) {
 
 function importKey(raw: Uint8Array<ArrayBuffer>) {
   return Effect.promise(() =>
-    crypto.subtle.importKey("raw", raw, "AES-GCM", false, [
-      "encrypt",
-      "decrypt",
-    ]),
+    crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]),
   );
 }
 
@@ -63,18 +58,14 @@ function importKey(raw: Uint8Array<ArrayBuffer>) {
  * the ciphertext, and the trade id is bound in as additional data, so a body
  * copied onto another trade's row fails to decrypt.
  */
-export class MessageCipher extends Context.Service<
-  MessageCipher,
-  ReturnType<typeof make>
->()("chat/MessageCipher") {
+export class MessageCipher extends Context.Service<MessageCipher, ReturnType<typeof make>>()(
+  "chat/MessageCipher",
+) {
   // MESSAGE_KEY is `openssl rand -base64 32`
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const raw = Buffer.from(
-        Redacted.value(yield* Config.Redacted("MESSAGE_KEY")),
-        "base64",
-      );
+      const raw = Buffer.from(Redacted.value(yield* Config.Redacted("MESSAGE_KEY")), "base64");
       if (raw.byteLength !== 32) {
         return yield* Effect.die("MESSAGE_KEY must be 32 bytes of base64");
       }
@@ -85,8 +76,6 @@ export class MessageCipher extends Context.Service<
   // a fresh random key, for tests
   static readonly layerTest = Layer.effect(
     this,
-    importKey(crypto.getRandomValues(new Uint8Array(32))).pipe(
-      Effect.map(make),
-    ),
+    importKey(crypto.getRandomValues(new Uint8Array(32))).pipe(Effect.map(make)),
   );
 }

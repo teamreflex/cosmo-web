@@ -11,8 +11,7 @@ import {
 export const artistStatsQuery = (address: string) =>
   queryOptions({
     queryKey: ["artist-stats", address],
-    queryFn: ({ signal }) =>
-      $fetchArtistStatsByAddress({ signal, data: { address } }),
+    queryFn: ({ signal }) => $fetchArtistStatsByAddress({ signal, data: { address } }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -21,8 +20,7 @@ export const artistStatsQuery = (address: string) =>
 export const memberCompletionQuery = (address: string) =>
   queryOptions({
     queryKey: ["member-completion", address],
-    queryFn: ({ signal }) =>
-      $fetchMemberCompletion({ signal, data: { address } }),
+    queryFn: ({ signal }) => $fetchMemberCompletion({ signal, data: { address } }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -31,8 +29,7 @@ export const memberCompletionQuery = (address: string) =>
 export const progressBreakdownQuery = (address: string, member: string) =>
   queryOptions({
     queryKey: ["progress-breakdown", address, member],
-    queryFn: ({ signal }) =>
-      $fetchProgressBreakdown({ signal, data: { address, member } }),
+    queryFn: ({ signal }) => $fetchProgressBreakdown({ signal, data: { address, member } }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnMount: false,

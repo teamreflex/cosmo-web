@@ -11,9 +11,7 @@ type Props = {
 export default function SeasonSelection({ seasons, value, onChange }: Props) {
   function toggle(season: string) {
     const isSelected = value.includes(season);
-    onChange(
-      isSelected ? value.filter((s) => s !== season) : [...value, season],
-    );
+    onChange(isSelected ? value.filter((s) => s !== season) : [...value, season]);
   }
 
   return (
@@ -24,8 +22,7 @@ export default function SeasonSelection({ seasons, value, onChange }: Props) {
           variant={seasonBadgeVariant(season)}
           className={cn(
             "cursor-pointer",
-            value.includes(season) &&
-              "border-foreground bg-foreground text-background",
+            value.includes(season) && "border-foreground bg-foreground text-background",
           )}
           render={
             <button

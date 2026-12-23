@@ -1,6 +1,4 @@
-import ObjektPicker, {
-  type CollectionQuery,
-} from "@/components/objekt-picker/objekt-picker";
+import ObjektPicker, { type CollectionQuery } from "@/components/objekt-picker/objekt-picker";
 import type { PickerScope } from "@/components/objekt-picker/picker-filters";
 import { PickerFallback } from "@/components/objekt-picker/picker-grid";
 import { SheetFill } from "@/components/responsive-sheet";
@@ -10,10 +8,7 @@ import { tradeTokenStatesQuery } from "@/lib/queries/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import type { TokenFlags } from "@apollo/trades/holdings";
 import { IconHeartBroken, IconRefresh } from "@tabler/icons-react";
-import {
-  QueryErrorResetBoundary,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { QueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
 import { type ReactNode, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useEventCallback } from "usehooks-ts";
@@ -90,11 +85,7 @@ export default function TradePicker({
           >
             <Suspense fallback={<PickerFallback />}>
               {unusable === undefined ? (
-                <PickerWithStates
-                  address={address}
-                  picked={picked}
-                  {...props}
-                />
+                <PickerWithStates address={address} picked={picked} {...props} />
               ) : (
                 <PickerCards
                   address={address}

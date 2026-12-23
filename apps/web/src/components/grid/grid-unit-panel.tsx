@@ -22,11 +22,7 @@ export default function GridUnitPanel({ season, member }: Props) {
     <div className="flex flex-col gap-4 rounded-lg border border-border px-4 py-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
         {color !== null && (
-          <span
-            aria-hidden
-            className="size-2.5 rounded-full"
-            style={{ backgroundColor: color }}
-          />
+          <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: color }} />
         )}
         <h3 className="font-cosmo text-lg font-bold tracking-wide uppercase">
           {m.grid_units_title()} — {season.season}
@@ -37,24 +33,14 @@ export default function GridUnitPanel({ season, member }: Props) {
       </div>
 
       <div className="flex flex-wrap gap-x-10 gap-y-2">
-        <CapacityStat
-          label={m.grid_owned_units()}
-          value={capacity?.ownedUnits ?? 0}
-        />
-        <CapacityStat
-          label={m.grid_spendable()}
-          value={capacity?.spendable ?? 0}
-        />
-        <CapacityStat
-          label={m.grid_spendable_safe()}
-          value={capacity?.spendableSafe ?? 0}
-        />
+        <CapacityStat label={m.grid_owned_units()} value={capacity?.ownedUnits ?? 0} />
+        <CapacityStat label={m.grid_spendable()} value={capacity?.spendable ?? 0} />
+        <CapacityStat label={m.grid_spendable_safe()} value={capacity?.spendableSafe ?? 0} />
       </div>
 
       <div className="flex flex-wrap gap-2">
         {pairs.map((pair) => {
-          const partner =
-            pair.members[0] === member ? pair.members[1] : pair.members[0];
+          const partner = pair.members[0] === member ? pair.members[1] : pair.members[0];
           return (
             <span
               key={pair.slug}
@@ -83,9 +69,7 @@ function CapacityStat({ label, value }: { label: string; value: number }) {
       <span className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {label}
       </span>
-      <span className="font-mono text-2xl font-semibold tabular-nums">
-        {value}
-      </span>
+      <span className="font-mono text-2xl font-semibold tabular-nums">{value}</span>
     </span>
   );
 }

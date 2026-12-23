@@ -36,13 +36,7 @@ const RANGE_LABELS = {
  * change since the range's first snapshot, a range toggle, the current
  * listing stats, and the daily snapshot chart.
  */
-export default function PriceHistory({
-  history,
-  stats,
-  range,
-  onRangeChange,
-  locked,
-}: Props) {
+export default function PriceHistory({ history, stats, range, onRangeChange, locked }: Props) {
   const { points } = history;
   const first = points[0];
   // matches the stat boxes, which show the current listings
@@ -60,18 +54,16 @@ export default function PriceHistory({
             <span className="text-lg font-bold tabular-nums">
               {floor === undefined ? "—" : <PriceDisplay usd={floor} />}
             </span>
-            {first !== undefined &&
-              floor !== undefined &&
-              points.length > 1 && (
-                <>
-                  <PriceDelta from={first.floorUsd} to={floor} />
-                  <span className="text-xxs whitespace-nowrap text-muted-foreground">
-                    {m.objekt_metadata_history_vs({
-                      date: formatDay(first.date),
-                    })}
-                  </span>
-                </>
-              )}
+            {first !== undefined && floor !== undefined && points.length > 1 && (
+              <>
+                <PriceDelta from={first.floorUsd} to={floor} />
+                <span className="text-xxs whitespace-nowrap text-muted-foreground">
+                  {m.objekt_metadata_history_vs({
+                    date: formatDay(first.date),
+                  })}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -147,9 +139,7 @@ function StatBox({ label, value, className }: StatBoxProps) {
       <span className="truncate text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {label}
       </span>
-      <span className="truncate text-xs font-bold tabular-nums @sm:text-sm">
-        {value}
-      </span>
+      <span className="truncate text-xs font-bold tabular-nums @sm:text-sm">{value}</span>
     </div>
   );
 }

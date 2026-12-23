@@ -45,9 +45,7 @@ export function parseOutboxRow(row: RawOutboxRow): OutboxRow | undefined {
   const { id, tokenId, timestamp } = row;
   switch (row.type) {
     case "transfer":
-      return row.transferId === null ||
-        row.fromAddress === null ||
-        row.toAddress === null
+      return row.transferId === null || row.fromAddress === null || row.toAddress === null
         ? undefined
         : {
             type: "transfer",

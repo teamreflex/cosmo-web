@@ -8,10 +8,9 @@ interface DatabaseWebOptions {
   max: number;
 }
 
-export class DatabaseWeb extends Context.Service<DatabaseWeb>()(
-  "apollo/Database/Web",
-  { make: makeWithDefaults({ relations }) },
-) {
+export class DatabaseWeb extends Context.Service<DatabaseWeb>()("apollo/Database/Web", {
+  make: makeWithDefaults({ relations }),
+}) {
   /**
    * Each call builds a new layer with its own pool, and layers memoize by
    * reference, so an app declares its layer once and reuses that value
@@ -29,6 +28,4 @@ export class DatabaseWeb extends Context.Service<DatabaseWeb>()(
     );
 }
 
-export type WebTx = Parameters<
-  Parameters<typeof DatabaseWeb.Service.transaction>[0]
->[0];
+export type WebTx = Parameters<Parameters<typeof DatabaseWeb.Service.transaction>[0]>[0];

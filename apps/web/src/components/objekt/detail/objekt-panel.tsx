@@ -29,8 +29,7 @@ export default function ObjektPanel({ collection, isDesktop }: Props) {
           {collection.member}
         </div>
         <div className="mt-1 text-xxs font-medium tracking-widest text-muted-foreground uppercase">
-          {collection.artist} · {collection.season} · {collection.collectionNo}{" "}
-          · {collection.class}
+          {collection.artist} · {collection.season} · {collection.collectionNo} · {collection.class}
         </div>
       </div>
     </ObjektGradient>

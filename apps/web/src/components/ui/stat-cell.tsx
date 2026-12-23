@@ -19,14 +19,7 @@ export function AttrCell({ label, value, mono, className }: CellProps) {
       <span className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {label}
       </span>
-      <span
-        className={cn(
-          "text-sm font-semibold",
-          mono && "font-mono tabular-nums",
-        )}
-      >
-        {value}
-      </span>
+      <span className={cn("text-sm font-semibold", mono && "font-mono tabular-nums")}>{value}</span>
     </div>
   );
 }
@@ -42,9 +35,7 @@ export function StatCell({ label, value, mono, className }: CellProps) {
       <div className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {label}
       </div>
-      <span className={cn("font-semibold", mono && "font-mono tabular-nums")}>
-        {value}
-      </span>
+      <span className={cn("font-semibold", mono && "font-mono tabular-nums")}>{value}</span>
     </div>
   );
 }

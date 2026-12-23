@@ -41,17 +41,10 @@ describe("foldTransfers", () => {
     tradeId = "trade-1",
     { from = KAIRU, to = TRADER_B, transferred = false } = {},
   ): [number, ExpectedItem] {
-    return [
-      tokenId,
-      { kind: "live", itemId: tokenId * 10, tradeId, from, to, transferred },
-    ];
+    return [tokenId, { kind: "live", itemId: tokenId * 10, tradeId, from, to, transferred }];
   }
 
-  function offeredBy(
-    tokenId: number,
-    offerId: string,
-    from = KAIRU,
-  ): [number, ExpectedItem] {
+  function offeredBy(tokenId: number, offerId: string, from = KAIRU): [number, ExpectedItem] {
     return [tokenId, { kind: "offered", offerId, from }];
   }
 
@@ -89,10 +82,7 @@ describe("foldTransfers", () => {
     const row = move(201, KAIRU, TRADER_B, 1);
     expect(foldTransfers([row, row], expected(owed(201)))).toEqual({
       trades: new Map([
-        [
-          "trade-1",
-          [{ type: "transferred", itemId: 2010, at: at(1), hash: hash(1) }],
-        ],
+        ["trade-1", [{ type: "transferred", itemId: 2010, at: at(1), hash: hash(1) }]],
       ]),
       breaks: new Map(),
       departed: new Map(),
@@ -120,10 +110,7 @@ describe("foldTransfers", () => {
       ),
     ).toEqual({
       trades: new Map([
-        [
-          "trade-1",
-          [{ type: "transferred", itemId: 2010, at: at(1), hash: hash(1) }],
-        ],
+        ["trade-1", [{ type: "transferred", itemId: 2010, at: at(1), hash: hash(1) }]],
       ]),
       breaks: new Map([["listing-2", { tokenId: 201, reason: "moved" }]]),
       departed: new Map([["listing-2", [201]]]),
@@ -147,37 +134,24 @@ describe("foldTransfers", () => {
     );
 
     test("turning untransferable posts an event, breaks, or is ignored once arrived", () => {
-      expect(
-        foldTransfers(
-          [lock(201, false), lock(202, false), lock(203, false)],
-          items,
-        ),
-      ).toEqual({
-        trades: new Map([
-          ["trade-1", [{ type: "token_untransferable", tokenId: 201 }]],
-        ]),
-        breaks: new Map([
-          ["listing-1", { tokenId: 202, reason: "untransferable" }],
-        ]),
+      expect(foldTransfers([lock(201, false), lock(202, false), lock(203, false)], items)).toEqual({
+        trades: new Map([["trade-1", [{ type: "token_untransferable", tokenId: 201 }]]]),
+        breaks: new Map([["listing-1", { tokenId: 202, reason: "untransferable" }]]),
         departed: new Map([["listing-1", [202]]]),
       });
     });
 
     test("turning transferable is ignored", () => {
-      expect(
-        foldTransfers(
-          [lock(201, true), lock(202, true), lock(203, true)],
-          items,
-        ),
-      ).toEqual({ trades: new Map(), breaks: new Map(), departed: new Map() });
+      expect(foldTransfers([lock(201, true), lock(202, true), lock(203, true)], items)).toEqual({
+        trades: new Map(),
+        breaks: new Map(),
+        departed: new Map(),
+      });
     });
   });
 
   describe("both directions in one trade (FOLD-09)", () => {
-    const items = expected(
-      owed(201),
-      owed(202, "trade-1", { from: TRADER_B, to: KAIRU }),
-    );
+    const items = expected(owed(201), owed(202, "trade-1", { from: TRADER_B, to: KAIRU }));
 
     test("each side's token reaching the other, in mixed case, is transferred", () => {
       expect(
@@ -399,16 +373,12 @@ describe("itemStatus", () => {
 
   test("a recorded transfer is sent, open or not", () => {
     for (const trade of [live, { status: "completed", ...pinned } as const]) {
-      expect(
-        itemStatus({ sender: "from", transferredAt: AT }, undefined, trade),
-      ).toBe("sent");
+      expect(itemStatus({ sender: "from", transferredAt: AT }, undefined, trade)).toBe("sent");
     }
   });
 
   test("an ended trade's unsent item is not sent", () => {
-    expect(
-      itemStatus(unsent, held(TRADER_B), { status: "timed_out", ...pinned }),
-    ).toBe("not_sent");
+    expect(itemStatus(unsent, held(TRADER_B), { status: "timed_out", ...pinned })).toBe("not_sent");
   });
 
   test("a live item follows its token's owner", () => {
@@ -426,9 +396,7 @@ describe("itemStatus", () => {
   });
 
   test("the receiver is the sender's other side", () => {
-    expect(
-      itemStatus({ sender: "to", transferredAt: null }, held(KAIRU), live),
-    ).toBe("arrived");
+    expect(itemStatus({ sender: "to", transferredAt: null }, held(KAIRU), live)).toBe("arrived");
   });
 });
 

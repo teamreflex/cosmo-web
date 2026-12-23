@@ -6,9 +6,7 @@ type ContextProps = {
   isDesktop: boolean;
 };
 
-export const MediaQueryContext = createContext<ContextProps | undefined>(
-  undefined,
-);
+export const MediaQueryContext = createContext<ContextProps | undefined>(undefined);
 
 export function useMediaQuery() {
   const ctx = useContext(MediaQueryContext);

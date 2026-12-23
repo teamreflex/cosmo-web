@@ -19,11 +19,7 @@ export default function ListOverlay({ id, collection, objektList }: Props) {
   return (
     <CornerOverlay corner="top-left">
       <OverlayActionRow>
-        <RemoveFromList
-          id={id}
-          collection={collection}
-          objektList={objektList}
-        />
+        <RemoveFromList id={id} collection={collection} objektList={objektList} />
       </OverlayActionRow>
 
       <OverlayStatusRail>

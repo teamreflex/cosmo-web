@@ -1,24 +1,10 @@
 import { m } from "@/i18n/messages";
-import type {
-  SubstituteSource,
-  TradeItemView,
-  TradeView,
-} from "@/lib/universal/trades";
+import type { SubstituteSource, TradeItemView, TradeView } from "@/lib/universal/trades";
 import type { TradeSide } from "@apollo/database/web/types";
 import { otherSide, type TradePart } from "@apollo/trades/lifecycle";
-import {
-  accountName,
-  type Chain,
-  chainAt,
-  formatSerial,
-  shortAddress,
-} from "@apollo/util";
+import { accountName, type Chain, chainAt, formatSerial, shortAddress } from "@apollo/util";
 import { formatError } from "./errors";
-import {
-  formatPartnerTokenRefusal,
-  formatTokenRefusal,
-  offerTokenRefusal,
-} from "./errors/trades";
+import { formatPartnerTokenRefusal, formatTokenRefusal, offerTokenRefusal } from "./errors/trades";
 import { objektName, partyName } from "./trade-listings";
 
 /**
@@ -44,11 +30,7 @@ export function offerRoles(trade: Pick<TradeView, "proposedBy" | "parties">) {
  */
 export function partyRole(
   side: TradeSide,
-  {
-    listingId,
-    proposedBy,
-    parent,
-  }: Pick<TradeView, "listingId" | "proposedBy" | "parent">,
+  { listingId, proposedBy, parent }: Pick<TradeView, "listingId" | "proposedBy" | "parent">,
 ) {
   if (listingId === null) {
     if (parent !== null) {
@@ -56,14 +38,10 @@ export function partyRole(
         ? m.trade_page_role_sender_counter()
         : m.trade_page_role_recipient_counter();
     }
-    return side === "from"
-      ? m.trade_page_role_sender()
-      : m.trade_page_role_recipient();
+    return side === "from" ? m.trade_page_role_sender() : m.trade_page_role_recipient();
   }
   if (side === "from") return m.trade_page_role_poster();
-  return proposedBy === null
-    ? m.trade_page_role_claimer()
-    : m.trade_page_role_offerer();
+  return proposedBy === null ? m.trade_page_role_claimer() : m.trade_page_role_offerer();
 }
 
 /**
@@ -79,18 +57,12 @@ export function itemLabel(item: Pick<TradeItemView, "collection" | "slug">) {
 /**
  * An item's objekt and serial, "Atom02 HeeJin 201Z #00217".
  */
-export function itemName(
-  item: Pick<TradeItemView, "collection" | "slug" | "serial">,
-) {
-  return item.serial === null
-    ? itemLabel(item)
-    : `${itemLabel(item)} ${formatSerial(item.serial)}`;
+export function itemName(item: Pick<TradeItemView, "collection" | "slug" | "serial">) {
+  return item.serial === null ? itemLabel(item) : `${itemLabel(item)} ${formatSerial(item.serial)}`;
 }
 
 // the serial an item pins, "#00217", or its objekt where the indexer lost the serial
-export function pinnedLabel(
-  item: Pick<TradeItemView, "collection" | "slug" | "serial">,
-) {
+export function pinnedLabel(item: Pick<TradeItemView, "collection" | "slug" | "serial">) {
   return item.serial === null ? itemLabel(item) : formatSerial(item.serial);
 }
 
@@ -98,10 +70,7 @@ export function pinnedLabel(
  * Who another copy of an objekt came from: the sender as the page names
  * them, another account's @name, or a short address nobody linked.
  */
-export function substituteSourceName(
-  source: SubstituteSource,
-  senderName: string,
-) {
+export function substituteSourceName(source: SubstituteSource, senderName: string) {
   switch (source.kind) {
     case "sender":
       return senderName;
@@ -155,15 +124,11 @@ export const chatDayFormat = {
  */
 export function formatOfferError(
   error: Error,
-  copies: Iterable<
-    Pick<TradeItemView, "tokenId" | "serial" | "collection" | "slug">
-  >,
+  copies: Iterable<Pick<TradeItemView, "tokenId" | "serial" | "collection" | "slug">>,
   counter: boolean,
 ) {
   const refusal = offerTokenRefusal(error);
-  const copy = [...copies].find(
-    ({ tokenId }) => refusal !== null && tokenId === refusal.tokenId,
-  );
+  const copy = [...copies].find(({ tokenId }) => refusal !== null && tokenId === refusal.tokenId);
   if (refusal === null || copy === undefined || copy.serial === null) {
     if (counter && error.message === "offer_expired") {
       return m.trade_error_counter_expired();
@@ -197,10 +162,7 @@ const acceptPayments = {
  * How accepting the offer splits its payment, from the viewer's part and
  * the other side's (TradePart). Null without a payment.
  */
-export function acceptPayment(
-  you: TradePart,
-  them: TradePart,
-): AcceptPayment | null {
+export function acceptPayment(you: TradePart, them: TradePart): AcceptPayment | null {
   if (you === "send") return acceptPayments[them];
   return you === "pay" ? "paying_only" : "paying";
 }

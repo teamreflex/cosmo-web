@@ -47,9 +47,7 @@ export default function RemoveFeedbackDialog({
           inputs={{ name: ratedName }}
           markup={{
             // a handle such as @qa11-v2 would otherwise break at its hyphen
-            who: ({ children }) => (
-              <bdi className="whitespace-nowrap">{children}</bdi>
-            ),
+            who: ({ children }) => <bdi className="whitespace-nowrap">{children}</bdi>,
           }}
         />
       }

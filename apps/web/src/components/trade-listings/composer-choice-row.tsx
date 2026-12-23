@@ -60,9 +60,7 @@ export default function ComposerChoiceRow({
         <span className="min-w-0 flex-1 text-xs text-muted-foreground">
           {m.listing_composer_choice_help()}
         </span>
-        <span className="shrink-0 max-sm:order-last max-sm:basis-full">
-          {stepper}
-        </span>
+        <span className="shrink-0 max-sm:order-last max-sm:basis-full">{stepper}</span>
         <Button
           type="button"
           variant="ghost"
@@ -86,9 +84,7 @@ export default function ComposerChoiceRow({
               <RemovableTile
                 shown={shown ?? { name: slug, serial: null, collection: null }}
                 blocked={null}
-                onRemove={() =>
-                  onChange(slugs.filter((picked) => picked !== slug))
-                }
+                onRemove={() => onChange(slugs.filter((picked) => picked !== slug))}
               />
               {shown !== undefined && <TileCaption shown={shown} />}
             </li>

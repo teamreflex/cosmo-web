@@ -42,11 +42,7 @@ export function DesktopPublicLinks() {
         active={pathname === "/objekts/stats"}
         name={m.nav_objekt_stats()}
       />
-      <LinkButton
-        href="/events"
-        active={pathname.startsWith("/events")}
-        name={m.events_header()}
-      />
+      <LinkButton href="/events" active={pathname.startsWith("/events")} name={m.events_header()} />
       <LinkButton
         href="/gravity"
         active={pathname.startsWith("/gravity")}
@@ -55,9 +51,7 @@ export function DesktopPublicLinks() {
       <LinkButton
         href="/market"
         // trades are part of the market
-        active={
-          pathname.startsWith("/market") || pathname.startsWith("/trade/")
-        }
+        active={pathname.startsWith("/market") || pathname.startsWith("/trade/")}
         name={m.market_header()}
       />
     </div>
@@ -97,12 +91,7 @@ export function MobileMenu(props: MobileMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={m.common_menu()}
-            className="lg:hidden"
-          />
+          <Button variant="ghost" size="icon" aria-label={m.common_menu()} className="lg:hidden" />
         }
       >
         <IconMenu2 className="size-6" />
@@ -125,23 +114,18 @@ function MobileMenuItems(props: MobileMenuProps) {
   return (
     <div className="contents">
       {/* objekt index */}
-      <DropdownMenuItem
-        render={<Link to="/" aria-label={m.objekts_header()} />}
-      >
+      <DropdownMenuItem render={<Link to="/" aria-label={m.objekts_header()} />}>
         <IconCards
           className={cn(
             "h-4 w-4 shrink-0 fill-transparent transition-all",
-            (pathname === "/" || pathname === "/objekts") &&
-              "fill-foreground/50",
+            (pathname === "/" || pathname === "/objekts") && "fill-foreground/50",
           )}
         />
         <span>{m.objekts_header()}</span>
       </DropdownMenuItem>
 
       {/* objekt stats */}
-      <DropdownMenuItem
-        render={<Link to="/objekts/stats" aria-label={m.nav_objekt_stats()} />}
-      >
+      <DropdownMenuItem render={<Link to="/objekts/stats" aria-label={m.nav_objekt_stats()} />}>
         <IconChartBar
           className={cn(
             "h-4 w-4 shrink-0 fill-transparent transition-all",
@@ -151,9 +135,7 @@ function MobileMenuItems(props: MobileMenuProps) {
         <span>{m.nav_objekt_stats()}</span>
       </DropdownMenuItem>
 
-      <DropdownMenuItem
-        render={<Link to="/events" aria-label={m.events_header()} />}
-      >
+      <DropdownMenuItem render={<Link to="/events" aria-label={m.events_header()} />}>
         <IconFolderOpen
           className={cn(
             "h-4 w-4 shrink-0 fill-transparent transition-all",
@@ -164,9 +146,7 @@ function MobileMenuItems(props: MobileMenuProps) {
       </DropdownMenuItem>
 
       {/* gravity */}
-      <DropdownMenuItem
-        render={<Link to="/gravity" aria-label={m.gravity_header()} />}
-      >
+      <DropdownMenuItem render={<Link to="/gravity" aria-label={m.gravity_header()} />}>
         <IconArchive
           className={cn(
             "h-4 w-4 shrink-0 fill-transparent transition-all",
@@ -177,14 +157,11 @@ function MobileMenuItems(props: MobileMenuProps) {
       </DropdownMenuItem>
 
       {/* market */}
-      <DropdownMenuItem
-        render={<Link to="/market" aria-label={m.market_header()} />}
-      >
+      <DropdownMenuItem render={<Link to="/market" aria-label={m.market_header()} />}>
         <IconTag
           className={cn(
             "h-4 w-4 shrink-0 fill-transparent transition-all",
-            (pathname.startsWith("/market") ||
-              pathname.startsWith("/trade/")) &&
+            (pathname.startsWith("/market") || pathname.startsWith("/trade/")) &&
               "fill-foreground/50",
           )}
         />
@@ -244,9 +221,7 @@ function LinkButton(props: LinkButtonProps) {
       className="relative flex h-14 items-center px-3 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground data-[active]:text-foreground"
     >
       {props.name}
-      {props.active && (
-        <span className="absolute inset-x-3 bottom-0 h-0.5 bg-cosmo" />
-      )}
+      {props.active && <span className="absolute inset-x-3 bottom-0 h-0.5 bg-cosmo" />}
     </Link>
   );
 }

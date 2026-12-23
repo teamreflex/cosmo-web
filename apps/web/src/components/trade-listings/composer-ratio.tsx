@@ -28,13 +28,7 @@ type Props = {
  * several options, the want side reads them joined by "or". A listing
  * with no asking price shows only the poster's side.
  */
-export default function ComposerRatio({
-  unitSize,
-  bundle,
-  offered,
-  want,
-  onChange,
-}: Props) {
+export default function ComposerRatio({ unitSize, bundle, offered, want, onChange }: Props) {
   const titleId = useId();
 
   return (
@@ -65,10 +59,7 @@ export default function ComposerRatio({
           />
           {want.kind !== "offers" && (
             <>
-              <span
-                aria-hidden
-                className="font-mono text-2xl text-muted-foreground"
-              >
+              <span aria-hidden className="font-mono text-2xl text-muted-foreground">
                 :
               </span>
               <span className="min-w-9 text-center font-mono text-2xl font-bold text-amber-700 tabular-nums dark:text-amber-500">
@@ -126,7 +117,5 @@ export default function ComposerRatio({
 }
 
 function Bold({ children }: { children?: ReactNode }) {
-  return (
-    <strong className="font-mono font-bold tabular-nums">{children}</strong>
-  );
+  return <strong className="font-mono font-bold tabular-nums">{children}</strong>;
 }

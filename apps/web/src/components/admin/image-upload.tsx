@@ -85,11 +85,7 @@ export default function AdminImageUpload({
     <div className="flex flex-col gap-2">
       {displayUrl ? (
         <div className="relative inline-block">
-          <img
-            src={displayUrl}
-            alt={alt}
-            className="size-24 rounded-md object-cover"
-          />
+          <img src={displayUrl} alt={alt} className="size-24 rounded-md object-cover" />
           <Button
             type="button"
             variant="secondary"

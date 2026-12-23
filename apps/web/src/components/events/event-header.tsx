@@ -16,10 +16,8 @@ type EventHeaderProps = {
 };
 
 export default function EventHeader({ event }: EventHeaderProps) {
-  const imageUrl =
-    event.imageUrl || event.era.imageUrl || event.era.spotifyAlbumArt;
-  const dominantColor =
-    event.dominantColor || event.era.dominantColor || "#8b5cf6"; // cosmo purple
+  const imageUrl = event.imageUrl || event.era.imageUrl || event.era.spotifyAlbumArt;
+  const dominantColor = event.dominantColor || event.era.dominantColor || "#8b5cf6"; // cosmo purple
 
   return (
     <div className="relative -mt-14 min-h-108 overflow-hidden pt-14 md:min-h-120">
@@ -54,11 +52,7 @@ export default function EventHeader({ event }: EventHeaderProps) {
           {/* event/era image */}
           <div className="mx-auto shrink-0 drop-shadow-lg md:mx-0">
             {imageUrl ? (
-              <img
-                src={imageUrl}
-                alt={event.name}
-                className="size-32 rounded-lg md:size-48"
-              />
+              <img src={imageUrl} alt={event.name} className="size-32 rounded-lg md:size-48" />
             ) : (
               <div className="flex size-32 flex-col items-center justify-center rounded-lg bg-muted md:size-48">
                 <IconPhoto className="size-12 text-muted-foreground" />
@@ -89,10 +83,7 @@ export default function EventHeader({ event }: EventHeaderProps) {
               )}
 
               {/* objekt total */}
-              <div
-                id="objekt-total"
-                className="ml-auto text-sm text-white md:text-base"
-              />
+              <div id="objekt-total" className="ml-auto text-sm text-white md:text-base" />
             </div>
 
             {/* badges/info */}
@@ -102,11 +93,7 @@ export default function EventHeader({ event }: EventHeaderProps) {
               <Badge variant="event-era">
                 {(event.era.imageUrl || event.era.spotifyAlbumArt) && (
                   <img
-                    src={
-                      event.era.imageUrl ||
-                      event.era.spotifyAlbumArt ||
-                      undefined
-                    }
+                    src={event.era.imageUrl || event.era.spotifyAlbumArt || undefined}
                     alt={event.era.name}
                     className="size-3.5 rounded-xs"
                   />
@@ -159,9 +146,7 @@ export default function EventHeader({ event }: EventHeaderProps) {
 
             {/* description */}
             {event.description && (
-              <p className="line-clamp-4 text-sm md:text-base">
-                {event.description}
-              </p>
+              <p className="line-clamp-4 text-sm md:text-base">{event.description}</p>
             )}
           </div>
         </div>

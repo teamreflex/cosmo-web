@@ -19,17 +19,11 @@ function isConstAssertion(node: TypeAssertion): boolean {
   );
 }
 
-function hasSafetyComment(
-  sourceCode: SourceCode,
-  node: TypeAssertion,
-): boolean {
+function hasSafetyComment(sourceCode: SourceCode, node: TypeAssertion): boolean {
   const isSafetyCommentBefore = (target: ESTree.Node) =>
     sourceCode
       .getCommentsBefore(target)
-      .some(
-        (comment) =>
-          comment.end <= node.start && /\bSAFETY\s*:/u.test(comment.value),
-      );
+      .some((comment) => comment.end <= node.start && /\bSAFETY\s*:/u.test(comment.value));
 
   let current: ESTree.Node = node;
   while (true) {
@@ -39,8 +33,7 @@ function hasSafetyComment(
       // declaration, not the variable declaration inside it; look one level up.
       const parent = current.parent;
       return (
-        (parent.type === "ExportNamedDeclaration" ||
-          parent.type === "ExportDefaultDeclaration") &&
+        (parent.type === "ExportNamedDeclaration" || parent.type === "ExportDefaultDeclaration") &&
         isSafetyCommentBefore(parent)
       );
     }
@@ -64,8 +57,7 @@ export const requireSafetyCommentForTypeAssertionRule = defineRule({
   },
   createOnce(context) {
     const checkAssertion = (node: TypeAssertion) => {
-      if (isConstAssertion(node) || hasSafetyComment(context.sourceCode, node))
-        return;
+      if (isConstAssertion(node) || hasSafetyComment(context.sourceCode, node)) return;
       context.report({ node, messageId: "missingSafetyComment" });
     };
 

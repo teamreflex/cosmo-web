@@ -24,9 +24,7 @@ export default function ClearFilterDataCard() {
     <Card>
       <CardHeader>
         <CardTitle>{m.admin_cache_filter_data_title()}</CardTitle>
-        <CardDescription>
-          {m.admin_cache_filter_data_description()}
-        </CardDescription>
+        <CardDescription>{m.admin_cache_filter_data_description()}</CardDescription>
       </CardHeader>
       <CardContent className="flex-1" />
       <CardFooter>

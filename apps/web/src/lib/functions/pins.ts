@@ -1,11 +1,7 @@
 import { remember, uncached } from "@/lib/server/cache.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
-import {
-  COLLAGE_SIZE,
-  pinTokenIds,
-  toProfilePins,
-} from "@/lib/universal/binders";
+import { COLLAGE_SIZE, pinTokenIds, toProfilePins } from "@/lib/universal/binders";
 import type { ProfilePin } from "@/lib/universal/binders";
 import { Objekt } from "@/lib/universal/objekt-conversion";
 import { binderEntries } from "@apollo/database/web/schema";
@@ -51,10 +47,7 @@ export const $fetchPins = createServerFn({ method: "GET" })
                 },
                 extras: {
                   entryCount: (table) =>
-                    db.$count(
-                      binderEntries,
-                      eq(binderEntries.binderId, table.id),
-                    ),
+                    db.$count(binderEntries, eq(binderEntries.binderId, table.id)),
                 },
                 with: {
                   entries: {
@@ -94,10 +87,7 @@ export const $fetchPins = createServerFn({ method: "GET" })
       return toProfilePins(
         rows,
         new Map(
-          results.map((objekt) => [
-            Number(objekt.id),
-            Objekt.fromRow(objekt, objekt.collection),
-          ]),
+          results.map((objekt) => [Number(objekt.id), Objekt.fromRow(objekt, objekt.collection)]),
         ),
       );
     });

@@ -85,9 +85,7 @@ export const HandlersLive = ChatRpcs.toLayer(
       if (trade === null) {
         return yield* new ChatNotFound();
       }
-      const openReport = yield* unavailable(
-        store.openReport(tradeId, reportId),
-      );
+      const openReport = yield* unavailable(store.openReport(tradeId, reportId));
       const access = yield* canJoinChat(viewer, trade, openReport);
       return { trade, access };
     });
@@ -104,8 +102,7 @@ export const HandlersLive = ChatRpcs.toLayer(
     }) {
       const found = yield* unavailable(store.session(caller.sessionId));
       const now = new Date(yield* Clock.currentTimeMillis);
-      const active =
-        found !== null && found.expiresAt > now && !isBanActive(found, now);
+      const active = found !== null && found.expiresAt > now && !isBanActive(found, now);
       return {
         userId: caller.userId,
         role: active ? found.role : "user",
@@ -116,10 +113,7 @@ export const HandlersLive = ChatRpcs.toLayer(
      * A body that won't decrypt is logged by id and shown like a blanked
      * one, and never ends the stream.
      */
-    const toItem = (
-      trade: StoredTrade,
-      row: StoredRow,
-    ): Effect.Effect<ChatItem> => {
+    const toItem = (trade: StoredTrade, row: StoredRow): Effect.Effect<ChatItem> => {
       if (row.kind === "event") {
         return Effect.succeed({
           _tag: "Event",
@@ -197,9 +191,7 @@ export const HandlersLive = ChatRpcs.toLayer(
             return readNew(Effect.succeed(trade)).pipe(
               Stream.concat(Stream.make({ _tag: "CaughtUp" } as const)),
               Stream.concat(
-                Stream.fromSubscription(signals).pipe(
-                  Stream.flatMap(() => readNew(recheck)),
-                ),
+                Stream.fromSubscription(signals).pipe(Stream.flatMap(() => readNew(recheck))),
               ),
             );
           }),
@@ -208,11 +200,7 @@ export const HandlersLive = ChatRpcs.toLayer(
       Send: ({ tradeId, body, reportId }) =>
         Effect.gen(function* () {
           const viewer = yield* CurrentUser;
-          const { trade, access } = yield* readAccess(
-            viewer,
-            tradeId,
-            reportId,
-          );
+          const { trade, access } = yield* readAccess(viewer, tradeId, reportId);
           const as = yield* canSendChat(viewer, access, trade);
           yield* consume(`chat:send:${viewer.userId}`, 10, "10 seconds");
 
@@ -281,11 +269,9 @@ export const HandlersLive = ChatRpcs.toLayer(
           if (row === null || row.kind === "event") {
             return yield* new MessageNotFound();
           }
-          const { access } = yield* readAccess(
-            viewer,
-            row.tradeId,
-            reportId,
-          ).pipe(Effect.catchTag("ChatNotFound", () => new MessageNotFound()));
+          const { access } = yield* readAccess(viewer, row.tradeId, reportId).pipe(
+            Effect.catchTag("ChatNotFound", () => new MessageNotFound()),
+          );
           const accessReportId = yield* canRemoveMessage(viewer, access);
           yield* unavailable(
             store.removeMessage({
@@ -312,9 +298,7 @@ export const HandlersLive = ChatRpcs.toLayer(
           if (copy === null || copy.senderId === viewer.userId) {
             return yield* new ReportNotFound();
           }
-          const trade = yield* unavailable(
-            store.trade(copy.tradeId, viewer.userId),
-          );
+          const trade = yield* unavailable(store.trade(copy.tradeId, viewer.userId));
           return {
             messageId: copy.messageId,
             tradeId: copy.tradeId,

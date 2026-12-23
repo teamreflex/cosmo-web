@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  allocate,
-  type InventoryObjekt,
-  isFullyAllocated,
-  type TradeWant,
-} from "../src/allocate";
+import { allocate, type InventoryObjekt, isFullyAllocated, type TradeWant } from "../src/allocate";
 import { validateAssignment } from "../src/assignment";
 import { type ObjektAttributes, rangeFilterSchema } from "../src/range";
 import { generateCase, seeded } from "./generate";
@@ -40,10 +35,7 @@ function exact(count: number, slug: string): TradeWant {
   return { kind: "exact", count, slug };
 }
 
-function range(
-  count: number,
-  filter: Parameters<typeof rangeFilterSchema.parse>[0],
-): TradeWant {
+function range(count: number, filter: Parameters<typeof rangeFilterSchema.parse>[0]): TradeWant {
   return { kind: "range", count, ranges: [rangeFilterSchema.parse(filter)] };
 }
 
@@ -51,8 +43,7 @@ function attributesOf(...objekts: readonly InventoryObjekt[]) {
   return new Map(objekts.map((o) => [o.tokenId, o]));
 }
 
-const ids = (...objekts: readonly InventoryObjekt[]) =>
-  objekts.map(({ tokenId }) => tokenId);
+const ids = (...objekts: readonly InventoryObjekt[]) => objekts.map(({ tokenId }) => tokenId);
 
 // 1× Atom02 KimLip 201Z + 5× Atom02 · ARTMS · First
 const kimlip = objekt({
@@ -61,8 +52,8 @@ const kimlip = objekt({
   class: "Double",
   slug: "atom02-kimlip-201z",
 });
-const firsts = ["HeeJin", "HaSeul", "JinSoul", "Choerry", "YeoJin"].map(
-  (member) => objekt({ season: "Atom02", member }),
+const firsts = ["HeeJin", "HaSeul", "JinSoul", "Choerry", "YeoJin"].map((member) =>
+  objekt({ season: "Atom02", member }),
 );
 const planWants = [
   exact(1, "atom02-kimlip-201z"),
@@ -74,22 +65,14 @@ describe("validateAssignment", () => {
   test("refuses more rows than wants (ASN-03)", () => {
     const [a, b] = firsts;
     if (a === undefined || b === undefined) throw new Error("fixture");
-    expect(
-      validateAssignment(
-        [exact(1, a.slug)],
-        [ids(a), ids(b)],
-        attributesOf(a, b),
-      ),
-    ).toBe(false);
+    expect(validateAssignment([exact(1, a.slug)], [ids(a), ids(b)], attributesOf(a, b))).toBe(
+      false,
+    );
   });
 
   test("refuses a row with too few tokens (ASN-04)", () => {
     expect(
-      validateAssignment(
-        planWants,
-        [ids(kimlip), ids(...firsts.slice(0, 4))],
-        planAttributes,
-      ),
+      validateAssignment(planWants, [ids(kimlip), ids(...firsts.slice(0, 4))], planAttributes),
     ).toBe(false);
   });
 

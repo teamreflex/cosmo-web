@@ -1,9 +1,4 @@
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { sessionQuery } from "@/hooks/use-account";
@@ -13,16 +8,9 @@ import { formatError, LocalizedError } from "@/lib/client/errors";
 import { currentAccountQuery } from "@/lib/queries/core";
 import type { CurrentUser } from "@/lib/universal/auth";
 import { hasDeliverableEmail } from "@apollo/auth/guard";
-import {
-  isCategoryEnabled,
-  setCategoryEnabled,
-} from "@apollo/trades/notifications";
+import { isCategoryEnabled, setCategoryEnabled } from "@apollo/trades/notifications";
 import type { EmailNotificationCategory } from "@apollo/trades/notifications";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense } from "react";
 import { toast } from "sonner";
 import { AccountSection } from "./account-section";
@@ -129,9 +117,7 @@ function NotificationSwitches({ mask }: { mask: number }) {
               description={m.account_notifications_unverified()}
             />
           ) : (
-            <p className="text-sm text-muted-foreground">
-              {m.account_notifications_no_email()}
-            </p>
+            <p className="text-sm text-muted-foreground">{m.account_notifications_no_email()}</p>
           )}
         </div>
       )}
@@ -140,9 +126,7 @@ function NotificationSwitches({ mask }: { mask: number }) {
         <div key={category.key} className="px-4 py-4 sm:px-6">
           <Field orientation="horizontal" data-disabled={!user.emailVerified}>
             <FieldContent>
-              <FieldLabel htmlFor={`notifications-${category.key}`}>
-                {category.label}
-              </FieldLabel>
+              <FieldLabel htmlFor={`notifications-${category.key}`}>{category.label}</FieldLabel>
               <FieldDescription>{category.description}</FieldDescription>
             </FieldContent>
             <Switch

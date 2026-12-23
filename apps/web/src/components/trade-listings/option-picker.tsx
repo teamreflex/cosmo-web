@@ -1,9 +1,6 @@
 import { m } from "@/i18n/messages";
 import { optionTitles } from "@/lib/client/trade-listings";
-import {
-  acceptanceOf,
-  type TradeListing,
-} from "@/lib/universal/trade-listings";
+import { acceptanceOf, type TradeListing } from "@/lib/universal/trade-listings";
 import type { ListingAcceptance } from "@apollo/trades/lifecycle";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import SideHeading from "./side-heading";

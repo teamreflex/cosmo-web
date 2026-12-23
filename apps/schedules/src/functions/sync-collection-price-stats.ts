@@ -6,18 +6,7 @@ import {
   objektLists,
 } from "@apollo/database/web/schema";
 import { DatabaseWeb } from "@apollo/services/database-web";
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  lte,
-  notExists,
-  sql,
-} from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNotNull, lte, notExists, sql } from "drizzle-orm";
 import { integer, pgTable, real, varchar } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import type { ScheduledTask } from "../task";
@@ -56,10 +45,7 @@ export const syncCollectionPriceStatsTask = {
 
     // if FX rates are empty, skip this run instead of evicting
     // every row in collection_price_stats. protects against a long FX outage.
-    const [anyRate] = yield* db
-      .select({ currency: fxRates.currency })
-      .from(fxRates)
-      .limit(1);
+    const [anyRate] = yield* db.select({ currency: fxRates.currency }).from(fxRates).limit(1);
 
     if (anyRate === undefined) {
       yield* Effect.logWarning("Skipping price stats: fx_rates is empty");
@@ -83,16 +69,12 @@ export const syncCollectionPriceStatsTask = {
           tx
             .select({
               collectionId: objektListEntries.collectionId,
-              priceUsd:
-                sql<number>`(${objektListEntries.price} * ${rate.rateToUsd})::real`.as(
-                  "price_usd",
-                ),
+              priceUsd: sql<number>`(${objektListEntries.price} * ${rate.rateToUsd})::real`.as(
+                "price_usd",
+              ),
             })
             .from(objektListEntries)
-            .innerJoin(
-              objektLists,
-              eq(objektLists.id, objektListEntries.objektListId),
-            )
+            .innerJoin(objektLists, eq(objektLists.id, objektListEntries.objektListId))
             .crossJoinLateral(rate)
             .where(
               and(
@@ -112,12 +94,8 @@ export const syncCollectionPriceStatsTask = {
                   "median_price_usd",
                 ),
               listingCount: count().as("listing_count"),
-              minPriceUsd: sql<number>`min(${priced.priceUsd})::real`.as(
-                "min_price_usd",
-              ),
-              maxPriceUsd: sql<number>`max(${priced.priceUsd})::real`.as(
-                "max_price_usd",
-              ),
+              minPriceUsd: sql<number>`min(${priced.priceUsd})::real`.as("min_price_usd"),
+              maxPriceUsd: sql<number>`max(${priced.priceUsd})::real`.as("max_price_usd"),
             })
             .from(priced)
             .groupBy(priced.collectionId),
@@ -126,10 +104,9 @@ export const syncCollectionPriceStatsTask = {
         const prices = tx
           .with(priced, agg)
           .select({
-            position:
-              sql<number>`(row_number() over (order by ${agg.collectionId}))::int`.as(
-                "position",
-              ),
+            position: sql<number>`(row_number() over (order by ${agg.collectionId}))::int`.as(
+              "position",
+            ),
             collectionId: agg.collectionId,
             medianPriceUsd: agg.medianPriceUsd,
             listingCount: agg.listingCount,
@@ -138,19 +115,11 @@ export const syncCollectionPriceStatsTask = {
           })
           .from(agg);
 
-        yield* tx.execute(
-          sql`create temporary table ${priceSnapshot} on commit drop as ${prices}`,
-        );
+        yield* tx.execute(sql`create temporary table ${priceSnapshot} on commit drop as ${prices}`);
 
-        const [snapshot] = yield* tx
-          .select({ collections: count() })
-          .from(priceSnapshot);
+        const [snapshot] = yield* tx.select({ collections: count() }).from(priceSnapshot);
 
-        for (
-          let written = 0;
-          written < (snapshot?.collections ?? 0);
-          written += WRITE_BATCH
-        ) {
+        for (let written = 0; written < (snapshot?.collections ?? 0); written += WRITE_BATCH) {
           const batch = and(
             gt(priceSnapshot.position, written),
             lte(priceSnapshot.position, written + WRITE_BATCH),
@@ -197,10 +166,7 @@ export const syncCollectionPriceStatsTask = {
                 .where(batch),
             )
             .onConflictDoUpdate({
-              target: [
-                collectionPriceHistory.collectionId,
-                collectionPriceHistory.date,
-              ],
+              target: [collectionPriceHistory.collectionId, collectionPriceHistory.date],
               set: {
                 floorUsd: sql`excluded.floor_usd`,
                 medianUsd: sql`excluded.median_usd`,
@@ -222,12 +188,7 @@ export const syncCollectionPriceStatsTask = {
               tx
                 .select({ one: sql`1` })
                 .from(priceSnapshot)
-                .where(
-                  eq(
-                    priceSnapshot.collectionId,
-                    collectionPriceStats.collectionId,
-                  ),
-                ),
+                .where(eq(priceSnapshot.collectionId, collectionPriceStats.collectionId)),
             ),
           )
           .returning({ collectionId: collectionPriceStats.collectionId });

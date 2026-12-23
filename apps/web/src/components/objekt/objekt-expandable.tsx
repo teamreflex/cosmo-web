@@ -36,9 +36,7 @@ export default function ExpandableObjekt({
   className,
 }: Props) {
   const isSelected = useObjektSelection(
-    useShallow((state) =>
-      selectionKey === undefined ? false : state.isSelected(selectionKey),
-    ),
+    useShallow((state) => (selectionKey === undefined ? false : state.isSelected(selectionKey))),
   );
 
   return (
@@ -78,9 +76,7 @@ type FrontImageProps = {
 
 function FrontImage(props: FrontImageProps) {
   // a priority image skips the fade, so it paints before hydration
-  const { isLoaded, checkDecoded, onLoad } = useImageLoaded(
-    props.eager || props.priority,
-  );
+  const { isLoaded, checkDecoded, onLoad } = useImageLoaded(props.eager || props.priority);
   const queryClient = useQueryClient();
   const { open, preload } = useMetadataDialog();
 
@@ -103,13 +99,8 @@ function FrontImage(props: FrontImageProps) {
 
     // populate the query cache so the dialog skips its initial fetch, and
     // start the metadata request now rather than after the dialog mounts
-    queryClient.setQueryData(
-      objektQuery(props.collection.slug).queryKey,
-      props.collection,
-    );
-    void queryClient
-      .query(objektMetadataQuery(props.collection.slug))
-      .catch(noop);
+    queryClient.setQueryData(objektQuery(props.collection.slug).queryKey, props.collection);
+    void queryClient.query(objektMetadataQuery(props.collection.slug)).catch(noop);
 
     if (props.setActive) {
       // URL routing mode: update URL, let RoutedExpandableObjekt sync the dialog
@@ -127,10 +118,7 @@ function FrontImage(props: FrontImageProps) {
       onMouseOver={prefetch}
       onLoad={onLoad}
       onClick={handleClick}
-      className={cn(
-        "w-full transition-opacity",
-        isLoaded === false && "opacity-0",
-      )}
+      className={cn("w-full transition-opacity", isLoaded === false && "opacity-0")}
       {...imageProps}
       width={291}
       height={450}

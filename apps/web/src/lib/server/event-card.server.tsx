@@ -15,9 +15,7 @@ import { eq, inArray, sql } from "drizzle-orm";
  * Gather everything an event card shows, with a random few of its objekts, so
  * a new pick is drawn each time the cached image expires.
  */
-export async function fetchEventCard(
-  slug: string,
-): Promise<EventCard | undefined> {
+export async function fetchEventCard(slug: string): Promise<EventCard | undefined> {
   const event = await db.query.events.findFirst({
     where: { slug },
     with: { era: true },
@@ -63,17 +61,12 @@ export async function fetchEventCard(
       logo: artist?.logoImageUrl ?? null,
     },
     type: eventTypes[event.eventType].label,
-    dates:
-      event.startDate === null
-        ? null
-        : eventDates(event.startDate, event.endDate),
+    dates: event.startDate === null ? null : eventDates(event.startDate, event.endDate),
     seasons: event.seasons,
     image: event.imageUrl ?? eraImage,
     color: event.dominantColor ?? event.era.dominantColor ?? "#8b5cf6",
     era: { name: event.era.name, image: eraImage },
-    objekts: objekts.map((objekt) =>
-      getObjektFrontImageUrl(objekt, "thumbnail"),
-    ),
+    objekts: objekts.map((objekt) => getObjektFrontImageUrl(objekt, "thumbnail")),
     objektCount: picked[0]?.total ?? 0,
   };
 }

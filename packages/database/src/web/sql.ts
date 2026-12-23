@@ -58,10 +58,7 @@ function listingUnitsIn(
  * units bound; a pending offer holds none, and a pool listing reads 0
  * (listingUnitsIn).
  */
-export function listingTakenUnits(listing: {
-  id: AnyColumn;
-  maxUnits: AnyColumn;
-}) {
+export function listingTakenUnits(listing: { id: AnyColumn; maxUnits: AnyColumn }) {
   return listingUnitsIn(listing, [...liveTradeStatuses, "completed"]);
 }
 
@@ -70,19 +67,13 @@ export function listingTakenUnits(listing: {
  * through the items that keep the listing's id: `pending` counts the offers
  * waiting on its poster, `liveTradeStatuses` the trades under way.
  */
-export function listingTradeCount(
-  listing: { id: AnyColumn },
-  statuses: readonly TradeStatus[],
-) {
+export function listingTradeCount(listing: { id: AnyColumn }, statuses: readonly TradeStatus[]) {
   return sql<number>`(${qb
     .select({ count: sql`count(distinct ${poolTrade.id})` })
     .from(tradeOfferItems)
     .innerJoin(poolTrade, eq(poolTrade.id, tradeOfferItems.offerId))
     .where(
-      and(
-        eq(tradeOfferItems.listingId, listing.id),
-        inArray(poolTrade.status, [...statuses]),
-      ),
+      and(eq(tradeOfferItems.listingId, listing.id), inArray(poolTrade.status, [...statuses])),
     )})::int`.mapWith(Number);
 }
 

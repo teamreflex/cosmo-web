@@ -1,16 +1,8 @@
 import type { PickerRow, Picks } from "@/hooks/use-listing-picks";
 import { m } from "@/i18n/messages";
-import {
-  formatAmount,
-  formatCount,
-  pickShown,
-} from "@/lib/client/trade-listings";
+import { formatAmount, formatCount, pickShown } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import type {
-  CandidateOption,
-  CandidateRow,
-  ListingPick,
-} from "@/lib/universal/trade-listings";
+import type { CandidateOption, CandidateRow, ListingPick } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
 import type { ListingAcceptance, TradeParts } from "@apollo/trades/lifecycle";
 import type { ListingPayment } from "@apollo/trades/payment";
@@ -45,14 +37,7 @@ type Props = {
  * take, which they pay outside Apollo. Accept, or Send offer, lives in the
  * page header, which says whether the picks fit.
  */
-export default function AllocationPicker({
-  viewer,
-  address,
-  rows,
-  picks,
-  payment,
-  poster,
-}: Props) {
+export default function AllocationPicker({ viewer, address, rows, picks, payment, poster }: Props) {
   return (
     <section className="flex min-w-0 flex-col gap-3.5">
       {picks.parts.to === "pay" && payment !== null ? (
@@ -64,10 +49,7 @@ export default function AllocationPicker({
             payment.amount === null
               ? undefined
               : m.listing_detail_units_pay({
-                  amount: formatAmount(
-                    payment.amount * picks.units,
-                    payment.currency,
-                  ),
+                  amount: formatAmount(payment.amount * picks.units, payment.currency),
                 })
           }
         />
@@ -79,12 +61,7 @@ export default function AllocationPicker({
         />
       )}
 
-      <WantRows
-        rows={rows}
-        picks={picks}
-        address={address}
-        sides={viewer.rows}
-      />
+      <WantRows rows={rows} picks={picks} address={address} sides={viewer.rows} />
 
       {payment !== null && (
         <PaymentBox
@@ -94,11 +71,7 @@ export default function AllocationPicker({
         />
       )}
 
-      <PickerFooter
-        acceptance={picks.acceptance}
-        poster={poster}
-        parts={picks.parts}
-      />
+      <PickerFooter acceptance={picks.acceptance} poster={poster} parts={picks.parts} />
     </section>
   );
 }
@@ -215,9 +188,7 @@ function RowFrame({
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border/60 px-4 py-3 text-sm">
         {header}
       </div>
-      <ul className="flex flex-wrap items-start gap-3 px-4 py-3.5">
-        {children}
-      </ul>
+      <ul className="flex flex-wrap items-start gap-3 px-4 py-3.5">{children}</ul>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
         {footer}
       </div>
@@ -243,15 +214,7 @@ type WantRowProps = {
  * copy still to pick, then a dashed one for each the viewer is short. Only
  * the viewer's own collection says how much of it they hold.
  */
-function WantRow({
-  row,
-  count,
-  side,
-  picked,
-  unusable,
-  onPick,
-  onRemove,
-}: WantRowProps) {
+function WantRow({ row, count, side, picked, unusable, onPick, onRemove }: WantRowProps) {
   const owned = side?.owned ?? 0;
   const missing = side?.missing ?? 0;
   const short = Math.min(missing, count - picked.length);
@@ -277,8 +240,7 @@ function WantRow({
                     count: owned,
                     formatted: formatCount(owned),
                   })}
-              {missing > 0 &&
-                ` · ${m.listing_detail_short({ count: missing })}`}
+              {missing > 0 && ` · ${m.listing_detail_short({ count: missing })}`}
             </span>
           )}
         </>
@@ -296,9 +258,7 @@ function WantRow({
             <RemovableTile
               shown={shown}
               blocked={
-                unusable?.has(pick.tokenId) === true
-                  ? m.list_matches_card_unavailable()
-                  : null
+                unusable?.has(pick.tokenId) === true ? m.list_matches_card_unavailable() : null
               }
               onRemove={() => onRemove(pick)}
             />
@@ -323,11 +283,7 @@ function WantRow({
           ))
         : Array.from({ length: short }, (_, slot) => (
             <li key={`short-${slot}`} className={slotClass}>
-              <MissingCard
-                collection={
-                  row.want.kind === "exact" ? row.want.collection : null
-                }
-              />
+              <MissingCard collection={row.want.kind === "exact" ? row.want.collection : null} />
             </li>
           ))}
     </RowFrame>
@@ -355,10 +311,7 @@ function PickSlot({
     >
       {collection !== null && (
         <>
-          <ObjektCardFace
-            collection={collection}
-            className="absolute inset-0"
-          />
+          <ObjektCardFace collection={collection} className="absolute inset-0" />
           <span className="absolute inset-0 bg-black/55 transition-colors group-hover:bg-black/35" />
         </>
       )}

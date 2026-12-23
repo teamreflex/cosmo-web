@@ -18,9 +18,7 @@ export default function ListSheetItems({ lists, ...options }: Props) {
     return <SheetNote>{m.list_zero_lists_available()}</SheetNote>;
   }
 
-  return lists.map((list) => (
-    <ListSheetItem key={list.id} list={list} {...options} />
-  ));
+  return lists.map((list) => <ListSheetItem key={list.id} list={list} {...options} />);
 }
 
 function ListSheetItem(props: AddCollectionToListOptions) {
@@ -38,15 +36,7 @@ function ListSheetItem(props: AddCollectionToListOptions) {
             ? m.list_type_want()
             : (list.currency ?? undefined)
       }
-      status={
-        isPending
-          ? "pending"
-          : isDone
-            ? "done"
-            : opensPicker
-              ? "leaves"
-              : "idle"
-      }
+      status={isPending ? "pending" : isDone ? "done" : opensPicker ? "leaves" : "idle"}
       onClick={() => {
         if (!isPending && !isDone) add();
       }}

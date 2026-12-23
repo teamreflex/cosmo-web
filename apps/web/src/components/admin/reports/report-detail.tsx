@@ -1,21 +1,12 @@
 import StaffUserName from "@/components/admin/staff-user-name";
 import StatusPill from "@/components/objekt/detail/status-pill";
 import { Alert, AlertTitle } from "@/components/ui/alert";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
-import {
-  reportOwed,
-  reportTargetTypeLabel,
-  reportTitle,
-} from "@/lib/client/reports";
+import { reportOwed, reportTargetTypeLabel, reportTitle } from "@/lib/client/reports";
 import { env } from "@/lib/env/client";
 import { reportDetailQuery } from "@/lib/queries/reports";
 import { cn } from "@/lib/utils";
@@ -46,11 +37,7 @@ export default function ReportDetail({ id }: Props) {
     const frame = requestAnimationFrame(() => {
       const el = ref.current;
       const queue = el?.previousElementSibling;
-      if (
-        el &&
-        queue instanceof HTMLElement &&
-        el.offsetTop > queue.offsetTop
-      ) {
+      if (el && queue instanceof HTMLElement && el.offsetTop > queue.offsetTop) {
         el.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     });
@@ -71,9 +58,7 @@ export default function ReportDetail({ id }: Props) {
             <EmptyMedia variant="icon">
               <IconFlag />
             </EmptyMedia>
-            <EmptyTitle className="text-base">
-              {m.admin_reports_pick()}
-            </EmptyTitle>
+            <EmptyTitle className="text-base">{m.admin_reports_pick()}</EmptyTitle>
           </EmptyHeader>
         </Empty>
       ) : (
@@ -86,9 +71,7 @@ export default function ReportDetail({ id }: Props) {
                   <IconFlagOff />
                 </EmptyMedia>
                 <EmptyTitle className="text-base">
-                  {error instanceof Error
-                    ? formatError(error)
-                    : m.error_unknown()}
+                  {error instanceof Error ? formatError(error) : m.error_unknown()}
                 </EmptyTitle>
               </EmptyHeader>
             </Empty>
@@ -136,17 +119,12 @@ function Detail({ id }: { id: string }) {
                   : m.admin_reports_deleted_user()}
               </b>
             ) : (
-              <StaffUserName
-                user={report.reporter}
-                className="font-semibold text-foreground"
-              />
+              <StaffUserName user={report.reporter} className="font-semibold text-foreground" />
             )}
             {" · "}
             <Timestamp date={report.createdAt} relative="long" />
           </div>
-          {report.note !== null && (
-            <q className="text-sm wrap-anywhere italic">{report.note}</q>
-          )}
+          {report.note !== null && <q className="text-sm wrap-anywhere italic">{report.note}</q>}
         </header>
 
         <ReportTarget report={report} />

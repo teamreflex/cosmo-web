@@ -97,7 +97,7 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 ## Format
 
 - `bun fmt` formats TypeScript, CSS, JSON, YAML and Markdown, configured by `[fmt]` in the root `bunfig.toml`:
-  - print width 80, trailing commas
+  - print width 100, trailing commas
   - imports sorted in three groups: builtin and external, then `@/**` and `@apollo/**`, then relative
   - Tailwind classes sorted in `apps/web/**`, including inside `cn()` calls
   - `ignorePatterns` skips `routeTree.gen.ts`, `apps/web/drizzle/` and the serial-estimation fixtures

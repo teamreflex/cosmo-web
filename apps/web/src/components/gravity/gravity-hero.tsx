@@ -45,36 +45,24 @@ function GravityHeroCard({ gravity, artist }: GravityHeroCardProps) {
       <Card className="mx-auto h-36 w-full flex-row gap-0 overflow-hidden border border-cosmo p-0 lg:w-2/3 xl:w-1/2">
         <CardContent className="flex w-full px-0">
           {/* Image */}
-          <img
-            src={gravity.image}
-            alt={gravity.title}
-            className="aspect-square h-full shrink-0"
-          />
+          <img src={gravity.image} alt={gravity.title} className="aspect-square h-full shrink-0" />
 
           {/* Content */}
           <div className="flex flex-1 flex-col gap-2 p-4">
             {/* Title */}
-            <h2 className="line-clamp-2 text-sm font-semibold sm:text-lg">
-              {gravity.title}
-            </h2>
+            <h2 className="line-clamp-2 text-sm font-semibold sm:text-lg">{gravity.title}</h2>
 
             {/* Dates */}
             <div className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm">
               <IconCalendarEvent className="size-4" />
-              <ClientOnly
-                fallback={<Skeleton className="h-5 w-24 rounded-full" />}
-              >
+              <ClientOnly fallback={<Skeleton className="h-5 w-24 rounded-full" />}>
                 <div className="flex flex-col sm:contents">
                   {gravity.pollStartDate !== null && (
-                    <span>
-                      {format(gravity.pollStartDate, "MMM d, yyyy h:mm a")}
-                    </span>
+                    <span>{format(gravity.pollStartDate, "MMM d, yyyy h:mm a")}</span>
                   )}
                   <span className="hidden sm:block">~</span>
                   {gravity.pollEndDate !== null && (
-                    <span>
-                      {format(gravity.pollEndDate, "MMM d, yyyy h:mm a")}
-                    </span>
+                    <span>{format(gravity.pollEndDate, "MMM d, yyyy h:mm a")}</span>
                   )}
                 </div>
               </ClientOnly>

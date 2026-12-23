@@ -13,9 +13,7 @@ const factoryLayer = PersistedQueue.layer.pipe(Layer.provide(storeLayer));
  * Drops completed job ids after 30 days and keeps failed jobs as a dead-letter record.
  * Run it in one process: the schedules app.
  */
-export const cleanupLayer = PersistedQueue.layerCleanup().pipe(
-  Layer.provide(storeLayer),
-);
+export const cleanupLayer = PersistedQueue.layerCleanup().pipe(Layer.provide(storeLayer));
 
 const TradeNotificationsJob = Schema.Struct({
   side: Schema.Literals(["have", "want"]),
@@ -38,7 +36,5 @@ export class TradeNotificationsQueue extends Context.Service<TradeNotificationsQ
     }),
   },
 ) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(factoryLayer),
-  );
+  static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(factoryLayer));
 }

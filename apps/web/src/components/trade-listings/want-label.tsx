@@ -11,11 +11,7 @@ import {
   wantLabel,
 } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import type {
-  ListingFeedWant,
-  ListingOption,
-  WantsHeading,
-} from "@/lib/universal/trade-listings";
+import type { ListingFeedWant, ListingOption, WantsHeading } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
 import { totalWanted } from "@apollo/trades/composer";
 import type { ListingPayment } from "@apollo/trades/payment";
@@ -78,9 +74,7 @@ export function PaymentLabel({
           {m.listing_detail_kind_payment()}
         </Badge>
         {payment.amount === null ? (
-          <span className="font-semibold">
-            {askingPriceText(payment, closed)}
-          </span>
+          <span className="font-semibold">{askingPriceText(payment, closed)}</span>
         ) : (
           <>
             <span className="font-semibold tabular-nums">
@@ -120,12 +114,7 @@ export function PaymentBox({
   ...label
 }: ComponentProps<typeof PaymentLabel> & { className?: string }) {
   return (
-    <div
-      className={cn(
-        "rounded-lg border border-border bg-card px-4 py-3 text-sm",
-        className,
-      )}
-    >
+    <div className={cn("rounded-lg border border-border bg-card px-4 py-3 text-sm", className)}>
       <PaymentLabel {...label} />
     </div>
   );
@@ -163,9 +152,7 @@ export function WantList({
 }) {
   const [only, ...others] = options;
   const title =
-    heading === "you_look_for"
-      ? m.listing_detail_you_look_for
-      : m.listing_detail_looking_for;
+    heading === "you_look_for" ? m.listing_detail_you_look_for : m.listing_detail_looking_for;
   if (only !== undefined && others.length === 0) {
     const paid = only.payment?.side === "to" ? only.payment : null;
     return (
@@ -264,9 +251,7 @@ function WantRows({
 }) {
   const ranges = wants.flatMap((want) => (want.kind === "range" ? [want] : []));
   const exact = wants.flatMap((want) => (want.kind === "exact" ? [want] : []));
-  const choices = wants.flatMap((want) =>
-    want.kind === "choice" ? [want] : [],
-  );
+  const choices = wants.flatMap((want) => (want.kind === "choice" ? [want] : []));
 
   return (
     <>
@@ -301,10 +286,7 @@ function WantRows({
           <CardGrid>
             {want.options.map((option) => (
               <li key={option.slug} className="flex min-w-0 flex-col gap-2">
-                <CollectionCard
-                  collection={option.collection}
-                  attributes={option}
-                />
+                <CollectionCard collection={option.collection} attributes={option} />
               </li>
             ))}
           </CardGrid>
@@ -355,9 +337,7 @@ function CollectionCard({
           {objektName(collection, attributes)}
         </span>
         {count !== undefined && (
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            ×{count}
-          </span>
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">×{count}</span>
         )}
       </span>
     </>

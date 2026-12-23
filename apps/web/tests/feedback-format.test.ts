@@ -23,16 +23,10 @@ describe("SCORE-17: percent formatting", () => {
 });
 
 describe("profile chip view", () => {
-  const summary = (
-    positive: number,
-    neutral: number,
-    negative: number,
-    isNew = false,
-  ) => ({
+  const summary = (positive: number, neutral: number, negative: number, isNew = false) => ({
     total: positive + neutral + negative,
     score: positive - negative,
-    percent:
-      positive + negative === 0 ? null : share(positive, positive + negative),
+    percent: positive + negative === 0 ? null : share(positive, positive + negative),
     counts: { positive, neutral, negative },
     roles: { buyer: 0, seller: 0, trader: 0 },
     isNew,
@@ -49,9 +43,7 @@ describe("profile chip view", () => {
   ])(
     "%i positive, %i neutral, %i negative reads as %o",
     (positive, neutral, negative, expected) => {
-      expect(
-        feedbackChipView(summary(positive, neutral, negative)),
-      ).toMatchObject(expected);
+      expect(feedbackChipView(summary(positive, neutral, negative))).toMatchObject(expected);
     },
   );
 
@@ -65,8 +57,7 @@ describe("profile chip view", () => {
 
 describe("a profile reading as new", () => {
   const now = new Date("2026-06-15T00:00:00Z");
-  const daysAgo = (days: number) =>
-    new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
   test.each([
     [1, 0, true],
@@ -74,12 +65,9 @@ describe("a profile reading as new", () => {
     [5, 13, false],
     [4, 14, false],
     [1, 180, false],
-  ])(
-    "%i ratings, the first %i days ago, reads new: %p",
-    (total, days, expected) => {
-      expect(feedbackReadsNew(total, daysAgo(days), now)).toBe(expected);
-    },
-  );
+  ])("%i ratings, the first %i days ago, reads new: %p", (total, days, expected) => {
+    expect(feedbackReadsNew(total, daysAgo(days), now)).toBe(expected);
+  });
 
   test("no rating never reads new", () => {
     expect(feedbackReadsNew(0, null, now)).toBe(false);

@@ -1,10 +1,6 @@
 import EventCardLarge from "@/components/events/event-card-large";
 import type { CarouselApi } from "@/components/ui/carousel";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-} from "@/components/ui/carousel";
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
 import type { EventWithEra } from "@apollo/database/web/types";
 import createAutoplay from "embla-carousel-autoplay";

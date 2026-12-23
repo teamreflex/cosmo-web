@@ -143,30 +143,16 @@ const loadReservation = Effect.fn("loadReservation")(function* (
   }
 
   const [range, ...rest] = tokenIdRanges(span.lo + 1, span.hi - 1);
-  if (
-    range === undefined ||
-    rest.length > 0 ||
-    !readsAlone(range.from, highest)
-  ) {
-    const between = yield* probeOthers(
-      collectionId,
-      spanGaps(span, held),
-      false,
-    );
+  if (range === undefined || rest.length > 0 || !readsAlone(range.from, highest)) {
+    const between = yield* probeOthers(collectionId, spanGaps(span, held), false);
     // one id outside its span marks the range shared
     const witnessed =
       between.length === 0 &&
       (yield* probeOthers(
         collectionId,
         [
-          ...Array.from(
-            { length: span.min - span.lo - 1 },
-            (_, offset) => span.lo + 1 + offset,
-          ),
-          ...Array.from(
-            { length: span.hi - span.max - 1 },
-            (_, offset) => span.max + 1 + offset,
-          ),
+          ...Array.from({ length: span.min - span.lo - 1 }, (_, offset) => span.lo + 1 + offset),
+          ...Array.from({ length: span.hi - span.max - 1 }, (_, offset) => span.max + 1 + offset),
         ],
         true,
       )).length > 0;
@@ -180,10 +166,7 @@ const loadReservation = Effect.fn("loadReservation")(function* (
     .select({ objekts: sql`count(*)::int4`.mapWith(Number) })
     .from(objekts)
     .where(inRange);
-  if (
-    (stored?.objekts ?? 0) <=
-    span.max - span.min + 1 - spanGaps(span, held).length
-  ) {
+  if ((stored?.objekts ?? 0) <= span.max - span.min + 1 - spanGaps(span, held).length) {
     return toReservation(span, [], false, []);
   }
 
@@ -251,9 +234,7 @@ const loadReservations = Effect.fn("loadReservations")(function* (
   const held = new Set(tokenIds);
   const reservations: Reservation[] = [];
   for (const span of reservationSpans(ranges, tokenIds)) {
-    reservations.push(
-      yield* loadReservation(collectionId, span, held, highest),
-    );
+    reservations.push(yield* loadReservation(collectionId, span, held, highest));
   }
   return reservations;
 });
@@ -323,12 +304,7 @@ const loadAbove = Effect.fn("loadAbove")(function* (
     objekts: yield* db
       .select(objektColumns)
       .from(objekts)
-      .where(
-        and(
-          eq(objekts.collectionId, collectionId),
-          tokenIdBetween(lowest, highest),
-        ),
-      ),
+      .where(and(eq(objekts.collectionId, collectionId), tokenIdBetween(lowest, highest))),
   };
 });
 
@@ -356,10 +332,7 @@ const estimateCollection = Effect.fn("estimateCollection")(function* (
       return estimateAbove(above.anchor, above.objekts, confirmations);
     }
   }
-  return estimateSerials(
-    yield* loadCollection(collection, highest),
-    confirmations,
-  );
+  return estimateSerials(yield* loadCollection(collection, highest), confirmations);
 });
 
 /**
@@ -395,9 +368,7 @@ const loadHighest = Effect.fn("loadHighest")(function* () {
  * The serials travel as one typed array parameter per column, zipped back into rows by `unnest`,
  * so every batch size is the same statement.
  */
-const writeSerials = Effect.fn("writeSerials")(function* (
-  updates: readonly SerialUpdate[],
-) {
+const writeSerials = Effect.fn("writeSerials")(function* (updates: readonly SerialUpdate[]) {
   const db = yield* DatabaseIndexer;
   yield* db
     .update(objekts)
@@ -423,34 +394,32 @@ const writeSerials = Effect.fn("writeSerials")(function* (
  * stale objekt is redone on the next run that reads the objekt.
  * Returns how many serials changed.
  */
-export const recomputeCollections = Effect.fn("recomputeCollections")(
-  function* (
-    refs: readonly CollectionRef[],
-    lowest: ReadonlyMap<string, number> = new Map(),
-  ) {
-    const confirmations = yield* loadConfirmations();
-    // never below an id the caller knows of, whatever the newest mints were
-    const highest = Math.max(yield* loadHighest(), ...lowest.values());
-    let changed = 0;
-    for (const [position, collection] of refs.entries()) {
-      if (position > 0) {
-        yield* Effect.sleep(LOAD_PAUSE);
-      }
-      const updates = (yield* estimateCollection(
-        collection,
-        lowest.get(collection.id),
-        highest,
-        confirmations,
-      )).sort((a, b) => a.tokenId - b.tokenId);
-      for (let index = 0; index < updates.length; index += WRITE_BATCH) {
-        yield* writeSerials(updates.slice(index, index + WRITE_BATCH));
-        yield* Effect.sleep(WRITE_PAUSE);
-      }
-      changed += updates.length;
+export const recomputeCollections = Effect.fn("recomputeCollections")(function* (
+  refs: readonly CollectionRef[],
+  lowest: ReadonlyMap<string, number> = new Map(),
+) {
+  const confirmations = yield* loadConfirmations();
+  // never below an id the caller knows of, whatever the newest mints were
+  const highest = Math.max(yield* loadHighest(), ...lowest.values());
+  let changed = 0;
+  for (const [position, collection] of refs.entries()) {
+    if (position > 0) {
+      yield* Effect.sleep(LOAD_PAUSE);
     }
-    return changed;
-  },
-);
+    const updates = (yield* estimateCollection(
+      collection,
+      lowest.get(collection.id),
+      highest,
+      confirmations,
+    )).sort((a, b) => a.tokenId - b.tokenId);
+    for (let index = 0; index < updates.length; index += WRITE_BATCH) {
+      yield* writeSerials(updates.slice(index, index + WRITE_BATCH));
+      yield* Effect.sleep(WRITE_PAUSE);
+    }
+    changed += updates.length;
+  }
+  return changed;
+});
 
 /**
  * How far back a daily run looks for collections with new objekts:
@@ -480,11 +449,7 @@ const loadMinted = Effect.fn("loadMinted")(function* (now: number) {
   const slice = Duration.toMillis(MINT_SLICE);
   const lowest = new Map<string, number>();
   const minted = new Set<string>();
-  for (
-    let from = now - Duration.toMillis(CHECK_WINDOW);
-    from < now;
-    from += slice
-  ) {
+  for (let from = now - Duration.toMillis(CHECK_WINDOW); from < now; from += slice) {
     const rows = yield* db
       .select({
         collectionId: objekts.collectionId,
@@ -492,10 +457,7 @@ const loadMinted = Effect.fn("loadMinted")(function* (now: number) {
       })
       .from(objekts)
       .where(
-        and(
-          gt(objekts.mintedAt, new Date(from)),
-          lte(objekts.mintedAt, new Date(from + slice)),
-        ),
+        and(gt(objekts.mintedAt, new Date(from)), lte(objekts.mintedAt, new Date(from + slice))),
       )
       .groupBy(objekts.collectionId);
     for (const row of rows) {

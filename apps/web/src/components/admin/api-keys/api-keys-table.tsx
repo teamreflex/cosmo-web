@@ -25,9 +25,7 @@ export default function ApiKeysTable() {
 
   if (data.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        {m.admin_api_keys_empty()}
-      </p>
+      <p className="py-8 text-center text-sm text-muted-foreground">{m.admin_api_keys_empty()}</p>
     );
   }
 
@@ -75,19 +73,13 @@ export default function ApiKeysTable() {
               </TableCell>
               <TableCell>
                 {key.expiresAt ? (
-                  <Timestamp
-                    date={key.expiresAt}
-                    format={{ dateStyle: "medium" }}
-                  />
+                  <Timestamp date={key.expiresAt} format={{ dateStyle: "medium" }} />
                 ) : (
                   m.admin_api_key_expiry_never()
                 )}
               </TableCell>
               <TableCell>
-                <Timestamp
-                  date={key.createdAt}
-                  format={{ dateStyle: "medium" }}
-                />
+                <Timestamp date={key.createdAt} format={{ dateStyle: "medium" }} />
               </TableCell>
               <TableCell>
                 <div className="flex justify-end gap-1">

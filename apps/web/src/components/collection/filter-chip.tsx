@@ -1,16 +1,9 @@
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { IconChevronDown } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import {
-  filterChipClassName,
-  filterChipValueClassName,
-} from "./filter-chip-styles";
+import { filterChipClassName, filterChipValueClassName } from "./filter-chip-styles";
 
 type Props = {
   label: string;
@@ -38,10 +31,7 @@ export default function FilterChip({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        className={filterChipClassName(active)}
-        data-active={active || undefined}
-      >
+      <PopoverTrigger className={filterChipClassName(active)} data-active={active || undefined}>
         <span>{label}</span>
         {valueLabel && (
           <span className={filterChipValueClassName(active)}>
@@ -55,10 +45,7 @@ export default function FilterChip({
           </span>
         )}
         <IconChevronDown
-          className={cn(
-            "size-3 text-muted-foreground transition-transform",
-            open && "rotate-180",
-          )}
+          className={cn("size-3 text-muted-foreground transition-transform", open && "rotate-180")}
         />
       </PopoverTrigger>
       <PopoverContent
@@ -67,9 +54,7 @@ export default function FilterChip({
         style={{ width }}
       >
         {/* oxlint-disable-next-line anti-slop/no-runtime-typeof -- narrowing the render-prop union */}
-        {typeof children === "function"
-          ? children({ close: () => setOpen(false) })
-          : children}
+        {typeof children === "function" ? children({ close: () => setOpen(false) }) : children}
       </PopoverContent>
     </Popover>
   );

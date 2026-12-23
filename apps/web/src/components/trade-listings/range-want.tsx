@@ -62,13 +62,9 @@ function RangeChips({ filter }: { filter: RangeFilter }) {
         <SeasonsChip key={season} size="md" seasons={[season]} />
       ))}
       {filter.member.length === 0 ? (
-        <Chip className="text-muted-foreground">
-          {m.listing_detail_range_any_member()}
-        </Chip>
+        <Chip className="text-muted-foreground">{m.listing_detail_range_any_member()}</Chip>
       ) : (
-        filter.member.map((member) => (
-          <MemberChip key={member} size="md" member={member} />
-        ))
+        filter.member.map((member) => <MemberChip key={member} size="md" member={member} />)
       )}
       {filter.collectionNo.map((value) => (
         <Chip key={value} className="font-mono">

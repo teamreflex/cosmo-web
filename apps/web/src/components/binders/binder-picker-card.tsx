@@ -66,11 +66,7 @@ const BinderPickerCard = memo(function BinderPickerCard({
           isDragging && "opacity-40",
         )}
       >
-        <ObjektCardFace
-          collection={collection}
-          serial={token.serial}
-          priority={priority}
-        />
+        <ObjektCardFace collection={collection} serial={token.serial} priority={priority} />
 
         {inBinder && (
           <span className="absolute inset-0 flex flex-col justify-end bg-black/60">

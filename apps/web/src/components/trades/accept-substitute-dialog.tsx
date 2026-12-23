@@ -14,12 +14,7 @@ import { isExpectedError } from "@/lib/universal/errors/expected";
 import type { TradeItemView } from "@/lib/universal/trades";
 import { formatSerial } from "@apollo/util";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import {
-  IconAlertCircle,
-  IconCheck,
-  IconExternalLink,
-  IconRefresh,
-} from "@tabler/icons-react";
+import { IconAlertCircle, IconCheck, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import {
   QueryErrorResetBoundary,
   useMutation,
@@ -75,8 +70,7 @@ export default function AcceptSubstituteDialog({
   });
   const [picked, setPicked] = useState<number | null>(null);
   // the newest copy is picked until the receiver picks another
-  const pick =
-    candidates?.find(({ tokenId }) => tokenId === picked) ?? candidates?.[0];
+  const pick = candidates?.find(({ tokenId }) => tokenId === picked) ?? candidates?.[0];
   const invalidateTrade = useInvalidateTrade(listingId);
   const mutation = useMutation({
     mutationFn: () => {
@@ -128,15 +122,9 @@ export default function AcceptSubstituteDialog({
             fallbackRender={({ error, resetErrorBoundary }) => (
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-sm text-muted-foreground">
-                  {isExpectedError(error)
-                    ? formatError(error)
-                    : m.error_unknown()}
+                  {isExpectedError(error) ? formatError(error) : m.error_unknown()}
                 </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={resetErrorBoundary}
-                >
+                <Button variant="outline" size="sm" onClick={resetErrorBoundary}>
                   <IconRefresh /> {m.common_retry()}
                 </Button>
               </div>
@@ -183,9 +171,7 @@ function SubstituteCopies({
   onPick: (tokenId: number | null) => void;
 }) {
   const labelId = useId();
-  const { data: candidates } = useSuspenseQuery(
-    substituteCandidatesQuery(tradeId, item.id),
-  );
+  const { data: candidates } = useSuspenseQuery(substituteCandidatesQuery(tradeId, item.id));
   const pinned = pinnedLabel(item);
 
   if (candidates.length === 0) {
@@ -217,9 +203,7 @@ function SubstituteCopies({
               <ObjektThumbnail collection={item.collection} className="w-6" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="font-mono text-sm font-medium tabular-nums">
-                  {copy.serial === null
-                    ? itemLabel(item)
-                    : formatSerial(copy.serial)}
+                  {copy.serial === null ? itemLabel(item) : formatSerial(copy.serial)}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   <ParaglideMessage

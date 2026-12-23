@@ -10,11 +10,7 @@ import { listingTypes } from "@apollo/trades/listing";
 import { isAddress } from "@apollo/util";
 import * as z from "zod";
 import { marketListedWindows, marketSorts } from "./market";
-import {
-  feedColumnValues,
-  type ListingFeedSide,
-  MAX_FILTER_VALUES,
-} from "./schema/listing-feed";
+import { feedColumnValues, type ListingFeedSide, MAX_FILTER_VALUES } from "./schema/listing-feed";
 import { spinOutcomes, transferTypes } from "./transfers";
 
 /**
@@ -26,19 +22,14 @@ import { spinOutcomes, transferTypes } from "./transfers";
 export function castToArray<TSchema extends z.ZodType>(schema: TSchema) {
   return z.preprocess((val) => {
     const raw = Array.isArray(val) ? val : String(val).split(",");
-    return [...new Set(raw.filter((v) => v !== ""))].slice(
-      0,
-      MAX_FILTER_VALUES,
-    );
+    return [...new Set(raw.filter((v) => v !== ""))].slice(0, MAX_FILTER_VALUES);
   }, z.array(schema));
 }
 
 // one artist in any casing
 const artistValue = z
   .string()
-  .transform(
-    (v) => validArtists.find((a) => a.toLowerCase() === v.toLowerCase()) ?? v,
-  )
+  .transform((v) => validArtists.find((a) => a.toLowerCase() === v.toLowerCase()) ?? v)
   .pipe(z.enum(validArtists));
 
 // an artist, or null when it isn't one
@@ -69,12 +60,10 @@ export const objektIndexFrontendSchema = cosmoSchema
   .partial();
 
 // index page backend
-export const objektIndexBackendSchema = cosmoSchema
-  .omit({ transferable: true })
-  .extend({
-    page: z.coerce.number().int().nonnegative().default(0),
-    artists: z.string().array().default([]),
-  });
+export const objektIndexBackendSchema = cosmoSchema.omit({ transferable: true }).extend({
+  page: z.coerce.number().int().nonnegative().default(0),
+  artists: z.string().array().default([]),
+});
 
 // market page frontend - the sort is market-specific, prices are in the viewer's currency
 export const marketFrontendSchema = cosmoSchema
@@ -96,16 +85,14 @@ export const marketCursorSchema = z.object({
 });
 
 // market page backend - the price range arrives as USD floor bounds
-export const marketBackendSchema = cosmoSchema
-  .omit({ sort: true, transferable: true })
-  .extend({
-    sort: z.enum(marketSorts).nullish().catch(null),
-    listed: z.enum(marketListedWindows).nullish().catch(null),
-    minFloorUsd: z.number().optional(),
-    maxFloorUsd: z.number().optional(),
-    cursor: marketCursorSchema.optional(),
-    artists: z.string().array().default([]),
-  });
+export const marketBackendSchema = cosmoSchema.omit({ sort: true, transferable: true }).extend({
+  sort: z.enum(marketSorts).nullish().catch(null),
+  listed: z.enum(marketListedWindows).nullish().catch(null),
+  minFloorUsd: z.number().optional(),
+  maxFloorUsd: z.number().optional(),
+  cursor: marketCursorSchema.optional(),
+  artists: z.string().array().default([]),
+});
 
 // room for a few search terms
 const MAX_SEARCH_LENGTH = 64;
@@ -151,12 +138,10 @@ export const objektListFrontendSchema = cosmoSchema
   .partial();
 
 // objekt list backend
-export const objektListBackendSchema = cosmoSchema
-  .omit({ transferable: true })
-  .extend({
-    page: z.coerce.number().int().nonnegative().default(0),
-    artists: z.string().array().default([]),
-  });
+export const objektListBackendSchema = cosmoSchema.omit({ transferable: true }).extend({
+  page: z.coerce.number().int().nonnegative().default(0),
+  artists: z.string().array().default([]),
+});
 
 /**
  * One Listings feed filter column. A value too long for the trade tables, or
@@ -206,8 +191,7 @@ type FeedSideSearch = {
   artist: ValidArtist | null | undefined;
 };
 
-const sorted = <T extends string>(values: readonly T[]) =>
-  [...new Set(values)].toSorted();
+const sorted = <T extends string>(values: readonly T[]) => [...new Set(values)].toSorted();
 
 /**
  * Only the narrowed columns, each deduped and sorted with the artist
@@ -259,11 +243,7 @@ export function normalizeListingFeedFilters(search: ListingFeedSearch) {
  * failing the request.
  */
 export function normalizeFeedArtists(selectedArtists: readonly string[]) {
-  return sorted(
-    selectedArtists.flatMap(
-      (artist) => toUiArtist(artist)?.toLowerCase() ?? [],
-    ),
-  );
+  return sorted(selectedArtists.flatMap((artist) => toUiArtist(artist)?.toLowerCase() ?? []));
 }
 
 /**
@@ -347,9 +327,7 @@ export const gridFrontendSchema = cosmoSchema
  * cosmo sort and the ownership flags never apply. The price range is left
  * out, since the query sends it converted to USD.
  */
-export function normalizeMarketFilters(
-  data: z.infer<typeof marketFrontendSchema>,
-) {
+export function normalizeMarketFilters(data: z.infer<typeof marketFrontendSchema>) {
   return {
     sort: data.sort,
     listed: data.listed,

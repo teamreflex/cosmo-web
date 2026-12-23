@@ -66,9 +66,7 @@ export default function UpdateCosmoKeyCard() {
             name="key"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="cosmo-key">
-                  {m.admin_cache_key_label()}
-                </FieldLabel>
+                <FieldLabel htmlFor="cosmo-key">{m.admin_cache_key_label()}</FieldLabel>
                 <Input
                   id="cosmo-key"
                   placeholder={m.admin_cache_key_placeholder()}

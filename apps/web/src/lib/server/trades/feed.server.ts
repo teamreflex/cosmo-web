@@ -37,10 +37,7 @@ import {
 } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import { Objekt } from "../../universal/objekt-conversion";
-import {
-  feedColumns,
-  type ListingFeedInput,
-} from "../../universal/schema/listing-feed";
+import { feedColumns, type ListingFeedInput } from "../../universal/schema/listing-feed";
 import {
   type ListingFeedItem,
   type ListingFeedWant,
@@ -130,28 +127,16 @@ function narrowed(side: FeedSide) {
  * artists narrowing, it matches when one of its want rows names one of them
  * (lookingForConditions()).
  */
-function offeringConditions(
-  side: FeedSide,
-  artists: string[],
-  rosters: Rosters,
-) {
+function offeringConditions(side: FeedSide, artists: string[], rosters: Rosters) {
   const columns = narrowed(side);
   if (columns.length === 0 && artists.length === 0) return [];
   const offering = offeredConditions(columns, artists);
   if (columns.length > 0) return offering;
-  return [
-    or(
-      and(...offering),
-      and(buy, ...lookingForConditions({ artist: artists }, rosters)),
-    ),
-  ];
+  return [or(and(...offering), and(buy, ...lookingForConditions({ artist: artists }, rosters)))];
 }
 
 // some single offered objekt holds every narrowed value and one of the navbar's artists
-function offeredConditions(
-  columns: ReturnType<typeof narrowed>,
-  artists: string[],
-) {
+function offeredConditions(columns: ReturnType<typeof narrowed>, artists: string[]) {
   const item = and(
     eq(tradeOfferItems.offerId, tradeOffers.id),
     isNull(tradeOfferItems.leftAt),
@@ -165,13 +150,9 @@ function offeredConditions(
   );
 
   return [
-    ...columns.map(({ column, values }) =>
-      arrayOverlaps(offeredColumns[column].listing, values),
-    ),
+    ...columns.map(({ column, values }) => arrayOverlaps(offeredColumns[column].listing, values)),
     ...(artists.length ? [arrayOverlaps(tradeOffers.artists, artists)] : []),
-    exists(
-      qb.select({ id: tradeOfferItems.id }).from(tradeOfferItems).where(item),
-    ),
+    exists(qb.select({ id: tradeOfferItems.id }).from(tradeOfferItems).where(item)),
   ];
 }
 
@@ -188,9 +169,7 @@ function rangeArtistScope(side: FeedSide, rosters: Rosters) {
       )
     : undefined;
   if (!side.artist?.length) return ofMembers;
-  return ofMembers
-    ? side.artist.filter((artist) => ofMembers.includes(artist))
-    : side.artist;
+  return ofMembers ? side.artist.filter((artist) => ofMembers.includes(artist)) : side.artist;
 }
 
 /**
@@ -208,9 +187,7 @@ function rangeOfArtists(artists: string[], rosters: Rosters) {
       sql`${tradeListingWantRanges.artists} = '{}'`,
       or(
         sql`${tradeListingWantRanges.members} = '{}'`,
-        ...(members.length
-          ? [arrayOverlaps(tradeListingWantRanges.members, members)]
-          : []),
+        ...(members.length ? [arrayOverlaps(tradeListingWantRanges.members, members)] : []),
       ),
     ),
   );
@@ -282,12 +259,7 @@ function lookingForConditions(side: FeedSide, rosters: Rosters) {
       qb
         .select({ id: tradeListingWants.id })
         .from(tradeListingWants)
-        .where(
-          and(
-            eq(tradeListingWants.listingId, tradeOffers.id),
-            or(exact, range, choice),
-          ),
-        ),
+        .where(and(eq(tradeListingWants.listingId, tradeOffers.id), or(exact, range, choice))),
     ),
   ];
 }
@@ -340,10 +312,7 @@ function typeConditions(type: ListingFeedInput["type"]) {
     case null:
       return [];
     case "trade":
-      return [
-        or(isNull(tradeOffers.paymentSide), not(buy)),
-        exists(objektWant()),
-      ];
+      return [or(isNull(tradeOffers.paymentSide), not(buy)), exists(objektWant())];
     case "sell":
       return [sale];
     case "buy":
@@ -385,19 +354,14 @@ const itemListing = alias(tradeOffers, "item_listing");
  */
 export const poolItemExtras = {
   inTrade: (t: { tokenId: AnyColumn; leftAt: AnyColumn }) =>
-    sql<boolean>`(${t.leftAt} is null and ${exists(liveCopyOf(t.tokenId))})`.mapWith(
-      Boolean,
-    ),
+    sql<boolean>`(${t.leftAt} is null and ${exists(liveCopyOf(t.tokenId))})`.mapWith(Boolean),
   locked: (t: { tokenId: AnyColumn; offerId: AnyColumn; leftAt: AnyColumn }) =>
     sql<boolean>`(${t.leftAt} is null and ${exists(
       qb
         .select({ id: itemListing.id })
         .from(itemListing)
         .where(
-          and(
-            eq(itemListing.id, t.offerId),
-            exists(lockOf(itemListing.fromAddress, t.tokenId)),
-          ),
+          and(eq(itemListing.id, t.offerId), exists(lockOf(itemListing.fromAddress, t.tokenId))),
         ),
     )})`.mapWith(Boolean),
 };
@@ -413,11 +377,7 @@ export function poolFlags(
   }[],
 ): TokenFlags {
   const flagged = (flag: "inTrade" | "locked") =>
-    new Set(
-      items.flatMap((item) =>
-        item[flag] && item.tokenId !== null ? [item.tokenId] : [],
-      ),
-    );
+    new Set(items.flatMap((item) => (item[flag] && item.tokenId !== null ? [item.tokenId] : [])));
   return { locked: flagged("locked"), live: flagged("inTrade") };
 }
 
@@ -476,19 +436,13 @@ export async function readIndexed(slugs: string[], tokenIds: number[]) {
         .from(collections)
         .leftJoin(
           objekts,
-          and(
-            eq(objekts.collectionId, collections.id),
-            inArray(objekts.id, tokenIds.map(String)),
-          ),
+          and(eq(objekts.collectionId, collections.id), inArray(objekts.id, tokenIds.map(String))),
         )
         .where(inArray(collections.slug, slugs))
     : [];
   return {
     collections: new Map(
-      rows.map(({ collection }) => [
-        collection.slug,
-        Objekt.fromIndexer(collection),
-      ]),
+      rows.map(({ collection }) => [collection.slug, Objekt.fromIndexer(collection)]),
     ),
     states: toTokenStates(
       tokenIds,
@@ -536,9 +490,10 @@ export function feedItem(
  * each with its objekt items parsed and its payment. Keeps `pageSize`
  * trades; `hasMore` says the rows held a lookahead trade past them.
  */
-export function foldTradeItems<
-  Row extends { trade: { id: string }; item: TradeOfferItem },
->(rows: Row[], pageSize: number) {
+export function foldTradeItems<Row extends { trade: { id: string }; item: TradeOfferItem }>(
+  rows: Row[],
+  pageSize: number,
+) {
   const grouped = new Map<string, { row: Row; items: TradeOfferItem[] }>();
   for (const row of rows) {
     const trade = grouped.get(row.trade.id);
@@ -557,9 +512,7 @@ export function foldTradeItems<
         row,
         items,
         objekts: items.flatMap((item) =>
-          item.kind === "objekt"
-            ? [{ item, ...storedObjektItemSchema.parse(item) }]
-            : [],
+          item.kind === "objekt" ? [{ item, ...storedObjektItemSchema.parse(item) }] : [],
         ),
         payment: payment && parsePaymentItem(payment),
       };
@@ -649,25 +602,17 @@ type StoredParts = {
 export async function hydrateListings<T extends StoredParts>(
   rows: T[],
 ): Promise<{
-  listings: (Omit<
-    T,
-    "items" | "wants" | "paymentSide" | "paymentMethods" | "offers"
-  > & {
+  listings: (Omit<T, "items" | "wants" | "paymentSide" | "paymentMethods" | "offers"> & {
     items: ListingFeedItem[];
     options: ListingOption<ListingFeedWant>[];
   })[];
   states: ReadonlyMap<number, TokenState>;
 }> {
-  const listings = rows.map(
-    ({ items, wants, paymentSide, paymentMethods, offers, ...rest }) => ({
-      rest,
-      items: items.map((item) => storedObjektItemSchema.parse(item)),
-      options: listingOptions(
-        { id: rest.id, paymentSide, paymentMethods, offers },
-        wants,
-      ),
-    }),
-  );
+  const listings = rows.map(({ items, wants, paymentSide, paymentMethods, offers, ...rest }) => ({
+    rest,
+    items: items.map((item) => storedObjektItemSchema.parse(item)),
+    options: listingOptions({ id: rest.id, paymentSide, paymentMethods, offers }, wants),
+  }));
   const indexed = await readIndexed(
     [
       ...new Set(
@@ -688,13 +633,7 @@ export async function hydrateListings<T extends StoredParts>(
         ]),
       ),
     ],
-    [
-      ...new Set(
-        listings.flatMap((listing) =>
-          listing.items.map((item) => item.tokenId),
-        ),
-      ),
-    ],
+    [...new Set(listings.flatMap((listing) => listing.items.map((item) => item.tokenId)))],
   );
 
   return {

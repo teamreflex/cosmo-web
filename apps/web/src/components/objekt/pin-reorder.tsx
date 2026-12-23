@@ -109,10 +109,7 @@ export default function PinReorder({
   );
   const [activePin, setActivePin] = useState<ProfilePin | null>(null);
 
-  const pinIds = useMemo(
-    () => (sortable ? pins.map((pin) => pin.pinId) : []),
-    [pins, sortable],
-  );
+  const pinIds = useMemo(() => (sortable ? pins.map((pin) => pin.pinId) : []), [pins, sortable]);
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -127,10 +124,7 @@ export default function PinReorder({
       const { active, over } = event;
       if (!over || active.id === over.id) return;
       // both ids must be pins; items from the main grid aren't sortable
-      if (
-        !pinIds.includes(Number(active.id)) ||
-        !pinIds.includes(Number(over.id))
-      ) {
+      if (!pinIds.includes(Number(active.id)) || !pinIds.includes(Number(over.id))) {
         return;
       }
       onReorderPins({
@@ -163,9 +157,7 @@ export default function PinReorder({
           ...position(active.id),
         }),
       onDragOver: ({ active, over }) =>
-        over
-          ? m.pin_reorder_over({ name: name(active.id), ...position(over.id) })
-          : undefined,
+        over ? m.pin_reorder_over({ name: name(active.id), ...position(over.id) }) : undefined,
       onDragEnd: ({ active, over }) =>
         over
           ? m.pin_reorder_dropped({
@@ -232,13 +224,7 @@ type SortablePinCellProps = {
  * binder pin opens the viewer from the cell itself, on click or Enter, since
  * a link inside would fight the drag.
  */
-function SortablePinCell({
-  pin,
-  top,
-  left,
-  width,
-  children,
-}: SortablePinCellProps) {
+function SortablePinCell({ pin, top, left, width, children }: SortablePinCellProps) {
   const {
     attributes,
     listeners,
@@ -284,8 +270,7 @@ function SortablePinCell({
       {...listeners}
       {...(binder && {
         "aria-label": m.binder_viewer_open({ name: binder.name }),
-        onClick: (event: MouseEvent<HTMLDivElement>) =>
-          openBinder(binder, event.currentTarget),
+        onClick: (event: MouseEvent<HTMLDivElement>) => openBinder(binder, event.currentTarget),
         onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
           // mid keyboard drag, Enter drops the pin rather than opening it
           if (event.key === "Enter" && !isDragging) {

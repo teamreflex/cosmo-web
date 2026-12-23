@@ -43,9 +43,7 @@ export default function SingleSelectList<T extends string>({
               <div className="flex flex-col">
                 <span className="font-medium">{option.label}</span>
                 {option.sublabel && (
-                  <span className="text-xxs text-muted-foreground">
-                    {option.sublabel}
-                  </span>
+                  <span className="text-xxs text-muted-foreground">{option.sublabel}</span>
                 )}
               </div>
             </div>

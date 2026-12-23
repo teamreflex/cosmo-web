@@ -45,9 +45,7 @@ export function useToggleBinderPin(binder: BinderPreview) {
     onSuccess: (pinId) => {
       pins.update((current) => {
         const others = current.filter((pin) => !isBinderPin(binder.id)(pin));
-        return pinId === null
-          ? others
-          : [{ kind: "binder", pinId, binder }, ...others];
+        return pinId === null ? others : [{ kind: "binder", pinId, binder }, ...others];
       });
 
       if (pinId === null) {

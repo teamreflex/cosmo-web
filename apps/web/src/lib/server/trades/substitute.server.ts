@@ -1,17 +1,10 @@
-import {
-  collections,
-  objekts,
-  transfers,
-} from "@apollo/database/indexer/schema";
+import { collections, objekts, transfers } from "@apollo/database/indexer/schema";
 import { tradeOfferItems } from "@apollo/database/web/schema";
 import type { TradeSide } from "@apollo/database/web/types";
 import { otherSide } from "@apollo/trades/lifecycle";
 import { addr } from "@apollo/util";
 import { and, desc, eq, gte, inArray, lte, ne, or } from "drizzle-orm";
-import {
-  type SubstituteCandidate,
-  substituteSource,
-} from "../../universal/trades";
+import { type SubstituteCandidate, substituteSource } from "../../universal/trades";
 import { fetchKnownAddresses } from "../cosmo-accounts.server";
 import { db, type DbOrTx } from "../db";
 import { indexer } from "../db/indexer";
@@ -178,11 +171,7 @@ export async function readSubstituteTransfer(
     .from(transfers)
     .innerJoin(collections, eq(collections.id, transfers.collectionId))
     .where(
-      and(
-        eq(transfers.objektId, String(tokenId)),
-        eq(transfers.hash, hash),
-        withinTarget(target),
-      ),
+      and(eq(transfers.objektId, String(tokenId)), eq(transfers.hash, hash), withinTarget(target)),
     );
   if (!row) refuseTrade("substitute_unavailable");
   return row;
@@ -193,9 +182,10 @@ export async function readSubstituteTransfer(
  * arrival or an accepted copy, read through `trade_offer_items_token_idx`
  * and `trade_offer_items_substitute_idx`.
  */
-export async function usedTransfers<
-  Transfer extends { tokenId: number; hash: string },
->(executor: DbOrTx, transfers: readonly Transfer[]) {
+export async function usedTransfers<Transfer extends { tokenId: number; hash: string }>(
+  executor: DbOrTx,
+  transfers: readonly Transfer[],
+) {
   const tokenIds = transfers.map(({ tokenId }) => tokenId);
   const items = await executor
     .select({
@@ -213,8 +203,7 @@ export async function usedTransfers<
   return transfers.filter(({ tokenId, hash }) =>
     items.some(
       (item) =>
-        item.txHash === hash &&
-        (item.tokenId === tokenId || item.substituteTokenId === tokenId),
+        item.txHash === hash && (item.tokenId === tokenId || item.substituteTokenId === tokenId),
     ),
   );
 }

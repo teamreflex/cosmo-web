@@ -1,7 +1,4 @@
-import type {
-  CosmoPublicUserSchema,
-  CosmoSearchResultSchema,
-} from "../schema/user";
+import type { CosmoPublicUserSchema, CosmoSearchResultSchema } from "../schema/user";
 
 export type CosmoPublicUser = typeof CosmoPublicUserSchema.Type;
 

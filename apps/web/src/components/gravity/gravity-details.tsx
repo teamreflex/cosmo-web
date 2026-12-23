@@ -1,10 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { lazyWithPreload } from "@/lib/lazy";
 import { cn } from "@/lib/utils";
-import type {
-  CosmoOngoingGravity,
-  CosmoPastGravity,
-} from "@apollo/cosmo/types/gravity";
+import type { CosmoOngoingGravity, CosmoPastGravity } from "@apollo/cosmo/types/gravity";
 import { Suspense } from "react";
 
 // the player is only needed by bodies that carry a video, so it stays out of the route bundle
@@ -21,10 +18,7 @@ const ALIGN = {
   start: "text-left",
   center: "text-center",
   right: "text-right",
-} as const satisfies Record<
-  Extract<BodyItem, { align: string }>["align"],
-  string
->;
+} as const satisfies Record<Extract<BodyItem, { align: string }>["align"], string>;
 
 type Props = {
   gravity: Gravity;
@@ -62,16 +56,10 @@ function BodyBlock({ item }: { item: BodyItem }) {
     case "spacing":
       return <div style={{ height: item.height }} />;
     case "heading":
-      return (
-        <h3 className={cn("font-cosmo text-lg", ALIGN[item.align])}>
-          {item.text}
-        </h3>
-      );
+      return <h3 className={cn("font-cosmo text-lg", ALIGN[item.align])}>{item.text}</h3>;
     case "text":
       // COSMO centers every text block regardless of its align
-      return (
-        <p className="text-center text-sm whitespace-pre-line">{item.text}</p>
-      );
+      return <p className="text-center text-sm whitespace-pre-line">{item.text}</p>;
     case "image":
       return (
         <img
@@ -85,9 +73,7 @@ function BodyBlock({ item }: { item: BodyItem }) {
       );
     case "video":
       return (
-        <Suspense
-          fallback={<Skeleton className="aspect-video w-full rounded-lg" />}
-        >
+        <Suspense fallback={<Skeleton className="aspect-video w-full rounded-lg" />}>
           <ReactPlayer
             className="overflow-hidden rounded-lg"
             style={{ width: "100%", height: "auto", aspectRatio: "16 / 9" }}

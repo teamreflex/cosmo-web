@@ -104,9 +104,7 @@ function MessageScrollerButton({
         <>
           <IconArrowDown />
           <span className="sr-only">
-            {direction === "end"
-              ? m.chat_scroll_to_end()
-              : m.chat_scroll_to_start()}
+            {direction === "end" ? m.chat_scroll_to_end() : m.chat_scroll_to_start()}
           </span>
         </>
       )}

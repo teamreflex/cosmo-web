@@ -3,39 +3,18 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useGravityDetails } from "@/hooks/use-gravity-details";
 import { m } from "@/i18n/messages";
 import type { ChoiceStyle } from "@/lib/client/gravity/colors";
-import type {
-  AggregatedTopUser,
-  AggregatedTopVote,
-} from "@/lib/client/gravity/types";
+import type { AggregatedTopUser, AggregatedTopVote } from "@/lib/client/gravity/types";
 import { cn, type PropsWithClassName } from "@/lib/utils";
-import type {
-  CosmoOngoingGravity,
-  CosmoPastGravity,
-} from "@apollo/cosmo/types/gravity";
-import {
-  IconChevronDown,
-  IconInfoCircle,
-  IconQuestionMark,
-} from "@tabler/icons-react";
+import type { CosmoOngoingGravity, CosmoPastGravity } from "@apollo/cosmo/types/gravity";
+import { IconChevronDown, IconInfoCircle, IconQuestionMark } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { AnimatePresence } from "motion/react";
 import * as motion from "motion/react-client";
-import {
-  type ReactNode,
-  Suspense,
-  use,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { type ReactNode, Suspense, use, useEffect, useMemo, useState } from "react";
 import { browser } from "react-dom";
 import * as z from "zod";
 import { ComoAmount } from "./como-share";
@@ -74,9 +53,7 @@ type Props = {
  */
 export default function GravityRail(props: Props) {
   const voting = props.recentVotesPollId !== undefined;
-  const [tab, setTab] = useState<RailTab>(
-    voting ? "recent-votes" : "top-users",
-  );
+  const [tab, setTab] = useState<RailTab>(voting ? "recent-votes" : "top-users");
   const details = useGravityDetails((state) => state.open);
   const setDetails = useGravityDetails((state) => state.setOpen);
 
@@ -100,11 +77,7 @@ export default function GravityRail(props: Props) {
       >
         <div className="flex items-center gap-2">
           <TabsList className="flex-1">
-            {voting && (
-              <TabsTrigger value="recent-votes">
-                {m.gravity_recent_votes()}
-              </TabsTrigger>
-            )}
+            {voting && <TabsTrigger value="recent-votes">{m.gravity_recent_votes()}</TabsTrigger>}
             <TabsTrigger value="top-users">{m.gravity_top_users()}</TabsTrigger>
             <TabsTrigger value="top-votes">{m.gravity_top_votes()}</TabsTrigger>
           </TabsList>
@@ -168,9 +141,7 @@ function TopUsers(props: TopUsersProps) {
         avatar: user.avatar,
         como: user.total,
         // newest first: ISO timestamps sort as they read
-        votes: user.votes.toSorted((a, b) =>
-          b.createdAt.localeCompare(a.createdAt),
-        ),
+        votes: user.votes.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)),
       })),
     [props.users],
   );
@@ -195,17 +166,10 @@ function TopUsers(props: TopUsersProps) {
               onClick={() => setExpanded(open ? null : row.key)}
               className="flex h-9 w-full items-center gap-2 text-left"
             >
-              <RankNumber
-                rank={row.rank}
-                className="w-5 shrink-0 text-center text-xs"
-              />
+              <RankNumber rank={row.rank} className="w-5 shrink-0 text-center text-xs" />
 
               <span className="relative shrink-0">
-                <UserAvatar
-                  username={row.name}
-                  avatar={row.avatar}
-                  className="size-7"
-                />
+                <UserAvatar username={row.name} avatar={row.avatar} className="size-7" />
                 {row.votes.length > 1 && (
                   <span
                     className="absolute -right-1 -bottom-1 rounded-full bg-secondary px-1 font-mono text-xxs leading-4 text-muted-foreground ring-2 ring-card"
@@ -216,9 +180,7 @@ function TopUsers(props: TopUsersProps) {
                 )}
               </span>
 
-              <span className="min-w-0 flex-1 truncate text-sm">
-                {row.name}
-              </span>
+              <span className="min-w-0 flex-1 truncate text-sm">{row.name}</span>
 
               <ComoAmount como={row.como} className="shrink-0 text-xs" />
 
@@ -291,10 +253,7 @@ function TopVotes(props: TopVotesProps) {
           transition={ROW_TRANSITION}
           className="flex h-9 items-center gap-2"
         >
-          <RankNumber
-            rank={row.rank}
-            className="w-5 shrink-0 text-center text-xs"
-          />
+          <RankNumber rank={row.rank} className="w-5 shrink-0 text-center text-xs" />
 
           <ChoiceAvatar choice={row.choice} className="size-7" />
 
@@ -310,13 +269,7 @@ function TopVotes(props: TopVotesProps) {
 /**
  * One vote inside a user's row: when it was cast, what it picked, and its COMO.
  */
-function VoteRow({
-  vote,
-  choice,
-}: {
-  vote: UserVote;
-  choice: ChoiceStyle | undefined;
-}) {
+function VoteRow({ vote, choice }: { vote: UserVote; choice: ChoiceStyle | undefined }) {
   return (
     <div className="flex h-8 items-center gap-2">
       <VoteTime date={new Date(vote.createdAt)} />
@@ -332,18 +285,10 @@ function VoteRow({
   );
 }
 
-function RankingList({
-  empty,
-  children,
-}: {
-  empty: boolean;
-  children: ReactNode;
-}) {
+function RankingList({ empty, children }: { empty: boolean; children: ReactNode }) {
   if (empty) {
     return (
-      <p className="py-6 text-center text-xs text-muted-foreground">
-        {m.gravity_no_votes_yet()}
-      </p>
+      <p className="py-6 text-center text-xs text-muted-foreground">{m.gravity_no_votes_yet()}</p>
     );
   }
 
@@ -364,10 +309,7 @@ function ChoiceAvatar({
   if (choice === undefined) {
     return (
       <span
-        className={cn(
-          "flex shrink-0 items-center justify-center rounded-full bg-muted",
-          className,
-        )}
+        className={cn("flex shrink-0 items-center justify-center rounded-full bg-muted", className)}
         title={m.gravity_unrevealed()}
       >
         <IconQuestionMark className="size-3.5 text-muted-foreground" />
@@ -408,9 +350,6 @@ function VoteTimeText({ date }: { date: Date }) {
 /**
  * The choice a vote landed on; undefined while the vote is unrevealed.
  */
-function pickedChoice(
-  choices: Map<number, ChoiceStyle>,
-  candidateId: number | null,
-) {
+function pickedChoice(choices: Map<number, ChoiceStyle>, candidateId: number | null) {
   return candidateId === null ? undefined : choices.get(candidateId);
 }

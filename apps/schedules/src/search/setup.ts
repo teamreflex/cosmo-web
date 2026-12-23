@@ -205,13 +205,10 @@ export const setupTypesenseSynonyms = Effect.gen(function* () {
     for (const [i, root] of list.units.entries()) {
       yield* Effect.tryPromise({
         try: () =>
-          typesense
-            .collections(COLLECTION_NAME)
-            .synonyms()
-            .upsert(`${key}-${i}`, {
-              root,
-              synonyms: list.members,
-            }),
+          typesense.collections(COLLECTION_NAME).synonyms().upsert(`${key}-${i}`, {
+            root,
+            synonyms: list.members,
+          }),
         catch: (cause) => new UpsertSynonymError({ id: `${key}-${i}`, cause }),
       });
       count++;
@@ -264,27 +261,21 @@ export class CreateKeyError extends Data.TaggedError("CreateKeyError")<{
 /**
  * Failed to list existing Typesense collections.
  */
-export class RetrieveCollectionsError extends Data.TaggedError(
-  "RetrieveCollectionsError",
-)<{
+export class RetrieveCollectionsError extends Data.TaggedError("RetrieveCollectionsError")<{
   readonly cause: unknown;
 }> {}
 
 /**
  * Failed to create the Typesense collection schema.
  */
-export class CreateCollectionError extends Data.TaggedError(
-  "CreateCollectionError",
-)<{
+export class CreateCollectionError extends Data.TaggedError("CreateCollectionError")<{
   readonly cause: unknown;
 }> {}
 
 /**
  * Failed to delete the outdated Typesense collection before recreating it.
  */
-export class DeleteCollectionError extends Data.TaggedError(
-  "DeleteCollectionError",
-)<{
+export class DeleteCollectionError extends Data.TaggedError("DeleteCollectionError")<{
   readonly cause: unknown;
 }> {}
 

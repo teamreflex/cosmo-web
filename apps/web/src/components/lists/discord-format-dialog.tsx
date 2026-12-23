@@ -7,22 +7,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useCopyToClipboard } from "usehooks-ts";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Label } from "../ui/label";
 import { ScrollArea } from "../ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 type Props = {
   open: boolean;
@@ -30,11 +18,7 @@ type Props = {
   objektLists: ObjektList[];
 };
 
-export default function DiscordFormatDialog({
-  open,
-  onOpenChange,
-  objektLists,
-}: Props) {
+export default function DiscordFormatDialog({ open, onOpenChange, objektLists }: Props) {
   const mutation = useMutation({
     mutationFn: $generateDiscordList,
     onSuccess: (data) => {
@@ -72,37 +56,24 @@ export default function DiscordFormatDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{m.list_discord_format_title()}</DialogTitle>
-          <DialogDescription>
-            {m.list_discord_format_description()}
-          </DialogDescription>
+          <DialogDescription>{m.list_discord_format_description()}</DialogDescription>
         </DialogHeader>
 
         <div className="flex w-full flex-col gap-2">
           <div className="grid grid-cols-2 gap-2">
             <div className="grid gap-1.5">
               <Label>{m.list_discord_have()}</Label>
-              <SelectList
-                objektLists={objektLists}
-                value={haveId}
-                onSelect={setHaveId}
-              />
+              <SelectList objektLists={objektLists} value={haveId} onSelect={setHaveId} />
             </div>
 
             <div className="grid gap-1.5">
               <Label>{m.list_discord_want()}</Label>
-              <SelectList
-                objektLists={objektLists}
-                value={wantId}
-                onSelect={setWantId}
-              />
+              <SelectList objektLists={objektLists} value={wantId} onSelect={setWantId} />
             </div>
           </div>
 
           <div className="flex w-full justify-center gap-2">
-            <Button
-              onClick={generate}
-              disabled={disabled || mutation.isPending}
-            >
+            <Button onClick={generate} disabled={disabled || mutation.isPending}>
               <span>{m.common_generate()}</span>
               {mutation.isPending ? (
                 <IconLoader2 className="h-4 w-4 animate-spin" />
@@ -121,9 +92,7 @@ export default function DiscordFormatDialog({
 
           {result !== undefined && (
             <ScrollArea className="max-h-60 rounded-lg border border-border">
-              <pre className="p-2 font-mono text-sm whitespace-pre-wrap">
-                {result}
-              </pre>
+              <pre className="p-2 font-mono text-sm whitespace-pre-wrap">{result}</pre>
             </ScrollArea>
           )}
         </div>

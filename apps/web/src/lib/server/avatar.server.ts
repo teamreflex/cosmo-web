@@ -1,12 +1,7 @@
 import { db } from "@/lib/server/db";
 import { r2 } from "@/lib/server/r2.server";
 import { user } from "@apollo/database/web/schema";
-import {
-  type AvatarCrop,
-  objektFrontImageRef,
-  objektImageKey,
-  userAvatarKey,
-} from "@apollo/image";
+import { type AvatarCrop, objektFrontImageRef, objektImageKey, userAvatarKey } from "@apollo/image";
 import { renderUserAvatar } from "@apollo/image/avatar";
 import { runImage } from "@apollo/image/runtime";
 import { fetchObjektImageSource } from "@apollo/image/server";
@@ -22,10 +17,7 @@ type FrontImage = {
  * A collection's full-size front image, from the R2 mirror when it holds one
  * and from COSMO otherwise.
  */
-async function readFrontImage(
-  collection: FrontImage,
-  signal: AbortSignal | null,
-) {
+async function readFrontImage(collection: FrontImage, signal: AbortSignal | null) {
   const ref = objektFrontImageRef(collection);
   if (ref !== null) {
     const mirrored = r2.file(objektImageKey(ref, "original"));
@@ -46,10 +38,7 @@ export async function createAvatar(
   signal: AbortSignal | null,
 ) {
   const source = await readFrontImage(collection, signal);
-  const picture = await runImage(
-    renderUserAvatar(source, crop, collection.frontImage),
-    signal,
-  );
+  const picture = await runImage(renderUserAvatar(source, crop, collection.frontImage), signal);
 
   const key = userAvatarKey(crypto.randomUUID());
   await r2.write(key, picture, { type: "image/webp" });
@@ -69,10 +58,7 @@ export async function replaceAvatar(userId: string, avatar: string | null) {
       .where(eq(user.id, userId))
       .for("no key update");
 
-    await tx
-      .update(user)
-      .set({ avatar, updatedAt: new Date() })
-      .where(eq(user.id, userId));
+    await tx.update(user).set({ avatar, updatedAt: new Date() }).where(eq(user.id, userId));
     return current?.avatar ?? null;
   });
 

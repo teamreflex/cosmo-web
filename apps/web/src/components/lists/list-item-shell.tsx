@@ -28,12 +28,8 @@ export default function ListItemShell({ list, isPending, onClick }: Props) {
       <div className="flex items-center gap-1.5 text-sm">
         <span>{list.name}</span>
         <span className="text-xs">
-          {list.type === "have" && (
-            <Badge variant="list-have">{m.list_type_have()}</Badge>
-          )}
-          {list.type === "want" && (
-            <Badge variant="list-want">{m.list_type_want()}</Badge>
-          )}
+          {list.type === "have" && <Badge variant="list-have">{m.list_type_have()}</Badge>}
+          {list.type === "want" && <Badge variant="list-want">{m.list_type_want()}</Badge>}
           {list.type === "sale" && list.currency && (
             <Badge variant="secondary">{list.currency}</Badge>
           )}

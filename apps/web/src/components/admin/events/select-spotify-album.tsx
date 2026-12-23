@@ -6,11 +6,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { $searchSpotifyAlbums } from "@/lib/functions/events";
 import type { SpotifyAlbum } from "@/lib/universal/events";
 import { cn } from "@/lib/utils";
@@ -97,9 +93,7 @@ export default function SelectSpotifyAlbum({
 
             {status === "error" && (
               <div className="flex items-center justify-center gap-2 py-4">
-                <p className="text-sm font-semibold">
-                  Error searching Spotify albums
-                </p>
+                <p className="text-sm font-semibold">Error searching Spotify albums</p>
               </div>
             )}
 
@@ -129,18 +123,12 @@ export default function SelectSpotifyAlbum({
                   <IconCheck
                     className={cn(
                       "mr-2 size-4",
-                      selectedAlbum?.id === album.id
-                        ? "opacity-100"
-                        : "opacity-0",
+                      selectedAlbum?.id === album.id ? "opacity-100" : "opacity-0",
                     )}
                   />
                   <div className="flex items-center gap-3">
                     {album.images[2] && (
-                      <img
-                        src={album.images[2].url}
-                        alt={album.name}
-                        className="size-10 rounded"
-                      />
+                      <img src={album.images[2].url} alt={album.name} className="size-10 rounded" />
                     )}
                     <div className="flex flex-col gap-0.5">
                       <span className="font-medium">{album.name}</span>

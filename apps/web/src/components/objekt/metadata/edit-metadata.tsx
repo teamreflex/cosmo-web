@@ -1,9 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
@@ -57,30 +53,19 @@ export default function EditMetadata(props: Props) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={m.aria_edit_metadata()}
-          />
-        }
+        render={<Button variant="outline" size="icon-sm" aria-label={m.aria_edit_metadata()} />}
       >
         <IconEdit />
       </PopoverTrigger>
       <PopoverContent className="w-80" align="end" side="top">
-        <form
-          onSubmit={form.handleSubmit(handleSubmit)}
-          className="flex flex-col gap-3"
-        >
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-3">
           <Textarea
             {...form.register("description")}
             placeholder={m.objekt_metadata_description()}
             rows={3}
           />
           <Button type="submit" size="sm" disabled={mutation.isPending}>
-            {mutation.isPending && (
-              <IconLoader2 className="size-4 animate-spin" />
-            )}
+            {mutation.isPending && <IconLoader2 className="size-4 animate-spin" />}
             {m.common_save()}
           </Button>
         </form>

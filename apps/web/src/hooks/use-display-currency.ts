@@ -12,8 +12,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 export function useDisplayCurrency() {
   const { data: account } = useSuspenseQuery(currentAccountQuery);
   const { currency, rateToUsd } = displayCurrency(account);
-  const format = (amount: number) =>
-    formatConvertedPrice(amount, currency, getLocale());
+  const format = (amount: number) => formatConvertedPrice(amount, currency, getLocale());
 
   return {
     currency,
@@ -39,14 +38,10 @@ export function displayCurrency(account: GetAccount | null) {
  * prices into it. The rate is null when they show as listed: the list already
  * uses that currency, or its own rate is missing.
  */
-export function useSaleConversionRate(
-  currency: string | null,
-  fxRateToUsd: number | null,
-) {
+export function useSaleConversionRate(currency: string | null, fxRateToUsd: number | null) {
   const viewer = useDisplayCurrency();
   return {
     viewer,
-    rate:
-      currency === null || currency === viewer.currency ? null : fxRateToUsd,
+    rate: currency === null || currency === viewer.currency ? null : fxRateToUsd,
   };
 }

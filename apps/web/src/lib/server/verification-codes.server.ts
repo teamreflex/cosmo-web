@@ -38,20 +38,14 @@ export async function storeVerification(
   data: Omit<VerificationData, "code">,
 ): Promise<string> {
   const code = generate();
-  await redis.setex(
-    createKey(userId),
-    VERIFICATION_TTL,
-    JSON.stringify({ ...data, code }),
-  );
+  await redis.setex(createKey(userId), VERIFICATION_TTL, JSON.stringify({ ...data, code }));
   return code;
 }
 
 /**
  * Get the verification data from the cache.
  */
-export async function getVerification(
-  userId: string,
-): Promise<VerificationData | null> {
+export async function getVerification(userId: string): Promise<VerificationData | null> {
   const cached = await redis.get(createKey(userId));
   if (!cached) return null;
 

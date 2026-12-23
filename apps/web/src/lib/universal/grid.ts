@@ -59,30 +59,20 @@ export function hasUnits(artist: ValidArtist) {
  * The edition recipes that can exist for the given artist and season. Which
  * editions actually exist is derived from the catalog in buildGridLedger.
  */
-function editionDefsFor(
-  artist: ValidArtist,
-  season: string,
-): readonly GridEditionDef[] {
+function editionDefsFor(artist: ValidArtist, season: string): readonly GridEditionDef[] {
   if (artist === "idntt") return IDNTT_EDITIONS;
   if (artist === "tripleS" && season === "Atom01") return ATOM01_EDITIONS;
   return STANDARD_EDITIONS;
 }
 
-const rewardNosCache = new Map<
-  readonly GridEditionDef[],
-  ReadonlySet<string>
->();
+const rewardNosCache = new Map<readonly GridEditionDef[], ReadonlySet<string>>();
 
 /**
  * The reward collection numbers declared by the artist/season's recipes.
  */
 function rewardNumbersFor(artist: ValidArtist, season: string) {
   const defs = editionDefsFor(artist, season);
-  return getOrCreate(
-    rewardNosCache,
-    defs,
-    () => new Set(defs.flatMap((def) => [...def.rewards])),
-  );
+  return getOrCreate(rewardNosCache, defs, () => new Set(defs.flatMap((def) => [...def.rewards])));
 }
 
 export type GridCatalogRow = {
@@ -285,10 +275,7 @@ class MemberSeasonMap<T> {
 
 type SourcePool = { transferable: number; total: number };
 type RewardCount = { transferable: number; nonTransferable: number };
-type CatalogEntry = Pick<
-  GridCatalogRow,
-  "slug" | "frontImage" | "frontImageVersion"
->;
+type CatalogEntry = Pick<GridCatalogRow, "slug" | "frontImage" | "frontImageVersion">;
 type SourceEntry = CatalogEntry & Pick<NumberPool, "slugs">;
 
 /**
@@ -300,29 +287,16 @@ export function buildGridLedger(input: GridLedgerInput): GridLedger {
   const sourceClass = sourceClassFor(artist);
   const unitNo = unitNoFor(artist);
 
-  const { sourceCatalog, rewardCatalog, unitCatalog } = indexCatalog(
-    catalog,
-    sourceClass,
-    unitNo,
-  );
-  const { sourceCounts, rewardCounts, unitCounts } = indexOwned(
-    owned,
-    sourceClass,
-    unitNo,
-  );
-  const { nonTransferableByPool, transferableByPool } =
-    indexSourceTokens(sourceTokens);
+  const { sourceCatalog, rewardCatalog, unitCatalog } = indexCatalog(catalog, sourceClass, unitNo);
+  const { sourceCounts, rewardCounts, unitCounts } = indexOwned(owned, sourceClass, unitNo);
+  const { nonTransferableByPool, transferableByPool } = indexSourceTokens(sourceTokens);
 
-  const memberSeasons = relevantMemberSeasons(
-    artist,
-    sourceCounts,
-    rewardCounts,
-  );
+  const memberSeasons = relevantMemberSeasons(artist, sourceCounts, rewardCounts);
   const memberSort = memberSortFor(memberOrder);
 
   const members: MemberLedger[] = [];
-  for (const [member, ownedSeasons] of [...memberSeasons.entries()].sort(
-    (a, b) => memberSort(a[0], b[0]),
+  for (const [member, ownedSeasons] of [...memberSeasons.entries()].sort((a, b) =>
+    memberSort(a[0], b[0]),
   )) {
     const seasons: SeasonLedger[] = [];
 
@@ -390,15 +364,9 @@ export function summarizeGrid(ledger: GridLedger): GridSummary {
       const summaries = seasons.map(({ season, editions }) => ({
         season,
         completable: sum(editions, (edition) => edition.completable),
-        held: sum(
-          editions,
-          (edition) => edition.numbers.filter((pool) => pool.usable > 0).length,
-        ),
+        held: sum(editions, (edition) => edition.numbers.filter((pool) => pool.usable > 0).length),
         numbers: sum(editions, (edition) => edition.numbers.length),
-        specials: sum(
-          editions,
-          (edition) => edition.rewards[0].owned + edition.rewards[1].owned,
-        ),
+        specials: sum(editions, (edition) => edition.rewards[0].owned + edition.rewards[1].owned),
       }));
       return {
         member,
@@ -438,26 +406,16 @@ function indexCatalog(
     };
 
     if (row.class === sourceClass) {
-      const numbers = sourceCatalog.getOrCreate(
-        row.member,
-        row.season,
-        () => new Map(),
-      );
+      const numbers = sourceCatalog.getOrCreate(row.member, row.season, () => new Map());
       const slugs = numbers.get(no)?.slugs ?? [];
       // the Z collection is the number's entry and leads its slugs
       if (isZ) numbers.set(no, { ...entry, slugs: [row.slug, ...slugs] });
-      else if (slugs.length === 0)
-        numbers.set(no, { ...entry, slugs: [row.slug] });
+      else if (slugs.length === 0) numbers.set(no, { ...entry, slugs: [row.slug] });
       else slugs.push(row.slug);
     } else if (row.class === "Special" && isZ) {
-      rewardCatalog
-        .getOrCreate(row.member, row.season, () => new Map())
-        .set(no, entry);
+      rewardCatalog.getOrCreate(row.member, row.season, () => new Map()).set(no, entry);
     } else if (row.class === "Unit" && no === unitNo) {
-      getOrCreate(unitCatalog, row.season, () => new Map()).set(
-        row.member,
-        row.slug,
-      );
+      getOrCreate(unitCatalog, row.season, () => new Map()).set(row.member, row.slug);
     }
   }
 
@@ -468,11 +426,7 @@ function indexCatalog(
  * Owned counts: source pools split transferable/total, Z-designation reward
  * specials split transferable/non-transferable, unit counts per pair string.
  */
-function indexOwned(
-  owned: GridOwnedRow[],
-  sourceClass: "First" | "Basic",
-  unitNo: string | null,
-) {
+function indexOwned(owned: GridOwnedRow[], sourceClass: "First" | "Basic", unitNo: string | null) {
   const sourceCounts = new MemberSeasonMap<Map<string, SourcePool>>();
   const rewardCounts = new MemberSeasonMap<Map<string, RewardCount>>();
   const unitCounts = new Map<string, Map<string, number>>();
@@ -481,26 +435,15 @@ function indexOwned(
     const no = stripNo(row.collectionNo);
 
     if (row.class === sourceClass) {
-      const pools = sourceCounts.getOrCreate(
-        row.member,
-        row.season,
-        () => new Map(),
-      );
+      const pools = sourceCounts.getOrCreate(row.member, row.season, () => new Map());
       const pool = getOrCreate(pools, no, () => ({
         transferable: 0,
         total: 0,
       }));
       pool.total += row.count;
       if (row.transferable) pool.transferable += row.count;
-    } else if (
-      row.class === "Special" &&
-      designationOf(row.collectionNo) === "Z"
-    ) {
-      const rewards = rewardCounts.getOrCreate(
-        row.member,
-        row.season,
-        () => new Map(),
-      );
+    } else if (row.class === "Special" && designationOf(row.collectionNo) === "Z") {
+      const rewards = rewardCounts.getOrCreate(row.member, row.season, () => new Map());
       const pool = getOrCreate(rewards, no, () => ({
         transferable: 0,
         nonTransferable: 0,
@@ -525,9 +468,11 @@ function indexSourceTokens(sourceTokens: GridOwnedToken[]) {
   const transferableByPool = new MemberSeasonMap<Map<string, GridToken[]>>();
 
   for (const token of sourceTokens) {
-    const pools = (
-      token.transferable ? transferableByPool : nonTransferableByPool
-    ).getOrCreate(token.member, token.season, () => new Map());
+    const pools = (token.transferable ? transferableByPool : nonTransferableByPool).getOrCreate(
+      token.member,
+      token.season,
+      () => new Map(),
+    );
     getOrCreate(pools, stripNo(token.collectionNo), () => []).push({
       tokenId: token.tokenId,
       serial: token.serial,
@@ -608,10 +553,7 @@ function editionPools(
 /**
  * The copies still needed per number pool to complete `target` grids in total.
  */
-export function deficitsFor(
-  numbers: NumberPool[],
-  target: number,
-): GridDeficit[] {
+export function deficitsFor(numbers: NumberPool[], target: number): GridDeficit[] {
   return numbers
     .filter((n) => n.usable < target)
     .map((n) => ({
@@ -756,9 +698,7 @@ function buildUnitLedgers(input: {
       maxUnits: computeMaxUnits(sortedCapacities.map((c) => c.spendable)),
       capacities: sortedCapacities,
       pairs: pairs.sort(
-        (a, b) =>
-          memberSort(a.members[0], b.members[0]) ||
-          memberSort(a.members[1], b.members[1]),
+        (a, b) => memberSort(a.members[0], b.members[0]) || memberSort(a.members[1], b.members[1]),
       ),
     });
   }
@@ -786,9 +726,7 @@ export function applyGridOverrides(
   if (includedTokenIds.size === 0) return edition;
 
   const numbers = edition.numbers.map((pool) => {
-    const included = pool.nonTransferable.filter((t) =>
-      includedTokenIds.has(t.tokenId),
-    ).length;
+    const included = pool.nonTransferable.filter((t) => includedTokenIds.has(t.tokenId)).length;
     return included > 0 ? { ...pool, usable: pool.usable + included } : pool;
   });
   return { ...edition, numbers, ...completion(numbers) };
@@ -804,10 +742,7 @@ export function lockedCountFor(
 ): number {
   return edition.numbers.reduce(
     (acc, pool) =>
-      acc +
-      pool.transferable.filter((token) =>
-        lockedTokenIds.has(Number(token.tokenId)),
-      ).length,
+      acc + pool.transferable.filter((token) => lockedTokenIds.has(Number(token.tokenId))).length,
     0,
   );
 }
@@ -825,9 +760,7 @@ export function excludeLockedTokens(
     const locked = pool.transferable.filter((token) =>
       lockedTokenIds.has(Number(token.tokenId)),
     ).length;
-    return locked > 0
-      ? { ...pool, usable: Math.max(0, pool.usable - locked) }
-      : pool;
+    return locked > 0 ? { ...pool, usable: Math.max(0, pool.usable - locked) } : pool;
   });
   return { ...edition, numbers, ...completion(numbers) };
 }

@@ -25,9 +25,7 @@ export function normalizeV3(
   const member = getTrait(metadata, tokenId, "Member");
   const members = [
     ...new Set(
-      metadata.attributes
-        .filter((attr) => attr.trait_type === "Member")
-        .map((attr) => attr.value),
+      metadata.attributes.filter((attr) => attr.trait_type === "Member").map((attr) => attr.value),
     ),
   ].toSorted();
   const season = getTrait(metadata, tokenId, "Season");
@@ -68,11 +66,7 @@ export function normalizeV3(
 /**
  * Get a trait from the metadata attributes array.
  */
-function getTrait(
-  metadata: CosmoObjektMetadataV3,
-  tokenId: string,
-  trait: string,
-) {
+function getTrait(metadata: CosmoObjektMetadataV3, tokenId: string, trait: string) {
   const attr = metadata.attributes.findLast((attr, _, arr) => {
     // special case for unit objekts
     if (
@@ -85,9 +79,7 @@ function getTrait(
     return attr.trait_type === trait;
   });
   if (!attr) {
-    throw new Error(
-      `[normalizeV3] Trait ${trait} not found for token ${tokenId}`,
-    );
+    throw new Error(`[normalizeV3] Trait ${trait} not found for token ${tokenId}`);
   }
   return attr.value;
 }

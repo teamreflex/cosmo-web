@@ -30,13 +30,7 @@ const columns = {
 } satisfies Record<Variant, string>;
 
 // cards with a gap below md, one bordered table from md
-export function SlipList({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
+export function SlipList({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
       className={cn(
@@ -49,35 +43,18 @@ export function SlipList({
   );
 }
 
-export function SlipItems({
-  render,
-  ...props
-}: useRender.ComponentProps<"ul">) {
+export function SlipItems({ render, ...props }: useRender.ComponentProps<"ul">) {
   return useRender({
     defaultTagName: "ul",
-    props: mergeProps<"ul">(
-      { className: "flex flex-col gap-2.5 md:block" },
-      props,
-    ),
+    props: mergeProps<"ul">({ className: "flex flex-col gap-2.5 md:block" }, props),
     render,
   });
 }
 
 // rules between the rows from md
-export function SlipItem({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
+export function SlipItem({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <li
-      className={cn(
-        "md:border-t md:border-border/60 md:first:border-t-0",
-        className,
-      )}
-    >
+    <li className={cn("md:border-t md:border-border/60 md:first:border-t-0", className)}>
       {children}
     </li>
   );
@@ -110,13 +87,7 @@ export function Slip({
 /**
  * The lg column headings over a list of slips.
  */
-export function SlipColumnHeader({
-  variant,
-  children,
-}: {
-  variant: Variant;
-  children: ReactNode;
-}) {
+export function SlipColumnHeader({ variant, children }: { variant: Variant; children: ReactNode }) {
   return (
     <div
       aria-hidden
@@ -178,9 +149,7 @@ export function SlipHalf({
       {thumbs}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
       {corner !== undefined && (
-        <div className="flex shrink-0 gap-1.5 self-start md:hidden">
-          {corner}
-        </div>
+        <div className="flex shrink-0 gap-1.5 self-start md:hidden">{corner}</div>
       )}
     </div>
   );
@@ -266,12 +235,8 @@ export function ListingSlipFooter({
   return (
     <span className="col-span-full flex min-w-0 items-center gap-1.5 max-md:row-start-6 max-md:border-t max-md:border-dashed max-md:py-2 max-md:pr-28 max-md:pl-3 max-md:text-xs md:row-start-3 md:mt-2.5 md:gap-2 lg:contents">
       <span className="flex items-center gap-2 max-md:contents lg:col-start-1 lg:row-start-1 lg:flex-col lg:items-start lg:gap-1">
-        <span className="flex shrink-0 gap-1.5 max-md:hidden md:contents">
-          {types}
-        </span>
-        <span className="shrink-0 text-xs text-muted-foreground max-md:order-1">
-          {time}
-        </span>
+        <span className="flex shrink-0 gap-1.5 max-md:hidden md:contents">{types}</span>
+        <span className="shrink-0 text-xs text-muted-foreground max-md:order-1">{time}</span>
       </span>
       <span className="flex min-w-0 items-center gap-2 max-md:contents md:ml-2 lg:col-start-5 lg:row-start-1 lg:ml-0">
         {end}
@@ -318,13 +283,7 @@ export function TradeSlipFooter({
 /**
  * A slip's muted second line, truncated with its full text in a tooltip.
  */
-export function SlipDetail({
-  className,
-  children,
-}: {
-  className?: string;
-  children: string;
-}) {
+export function SlipDetail({ className, children }: { className?: string; children: string }) {
   return (
     <span
       dir="auto"

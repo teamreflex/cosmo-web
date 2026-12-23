@@ -2,15 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { TokenVerifier } from "../src/auth";
 import { ChatConfig } from "../src/config";
-import {
-  AUDIENCE,
-  ISSUER,
-  makeSigner,
-  mint,
-  ORIGIN,
-  outcome,
-  type Signer,
-} from "./harness";
+import { AUDIENCE, ISSUER, makeSigner, mint, ORIGIN, outcome, type Signer } from "./harness";
 
 /**
  * TokenVerifier.layerRemote against a real JWKS over http on a random port,

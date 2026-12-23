@@ -26,9 +26,5 @@ export function MediaQueryProvider({ children }: ProviderProps) {
     () => false,
   );
 
-  return (
-    <MediaQueryContext value={{ isDesktop: !isMobile }}>
-      {children}
-    </MediaQueryContext>
-  );
+  return <MediaQueryContext value={{ isDesktop: !isMobile }}>{children}</MediaQueryContext>;
 }

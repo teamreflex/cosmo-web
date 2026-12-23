@@ -35,9 +35,7 @@ export default function RangeArtistChip({ artists, onChange }: Props) {
     <FilterChip
       label={m.market_listings_filter_artist()}
       valueLabel={
-        picked.length > 1
-          ? m.filter_value_multiple()
-          : (picked[0]?.title ?? m.filter_value_any())
+        picked.length > 1 ? m.filter_value_multiple() : (picked[0]?.title ?? m.filter_value_any())
       }
       valueIcon={
         picked.length > 0 && (

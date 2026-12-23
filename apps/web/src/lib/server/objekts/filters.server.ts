@@ -8,25 +8,9 @@ import {
   type ValidOnlineType,
   type ValidSort,
 } from "@apollo/cosmo/types/common";
-import {
-  collections,
-  collectionStats,
-  members,
-  objekts,
-} from "@apollo/database/indexer/schema";
+import { collections, collectionStats, members, objekts } from "@apollo/database/indexer/schema";
 import type { RangeFilter } from "@apollo/trades/range";
-import {
-  and,
-  arrayOverlaps,
-  asc,
-  desc,
-  eq,
-  gte,
-  inArray,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, arrayOverlaps, asc, desc, eq, gte, inArray, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgSelect } from "drizzle-orm/pg-core";
 import { indexer } from "../db/indexer";
 
@@ -54,15 +38,10 @@ export function isCountSort(sort: ValidSort): sort is CountSort {
  * Sorts that order objekts by a column of their collection, so every copy of one collection
  * sits together.
  */
-export type CollectionOrderSort =
-  "noAscending" | "noDescending" | "memberAsc" | "memberDesc";
+export type CollectionOrderSort = "noAscending" | "noDescending" | "memberAsc" | "memberDesc";
 
-export function isCollectionOrderSort(
-  sort: ValidSort,
-): sort is CollectionOrderSort {
-  return (
-    sort === "noAscending" || sort === "noDescending" || isMemberSort(sort)
-  );
+export function isCollectionOrderSort(sort: ValidSort): sort is CollectionOrderSort {
+  return sort === "noAscending" || sort === "noDescending" || isMemberSort(sort);
 }
 
 /**
@@ -91,10 +70,7 @@ export function withObjektSort<T extends PgSelect>(
 /**
  * Sorting for objekts index. Use collection.id to stabilize the sort.
  */
-export function withObjektIndexSort<T extends PgSelect>(
-  qb: T,
-  sort: IndexSort,
-) {
+export function withObjektIndexSort<T extends PgSelect>(qb: T, sort: IndexSort) {
   switch (sort) {
     case "newest":
       return qb.orderBy(desc(collections.createdAt), asc(collections.id));
@@ -157,9 +133,7 @@ export function withOnlineType(onlineTypes: ValidOnlineType[]) {
  * collection matches each of its members.
  */
 export function withMember(members: string[] | null | undefined) {
-  return members && members.length > 0
-    ? [arrayOverlaps(collections.members, members)]
-    : [];
+  return members && members.length > 0 ? [arrayOverlaps(collections.members, members)] : [];
 }
 
 /**
@@ -188,9 +162,7 @@ export function withSelectedArtists(artists: string[] | undefined | null) {
  * Filter by collection number.
  */
 export function withCollections(selected: string[] | null | undefined) {
-  return selected && selected.length > 0
-    ? [inArray(collections.collectionNo, selected)]
-    : [];
+  return selected && selected.length > 0 ? [inArray(collections.collectionNo, selected)] : [];
 }
 
 /**
@@ -212,10 +184,7 @@ export function withRange(filter: RangeFilter) {
  * Filter to the collections a want row takes, as fitsWant() matches them:
  * those any of its ranges covers, or the ones its slugs name.
  */
-export function withWantMatch(
-  ranges: readonly RangeFilter[],
-  slugs: readonly string[],
-) {
+export function withWantMatch(ranges: readonly RangeFilter[], slugs: readonly string[]) {
   return or(
     ...ranges.map(withRange),
     slugs.length > 0 ? inArray(collections.slug, [...slugs]) : undefined,

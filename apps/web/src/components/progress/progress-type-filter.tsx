@@ -1,12 +1,6 @@
 import { m } from "@/i18n/messages";
 import type { ValidOnlineType } from "@apollo/cosmo/types/common";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 
 type Props = {
@@ -33,9 +27,7 @@ export function ProgressTypeTabs(props: Props) {
     <Tabs
       className={props.className}
       value={props.value ?? "combined"}
-      onValueChange={(value: TypeValue) =>
-        props.onChange(value === "combined" ? undefined : value)
-      }
+      onValueChange={(value: TypeValue) => props.onChange(value === "combined" ? undefined : value)}
     >
       <TabsList aria-label={m.progress_type()} className="w-full">
         {typeItems().map((item) => (

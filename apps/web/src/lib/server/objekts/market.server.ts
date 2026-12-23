@@ -46,10 +46,7 @@ export async function fetchMarketStats(slugs: string[]) {
     // rounded to real, as the price stats job stores its floors
     const floorUsd = Math.fround(row.minPrice * rate);
     const current = stats.get(row.collectionId);
-    const sellerIds = new Set([
-      ...(sellers.get(row.collectionId) ?? []),
-      ...row.sellerIds,
-    ]);
+    const sellerIds = new Set([...(sellers.get(row.collectionId) ?? []), ...row.sellerIds]);
     sellers.set(row.collectionId, sellerIds);
     stats.set(row.collectionId, {
       floorUsd: Math.min(current?.floorUsd ?? floorUsd, floorUsd),
@@ -73,8 +70,6 @@ const REAL_TOLERANCE = 1 + 1e-6;
  */
 export function isFloorPrice(priceUsd: number, stats: MarketStats | undefined) {
   return (
-    stats !== undefined &&
-    stats.sellerCount > 1 &&
-    priceUsd <= stats.floorUsd * REAL_TOLERANCE
+    stats !== undefined && stats.sellerCount > 1 && priceUsd <= stats.floorUsd * REAL_TOLERANCE
   );
 }

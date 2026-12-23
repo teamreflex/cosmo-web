@@ -32,10 +32,7 @@ export function AmountField({
   ...input
 }: Omit<AmountProps, "onRemove"> & {
   className?: string;
-} & Pick<
-    ComponentProps<typeof Input>,
-    "id" | "aria-label" | "aria-invalid" | "aria-describedby"
-  >) {
+} & Pick<ComponentProps<typeof Input>, "id" | "aria-label" | "aria-invalid" | "aria-describedby">) {
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span className="shrink-0 text-sm text-muted-foreground">{currency}</span>
@@ -46,10 +43,7 @@ export function AmountField({
         placeholder={placeholder}
         value={amount}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(
-          "h-9 w-24 min-w-14 font-bold tabular-nums md:w-28",
-          className,
-        )}
+        className={cn("h-9 w-24 min-w-14 font-bold tabular-nums md:w-28", className)}
       />
     </span>
   );
@@ -76,21 +70,13 @@ function RowAmount({
         aria-label={label}
       />
       {!(offers && props.amount.trim() === "") && (
-        <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground">
-          {suffix}
-        </span>
+        <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground">{suffix}</span>
       )}
     </>
   );
 }
 
-function RemoveButton({
-  label,
-  onRemove,
-}: {
-  label: string;
-  onRemove: () => void;
-}) {
+function RemoveButton({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
     <Button
       type="button"
@@ -120,10 +106,7 @@ export function ComposerPaymentRow(props: RowProps) {
         label={m.listing_composer_payment_amount()}
         suffix={m.listing_detail_payment_each()}
       />
-      <RemoveButton
-        label={m.listing_composer_payment_remove()}
-        onRemove={props.onRemove}
-      />
+      <RemoveButton label={m.listing_composer_payment_remove()} onRemove={props.onRemove} />
     </div>
   );
 }
@@ -161,30 +144,18 @@ export function ComposerOfferedPaymentButton({
  * (`paying`), when the listing buys and its amount may be left empty to
  * take offers.
  */
-export function ComposerOfferedPayment({
-  paying,
-  ...payment
-}: RowProps & { paying: boolean }) {
+export function ComposerOfferedPayment({ paying, ...payment }: RowProps & { paying: boolean }) {
   return (
     <div className="flex items-center gap-x-2.5 rounded-md border border-teal-500/35 bg-teal-500/5 py-1.5 pr-1.5 pl-3">
       <span className="shrink-0 text-xxs font-semibold tracking-widest text-teal-700 uppercase dark:text-teal-400">
-        {paying
-          ? m.listing_composer_payment_paying()
-          : m.listing_composer_payment_and()}
+        {paying ? m.listing_composer_payment_paying() : m.listing_composer_payment_and()}
       </span>
       <RowAmount
         {...payment}
         label={m.listing_composer_payment_amount_yours()}
-        suffix={
-          paying
-            ? m.listing_payment_each_unit()
-            : m.listing_composer_payment_on_top()
-        }
+        suffix={paying ? m.listing_payment_each_unit() : m.listing_composer_payment_on_top()}
       />
-      <RemoveButton
-        label={m.listing_composer_payment_remove()}
-        onRemove={payment.onRemove}
-      />
+      <RemoveButton label={m.listing_composer_payment_remove()} onRemove={payment.onRemove} />
     </div>
   );
 }
@@ -230,15 +201,8 @@ export function ComposerPaymentStrip({
         />
         {offers !== null && (
           <Field orientation="horizontal" className="w-auto gap-2">
-            <Checkbox
-              id={offersId}
-              checked={offers.open}
-              onCheckedChange={offers.onChange}
-            />
-            <FieldLabel
-              htmlFor={offersId}
-              className="min-h-9 font-normal max-sm:min-h-11"
-            >
+            <Checkbox id={offersId} checked={offers.open} onCheckedChange={offers.onChange} />
+            <FieldLabel htmlFor={offersId} className="min-h-9 font-normal max-sm:min-h-11">
               {m.listing_composer_payment_open_to_offers()}
             </FieldLabel>
           </Field>
@@ -264,9 +228,7 @@ export function ComposerPaymentStrip({
                 onMethods(
                   on
                     ? methods.filter((each) => each !== method)
-                    : paymentMethods.filter(
-                        (each) => each === method || methods.includes(each),
-                      ),
+                    : paymentMethods.filter((each) => each === method || methods.includes(each)),
                 )
               }
               className={cn(

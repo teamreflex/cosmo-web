@@ -1,10 +1,4 @@
-import {
-  ActionButton,
-  Layout,
-  Note,
-  Paragraph,
-  PasteLink,
-} from "./_components/layout";
+import { ActionButton, Layout, Note, Paragraph, PasteLink } from "./_components/layout";
 import type { RenderConfig } from "./_components/layout";
 import { previewConfig, previewUrl } from "./_components/samples";
 
@@ -18,12 +12,11 @@ export default function AccountDeletionEmail({ config, url }: Props) {
       <ActionButton label="Confirm deletion" url={url} />
       <PasteLink url={url} />
       <Note>
-        Deleting your account permanently deletes it, along with your lists,
-        binders, pins and API keys. It can't be restored.
+        Deleting your account permanently deletes it, along with your lists, binders, pins and API
+        keys. It can't be restored.
       </Note>
       <Note>
-        The link expires in 24 hours. If you didn't ask to delete your account,
-        ignore this email.
+        The link expires in 24 hours. If you didn't ask to delete your account, ignore this email.
       </Note>
     </Layout>
   );

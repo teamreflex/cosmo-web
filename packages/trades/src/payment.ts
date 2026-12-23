@@ -121,9 +121,7 @@ export function parsePaymentItem(row: {
   return {
     ...item,
     progress:
-      row.markedPaidAt === null
-        ? { stage: "unpaid" }
-        : { stage: "marked", at: row.markedPaidAt },
+      row.markedPaidAt === null ? { stage: "unpaid" } : { stage: "marked", at: row.markedPaidAt },
   };
 }
 

@@ -23,8 +23,7 @@ export function useFilters(opts?: DefaultOptions) {
 
   const [dataSource, setDataSource] = useState<CollectionDataSource>(() => {
     // upon first render, adjust data source based on source-specific filters
-    const useBlockchain =
-      filters.sort === "serialAsc" || filters.sort === "serialDesc";
+    const useBlockchain = filters.sort === "serialAsc" || filters.sort === "serialDesc";
     if (useBlockchain) {
       return "blockchain";
     }

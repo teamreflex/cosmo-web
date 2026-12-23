@@ -33,23 +33,16 @@ type Props = {
 };
 
 export default function MetadataFooter(props: Props) {
-  const missingVideo =
-    props.objekt.class === "Motion" && !props.objekt.frontMedia;
+  const missingVideo = props.objekt.class === "Motion" && !props.objekt.frontMedia;
   const missingAudio = props.objekt.hasAudio && !props.objekt.frontMedia;
 
   return (
     <div className="shrink-0 border-t border-border bg-card">
       {missingVideo && (
-        <NoticeRow
-          text={m.objekt_metadata_video_not_loaded()}
-          className="text-orange-500"
-        />
+        <NoticeRow text={m.objekt_metadata_video_not_loaded()} className="text-orange-500" />
       )}
       {missingAudio && (
-        <NoticeRow
-          text={m.objekt_metadata_audio_not_loaded()}
-          className="text-orange-500"
-        />
+        <NoticeRow text={m.objekt_metadata_audio_not_loaded()} className="text-orange-500" />
       )}
       <Suspense fallback={null}>
         <UnobtainableNotice slug={props.objekt.slug} />
@@ -79,12 +72,7 @@ function UnobtainableNotice(props: { slug: string }) {
   const { data } = useSuspenseQuery(objektMetadataQuery(props.slug));
   if (!data.unobtainable) return null;
 
-  return (
-    <NoticeRow
-      text={m.objekt_metadata_unobtainable()}
-      className="text-red-500"
-    />
-  );
+  return <NoticeRow text={m.objekt_metadata_unobtainable()} className="text-red-500" />;
 }
 
 function FooterInner(props: Props) {
@@ -105,44 +93,25 @@ function FooterInner(props: Props) {
 
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {hasPermission({ site: ["manage"] }) && (
-          <EditMetadata
-            slug={props.objekt.slug}
-            defaultValue={data.data?.description}
-          />
+          <EditMetadata slug={props.objekt.slug} defaultValue={data.data?.description} />
         )}
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={
-              <Button
-                variant="outline"
-                size="icon-sm"
-                aria-label={m.aria_download()}
-              />
-            }
+            render={<Button variant="outline" size="icon-sm" aria-label={m.aria_download()} />}
           >
             <IconCloudDownload />
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="end" className="w-fit">
             <DropdownMenuItem
               render={
-                <a
-                  href={props.objekt.frontImage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
+                <a href={props.objekt.frontImage} target="_blank" rel="noopener noreferrer" />
               }
             >
               <IconPhoto />
               <span>{m.objekt_metadata_save_front_image()}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              render={
-                <a
-                  href={props.objekt.backImage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              }
+              render={<a href={props.objekt.backImage} target="_blank" rel="noopener noreferrer" />}
             >
               <IconPhoto />
               <span>{m.objekt_metadata_save_back_image()}</span>
@@ -150,11 +119,7 @@ function FooterInner(props: Props) {
             {props.objekt.frontMedia && (
               <DropdownMenuItem
                 render={
-                  <a
-                    href={props.objekt.frontMedia}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
+                  <a href={props.objekt.frontMedia} target="_blank" rel="noopener noreferrer" />
                 }
               >
                 <IconMovie />
@@ -163,12 +128,7 @@ function FooterInner(props: Props) {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          variant="outline"
-          size="icon-sm"
-          onClick={copyUrl}
-          aria-label={m.aria_copy_url()}
-        >
+        <Button variant="outline" size="icon-sm" onClick={copyUrl} aria-label={m.aria_copy_url()}>
           <IconLink />
         </Button>
       </div>
@@ -207,11 +167,7 @@ function EventBadge({ event }: { event: CollectionDataEvent }) {
         />
       )}
       <Badge variant="secondary" className="min-w-0 shrink gap-1">
-        <Link
-          to={`/events/$slug`}
-          params={{ slug: event.slug }}
-          className="min-w-0 truncate"
-        >
+        <Link to={`/events/$slug`} params={{ slug: event.slug }} className="min-w-0 truncate">
           {event.name}
         </Link>
       </Badge>

@@ -73,16 +73,10 @@ export default function ListingLayout({
         own={poster !== null}
         status={status}
         actions={actions}
-        tabs={
-          poster === null ? undefined : (
-            <PosterTabBar tabs={poster.tabs} value={poster.tab} />
-          )
-        }
+        tabs={poster === null ? undefined : <PosterTabBar tabs={poster.tabs} value={poster.tab} />}
       />
       {/* margins rather than padding, so an alert hidden on phones leaves no gap */}
-      <div className="container flex flex-col *:mt-4 empty:hidden">
-        {notice}
-      </div>
+      <div className="container flex flex-col *:mt-4 empty:hidden">{notice}</div>
       {poster !== null && poster.tab !== "listing" ? (
         <div className="container pt-5 pb-28 md:pb-10 lg:pt-6">
           {poster.tab === "offers" ? (
@@ -112,20 +106,11 @@ export default function ListingLayout({
             </p>
           )}
           {/* contents, so each keeps its place in the grid */}
-          <div
-            inert={busy}
-            aria-busy={busy}
-            className={cn("contents", busy && "*:opacity-60")}
-          >
+          <div inert={busy} aria-busy={busy} className={cn("contents", busy && "*:opacity-60")}>
             {picks !== null && picks.ratio !== null && (
               <ListingUnits ratio={picks.ratio} picks={picks} />
             )}
-            <YouGet
-              listing={listing}
-              heading={offered}
-              picks={picks}
-              trades={poster?.trades}
-            />
+            <YouGet listing={listing} heading={offered} picks={picks} trades={poster?.trades} />
           </div>
           <Seam />
           {wants}

@@ -10,9 +10,7 @@ import { listingFeedInputSchema } from "../src/lib/universal/schema/listing-feed
  * The search params a URL carries once the router has decoded it.
  */
 function search(query: string) {
-  return listingFeedFrontendSchema.parse(
-    Object.fromEntries(new URLSearchParams(query)),
-  );
+  return listingFeedFrontendSchema.parse(Object.fromEntries(new URLSearchParams(query)));
 }
 
 describe("Listings feed search params", () => {
@@ -82,8 +80,9 @@ describe("Listings feed search params", () => {
   });
 
   test("navbar artists the feed doesn't know drop instead of failing (FPS-06)", () => {
-    expect(
-      normalizeFeedArtists(["tripleS", "newartist", "ARTMS", "artms"]),
-    ).toEqual(["artms", "triples"]);
+    expect(normalizeFeedArtists(["tripleS", "newartist", "ARTMS", "artms"])).toEqual([
+      "artms",
+      "triples",
+    ]);
   });
 });

@@ -14,16 +14,14 @@ import type { ComponentProps, PropsWithChildren, ReactNode } from "react";
 import { OverlayIcon } from "./corner-overlay";
 
 /** How the sheet's parts travel: the length and curve the picker's filter panel slides with. */
-const GLIDE =
-  "duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none";
+const GLIDE = "duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none";
 
 /** A swap between two small glyphs in one spot. */
 const MORPH =
   "transition-[rotate,opacity,scale] duration-200 ease-out motion-reduce:transition-none";
 
 /** A row's entrance, which each kind of row staggers by its place among its siblings. */
-const ENTER =
-  "duration-200 ease-out fill-mode-backwards fade-in-0 motion-reduce:animate-none";
+const ENTER = "duration-200 ease-out fill-mode-backwards fade-in-0 motion-reduce:animate-none";
 
 /** A row's tint under the pointer or the keyboard's focus, in the objekt's text colour. */
 const WASH =
@@ -86,19 +84,11 @@ export function OverlaySheet({
   );
 }
 
-type SheetHeaderProps = Pick<
-  ComponentProps<"div">,
-  "onPointerDown" | "children"
->;
+type SheetHeaderProps = Pick<ComponentProps<"div">, "onPointerDown" | "children">;
 
 /** The sheet's top row, which is all of it while closed. */
 export function SheetHeader(props: SheetHeaderProps) {
-  return (
-    <div
-      {...props}
-      className="flex h-overlay-bar shrink-0 items-center px-(--sheet-edge)"
-    />
-  );
+  return <div {...props} className="flex h-overlay-bar shrink-0 items-center px-(--sheet-edge)" />;
 }
 
 type SheetCellButtonProps = Omit<ComponentProps<"button">, "className"> & {
@@ -107,10 +97,7 @@ type SheetCellButtonProps = Omit<ComponentProps<"button">, "className"> & {
 };
 
 /** An icon button filling one header cell, so the whole cell is its target. */
-export function SheetCellButton({
-  folded = false,
-  ...props
-}: SheetCellButtonProps) {
+export function SheetCellButton({ folded = false, ...props }: SheetCellButtonProps) {
   return (
     <button
       type="button"
@@ -136,12 +123,7 @@ type SheetSwapProps = {
  * Two contents sharing one header slot. The second slides in from the trailing side as the first
  * slides out the leading one, the way the panes under them travel.
  */
-export function SheetSwap({
-  swapped,
-  first,
-  second,
-  className,
-}: SheetSwapProps) {
+export function SheetSwap({ swapped, first, second, className }: SheetSwapProps) {
   return (
     <div className={cn("relative h-overlay-bar", className)}>
       <div
@@ -212,11 +194,7 @@ export function SheetStatus({ text, className }: SheetStatusProps) {
   return (
     <span
       role="status"
-      className={cn(
-        "min-w-0 truncate",
-        text !== undefined && "px-0.5",
-        className,
-      )}
+      className={cn("min-w-0 truncate", text !== undefined && "px-0.5", className)}
     >
       {text !== undefined && <span ref={reportStatusWidth}>{text}</span>}
     </span>
@@ -239,11 +217,7 @@ export function SheetStatusTick({ shown, children }: SheetStatusTickProps) {
     <SheetSwap
       className={cn(
         "shrink-0 overflow-hidden",
-        shown
-          ? "w-(--bar-lead)"
-          : children === undefined
-            ? "w-0"
-            : "w-overlay-cell",
+        shown ? "w-(--bar-lead)" : children === undefined ? "w-0" : "w-overlay-cell",
       )}
       swapped={shown}
       first={children}
@@ -259,10 +233,7 @@ export type SheetFact = {
   label: string;
 };
 
-type SheetHandleProps = Omit<
-  ComponentProps<"button">,
-  "children" | "className"
-> & {
+type SheetHandleProps = Omit<ComponentProps<"button">, "children" | "className"> & {
   /** what pressing it does, read out after the facts */
   label: string;
   open: boolean;
@@ -274,12 +245,7 @@ type SheetHandleProps = Omit<
  * The button that opens and closes a sheet. Closed, it leads with the objekt's state glyphs;
  * open, they fold away and its dots turn into a cross.
  */
-export function SheetHandle({
-  label,
-  open,
-  facts,
-  ...props
-}: SheetHandleProps) {
+export function SheetHandle({ label, open, facts, ...props }: SheetHandleProps) {
   return (
     <button
       type="button"
@@ -308,11 +274,7 @@ export function SheetHandle({
         />
         <OverlayIcon
           icon={IconX}
-          className={cn(
-            "absolute",
-            MORPH,
-            !open && "scale-50 -rotate-90 opacity-0",
-          )}
+          className={cn("absolute", MORPH, !open && "scale-50 -rotate-90 opacity-0")}
         />
       </span>
     </button>
@@ -349,12 +311,7 @@ type SheetPaneProps = {
   children: ReactNode;
 };
 
-export function SheetPane({
-  side,
-  active,
-  className,
-  children,
-}: SheetPaneProps) {
+export function SheetPane({ side, active, className, children }: SheetPaneProps) {
   return (
     <div
       inert={!active}
@@ -425,10 +382,7 @@ export function SheetRow({
         className="flex size-[calc(var(--spacing-overlay-icon)+0.375rem)] shrink-0 items-center justify-center rounded-md transition-colors data-[pressed=true]:animate-overlay-pop data-[pressed=true]:bg-(--objekt-text-color)/20 motion-reduce:animate-none"
       >
         {pending ? (
-          <OverlayIcon
-            icon={IconLoader2}
-            className="motion-safe:animate-spin"
-          />
+          <OverlayIcon icon={IconLoader2} className="motion-safe:animate-spin" />
         ) : (
           <OverlayIcon icon={icon} />
         )}
@@ -436,9 +390,7 @@ export function SheetRow({
       <span className="max-w-full truncate px-0.5 @max-card-mid:hidden @card-wide:hidden">
         {short}
       </span>
-      <span className="hidden min-w-0 flex-1 truncate text-left @card-wide:block">
-        {label}
-      </span>
+      <span className="hidden min-w-0 flex-1 truncate text-left @card-wide:block">{label}</span>
       {pushes && (
         <IconChevronRight className="hidden size-3.5 shrink-0 opacity-70 @card-wide:block" />
       )}
@@ -481,9 +433,7 @@ type SheetNoteProps = {
 export function SheetNote({ loading = false, children }: SheetNoteProps) {
   return (
     <div className="flex h-overlay-row min-w-0 items-center gap-1.5 px-1.5 font-medium opacity-80 @card-wide:px-2.5">
-      {loading && (
-        <OverlayIcon icon={IconLoader2} className="motion-safe:animate-spin" />
-      )}
+      {loading && <OverlayIcon icon={IconLoader2} className="motion-safe:animate-spin" />}
       <span className="min-w-0 truncate">{children}</span>
     </div>
   );
@@ -495,10 +445,7 @@ export function SheetNote({ loading = false, children }: SheetNoteProps) {
  */
 type SheetItemStatus = "idle" | "pending" | "done" | "leaves" | "held";
 
-type SheetItemProps = Pick<
-  ComponentProps<"button">,
-  "aria-label" | "onClick"
-> & {
+type SheetItemProps = Pick<ComponentProps<"button">, "aria-label" | "onClick"> & {
   label: string;
   /** what leads the row, such as a binder's spine colour */
   lead?: ReactNode;
@@ -507,13 +454,7 @@ type SheetItemProps = Pick<
 };
 
 /** A destination in a pushed pane, such as one list or one binder. */
-export function SheetItem({
-  label,
-  lead,
-  badge,
-  status,
-  ...props
-}: SheetItemProps) {
+export function SheetItem({ label, lead, badge, status, ...props }: SheetItemProps) {
   const busy = status === "pending" || status === "done";
 
   return (
@@ -555,19 +496,13 @@ const GLYPH = "size-3 shrink-0 @card-wide:size-3.5";
 function SheetItemGlyph({ status }: { status: SheetItemStatus }) {
   switch (status) {
     case "idle":
-      return (
-        <IconPlus className={cn(GLYPH, "hidden opacity-70 @card-wide:block")} />
-      );
+      return <IconPlus className={cn(GLYPH, "hidden opacity-70 @card-wide:block")} />;
     case "pending":
       return <IconLoader2 className={cn(GLYPH, "motion-safe:animate-spin")} />;
     case "done":
       return <SheetTick className={GLYPH} />;
     case "leaves":
-      return (
-        <IconArrowUpRight
-          className={cn(GLYPH, "hidden opacity-70 @card-wide:block")}
-        />
-      );
+      return <IconArrowUpRight className={cn(GLYPH, "hidden opacity-70 @card-wide:block")} />;
     case "held":
       // a wide card says so in words instead
       return <IconCheck className="size-3 shrink-0 @card-wide:hidden" />;

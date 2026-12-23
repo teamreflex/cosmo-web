@@ -21,11 +21,9 @@ export type OpenListingsBlocker = { kind: "open-listings"; count: number };
 export type UnlinkBlocker = LiveTradesBlocker | OpenListingsBlocker;
 
 export type UnlinkCheck =
-  | { status: "allowed" }
-  | { status: "blocked"; blockers: [UnlinkBlocker, ...UnlinkBlocker[]] };
+  { status: "allowed" } | { status: "blocked"; blockers: [UnlinkBlocker, ...UnlinkBlocker[]] };
 
-export type UnlinkResult =
-  Extract<UnlinkCheck, { status: "blocked" }> | { status: "unlinked" };
+export type UnlinkResult = Extract<UnlinkCheck, { status: "blocked" }> | { status: "unlinked" };
 
 export type PublicCosmo = {
   username: string;
@@ -36,8 +34,7 @@ export type PublicCosmo = {
 /**
  * A user's linked COSMO account, as `getCosmoAddress` reads it.
  */
-export type CosmoLink =
-  { kind: "linked"; address: string; username: string } | { kind: "none" };
+export type CosmoLink = { kind: "linked"; address: string; username: string } | { kind: "none" };
 
 /**
  * One of a user's linked COSMO accounts. A user with any link has exactly one
@@ -62,10 +59,7 @@ export type FullAccount = {
  * Whether one of a user's `links` is the address, as "is this my profile"
  * asks: a user owns the profile of each account they link.
  */
-export function holdsAddress(
-  links: readonly { address: string }[],
-  address: string | undefined,
-) {
+export function holdsAddress(links: readonly { address: string }[], address: string | undefined) {
   return links.some((link) => isEqual(link.address, address));
 }
 

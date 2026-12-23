@@ -25,8 +25,7 @@ export const Route = createFileRoute("/admin/audit")({
       action: deps.action,
     } satisfies StaffAuditFilters,
   }),
-  beforeLoad: ({ context }) =>
-    requirePermission(context.role, [{ audit: ["read"] }]),
+  beforeLoad: ({ context }) => requirePermission(context.role, [{ audit: ["read"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
     await Promise.all([
@@ -37,8 +36,7 @@ export const Route = createFileRoute("/admin/audit")({
       }),
     ]);
   },
-  head: () =>
-    defineHead({ title: m.admin_audit_title(), canonical: "/admin/audit" }),
+  head: () => defineHead({ title: m.admin_audit_title(), canonical: "/admin/audit" }),
   pendingComponent: PendingComponent,
   component: RouteComponent,
 });
@@ -54,18 +52,14 @@ function RouteComponent() {
             <h1 className="text-lg font-semibold">{m.admin_audit_title()}</h1>
             <StaffRoleMeta className="ml-auto md:hidden" />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {m.admin_audit_description()}
-          </p>
+          <p className="text-xs text-muted-foreground">{m.admin_audit_description()}</p>
         </div>
         <AuditFilters filters={auditFilters} className="md:@xl:ml-auto" />
       </div>
 
       <AuditLog filters={auditFilters} />
 
-      <p className="text-xs text-muted-foreground">
-        {m.admin_audit_footnote()}
-      </p>
+      <p className="text-xs text-muted-foreground">{m.admin_audit_footnote()}</p>
     </section>
   );
 }

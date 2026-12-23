@@ -83,10 +83,7 @@ export function buildSlotModel(
   artistMembers: CosmoMemberBFF[],
 ): PollSlotModel {
   if (poll.type !== "combination-poll") {
-    const memberImages =
-      poll.type === "unit-poll"
-        ? poll.pollViewMetadata.memberImages
-        : undefined;
+    const memberImages = poll.type === "unit-poll" ? poll.pollViewMetadata.memberImages : undefined;
 
     return {
       kind: poll.type === "unit-poll" ? "unit" : "single",
@@ -98,31 +95,22 @@ export function buildSlotModel(
             name: candidate.content.title,
             imageUrl: candidate.content.imageUrl,
             candidateIds: [candidateId],
-            members: pairingMembers(
-              candidate.content.title,
-              memberImages,
-              artistMembers,
-            ),
+            members: pairingMembers(candidate.content.title, memberImages, artistMembers),
           })),
         },
       ],
     };
   }
 
-  const { slots, slotChoices, choiceIdToSlotChoicesMapTable } =
-    poll.pollViewMetadata;
+  const { slots, slotChoices, choiceIdToSlotChoicesMapTable } = poll.pollViewMetadata;
   const mappings = new Map(
     choiceIdToSlotChoicesMapTable.map((mapping) => [mapping.choiceId, mapping]),
   );
 
   // slot id -> slot choice id -> the candidate ids placing that member in the slot
-  const members = new Map(
-    slots.map((slot) => [slot.id, new Map<string, number[]>()]),
-  );
+  const members = new Map(slots.map((slot) => [slot.id, new Map<string, number[]>()]));
 
-  const knownSlotChoices = new Set(
-    slotChoices.map((slotChoice) => slotChoice.id),
-  );
+  const knownSlotChoices = new Set(slotChoices.map((slotChoice) => slotChoice.id));
 
   // a choice's position in the list is its on-chain candidate id
   for (const [candidateId, choice] of poll.choices.entries()) {
@@ -205,9 +193,7 @@ export function rankSlots(
   comoPerCandidate: number[],
   latestBatch: RevealBatch | null,
 ): SlotRanking[] {
-  return model.slots.map((slot) =>
-    rankSlot(slot, comoPerCandidate, latestBatch),
-  );
+  return model.slots.map((slot) => rankSlot(slot, comoPerCandidate, latestBatch));
 }
 
 function rankSlot(
@@ -225,9 +211,7 @@ function rankSlot(
     return { name: candidate.name, candidate, como, batch };
   });
 
-  const ranks = rankValues(
-    entries.map((entry) => ({ name: entry.name, value: entry.como })),
-  );
+  const ranks = rankValues(entries.map((entry) => ({ name: entry.name, value: entry.como })));
   const previousRanks = rankValues(
     entries.map((entry) => ({
       name: entry.name,
@@ -303,8 +287,7 @@ function pairingMembers(
     // COSMO ships an empty string where it has no image
     return {
       name: findMember(artistMembers, alias)?.name ?? alias,
-      imageUrl:
-        imageUrl !== undefined && imageUrl.length > 0 ? imageUrl : undefined,
+      imageUrl: imageUrl !== undefined && imageUrl.length > 0 ? imageUrl : undefined,
     };
   });
 }

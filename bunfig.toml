@@ -7,7 +7,7 @@ minimumReleaseAgeExcludes = ["@types/bun", "bun-types"]
 scanner = "@socketsecurity/bun-security-scanner"
 
 [fmt]
-printWidth = 80
+printWidth = 100
 trailingComma = "all"
 ignorePatterns = [
   "/apps/web/src/routeTree.gen.ts",
@@ -22,4 +22,6 @@ newlinesBetween = false
 
 [[fmt.overrides]]
 files = ["apps/web/**"]
-options = { sortTailwindcss = { stylesheet = "./apps/web/src/styles/tailwind.css", functions = ["cn"] } }
+options = { sortTailwindcss = { stylesheet = "./apps/web/src/styles/tailwind.css", functions = [
+  "cn",
+] } }

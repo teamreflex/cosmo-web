@@ -27,9 +27,7 @@ export default function ArtistChart({ artists, data }: Props) {
 
   // get all hours from data
   const hours = new Set(
-    Object.values(data).flatMap((breakdown) =>
-      breakdown.map((b) => b.timestamp),
-    ),
+    Object.values(data).flatMap((breakdown) => breakdown.map((b) => b.timestamp)),
   );
 
   const chartData = Array.from(hours).map((hour) => {
@@ -67,10 +65,7 @@ export default function ArtistChart({ artists, data }: Props) {
           tickFormatter={(value, index) => (index % 2 === 0 ? value : "")}
         />
         <YAxis tickLine={false} axisLine={false} tickMargin={8} />
-        <ChartTooltip
-          cursor={false}
-          content={<ChartTooltipContent indicator="dot" />}
-        />
+        <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
         {artists.map((artist, index) => (
           <Area
             key={artist.id}

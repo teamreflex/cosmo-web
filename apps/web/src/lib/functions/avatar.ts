@@ -1,10 +1,7 @@
 import { createAvatar, replaceAvatar } from "@/lib/server/avatar.server";
 import { linkedOwners } from "@/lib/server/cosmo-accounts.server";
 import { indexer } from "@/lib/server/db/indexer";
-import {
-  authenticatedMiddleware,
-  cosmoMiddleware,
-} from "@/lib/server/middlewares";
+import { authenticatedMiddleware, cosmoMiddleware } from "@/lib/server/middlewares";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import { getRequestSignal } from "@/lib/server/request.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
@@ -47,11 +44,7 @@ export const $setProfileImage = createServerFn({ method: "POST" })
     }
 
     try {
-      var avatar = await createAvatar(
-        objekt.collection,
-        data.crop,
-        getRequestSignal() ?? null,
-      );
+      var avatar = await createAvatar(objekt.collection, data.crop, getRequestSignal() ?? null);
     } catch (e) {
       // R2 or network failures are genuine and should reach Sentry
       if (e instanceof Error && isSourceFailure(e)) {

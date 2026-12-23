@@ -42,9 +42,7 @@ export function auditBanLength(expiresIn: number | null): string {
     return banLengthLabel("permanent");
   }
 
-  const option = banLengthOptions.find(
-    (option) => option.seconds === expiresIn,
-  );
+  const option = banLengthOptions.find((option) => option.seconds === expiresIn);
   if (option) {
     return banLengthLabel(option.value);
   }

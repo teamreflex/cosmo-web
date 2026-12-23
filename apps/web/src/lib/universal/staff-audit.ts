@@ -1,9 +1,6 @@
 import type { StaffUser } from "@/lib/universal/staff-users";
 import type { Role } from "@apollo/auth";
-import type {
-  ReportStatus,
-  StaffAuditAction,
-} from "@apollo/database/web/types";
+import type { ReportStatus, StaffAuditAction } from "@apollo/database/web/types";
 
 /**
  * What an audit row acted on. A target user and an API key's owner are null

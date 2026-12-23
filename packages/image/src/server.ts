@@ -36,10 +36,7 @@ const RAW_FORMATS = {
   bmp: { extension: "bmp", contentType: "image/bmp" },
   tiff: { extension: "tiff", contentType: "image/tiff" },
   gif: { extension: "gif", contentType: "image/gif" },
-} satisfies Record<
-  Bun.Image.Format,
-  { extension: string; contentType: string }
->;
+} satisfies Record<Bun.Image.Format, { extension: string; contentType: string }>;
 
 export type ObjektImageFile = {
   readonly key: string;
@@ -83,22 +80,21 @@ export function objektImageMarkerKey(ref: ObjektImageRef) {
   return objektImageKey(ref, MARKER[ref.side]);
 }
 
-const withTimeout =
-  (duration: Duration.Input) => (client: HttpClient.HttpClient) =>
-    HttpClient.transform(client, (effect, request) =>
-      Effect.timeoutOrElse(effect, {
-        duration,
-        orElse: () =>
-          Effect.fail(
-            new HttpClientError.HttpClientError({
-              reason: new HttpClientError.TransportError({
-                request,
-                description: "request timed out",
-              }),
+const withTimeout = (duration: Duration.Input) => (client: HttpClient.HttpClient) =>
+  HttpClient.transform(client, (effect, request) =>
+    Effect.timeoutOrElse(effect, {
+      duration,
+      orElse: () =>
+        Effect.fail(
+          new HttpClientError.HttpClientError({
+            reason: new HttpClientError.TransportError({
+              request,
+              description: "request timed out",
             }),
-          ),
-      }),
-    );
+          }),
+        ),
+    }),
+  );
 
 /**
  * 30s per attempt, retrying transport errors and transient statuses twice
@@ -121,17 +117,14 @@ const imageClient = Effect.map(HttpClient.HttpClient, (client) =>
  * Download a source image. Leaves `Accept` unset: Cloudflare Images answers a
  * browser-style `Accept` with AVIF, which Bun.Image can't decode on Linux.
  */
-export const fetchObjektImageSource = Effect.fn("Image.fetchSource")(function* (
-  sourceUrl: string,
-) {
+export const fetchObjektImageSource = Effect.fn("Image.fetchSource")(function* (sourceUrl: string) {
   const url = normaliseSourceUrl(sourceUrl);
   const client = yield* imageClient;
   const response = yield* client
     .get(url)
     .pipe(
       Effect.mapError(
-        (cause) =>
-          new ImageFetchError({ url, status: cause.response?.status, cause }),
+        (cause) => new ImageFetchError({ url, status: cause.response?.status, cause }),
       ),
     );
 
@@ -144,9 +137,7 @@ export const fetchObjektImageSource = Effect.fn("Image.fetchSource")(function* (
   }
 
   const body = yield* response.arrayBuffer.pipe(
-    Effect.mapError(
-      (cause) => new ImageFetchError({ url, status: response.status, cause }),
-    ),
+    Effect.mapError((cause) => new ImageFetchError({ url, status: response.status, cause })),
   );
 
   return new Uint8Array(body);
@@ -173,9 +164,7 @@ export const renderObjektImage = Effect.fn("Image.render")(function* (
   const original =
     format === "webp"
       ? source
-      : yield* run(() =>
-          new Bun.Image(source).webp({ quality: ORIGINAL_QUALITY }).bytes(),
-        );
+      : yield* run(() => new Bun.Image(source).webp({ quality: ORIGINAL_QUALITY }).bytes());
 
   const files: ObjektImageFile[] = [
     {
@@ -203,12 +192,7 @@ export const renderObjektImage = Effect.fn("Image.render")(function* (
       .bytes(),
   );
   const resizeGrid = (width: number) =>
-    run(() =>
-      new Bun.Image(grid)
-        .resize(width)
-        .webp({ quality: RESIZED_QUALITY })
-        .bytes(),
-    );
+    run(() => new Bun.Image(grid).resize(width).webp({ quality: RESIZED_QUALITY }).bytes());
   const { thumbnail, xs } = yield* Effect.all(
     {
       thumbnail: resizeGrid(OBJEKT_IMAGE_WIDTHS.thumbnail),
@@ -242,15 +226,10 @@ export const objektImageExists = Effect.fn("Image.exists")(function* (
 ) {
   const client = yield* imageClient;
   const response = yield* client
-    .execute(
-      HttpClientRequest.head(
-        bucket.presign(key, { method: "HEAD", expiresIn: 300 }),
-      ),
-    )
+    .execute(HttpClientRequest.head(bucket.presign(key, { method: "HEAD", expiresIn: 300 })))
     .pipe(
       Effect.mapError(
-        (cause) =>
-          new ImageStoreError({ key, status: cause.response?.status, cause }),
+        (cause) => new ImageStoreError({ key, status: cause.response?.status, cause }),
       ),
     );
 
@@ -316,10 +295,7 @@ export const mirrorObjektImage = Effect.fn("Image.mirror")(function* (
   },
 ) {
   const ref = objektImageRef(target.side, target.slug, target.sourceUrl);
-  if (
-    target.force !== true &&
-    (yield* objektImageExists(bucket, objektImageMarkerKey(ref)))
-  ) {
+  if (target.force !== true && (yield* objektImageExists(bucket, objektImageMarkerKey(ref)))) {
     return ref.version;
   }
 

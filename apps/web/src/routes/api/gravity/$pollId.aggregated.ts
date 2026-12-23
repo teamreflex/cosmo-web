@@ -66,9 +66,7 @@ export const Route = createFileRoute("/api/gravity/$pollId/aggregated")({
         const headers = isPast(poll.gravity.endDate)
           ? cacheHeaders({
               cdn:
-                chainAt(poll.gravity.endDate) === "polygon"
-                  ? 60 * 60 * 24 * 30
-                  : 60 * 60 * 24 * 7,
+                chainAt(poll.gravity.endDate) === "polygon" ? 60 * 60 * 24 * 30 : 60 * 60 * 24 * 7,
               tags: ["gravity", `gravity:${pollId}`],
             })
           : cacheHeaders({

@@ -6,10 +6,7 @@ import {
   type TradeStatus,
 } from "@apollo/database/web/types";
 import type * as z from "zod";
-import type {
-  marketActivityCursorSchema,
-  marketActivityFiltersSchema,
-} from "./schema/trades";
+import type { marketActivityCursorSchema, marketActivityFiltersSchema } from "./schema/trades";
 import type { MyTradeSide, TradeDispute, TradePartyName } from "./trades";
 
 // the Kind tabs: offers are trades until accepted, trades are everything from accepted on
@@ -157,10 +154,7 @@ export function marketSnapshot(rows: MarketActivityRow[]): MarketSnapshot {
  * one shown then came from a page Older loaded since, so it isn't new.
  */
 export function isNewSince(snapshot: MarketSnapshot, row: MarketActivityRow) {
-  return (
-    row.updatedAt.getTime() > snapshot.oldest &&
-    !snapshot.versions.has(rowVersion(row))
-  );
+  return row.updatedAt.getTime() > snapshot.oldest && !snapshot.versions.has(rowVersion(row));
 }
 
 export type MarketActivityCursor = z.infer<typeof marketActivityCursorSchema>;

@@ -1,9 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import {
-  $fetchBinder,
-  $fetchBinderMenu,
-  $fetchBinderShelf,
-} from "../functions/binders";
+import { $fetchBinder, $fetchBinderMenu, $fetchBinderShelf } from "../functions/binders";
 
 /**
  * Fetch a user's binders for the profile shelf. Keyed by user id so binder

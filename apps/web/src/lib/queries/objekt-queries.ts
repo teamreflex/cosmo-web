@@ -142,9 +142,7 @@ export function userCollectionBlockchainGroupsQuery(
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, _, lastPageParam) =>
-      lastPage?.collections.length === GROUPS_PER_PAGE
-        ? lastPageParam + 1
-        : undefined,
+      lastPage?.collections.length === GROUPS_PER_PAGE ? lastPageParam + 1 : undefined,
     staleTime: 1000 * 60 * 5,
     refetchOnMount: false,
   });
@@ -182,8 +180,7 @@ export function rangeFilterObjektsQuery(
     address,
     searchParams,
     [],
-    (signal, data) =>
-      $fetchRangeFilterObjekts({ signal, data: { ...data, ...match } }),
+    (signal, data) => $fetchRangeFilterObjekts({ signal, data: { ...data, ...match } }),
     match,
   );
 }
@@ -333,10 +330,7 @@ export function objektMetadataQuery(slug: string) {
 /**
  * Query options for the price history chart on the metadata dialog.
  */
-export function objektPriceHistoryQuery(
-  slug: string,
-  range: PriceHistoryRange,
-) {
+export function objektPriceHistoryQuery(slug: string, range: PriceHistoryRange) {
   return queryOptions({
     queryKey: ["collection-metadata", "price-history", slug, range],
     queryFn: () => $fetchPriceHistory({ data: { slug, range } }),
@@ -351,8 +345,7 @@ export function objektPriceHistoryQuery(
 export function objektSerialQuery(slug: string, serial: number) {
   return queryOptions({
     queryKey: ["objekt-serial", slug, serial],
-    queryFn: ({ signal }) =>
-      $fetchObjektSerial({ signal, data: { slug, serial } }),
+    queryFn: ({ signal }) => $fetchObjektSerial({ signal, data: { slug, serial } }),
     retry: 1,
   });
 }
@@ -365,14 +358,12 @@ export function objektQuery(slug: string) {
     queryKey: ["collection-metadata", "objekt", slug],
     queryFn: async () => {
       const url = new URL(`/api/objekts/by-slug/${slug}`, baseUrl());
-      return await ofetch<Objekt.Collection>(url.toString()).catch(
-        (error: FetchError) => {
-          if (error.status === 404) {
-            throw new ObjektNotFoundError("Objekt not found");
-          }
-          throw error;
-        },
-      );
+      return await ofetch<Objekt.Collection>(url.toString()).catch((error: FetchError) => {
+        if (error.status === 404) {
+          throw new ObjektNotFoundError("Objekt not found");
+        }
+        throw error;
+      });
     },
     retry: 1,
   });
@@ -384,8 +375,7 @@ export function objektQuery(slug: string) {
 export function listMatchesQuery(listId: string) {
   return queryOptions({
     queryKey: ["list-trade-partners", listId],
-    queryFn: ({ signal }) =>
-      $findTradePartnersForList({ signal, data: { listId } }),
+    queryFn: ({ signal }) => $findTradePartnersForList({ signal, data: { listId } }),
     staleTime: 1000 * 60,
   });
 }

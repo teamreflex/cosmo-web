@@ -6,11 +6,7 @@ import {
   TOUCH_DRAG_DELAY,
   TOUCH_DRAG_TOLERANCE,
 } from "@/lib/client/binder-editor";
-import {
-  pageDrop,
-  pocketObjektName,
-  pocketsByPage,
-} from "@/lib/universal/binders";
+import { pageDrop, pocketObjektName, pocketsByPage } from "@/lib/universal/binders";
 import type { BinderObjekt } from "@/lib/universal/binders";
 import { cn } from "@/lib/utils";
 import {
@@ -49,23 +45,18 @@ import type { PickerDragData } from "./binder-picker-card";
  * holding one never starts a drag.
  */
 class PocketTouchSensor extends TouchSensor {
-  static override activators = TouchSensor.activators.map(
-    ({ eventName, handler }) => ({
-      eventName,
-      // dnd-kit also passes the draggable, which the base type leaves out
-      handler: (
-        event: Parameters<typeof handler>[0],
-        options: TouchSensorOptions,
-        context?: { active: DraggableNode },
-      ) => {
-        const kind = readDragData(context?.active.data.current)?.kind;
-        return (
-          (kind === "pocket" || (kind === "page" && isSideBySide())) &&
-          handler(event, options)
-        );
-      },
-    }),
-  );
+  static override activators = TouchSensor.activators.map(({ eventName, handler }) => ({
+    eventName,
+    // dnd-kit also passes the draggable, which the base type leaves out
+    handler: (
+      event: Parameters<typeof handler>[0],
+      options: TouchSensorOptions,
+      context?: { active: DraggableNode },
+    ) => {
+      const kind = readDragData(context?.active.data.current)?.kind;
+      return (kind === "pocket" || (kind === "page" && isSideBySide())) && handler(event, options);
+    },
+  }));
 }
 
 /**
@@ -93,12 +84,7 @@ type Props = {
  * dragged along the strip moves its page. Mouse and keyboard drag all of
  * them; touch, after a short hold, drags pockets, and pages beside the picker.
  */
-export default function EditorDndContext({
-  editor,
-  pickerRef,
-  stripRef,
-  children,
-}: Props) {
+export default function EditorDndContext({ editor, pickerRef, stripRef, children }: Props) {
   const [dragging, setDragging] = useState<EditorDragData | null>(null);
   // a pocket or card over a page thumbnail shrinks, so the thumbnail shows
   const [overPage, setOverPage] = useState(false);
@@ -148,8 +134,7 @@ export default function EditorDndContext({
     const pages = readDragData(args.active.data.current)?.kind === "page";
     const pointer = args.pointerCoordinates;
     const strip = stripRef.current?.getBoundingClientRect();
-    const reachesStrip =
-      pointer === null || (strip !== undefined && contains(strip, pointer));
+    const reachesStrip = pointer === null || (strip !== undefined && contains(strip, pointer));
     const droppableContainers = args.droppableContainers.filter((container) => {
       const page = readDropPage(container.data.current) !== undefined;
       return pages ? page : !page || reachesStrip;
@@ -209,9 +194,7 @@ export default function EditorDndContext({
         return m.binder_editor_drag_over_page({ page: page + 1 });
       }
       const slot = readDropSlot(over?.data.current);
-      return slot === undefined
-        ? undefined
-        : m.binder_editor_drag_over({ pocket: slot + 1 });
+      return slot === undefined ? undefined : m.binder_editor_drag_over({ pocket: slot + 1 });
     },
     onDragEnd: ({ active, over }) => {
       const drag = readDragData(active.data.current);
@@ -228,16 +211,14 @@ export default function EditorDndContext({
       if (drag === undefined) return m.binder_editor_drag_cancelled();
       if (page !== undefined) {
         // a full page says so in a toast
-        return pageDrop(editor.binder, page, drag.objekt.objekt.tokenId)
-          .kind === "pocket"
+        return pageDrop(editor.binder, page, drag.objekt.objekt.tokenId).kind === "pocket"
           ? m.binder_editor_drag_dropped_on_page({
               objekt: pocketObjektName(drag.objekt.collection),
               page: page + 1,
             })
           : m.binder_editor_drag_cancelled();
       }
-      return slot === undefined ||
-        (drag.kind === "pocket" && slot === drag.slot)
+      return slot === undefined || (drag.kind === "pocket" && slot === drag.slot)
         ? m.binder_editor_drag_cancelled()
         : m.binder_editor_drag_dropped({
             objekt: pocketObjektName(drag.objekt.collection),
@@ -264,12 +245,8 @@ export default function EditorDndContext({
           draggable: m.binder_editor_drag_instructions(),
         },
       }}
-      onDragStart={({ active }) =>
-        setDragging(readDragData(active.data.current) ?? null)
-      }
-      onDragOver={({ over }) =>
-        setOverPage(readDropPage(over?.data.current) !== undefined)
-      }
+      onDragStart={({ active }) => setDragging(readDragData(active.data.current) ?? null)}
+      onDragOver={({ over }) => setOverPage(readDropPage(over?.data.current) !== undefined)}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {
         setDragging(null);
@@ -278,11 +255,7 @@ export default function EditorDndContext({
     >
       {children}
 
-      <DragOverlay
-        dropAnimation={null}
-        modifiers={[liftOverPage]}
-        className="cursor-grabbing"
-      >
+      <DragOverlay dropAnimation={null} modifiers={[liftOverPage]} className="cursor-grabbing">
         {dragging !== null && (
           <div
             className={cn(
@@ -294,9 +267,7 @@ export default function EditorDndContext({
               {dragging.kind === "page" ? (
                 <PageThumbnail
                   layout={editor.binder.layout}
-                  pockets={pocketsByPage(editor.binder.entries).get(
-                    dragging.page,
-                  )}
+                  pockets={pocketsByPage(editor.binder.entries).get(dragging.page)}
                   className="bg-background"
                 />
               ) : (
@@ -331,13 +302,7 @@ function readDropPage(data: Data | undefined): number | undefined {
  * thumbnail and its ring stay in sight. A keyboard drag has no pointer and is
  * already centred on the thumbnail, so it's only lifted.
  */
-const liftOverPage: Modifier = ({
-  active,
-  activatorEvent,
-  draggingNodeRect,
-  over,
-  transform,
-}) => {
+const liftOverPage: Modifier = ({ active, activatorEvent, draggingNodeRect, over, transform }) => {
   if (
     draggingNodeRect === null ||
     readDropPage(over?.data.current) === undefined ||
@@ -345,25 +310,18 @@ const liftOverPage: Modifier = ({
   ) {
     return transform;
   }
-  const pointer =
-    activatorEvent === null ? null : getEventCoordinates(activatorEvent);
+  const pointer = activatorEvent === null ? null : getEventCoordinates(activatorEvent);
   const { left, top, width, height } = draggingNodeRect;
   return {
     ...transform,
     x: transform.x + (pointer === null ? 0 : pointer.x - left - width / 2),
-    y:
-      transform.y +
-      (pointer === null ? 0 : pointer.y - top - height / 2) -
-      height / 2,
+    y: transform.y + (pointer === null ? 0 : pointer.y - top - height / 2) - height / 2,
   };
 };
 
 function contains(rect: ClientRect, point: Coordinates) {
   return (
-    point.x >= rect.left &&
-    point.x <= rect.right &&
-    point.y >= rect.top &&
-    point.y <= rect.bottom
+    point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
   );
 }
 
@@ -390,8 +348,7 @@ function editorKeyboardCoordinates(
   const pages = readDragData(active?.data.current)?.kind === "page";
   const fromX = collisionRect.left + collisionRect.width / 2;
   const fromY = collisionRect.top + collisionRect.height / 2;
-  let target:
-    { left: number; top: number; width: number; height: number } | undefined;
+  let target: { left: number; top: number; width: number; height: number } | undefined;
   let best = Infinity;
 
   for (const container of droppableContainers.getEnabled()) {

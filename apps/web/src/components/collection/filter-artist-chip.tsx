@@ -4,9 +4,7 @@ import { m } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { validArtists } from "@apollo/cosmo/types/common";
 import FilterChip from "./filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "./single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "./single-select-list";
 
 type Props = {
   artist: CosmoFilters["artist"];
@@ -80,18 +78,6 @@ export default function ArtistFilterChip({
   );
 }
 
-export function ArtistLogo({
-  src,
-  className,
-}: {
-  src: string;
-  className?: string;
-}) {
-  return (
-    <img
-      src={src}
-      alt=""
-      className={cn("size-4 shrink-0 rounded-full", className)}
-    />
-  );
+export function ArtistLogo({ src, className }: { src: string; className?: string }) {
+  return <img src={src} alt="" className={cn("size-4 shrink-0 rounded-full", className)} />;
 }

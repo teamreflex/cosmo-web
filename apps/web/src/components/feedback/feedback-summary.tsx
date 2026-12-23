@@ -24,14 +24,12 @@ import RatingShareBar from "./rating-share-bar";
 
 const route = getRouteApi("/@{$username}/feedback");
 
-const eyebrow =
-  "text-xxs font-medium tracking-widest text-muted-foreground uppercase";
+const eyebrow = "text-xxs font-medium tracking-widest text-muted-foreground uppercase";
 
 // below this many ratings the bar draws one pip per rating
 const PIP_LIMIT = 50;
 
-const filterItem =
-  "h-11 gap-1.5 disabled:border-dashed aria-pressed:border-input";
+const filterItem = "h-11 gap-1.5 disabled:border-dashed aria-pressed:border-input";
 
 // sets feedback page filters in place of the current history entry, keeping the scroll
 function useSetFilter() {
@@ -78,12 +76,7 @@ export default function FeedbackSummary({
             {m.feedback_page_percent_none()}
           </span>
         ) : (
-          <span
-            className={cn(
-              "text-sm tabular-nums",
-              percentStyle(summary.percent),
-            )}
-          >
+          <span className={cn("text-sm tabular-nums", percentStyle(summary.percent))}>
             {m.feedback_badge_positive({
               percent: formatPercentPositive(summary.percent, locale),
             })}
@@ -102,13 +95,7 @@ export default function FeedbackSummary({
  * list to it. A rating nobody left stays in place, disabled, so the row
  * never shifts.
  */
-function RatingFilter({
-  summary,
-  value,
-}: {
-  summary: Summary;
-  value: FeedbackSearch["rating"];
-}) {
+function RatingFilter({ summary, value }: { summary: Summary; value: FeedbackSearch["rating"] }) {
   const setFilter = useSetFilter();
   const share = new Intl.NumberFormat(getLocale(), { style: "percent" });
   const pips = summary.total < PIP_LIMIT;
@@ -154,9 +141,7 @@ function RatingFilter({
             >
               <style.icon aria-hidden className={cn(count > 0 && style.text)} />
               <span className="max-sm:sr-only">{style.label()}</span>
-              <span className="font-mono tabular-nums">
-                {formatCount(count)}
-              </span>
+              <span className="font-mono tabular-nums">{formatCount(count)}</span>
               {!pips && (
                 <span className="font-mono text-muted-foreground tabular-nums max-sm:hidden">
                   {share.format(count / summary.total)}
@@ -176,23 +161,14 @@ const ratingItem = cn(filterItem, "sm:h-8 sm:px-2.5");
  * Below PIP_LIMIT ratings one pip per rating, so two ratings read as two
  * rather than as a full bar; from it, each rating's share of the width.
  */
-function RatingBar({
-  counts,
-  pips,
-}: {
-  counts: Summary["counts"];
-  pips: boolean;
-}) {
+function RatingBar({ counts, pips }: { counts: Summary["counts"]; pips: boolean }) {
   return pips ? (
     <div aria-hidden className="flex h-3 gap-0.75">
       {feedbackRatings.flatMap((rating) =>
         Array.from({ length: counts[rating] }, (_, i) => (
           <span
             key={`${rating}-${i}`}
-            className={cn(
-              "max-w-3.5 flex-1 rounded-xs",
-              ratingStyles[rating].bar,
-            )}
+            className={cn("max-w-3.5 flex-1 rounded-xs", ratingStyles[rating].bar)}
           />
         )),
       )}
@@ -208,13 +184,7 @@ function RatingBar({
  * the roles only read out, as there is nothing to narrow. A picked role
  * keeps the buttons, so the page can get back to all.
  */
-function RoleFilter({
-  summary,
-  value,
-}: {
-  summary: Summary;
-  value: FeedbackSearch["role"];
-}) {
+function RoleFilter({ summary, value }: { summary: Summary; value: FeedbackSearch["role"] }) {
   const setFilter = useSetFilter();
 
   if (ratedRoles(summary).length < 2 && value === "all") {
@@ -234,14 +204,9 @@ function RoleFilter({
               <span>{roleNames[role]()}</span>
               <span
                 aria-hidden
-                className={cn(
-                  "h-1.5 rounded-full",
-                  count === 0 ? "bg-muted" : "bg-foreground/80",
-                )}
+                className={cn("h-1.5 rounded-full", count === 0 ? "bg-muted" : "bg-foreground/80")}
               />
-              <span className="text-right font-mono tabular-nums">
-                {formatCount(count)}
-              </span>
+              <span className="text-right font-mono tabular-nums">{formatCount(count)}</span>
             </div>
           );
         })}
@@ -276,10 +241,7 @@ function RoleFilter({
           >
             {roleNames[role]()}
             <span
-              className={cn(
-                "font-mono tabular-nums",
-                role === "all" && "text-muted-foreground",
-              )}
+              className={cn("font-mono tabular-nums", role === "all" && "text-muted-foreground")}
             >
               {formatCount(counts[role])}
             </span>

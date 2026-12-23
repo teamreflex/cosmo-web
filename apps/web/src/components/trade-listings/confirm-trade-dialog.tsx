@@ -23,39 +23,20 @@ import {
   type TokenRefusalReason,
 } from "@/lib/universal/trade-listings";
 import { cn, track } from "@/lib/utils";
-import {
-  claimTerms,
-  type TradePart,
-  type TradeParts,
-} from "@apollo/trades/lifecycle";
+import { claimTerms, type TradePart, type TradeParts } from "@apollo/trades/lifecycle";
 import { amountSchema } from "@apollo/trades/payment";
 import { CLAIM_WINDOW, OFFER_WINDOW } from "@apollo/trades/timers";
 import { formatSerial, isEqual } from "@apollo/util";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import {
-  IconAlertTriangle,
-  IconClock,
-  IconRefresh,
-  IconX,
-} from "@tabler/icons-react";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { IconAlertTriangle, IconClock, IconRefresh, IconX } from "@tabler/icons-react";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 import TradingAs from "../trades/trading-as";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "../ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
 import { Spinner } from "../ui/spinner";
 import { Timestamp } from "../ui/timestamp";
 import type { Notice } from "./listing-status";
@@ -114,12 +95,13 @@ export default function ConfirmTradeDialog({
   const { data: accountName } = useSuspenseQuery({
     ...currentAccountQuery,
     select: (account) =>
-      account?.cosmoAccounts.find((link) => isEqual(link.address, address))
-        ?.username ?? null,
+      account?.cosmoAccounts.find((link) => isEqual(link.address, address))?.username ?? null,
   });
   const parts = optionParts(listing);
-  const { amount, setAmount, proposing, invalid, sent, ready, offers, endsAt } =
-    useOfferTerms(listing, snapshot);
+  const { amount, setAmount, proposing, invalid, sent, ready, offers, endsAt } = useOfferTerms(
+    listing,
+    snapshot,
+  );
 
   const claim = useMutation({
     mutationFn: (frozen: ConfirmSnapshot) =>
@@ -215,10 +197,7 @@ export default function ConfirmTradeDialog({
             {offers ? m.listing_detail_send_offer() : m.listing_confirm_title()}
           </DialogTitle>
           {/* on phones the account takes a line under the title */}
-          <TradingAs
-            name={accountName}
-            className="max-sm:order-last max-sm:basis-full"
-          />
+          <TradingAs name={accountName} className="max-sm:order-last max-sm:basis-full" />
           <DialogClose
             disabled={claim.isPending}
             render={
@@ -243,25 +222,18 @@ export default function ConfirmTradeDialog({
                     message={m.listing_confirm_lead}
                     inputs={{ poster }}
                     markup={{
-                      user: ({ children }) => (
-                        <span className="font-semibold">{children}</span>
-                      ),
+                      user: ({ children }) => <span className="font-semibold">{children}</span>,
                     }}
                   />
                 </DialogDescription>
               )}
 
               <section className="flex flex-col gap-2">
-                <Eyebrow tone="have">
-                  {giveHeadings[parts.to](giveCount)}
-                </Eyebrow>
+                <Eyebrow tone="have">{giveHeadings[parts.to](giveCount)}</Eyebrow>
                 {rows.map((row, index) => (
                   <Group
                     key={index}
-                    head={groupHead(
-                      row,
-                      (snapshot?.units ?? 0) * row.trade.count,
-                    )}
+                    head={groupHead(row, (snapshot?.units ?? 0) * row.trade.count)}
                     tokens={give[index] ?? []}
                   />
                 ))}
@@ -279,14 +251,10 @@ export default function ConfirmTradeDialog({
 
               <section className="flex flex-col gap-2">
                 {listing.units.kind === "buy" ? (
-                  <Eyebrow tone="want">
-                    {m.listing_detail_you_get_payment()}
-                  </Eyebrow>
+                  <Eyebrow tone="want">{m.listing_detail_you_get_payment()}</Eyebrow>
                 ) : (
                   <>
-                    <Eyebrow tone="want">
-                      {m.listing_detail_you_get({ count: get.length })}
-                    </Eyebrow>
+                    <Eyebrow tone="want">{m.listing_detail_you_get({ count: get.length })}</Eyebrow>
                     <Group tokens={get} />
                   </>
                 )}
@@ -303,12 +271,7 @@ export default function ConfirmTradeDialog({
               </section>
 
               {endsAt !== null && (
-                <WhatHappens
-                  offers={offers}
-                  poster={poster}
-                  parts={parts}
-                  endsAt={endsAt}
-                />
+                <WhatHappens offers={offers} poster={poster} parts={parts} endsAt={endsAt} />
               )}
             </div>
 
@@ -344,9 +307,7 @@ export default function ConfirmTradeDialog({
                   }}
                 >
                   <span className={cn(claim.isPending && "invisible")}>
-                    {offers
-                      ? m.listing_detail_send_offer()
-                      : m.listing_confirm_submit()}
+                    {offers ? m.listing_detail_send_offer() : m.listing_confirm_submit()}
                   </span>
                   {claim.isPending && <Spinner className="absolute" />}
                 </Button>
@@ -356,12 +317,7 @@ export default function ConfirmTradeDialog({
         ) : (
           <>
             <div className="px-5 py-4">
-              <FailureAlert
-                failure={failure}
-                poster={poster}
-                give={give.flat()}
-                get={get}
-              />
+              <FailureAlert failure={failure} poster={poster} give={give.flat()} get={get} />
             </div>
             <footer className="flex shrink-0 justify-end gap-2 border-t border-border bg-muted/30 px-5 py-3">
               <Button className="px-4 max-sm:h-11" onClick={close}>
@@ -395,10 +351,8 @@ function useOfferTerms(listing: ListingAt, snapshot: ConfirmSnapshot | null) {
    */
   const empty = amount.trim() === "" && offersAsking(listing);
   const proposed = proposing && !empty ? amountSchema.safeParse(amount) : null;
-  const terms =
-    proposed?.success === false ? null : claimTerms(listing, proposed?.data);
-  const offers =
-    terms === null ? snapshot?.offer === true : terms.kind === "offer";
+  const terms = proposed?.success === false ? null : claimTerms(listing, proposed?.data);
+  const offers = terms === null ? snapshot?.offer === true : terms.kind === "offer";
   const invalid = amount.trim() !== "" && proposed?.success === false;
   return {
     amount,
@@ -413,10 +367,7 @@ function useOfferTerms(listing: ListingAt, snapshot: ConfirmSnapshot | null) {
     endsAt:
       snapshot === null
         ? null
-        : new Date(
-            snapshot.frozenAt.getTime() +
-              (offers ? OFFER_WINDOW : CLAIM_WINDOW),
-          ),
+        : new Date(snapshot.frozenAt.getTime() + (offers ? OFFER_WINDOW : CLAIM_WINDOW)),
   };
 }
 
@@ -553,22 +504,12 @@ function OfferSteps({
   const hours = CLAIM_WINDOW / 3_600_000;
   const steps = [
     // the first step says what sending does, so it describes the dialog
-    <DialogDescription
-      key="answer"
-      render={<span />}
-      className="text-sm text-foreground"
-    >
+    <DialogDescription key="answer" render={<span />} className="text-sm text-foreground">
       <ParaglideMessage
-        message={
-          split === "pay"
-            ? m.listing_offer_step_answer_amount
-            : m.listing_offer_step_answer
-        }
+        message={split === "pay" ? m.listing_offer_step_answer_amount : m.listing_offer_step_answer}
         inputs={{ poster }}
         markup={{
-          user: ({ children }) => (
-            <span className="font-semibold">{children}</span>
-          ),
+          user: ({ children }) => <span className="font-semibold">{children}</span>,
         }}
       />
     </DialogDescription>,
@@ -589,10 +530,7 @@ function OfferSteps({
   return (
     <ol className="flex flex-col gap-2.5 rounded-lg bg-muted/50 px-3 py-3 text-sm leading-relaxed">
       {steps.map((step, index) => (
-        <li
-          key={index}
-          className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2.5"
-        >
+        <li key={index} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2.5">
           <span className="grid size-5 place-items-center rounded-full border border-border font-mono text-xxs tabular-nums">
             {index + 1}
           </span>
@@ -698,9 +636,7 @@ function FailureAlert({
         <Alert className="border-cosmo/40 text-cosmo-text">
           <IconRefresh />
           <AlertTitle>{m.listing_confirm_updated_title({ poster })}</AlertTitle>
-          <AlertDescription>
-            {m.listing_confirm_updated_body()}
-          </AlertDescription>
+          <AlertDescription>{m.listing_confirm_updated_body()}</AlertDescription>
         </Alert>
       );
     case "pick": {
@@ -722,9 +658,7 @@ function FailureAlert({
     case "token": {
       const { refusal } = failure;
       const token =
-        refusal === null
-          ? undefined
-          : give.find((shown) => shown.tokenId === refusal.tokenId);
+        refusal === null ? undefined : give.find((shown) => shown.tokenId === refusal.tokenId);
       return (
         <Alert variant="warning">
           <IconAlertTriangle />
@@ -756,8 +690,7 @@ function TokenTitle({
   unknown,
 }: {
   token: Shown | undefined;
-  message:
-    typeof m.listing_confirm_pick_title | typeof m.listing_confirm_token_title;
+  message: typeof m.listing_confirm_pick_title | typeof m.listing_confirm_token_title;
   unknown: string;
 }) {
   if (token === undefined || token.serial === null) return unknown;
@@ -766,9 +699,7 @@ function TokenTitle({
       message={message}
       inputs={{ objekt: token.name, serial: formatSerial(token.serial) }}
       markup={{
-        serial: ({ children }) => (
-          <span className="font-mono tabular-nums">{children}</span>
-        ),
+        serial: ({ children }) => <span className="font-mono tabular-nums">{children}</span>,
       }}
     />
   );

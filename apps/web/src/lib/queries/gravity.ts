@@ -19,8 +19,7 @@ export const activeGravitiesQuery = (artists?: string[]) =>
 export const paginatedGravitiesQuery = (artists?: string[]) =>
   infiniteQueryOptions({
     queryKey: ["gravities", "paginated", { artists }],
-    queryFn: ({ pageParam }) =>
-      $fetchPaginatedGravities({ data: { artists, cursor: pageParam } }),
+    queryFn: ({ pageParam }) => $fetchPaginatedGravities({ data: { artists, cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextStartAfter,
   });
@@ -31,8 +30,7 @@ export const paginatedGravitiesQuery = (artists?: string[]) =>
 export const gravityDetailsQuery = (artist: string, id: number) =>
   queryOptions({
     queryKey: ["gravity-details", artist, id],
-    queryFn: ({ signal }) =>
-      $fetchGravityDetails({ signal, data: { artist, id } }),
+    queryFn: ({ signal }) => $fetchGravityDetails({ signal, data: { artist, id } }),
   });
 
 export type GravityPollDetailsParams = {

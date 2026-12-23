@@ -28,10 +28,7 @@ import type {
   userFeedbackStats,
 } from "./schema";
 
-export type {
-  CosmoGravityType,
-  CosmoPollType,
-} from "@apollo/cosmo/types/gravity";
+export type { CosmoGravityType, CosmoPollType } from "@apollo/cosmo/types/gravity";
 
 export type CosmoAccount = typeof cosmoAccounts.$inferSelect;
 export type CosmoAccountChange = typeof cosmoAccountChanges.$inferSelect;
@@ -72,8 +69,7 @@ export type NewTradeNotification = Omit<
 
 // the actor added something you want to their have list, or wants something on yours
 export const listMatchNotificationTypes = ["trade_have", "trade_want"] as const;
-export type ListMatchNotificationType =
-  (typeof listMatchNotificationTypes)[number];
+export type ListMatchNotificationType = (typeof listMatchNotificationTypes)[number];
 
 // the trade values the enum holds ahead of the retired ones
 const tradeTypesBeforeRetired = [
@@ -91,10 +87,7 @@ const tradeTypesBeforeRetired = [
  * untransferable shows on the trade page instead. They stay in the enum until
  * a migration recreates it, because Postgres can't drop an enum value.
  */
-const retiredNotificationTypes = [
-  "trade_token_moved",
-  "trade_token_untransferable",
-] as const;
+const retiredNotificationTypes = ["trade_token_moved", "trade_token_untransferable"] as const;
 
 // the rest of the trade values, which end the enum, so a new one goes last here
 const tradeTypesAfterRetired = [
@@ -143,15 +136,12 @@ export type CosmoLinkAudit = typeof cosmoLinkAudit.$inferSelect;
 export type TradeOffer = typeof tradeOffers.$inferSelect;
 export type TradeOfferItem = typeof tradeOfferItems.$inferSelect;
 export type TradeListingWant = typeof tradeListingWants.$inferSelect;
-export type TradeListingWantOption =
-  typeof tradeListingWantOptions.$inferSelect;
+export type TradeListingWantOption = typeof tradeListingWantOptions.$inferSelect;
 export type NewTradeOfferItem = typeof tradeOfferItems.$inferInsert;
 export type NewTradeListingWant = typeof tradeListingWants.$inferInsert;
 export type TradeListingWantRange = typeof tradeListingWantRanges.$inferSelect;
-export type NewTradeListingWantRange =
-  typeof tradeListingWantRanges.$inferInsert;
-export type NewTradeListingWantOption =
-  typeof tradeListingWantOptions.$inferInsert;
+export type NewTradeListingWantRange = typeof tradeListingWantRanges.$inferInsert;
+export type NewTradeListingWantOption = typeof tradeListingWantOptions.$inferInsert;
 export type TradeMessage = typeof tradeMessages.$inferSelect;
 export type ReportMessage = typeof reportMessages.$inferSelect;
 export type TradeFeedback = typeof tradeFeedback.$inferSelect;
@@ -209,35 +199,17 @@ export const eventTypes = {
   },
 } as const;
 // SAFETY: Object.keys of a closed const object yields its literal keys
-export const eventTypeKeys = Object.keys(
-  eventTypes,
-) as (keyof typeof eventTypes)[];
+export const eventTypeKeys = Object.keys(eventTypes) as (keyof typeof eventTypes)[];
 export type EventTypeKey = (typeof eventTypeKeys)[number];
 
-export const reportTargetTypes = [
-  "user",
-  "message",
-  "feedback",
-  "trade",
-] as const;
+export const reportTargetTypes = ["user", "message", "feedback", "trade"] as const;
 export type ReportTargetType = (typeof reportTargetTypes)[number];
 
 // open and escalated count as open for the one-report-per-target rule
-export const reportStatuses = [
-  "open",
-  "escalated",
-  "resolved",
-  "dismissed",
-] as const;
+export const reportStatuses = ["open", "escalated", "resolved", "dismissed"] as const;
 export type ReportStatus = (typeof reportStatuses)[number];
 
-export const reportReasons = [
-  "scam",
-  "harassment",
-  "impersonation",
-  "spam",
-  "other",
-] as const;
+export const reportReasons = ["scam", "harassment", "impersonation", "spam", "other"] as const;
 export type ReportReason = (typeof reportReasons)[number];
 
 // why a party opened a dispute on a trade
@@ -330,11 +302,7 @@ export type CosmoLinkEvent = (typeof cosmoLinkEvents)[number];
  * Why a COSMO link changed: the user proved control through the COSMO bio,
  * deleted their account, or unlinked the COSMO account themselves.
  */
-export const cosmoLinkReasons = [
-  "verified",
-  "account-deleted",
-  "user-unlinked",
-] as const;
+export const cosmoLinkReasons = ["verified", "account-deleted", "user-unlinked"] as const;
 export type CosmoLinkReason = (typeof cosmoLinkReasons)[number];
 
 /**
@@ -428,10 +396,7 @@ export const tradeStatuses = [
 export type TradeStatus = (typeof tradeStatuses)[number];
 
 // a trade whose tokens are reserved, which blocks either party's deletion
-export const liveTradeStatuses = [
-  "accepted",
-  "disputed",
-] as const satisfies readonly TradeStatus[];
+export const liveTradeStatuses = ["accepted", "disputed"] as const satisfies readonly TradeStatus[];
 
 export type LiveTradeStatus = (typeof liveTradeStatuses)[number];
 
@@ -505,11 +470,7 @@ export const feedbackRoles = ["buyer", "seller", "trader"] as const;
 export type FeedbackRole = (typeof feedbackRoles)[number];
 
 // how a listing with a payment side takes offers
-export const listingOfferModes = [
-  "price_or_offer",
-  "price_only",
-  "offer_only",
-] as const;
+export const listingOfferModes = ["price_or_offer", "price_only", "offer_only"] as const;
 export type ListingOfferMode = (typeof listingOfferModes)[number];
 
 export const paymentMethods = [

@@ -69,8 +69,7 @@ const keyedUpstreams = [
   {
     id: "chainstack",
     key: process.env.CHAINSTACK_API_KEY,
-    endpoint: (key: string) =>
-      `https://base-mainnet.core.chainstack.com/${key}`,
+    endpoint: (key: string) => `https://base-mainnet.core.chainstack.com/${key}`,
     tags: ["tier:paid"],
     evm: { getLogsAutoSplittingRangeThreshold: 10000 },
   },
@@ -85,15 +84,13 @@ const keyedUpstreams = [
   {
     id: "coinbase",
     key: process.env.COINBASE_API_KEY,
-    endpoint: (key: string) =>
-      `https://api.developer.coinbase.com/rpc/v1/base/${key}`,
+    endpoint: (key: string) => `https://api.developer.coinbase.com/rpc/v1/base/${key}`,
     tags: ["tier:fallback"],
   },
   {
     id: "drpc",
     key: process.env.DRPC_API_KEY,
-    endpoint: (key: string) =>
-      `https://lb.drpc.org/ogrpc?network=base&dkey=${key}`,
+    endpoint: (key: string) => `https://lb.drpc.org/ogrpc?network=base&dkey=${key}`,
     tags: ["tier:fallback"],
     // the free plan answers eth_getLogs over 100 blocks at most
     ignoreMethods: ["eth_getLogs"],

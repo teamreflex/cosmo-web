@@ -118,10 +118,7 @@ const refuse = (reason: TransitionRefusal): TransitionResult => ({
  * An accepted trade completes once every token has arrived and every payment is confirmed, which an
  * extend checks too.
  */
-export function transition(
-  trade: TradeState,
-  event: TradeEvent,
-): TransitionResult {
+export function transition(trade: TradeState, event: TradeEvent): TransitionResult {
   switch (event.type) {
     case "accept":
     case "decline":
@@ -169,10 +166,7 @@ export function partyAction(
   if (result.ok && event.type === "cancel" && facts.arrived) {
     return refuse("already_started");
   }
-  if (
-    (event.type === "request_cancel" || event.type === "agree_cancel") &&
-    facts.arrived
-  ) {
+  if ((event.type === "request_cancel" || event.type === "agree_cancel") && facts.arrived) {
     return { ok: false, reason: "transfer_pending" };
   }
   return result;
@@ -210,11 +204,7 @@ export function cancelRequestOf(trade: TradeState): TradeSide | null {
 
 // whether a change left a trade live and cleared the request to cancel waiting on it, which an ending does with its status instead
 export function cancelRequestCleared(before: TradeState, after: TradeState) {
-  return (
-    cancelRequestOf(before) !== null &&
-    isLiveTrade(after) &&
-    after.cancelRequest === null
-  );
+  return cancelRequestOf(before) !== null && isLiveTrade(after) && after.cancelRequest === null;
 }
 
 /**
@@ -234,10 +224,7 @@ export function cancelMode(
   return null;
 }
 
-type EventOf<TType extends TradeEvent["type"]> = Extract<
-  TradeEvent,
-  { type: TType }
->;
+type EventOf<TType extends TradeEvent["type"]> = Extract<TradeEvent, { type: TType }>;
 
 /**
  * A party's answer to a pending offer: the side that didn't propose it accepts, declines or
@@ -251,10 +238,7 @@ function answerOffer(
 ): TransitionResult {
   const { from, to } = offerTransition(event.type);
   if (trade.status !== from) return refuse("wrong_status");
-  if (
-    event.by !==
-    (event.type === "withdraw" ? trade.proposedBy : otherSide(trade.proposedBy))
-  ) {
+  if (event.by !== (event.type === "withdraw" ? trade.proposedBy : otherSide(trade.proposedBy))) {
     return refuse("wrong_party");
   }
   return {
@@ -275,9 +259,7 @@ function answerOffer(
  */
 function updateItem(
   { status, items }: TradeState,
-  event: EventOf<
-    "transfer" | "accept_substitute" | "mark_paid" | "confirm_payment"
-  >,
+  event: EventOf<"transfer" | "accept_substitute" | "mark_paid" | "confirm_payment">,
 ): TransitionResult {
   if (status !== "accepted" && status !== "disputed") {
     return refuse("wrong_status");
@@ -289,18 +271,12 @@ function updateItem(
     case "transfer":
       if (item?.kind !== "objekt") return refuse("no_such_item");
       if (item.transferred) return refuse("already_done");
-      return settle(
-        status,
-        items.with(event.item, { ...item, transferred: true }),
-      );
+      return settle(status, items.with(event.item, { ...item, transferred: true }));
     case "accept_substitute":
       if (item?.kind !== "objekt") return refuse("no_such_item");
       if (event.by === item.sender) return refuse("wrong_party");
       if (item.transferred) return refuse("already_done");
-      return settle(
-        status,
-        items.with(event.item, { ...item, transferred: true }),
-      );
+      return settle(status, items.with(event.item, { ...item, transferred: true }));
     case "mark_paid":
       if (item?.kind !== "payment") return refuse("no_such_item");
       if (event.by !== item.sender) return refuse("wrong_party");
@@ -317,10 +293,7 @@ function updateItem(
       if (item?.kind !== "payment") return refuse("no_such_item");
       if (event.by === item.sender) return refuse("wrong_party");
       if (item.stage === "confirmed") return refuse("already_done");
-      return settle(
-        status,
-        items.with(event.item, { ...item, stage: "confirmed" }),
-      );
+      return settle(status, items.with(event.item, { ...item, stage: "confirmed" }));
   }
 }
 
@@ -347,9 +320,7 @@ function endEarly(
       if (
         items.some(
           (item) =>
-            item.kind === "payment" &&
-            item.sender !== event.by &&
-            item.stage !== "confirmed",
+            item.kind === "payment" && item.sender !== event.by && item.stage !== "confirmed",
         )
       ) {
         return refuse("payment_due");
@@ -402,18 +373,13 @@ function endEarly(
  */
 function askToCancel(
   trade: TradeState,
-  event: EventOf<
-    "request_cancel" | "withdraw_cancel" | "decline_cancel" | "agree_cancel"
-  >,
+  event: EventOf<"request_cancel" | "withdraw_cancel" | "decline_cancel" | "agree_cancel">,
 ): TransitionResult {
   if (!isLiveTrade(trade)) return refuse("wrong_status");
   const { status, items, cancelRequest } = trade;
   if (event.type === "request_cancel") {
     if (cancelRequest !== null) return refuse("cancel_requested");
-    if (
-      status === "accepted" &&
-      endEarly(trade, { type: "cancel", by: event.by }).ok
-    ) {
+    if (status === "accepted" && endEarly(trade, { type: "cancel", by: event.by }).ok) {
       return refuse("cancel_not_needed");
     }
     return { ok: true, trade: { status, cancelRequest: event.by, items } };
@@ -464,10 +430,7 @@ function resolveAsStaff(
  * its status, since staff resolve it. Either way a request to cancel made
  * before the change is cleared.
  */
-function settle(
-  status: LiveTradeStatus,
-  items: readonly TradeItemState[],
-): TransitionResult {
+function settle(status: LiveTradeStatus, items: readonly TradeItemState[]): TransitionResult {
   return {
     ok: true,
     trade:
@@ -503,8 +466,7 @@ export function isDelivered(item: TradeItemState) {
 export type DeadlineOwed = "objekts" | "payment" | "both";
 
 export function owedAtDeadline(items: readonly TradeItemState[]): DeadlineOwed {
-  const owes = (kind: TradeItemKind) =>
-    items.some((item) => item.kind === kind && !isDone(item));
+  const owes = (kind: TradeItemKind) => items.some((item) => item.kind === kind && !isDone(item));
   const objekts = owes("objekt");
   const payment = owes("payment");
   if (objekts && payment) return "both";
@@ -527,9 +489,7 @@ function owingSides(items: readonly TradeItemState[]): TradeSide[] {
  * as its reporter. Null when both sides still owe something, or neither
  * does.
  */
-export function waitingSide(
-  items: readonly TradeItemState[],
-): TradeSide | null {
+export function waitingSide(items: readonly TradeItemState[]): TradeSide | null {
   const [owing, ...rest] = owingSides(items);
   return owing !== undefined && rest.length === 0 ? otherSide(owing) : null;
 }
@@ -545,9 +505,7 @@ export function otherSide(side: TradeSide): TradeSide {
  * claim or a listing is (trade_offers_proposed_chk), so callers pass the
  * offers they read as pending.
  */
-export function proposerId(
-  row: Pick<TradeOffer, "id" | "fromUserId" | "toUserId" | "proposedBy">,
-) {
+export function proposerId(row: Pick<TradeOffer, "id" | "fromUserId" | "toUserId" | "proposedBy">) {
   if (row.proposedBy === null) {
     throw new Error(`offer ${row.id} has no proposed_by`);
   }
@@ -570,9 +528,7 @@ function tradePart(sends: boolean, pays: boolean): TradePart {
 }
 
 // each side's part (TradePart) in a trade, from its items
-export function tradeParts(
-  items: readonly { kind: TradeItemKind; sender: TradeSide }[],
-) {
+export function tradeParts(items: readonly { kind: TradeItemKind; sender: TradeSide }[]) {
   const part = (side: TradeSide) =>
     tradePart(
       items.some((item) => item.kind === "objekt" && item.sender === side),
@@ -604,17 +560,14 @@ export function listingParts(option: {
  * its pool objekts per unit, and a buy listing, which offers no objekts,
  * pays for up to `maxUnits` units in all.
  */
-export type ListingUnits =
-  { kind: "pool"; unitSize: number } | { kind: "buy"; maxUnits: number };
+export type ListingUnits = { kind: "pool"; unitSize: number } | { kind: "buy"; maxUnits: number };
 
 /**
  * A listing's units (ListingUnits) from its row. Throws on a row with
  * neither or both, which only a trade is (trade_offers_unit_size_chk), so
  * callers pass listings.
  */
-export function listingUnits(
-  row: Pick<TradeOffer, "id" | "unitSize" | "maxUnits">,
-): ListingUnits {
+export function listingUnits(row: Pick<TradeOffer, "id" | "unitSize" | "maxUnits">): ListingUnits {
   if (row.unitSize !== null && row.maxUnits === null) {
     return { kind: "pool", unitSize: row.unitSize };
   }
@@ -646,8 +599,7 @@ export function editUnitsRefusal(
   if ((held.live || held.completed) && held.units.kind !== next.kind) {
     return "kind_fixed";
   }
-  return next.kind === "buy" &&
-    (next.maxUnits < held.taken || next.maxUnits <= held.completedUnits)
+  return next.kind === "buy" && (next.maxUnits < held.taken || next.maxUnits <= held.completedUnits)
     ? "units_taken"
     : null;
 }
@@ -680,8 +632,7 @@ export function nextStep(
     case "accepted": {
       if (facts.deadlinePassed) return null;
       const count = state.items.filter(
-        (item) =>
-          item.kind === "objekt" && item.sender === side && !item.transferred,
+        (item) => item.kind === "objekt" && item.sender === side && !item.transferred,
       ).length;
       if (count > 0) return { kind: "send", count };
       const payment = state.items.find((item) => item.kind === "payment");
@@ -750,10 +701,7 @@ const listingTransitions = {
   withdraw: { from: ["open"], to: "withdrawn" },
   break: { from: ["open"], to: "broken" },
   remove: { from: ["open"], to: "removed" },
-} as const satisfies Record<
-  ListingEvent,
-  { from: readonly ListingStatus[]; to: ListingStatus }
->;
+} as const satisfies Record<ListingEvent, { from: readonly ListingStatus[]; to: ListingStatus }>;
 
 /**
  * The statuses an event leaves from and the one it moves to, for guarded
@@ -839,9 +787,7 @@ export function claimTerms(
   },
   proposed: number | undefined,
 ): ClaimTerms | null {
-  const kind = listing.wants.some((want) => want.kind === "range")
-    ? "offer"
-    : "claim";
+  const kind = listing.wants.some((want) => want.kind === "range") ? "offer" : "claim";
   const { payment } = listing;
   if (payment === null) {
     return proposed === undefined ? { kind, payment: null } : null;
@@ -853,17 +799,13 @@ export function claimTerms(
   });
   switch (payment.mode) {
     case "price_only":
-      return proposed === undefined
-        ? { kind, payment: at(payment.amount) }
-        : null;
+      return proposed === undefined ? { kind, payment: at(payment.amount) } : null;
     case "price_or_offer":
       return proposed === undefined || proposed === payment.amount
         ? { kind, payment: at(payment.amount) }
         : { kind: "offer", payment: at(proposed) };
     case "offer_only":
-      return proposed === undefined
-        ? null
-        : { kind: "offer", payment: at(proposed) };
+      return proposed === undefined ? null : { kind: "offer", payment: at(proposed) };
   }
 }
 
@@ -905,10 +847,7 @@ export function tradeListings(
  * poster, so either way the pool loses exactly the one copy given.
  */
 export function leavingPicks(
-  items: readonly Pick<
-    TradeOfferItem,
-    "listingId" | "tokenId" | "substituteTokenId"
-  >[],
+  items: readonly Pick<TradeOfferItem, "listingId" | "tokenId" | "substituteTokenId">[],
   pooled: readonly Pick<TradeOfferItem, "offerId" | "tokenId">[],
 ): [string, number[]][] {
   return [
@@ -916,10 +855,7 @@ export function leavingPicks(
       items.filter(
         ({ listingId, substituteTokenId }) =>
           substituteTokenId === null ||
-          !pooled.some(
-            (row) =>
-              row.offerId === listingId && row.tokenId === substituteTokenId,
-          ),
+          !pooled.some((row) => row.offerId === listingId && row.tokenId === substituteTokenId),
       ),
     ),
   ].filter(([, tokenIds]) => tokenIds.length > 0);
@@ -929,18 +865,13 @@ export function leavingPicks(
  * The listing a trade came from, a claim or an offer on it, which every
  * item from its pool names, or null for a direct offer.
  */
-export function tradeListingId(
-  items: readonly Pick<TradeOfferItem, "listingId">[],
-) {
+export function tradeListingId(items: readonly Pick<TradeOfferItem, "listingId">[]) {
   return items.find((item) => item.listingId !== null)?.listingId ?? null;
 }
 
 // a stored item as transitions take it (TradeItemState)
 export function tradeItemState(
-  item: Pick<
-    TradeOfferItem,
-    "kind" | "sender" | "transferredAt" | "markedPaidAt" | "confirmedAt"
-  >,
+  item: Pick<TradeOfferItem, "kind" | "sender" | "transferredAt" | "markedPaidAt" | "confirmedAt">,
 ): TradeItemState {
   if (item.kind === "objekt") {
     return {
@@ -953,11 +884,7 @@ export function tradeItemState(
     kind: "payment",
     sender: item.sender,
     stage:
-      item.confirmedAt !== null
-        ? "confirmed"
-        : item.markedPaidAt === null
-          ? "unpaid"
-          : "marked",
+      item.confirmedAt !== null ? "confirmed" : item.markedPaidAt === null ? "unpaid" : "marked",
   };
 }
 
@@ -971,18 +898,10 @@ export function tradeItemState(
  * a listing.
  */
 export function tradeState(
-  row: Pick<
-    TradeOffer,
-    "status" | "cancelledBy" | "proposedBy" | "cancelRequestedBy"
-  >,
+  row: Pick<TradeOffer, "status" | "cancelledBy" | "proposedBy" | "cancelRequestedBy">,
   rows: readonly Pick<
     TradeOfferItem,
-    | "kind"
-    | "sender"
-    | "listingId"
-    | "transferredAt"
-    | "markedPaidAt"
-    | "confirmedAt"
+    "kind" | "sender" | "listingId" | "transferredAt" | "markedPaidAt" | "confirmedAt"
   >[],
 ): TradeState {
   const items = rows.map(tradeItemState);
@@ -995,10 +914,7 @@ export function tradeState(
       return { status: row.status, cancelledBy: row.cancelledBy, items };
     case "pending": {
       const fromListing = tradeListingId(rows) !== null;
-      if (
-        row.proposedBy === "from" ||
-        (row.proposedBy === "to" && fromListing)
-      ) {
+      if (row.proposedBy === "from" || (row.proposedBy === "to" && fromListing)) {
         return { status: row.status, proposedBy: row.proposedBy, items };
       }
       throw new Error(

@@ -10,10 +10,7 @@ import {
 } from "../functions/core";
 import { accountDeletionQuery, cosmoUnlinkKey } from "./account";
 import { feedbackPrefix } from "./feedback";
-import {
-  notificationsListQuery,
-  unreadNotificationsQuery,
-} from "./notifications";
+import { notificationsListQuery, unreadNotificationsQuery } from "./notifications";
 import { pinsKey } from "./profile";
 import { tradeListingKey } from "./trade-listings";
 import { tradesKey } from "./trades";
@@ -79,12 +76,7 @@ export async function refetchLinks(
   await queryClient.invalidateQueries({
     queryKey: currentAccountQuery.queryKey,
   });
-  for (const queryKey of [
-    targetAccountKey,
-    feedbackPrefix,
-    pinsKey,
-    tradeListingKey,
-  ]) {
+  for (const queryKey of [targetAccountKey, feedbackPrefix, pinsKey, tradeListingKey]) {
     await queryClient.invalidateQueries({ queryKey });
   }
   await router.invalidate();
@@ -97,8 +89,7 @@ export const targetAccountQuery = (identifier: string) => {
   const lower = identifier.toLowerCase();
   return queryOptions({
     queryKey: [...targetAccountKey, lower],
-    queryFn: ({ signal }) =>
-      $fetchTargetAccount({ signal, data: { identifier: lower } }),
+    queryFn: ({ signal }) => $fetchTargetAccount({ signal, data: { identifier: lower } }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -122,9 +113,7 @@ export const artistsQuery = queryOptions({
     return {
       artists: data.artists,
       // every artist list in the app derives from this one, so they all share its order
-      artistList: Object.values(data.artists).toSorted(
-        (a, b) => a.comoTokenId - b.comoTokenId,
-      ),
+      artistList: Object.values(data.artists).toSorted((a, b) => a.comoTokenId - b.comoTokenId),
       members: memberMap,
     };
   },

@@ -25,9 +25,7 @@ const noLocks: number[] = [];
  * user shows none.
  */
 export function useProfileLocks() {
-  return useProfileTarget((target) =>
-    target.user ? target.lockedObjekts : noLocks,
-  );
+  return useProfileTarget((target) => (target.user ? target.lockedObjekts : noLocks));
 }
 
 /**
@@ -36,8 +34,7 @@ export function useProfileLocks() {
  */
 export function useLockedObjekt(tokenId: number) {
   return useProfileTarget(
-    (target) =>
-      target.user !== undefined && target.lockedObjekts.includes(tokenId),
+    (target) => target.user !== undefined && target.lockedObjekts.includes(tokenId),
   );
 }
 
@@ -69,9 +66,7 @@ export function usePinnedObjekt(tokenId: number) {
   const { data } = useSuspenseQuery({
     ...pinsOptions,
     select: (pins) =>
-      pins.some(
-        (pin) => pin.kind === "objekt" && pin.objekt.objekt.tokenId === tokenId,
-      ),
+      pins.some((pin) => pin.kind === "objekt" && pin.objekt.objekt.tokenId === tokenId),
   });
   return hasUser && data;
 }

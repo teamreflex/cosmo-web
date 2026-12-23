@@ -61,11 +61,7 @@ export function Chip({
       )}
     >
       {image !== undefined && (
-        <img
-          src={image}
-          alt=""
-          className={cn("shrink-0 rounded-full", sizes[size].image)}
-        />
+        <img src={image} alt="" className={cn("shrink-0 rounded-full", sizes[size].image)} />
       )}
       {lead}
       <span className="min-w-0 truncate">{children}</span>
@@ -108,13 +104,8 @@ export function SlipChipItem({
       return <SeasonsChip size="sm" seasons={chip.seasons} />;
     case "value":
       return (
-        <Chip
-          size="sm"
-          className={cn(chip.column === "collectionNo" && "font-mono")}
-        >
-          {chip.column === "onOffline"
-            ? onOfflineLabel(chip.value)
-            : chip.value}
+        <Chip size="sm" className={cn(chip.column === "collectionNo" && "font-mono")}>
+          {chip.column === "onOffline" ? onOfflineLabel(chip.value) : chip.value}
         </Chip>
       );
     case "values":
@@ -175,9 +166,7 @@ function CollectionCard({
         />
       )}
       <span className="font-mono text-xxs leading-none text-muted-foreground tabular-nums">
-        {serial === null
-          ? collectionNumber(collection, attributes)
-          : formatSerial(serial)}
+        {serial === null ? collectionNumber(collection, attributes) : formatSerial(serial)}
       </span>
     </li>
   );
@@ -204,9 +193,7 @@ function CollectionChip({
     <Chip
       size="sm"
       image={member?.profileImageUrl}
-      style={
-        member === undefined ? undefined : { "--tint": member.primaryColorHex }
-      }
+      style={member === undefined ? undefined : { "--tint": member.primaryColorHex }}
       // a long name gives way on a line kept from wrapping, down to its picture and a letter or two
       className={cn("min-w-10 shrink", member !== undefined && memberTint)}
     >
@@ -217,28 +204,19 @@ function CollectionChip({
         </span>
       )}
       {copies > 1 && (
-        <span className="ms-1.5 font-mono text-muted-foreground tabular-nums">
-          ×{copies}
-        </span>
+        <span className="ms-1.5 font-mono text-muted-foreground tabular-nums">×{copies}</span>
       )}
     </Chip>
   );
 }
 
 // a member's chip: bordered and washed in their colour, set as --tint
-const memberTint =
-  "border-(--tint)/60 bg-[color-mix(in_oklab,var(--tint)_14%,var(--color-card))]";
+const memberTint = "border-(--tint)/60 bg-[color-mix(in_oklab,var(--tint)_14%,var(--color-card))]";
 
 /**
  * A group as its logo and name, bordered in its colour.
  */
-export function ArtistChip({
-  size,
-  artist,
-}: {
-  size: ChipSize;
-  artist: string;
-}) {
+export function ArtistChip({ size, artist }: { size: ChipSize; artist: string }) {
   const { getArtist } = useArtists();
   const valid = toUiArtist(artist);
   const group = valid === undefined ? undefined : getArtist(valid);
@@ -260,13 +238,7 @@ export function ArtistChip({
 /**
  * A member as their picture and name, in their colour.
  */
-export function MemberChip({
-  size,
-  member,
-}: {
-  size: ChipSize;
-  member: string;
-}) {
+export function MemberChip({ size, member }: { size: ChipSize; member: string }) {
   const { getMember } = useArtists();
   const found = getMember(member);
   return found === undefined ? (
@@ -287,13 +259,7 @@ export function MemberChip({
  * Seasons as their colours' dots, overlapping, and the season's name, or
  * how many there are.
  */
-export function SeasonsChip({
-  size,
-  seasons,
-}: {
-  size: ChipSize;
-  seasons: readonly string[];
-}) {
+export function SeasonsChip({ size, seasons }: { size: ChipSize; seasons: readonly string[] }) {
   const [only] = seasons;
   return (
     <Chip
@@ -323,19 +289,11 @@ export function SeasonsChip({
  * A payment as its price, "$3.00", or a buy listing's price for each unit,
  * "$3.00 each", with whether it takes offers.
  */
-function PaymentChip({
-  payment,
-  perUnit,
-}: {
-  payment: ListingPayment;
-  perUnit: boolean;
-}) {
+function PaymentChip({ payment, perUnit }: { payment: ListingPayment; perUnit: boolean }) {
   return (
     <Chip
       size="sm"
-      lead={
-        <IconCash aria-hidden className="size-3.5 shrink-0 text-emerald-500" />
-      }
+      lead={<IconCash aria-hidden className="size-3.5 shrink-0 text-emerald-500" />}
       className="pl-1.5"
     >
       {perUnit && payment.amount !== null

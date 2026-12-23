@@ -15,9 +15,7 @@ const isObjektTransferable = ABI_OBJEKT.functions.isObjektTransferable;
 const aggregate3 = func(
   "0x82ad56cb",
   {
-    calls: array(
-      struct({ target: address, allowFailure: bool, callData: bytes }),
-    ),
+    calls: array(struct({ target: address, allowFailure: bool, callData: bytes })),
   },
   array(struct({ success: bool, returnData: bytes })),
 );
@@ -62,10 +60,7 @@ export async function readTransferability(
       if (result === undefined) {
         throw new Error(`no result for token ${tokenId}`);
       }
-      transferability.set(
-        tokenId,
-        isObjektTransferable.decodeResult(result.returnData),
-      );
+      transferability.set(tokenId, isObjektTransferable.decodeResult(result.returnData));
     }
     return transferability;
   } catch (cause) {

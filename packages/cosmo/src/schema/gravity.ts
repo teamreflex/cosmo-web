@@ -47,11 +47,7 @@ const BodyItemSchema = Schema.Union([
   CosmoBodyVideoSchema,
 ]);
 
-const pollCommonFields = <
-  T extends "single-poll" | "combination-poll" | "unit-poll",
->(
-  type: T,
-) => ({
+const pollCommonFields = <T extends "single-poll" | "combination-poll" | "unit-poll">(type: T) => ({
   id: Schema.Number,
   artist: ValidArtistSchema,
   // the oldest polls predate artistId and the localized titles
@@ -196,9 +192,7 @@ export const GravityCommonFieldsSchema = Schema.Struct({
 
 export const PastGravitySchema = Schema.Struct({
   ...GravityCommonFieldsSchema.fields,
-  polls: Schema.mutable(
-    Schema.Array(Schema.Union([PollFinalizedSchema, PollUnfinalizedSchema])),
-  ),
+  polls: Schema.mutable(Schema.Array(Schema.Union([PollFinalizedSchema, PollUnfinalizedSchema]))),
   result: Schema.Struct({
     totalComoUsed: Schema.Number,
     resultImageUrl: Schema.NullOr(Schema.String),
@@ -228,10 +222,7 @@ export const UpcomingGravitySchema = Schema.Struct({
 
 // past first: a past gravity also matches the upcoming shape, which would
 // silently drop its result/leaderboard fields
-export const GravitySchema = Schema.Union([
-  PastGravitySchema,
-  UpcomingGravitySchema,
-]);
+export const GravitySchema = Schema.Union([PastGravitySchema, UpcomingGravitySchema]);
 
 export const GravityResponseSchema = Schema.Struct({ gravity: GravitySchema });
 
@@ -267,9 +258,7 @@ export const SinglePollViewMetadataSchema = Schema.Struct({
   selectedContent: Schema.mutable(Schema.Array(PollViewSelectedContentSchema)),
   choiceViewType: Schema.Literals(["vertical", "horizontal"]),
   // absent on polygon-era polls
-  selectContent: Schema.optional(
-    Schema.mutable(Schema.Array(PollViewSelectedContentSchema)),
-  ),
+  selectContent: Schema.optional(Schema.mutable(Schema.Array(PollViewSelectedContentSchema))),
 });
 
 // combination polls (the 2022-2023 grand gravities) use a slot-based view
@@ -322,9 +311,7 @@ export const UnitPollViewMetadataSchema = Schema.Struct({
   memberImages: Schema.Record(Schema.String, Schema.String),
 });
 
-const pollChoicesCommonFields = <
-  T extends "single-poll" | "combination-poll" | "unit-poll",
->(
+const pollChoicesCommonFields = <T extends "single-poll" | "combination-poll" | "unit-poll">(
   type: T,
 ) => ({
   id: Schema.Number,
@@ -367,9 +354,7 @@ export const PollChoicesSchema = Schema.Union([
   Schema.Struct({
     ...pollChoicesCommonFields("combination-poll"),
     pollViewMetadata: CombinationPollViewMetadataSchema,
-    choices: Schema.mutable(
-      Schema.Array(Schema.Union([PollChoiceSchema, PollChoicePairSchema])),
-    ),
+    choices: Schema.mutable(Schema.Array(Schema.Union([PollChoiceSchema, PollChoicePairSchema]))),
   }),
   Schema.Struct({
     ...pollChoicesCommonFields("unit-poll"),

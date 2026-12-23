@@ -1,9 +1,5 @@
 import { staffMiddleware } from "@/lib/server/middlewares";
-import {
-  actOnTrade,
-  completeAsStaff,
-  remindTradeParty,
-} from "@/lib/server/staff-trades.server";
+import { actOnTrade, completeAsStaff, remindTradeParty } from "@/lib/server/staff-trades.server";
 import {
   fetchMarketActivity,
   fetchMarketSummary,
@@ -52,15 +48,10 @@ export const $staffCompleteTrade = createServerFn({ method: "POST" })
   .validator(staffTradeInputSchema)
   .handler(async ({ data, context }) => {
     const staffId = context.session.user.id;
-    return actOnTrade(
-      staffId,
-      data,
-      { type: "staff_complete" },
-      async (tx, trade, users, next) => {
-        await completeAsStaff(tx, trade, users, next, data.note);
-        return { action: "trade:complete" };
-      },
-    );
+    return actOnTrade(staffId, data, { type: "staff_complete" }, async (tx, trade, users, next) => {
+      await completeAsStaff(tx, trade, users, next, data.note);
+      return { action: "trade:complete" };
+    });
   });
 
 /**
@@ -73,29 +64,21 @@ export const $staffCancelTrade = createServerFn({ method: "POST" })
   .validator(staffTradeInputSchema)
   .handler(async ({ data, context }) => {
     const staffId = context.session.user.id;
-    return actOnTrade(
-      staffId,
-      data,
-      { type: "staff_cancel" },
-      async (tx, trade, users, next) => {
-        await endTrade(tx, trade, next, users);
-        await insertTradeEvent(tx, trade.id, {
-          type: "cancelled",
-          by: "staff",
-          note: data.note,
-        });
-        await notifyUsers(tx, users, {
-          type:
-            trade.state.status === "disputed"
-              ? "trade_dispute_resolved"
-              : "trade_cancelled",
-          offerId: trade.id,
-          actorId: null,
-          tokenId: null,
-        });
-        return { action: "trade:cancel" };
-      },
-    );
+    return actOnTrade(staffId, data, { type: "staff_cancel" }, async (tx, trade, users, next) => {
+      await endTrade(tx, trade, next, users);
+      await insertTradeEvent(tx, trade.id, {
+        type: "cancelled",
+        by: "staff",
+        note: data.note,
+      });
+      await notifyUsers(tx, users, {
+        type: trade.state.status === "disputed" ? "trade_dispute_resolved" : "trade_cancelled",
+        offerId: trade.id,
+        actorId: null,
+        tokenId: null,
+      });
+      return { action: "trade:cancel" };
+    });
   });
 
 /**
@@ -111,78 +94,71 @@ export const $staffExtendTradeDeadline = createServerFn({ method: "POST" })
   .validator(staffExtendTradeInputSchema)
   .handler(async ({ data, context }) => {
     const staffId = context.session.user.id;
-    return actOnTrade(
-      staffId,
-      data,
-      { type: "staff_extend" },
-      async (tx, trade, users, next) => {
-        if (next.status === "completed") {
-          await completeAsStaff(tx, trade, users, next, data.note);
-          return { action: "trade:complete" };
-        }
-        // a banned party can't sign in to finish it, so staff complete or cancel it
-        if (users.some((user) => isBanActive(user))) {
-          refuseTrade("trade_party_banned");
-        }
+    return actOnTrade(staffId, data, { type: "staff_extend" }, async (tx, trade, users, next) => {
+      if (next.status === "completed") {
+        await completeAsStaff(tx, trade, users, next, data.note);
+        return { action: "trade:complete" };
+      }
+      // a banned party can't sign in to finish it, so staff complete or cancel it
+      if (users.some((user) => isBanActive(user))) {
+        refuseTrade("trade_party_banned");
+      }
 
-        const [frozen] = await tx
-          .select({ createdAt: tradeMessages.createdAt })
-          .from(tradeMessages)
-          .where(
-            and(
-              eq(tradeMessages.tradeId, trade.id),
-              eq(tradeMessages.kind, "event"),
-              sql`${tradeMessages.event}->>'type' = 'disputed'`,
-            ),
-          )
-          .orderBy(desc(tradeMessages.id))
-          .limit(1);
-        if (!frozen || trade.deadlineAt === null) {
-          throw new Error(
-            `Disputed trade ${trade.id} has no deadline or event`,
-          );
-        }
+      const [frozen] = await tx
+        .select({ createdAt: tradeMessages.createdAt })
+        .from(tradeMessages)
+        .where(
+          and(
+            eq(tradeMessages.tradeId, trade.id),
+            eq(tradeMessages.kind, "event"),
+            sql`${tradeMessages.event}->>'type' = 'disputed'`,
+          ),
+        )
+        .orderBy(desc(tradeMessages.id))
+        .limit(1);
+      if (!frozen || trade.deadlineAt === null) {
+        throw new Error(`Disputed trade ${trade.id} has no deadline or event`);
+      }
 
-        const deadlineAt = extendedDeadline(
-          trade.deadlineAt,
-          frozen.createdAt,
-          new Date(),
-          data.hours,
-        );
-        await updateLockedTrade(tx, trade, {
-          status: "accepted",
-          deadlineAt,
-          disputeReportId: null,
-          // staff moved the trade on, so a request made while disputed no longer stands
-          cancelRequestedBy: null,
-        });
-        if (cancelRequestOf(trade.state) !== null) {
-          await insertTradeEvent(tx, trade.id, {
-            type: "cancel_request_cleared",
-          });
-        }
-
+      const deadlineAt = extendedDeadline(
+        trade.deadlineAt,
+        frozen.createdAt,
+        new Date(),
+        data.hours,
+      );
+      await updateLockedTrade(tx, trade, {
+        status: "accepted",
+        deadlineAt,
+        disputeReportId: null,
+        // staff moved the trade on, so a request made while disputed no longer stands
+        cancelRequestedBy: null,
+      });
+      if (cancelRequestOf(trade.state) !== null) {
         await insertTradeEvent(tx, trade.id, {
-          type: "deadline_extended",
+          type: "cancel_request_cleared",
+        });
+      }
+
+      await insertTradeEvent(tx, trade.id, {
+        type: "deadline_extended",
+        deadlineAt: deadlineAt.toISOString(),
+        note: data.note,
+      });
+      await notifyUsers(tx, users, {
+        type: "trade_deadline_extended",
+        offerId: trade.id,
+        actorId: null,
+        tokenId: null,
+      });
+      return {
+        action: "trade:extend",
+        detail: {
+          kind: "trade-extend",
           deadlineAt: deadlineAt.toISOString(),
-          note: data.note,
-        });
-        await notifyUsers(tx, users, {
-          type: "trade_deadline_extended",
-          offerId: trade.id,
-          actorId: null,
-          tokenId: null,
-        });
-        return {
-          action: "trade:extend",
-          detail: {
-            kind: "trade-extend",
-            deadlineAt: deadlineAt.toISOString(),
-            hours: data.hours,
-          },
-        };
-      },
-    );
+          hours: data.hours,
+        },
+      };
+    });
   });
 
 /**
@@ -192,6 +168,4 @@ export const $staffExtendTradeDeadline = createServerFn({ method: "POST" })
 export const $staffRemindTradeParty = createServerFn({ method: "POST" })
   .middleware([staffMiddleware({ trade: ["remind"] })])
   .validator(staffRemindTradeInputSchema)
-  .handler(({ data, context }) =>
-    remindTradeParty(context.session.user.id, data),
-  );
+  .handler(({ data, context }) => remindTradeParty(context.session.user.id, data));

@@ -30,11 +30,7 @@ type Props = {
  * the row that already asks for it; for an "any of" row, it adds the
  * collection to the row or takes it out.
  */
-export default function ComposerExactSearch({
-  picked,
-  onPick,
-  onClose,
-}: Props) {
+export default function ComposerExactSearch({ picked, onPick, onClose }: Props) {
   const [query, setQuery] = useState("");
   const [settled] = useDebounceValue(query.trim(), 250);
   const search = useQuery({
@@ -68,12 +64,7 @@ export default function ComposerExactSearch({
             <p role="alert" className="text-muted-foreground">
               {m.listing_composer_search_error()}
             </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void search.refetch()}
-            >
+            <Button type="button" variant="outline" size="sm" onClick={() => void search.refetch()}>
               <IconRefresh /> {m.common_retry()}
             </Button>
           </div>
@@ -102,8 +93,7 @@ export default function ComposerExactSearch({
                     />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">
-                        {collection.season} {collection.member}{" "}
-                        {collection.collectionNo}
+                        {collection.season} {collection.member} {collection.collectionNo}
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
                         {collection.artistName} · {collection.class}
@@ -111,9 +101,7 @@ export default function ComposerExactSearch({
                     </span>
                     {/* cmdk's aria-selected marks the highlighted option, so the picked state is read out */}
                     {isPicked && (
-                      <span className="sr-only">
-                        {m.listing_composer_search_picked()}
-                      </span>
+                      <span className="sr-only">{m.listing_composer_search_picked()}</span>
                     )}
                   </CommandItem>
                 );

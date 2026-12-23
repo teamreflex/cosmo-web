@@ -1,9 +1,6 @@
 import { db } from "@/lib/server/db";
 import { refuseFeedback } from "@/lib/server/feedback.server";
-import {
-  authenticatedMiddleware,
-  staffMiddleware,
-} from "@/lib/server/middlewares";
+import { authenticatedMiddleware, staffMiddleware } from "@/lib/server/middlewares";
 import { consumeRateLimit } from "@/lib/server/rate-limit.server";
 import {
   fetchReportCounts,
@@ -100,9 +97,7 @@ export const $createReport = createServerFn({ method: "POST" })
 export const $fetchReportCounts = createServerFn({ method: "GET" })
   .middleware([staffMiddleware({ report: ["read"] })])
   .validator(reportCountsSchema)
-  .handler(({ data, context }) =>
-    fetchReportCounts(context.session.user.id, data),
-  );
+  .handler(({ data, context }) => fetchReportCounts(context.session.user.id, data));
 
 /**
  * One page of the staff report queue for a status, without reports on the
@@ -111,9 +106,7 @@ export const $fetchReportCounts = createServerFn({ method: "GET" })
 export const $fetchReportQueue = createServerFn({ method: "GET" })
   .middleware([staffMiddleware({ report: ["read"] })])
   .validator(reportQueueSchema)
-  .handler(({ data, context }) =>
-    fetchReportQueue(context.session.user.id, data),
-  );
+  .handler(({ data, context }) => fetchReportQueue(context.session.user.id, data));
 
 /**
  * A report's full detail, refused when the report is on the caller. Staff

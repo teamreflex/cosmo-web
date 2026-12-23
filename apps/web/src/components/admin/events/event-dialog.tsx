@@ -13,11 +13,7 @@ import {
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { uploadToPresignedUrl } from "@/lib/client/upload";
-import {
-  $createEvent,
-  $getEventImageUploadUrl,
-  $updateEvent,
-} from "@/lib/functions/events";
+import { $createEvent, $getEventImageUploadUrl, $updateEvent } from "@/lib/functions/events";
 import { adminEventsQuery } from "@/lib/queries/events";
 import type { CreateEventInput } from "@/lib/universal/schema/events";
 import { createEventSchema } from "@/lib/universal/schema/events";
@@ -41,9 +37,7 @@ export default function EventDialog({ event }: Props) {
   const selectedImageRef = useRef<File | null>(null);
   const mutation = useMutation({
     mutationFn: (data: CreateEventInput) =>
-      event
-        ? $updateEvent({ data: { ...data, id: event.id } })
-        : $createEvent({ data }),
+      event ? $updateEvent({ data: { ...data, id: event.id } }) : $createEvent({ data }),
     onSuccess: async () => {
       toast.success(event ? m.admin_event_updated() : m.admin_event_created());
       await queryClient.invalidateQueries({
@@ -144,13 +138,7 @@ export default function EventDialog({ event }: Props) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {event ? (
         <DialogTrigger
-          render={
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label={m.aria_edit_event()}
-            />
-          }
+          render={<Button size="icon-xs" variant="ghost" aria-label={m.aria_edit_event()} />}
         >
           <IconPencil className="size-4" />
         </DialogTrigger>
@@ -162,13 +150,9 @@ export default function EventDialog({ event }: Props) {
       )}
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>
-            {event ? m.admin_event_edit() : m.admin_events_new()}
-          </DialogTitle>
+          <DialogTitle>{event ? m.admin_event_edit() : m.admin_events_new()}</DialogTitle>
           <DialogDescription>
-            {event
-              ? m.admin_event_edit_description()
-              : m.admin_events_new_description()}
+            {event ? m.admin_event_edit_description() : m.admin_events_new_description()}
           </DialogDescription>
         </DialogHeader>
         <FormProvider {...form}>
@@ -177,19 +161,14 @@ export default function EventDialog({ event }: Props) {
           {/* oxlint-disable-next-line react/refs */}
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <Suspense fallback={<div>Loading...</div>}>
-              <EventForm
-                onImageSelect={handleImageSelect}
-                onImageClear={handleImageClear}
-              />
+              <EventForm onImageSelect={handleImageSelect} onImageClear={handleImageClear} />
             </Suspense>
 
             <DialogFooter className="mt-6">
               <DialogClose render={<Button type="button" variant="outline" />}>
                 {m.common_cancel()}
               </DialogClose>
-              <SubmitButton
-                label={event ? m.common_save() : m.common_create()}
-              />
+              <SubmitButton label={event ? m.common_save() : m.common_create()} />
             </DialogFooter>
           </form>
         </FormProvider>

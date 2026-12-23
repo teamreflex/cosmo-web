@@ -15,10 +15,7 @@ import type { DeadlineOwed } from "@apollo/trades/lifecycle";
  * Escalated reports still wait on staff, so they count as open for the
  * one-report-per-target rule and the queue's open work.
  */
-export const openReportStatuses = [
-  "open",
-  "escalated",
-] as const satisfies readonly ReportStatus[];
+export const openReportStatuses = ["open", "escalated"] as const satisfies readonly ReportStatus[];
 export type OpenReportStatus = (typeof openReportStatuses)[number];
 
 /**

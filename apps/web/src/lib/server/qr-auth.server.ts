@@ -1,9 +1,6 @@
 import { env } from "@/lib/env/server";
 import { runCosmo } from "@apollo/cosmo/runtime";
-import {
-  exchangeLoginTicket,
-  getRecaptchaToken,
-} from "@apollo/cosmo/server/qr-auth";
+import { exchangeLoginTicket, getRecaptchaToken } from "@apollo/cosmo/server/qr-auth";
 
 /**
  * Get a reCAPTCHA token via a headless browser, then exchange it for a

@@ -27,9 +27,7 @@ export default function MarketPriceFilter() {
   return (
     <FilterChip
       label={m.filter_price()}
-      valueLabel={
-        rangeLabel(min, max, currencyFormat(currency)) ?? m.filter_value_all()
-      }
+      valueLabel={rangeLabel(min, max, currencyFormat(currency)) ?? m.filter_value_all()}
       active={min !== null || max !== null}
       width={300}
     >
@@ -156,9 +154,7 @@ function PriceInput({ label, ariaLabel, value, onChange }: PriceInputProps) {
         aria-label={ariaLabel}
         value={value ?? ""}
         onChange={(event) =>
-          onChange(
-            event.target.value === "" ? null : event.target.valueAsNumber,
-          )
+          onChange(event.target.value === "" ? null : event.target.valueAsNumber)
         }
       />
     </label>
@@ -201,9 +197,7 @@ function tidy(value: number) {
   return (
     magnitude *
     [1, 2, 2.5, 5, 10].reduce((best, step) =>
-      Math.abs(step * magnitude - value) < Math.abs(best * magnitude - value)
-        ? step
-        : best,
+      Math.abs(step * magnitude - value) < Math.abs(best * magnitude - value) ? step : best,
     )
   );
 }

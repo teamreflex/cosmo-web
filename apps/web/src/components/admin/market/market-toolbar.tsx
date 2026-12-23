@@ -9,10 +9,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Timestamp } from "@/components/ui/timestamp";
 import { m } from "@/i18n/messages";
-import {
-  marketActivityKey,
-  marketActivityQuery,
-} from "@/lib/queries/market-activity";
+import { marketActivityKey, marketActivityQuery } from "@/lib/queries/market-activity";
 import {
   type MarketActivityFilters,
   type MarketActivityStatus,
@@ -24,11 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconRefresh } from "@tabler/icons-react";
-import {
-  useIsFetching,
-  useQueryClient,
-  useSuspenseInfiniteQuery,
-} from "@tanstack/react-query";
+import { useIsFetching, useQueryClient, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 type Props = {
@@ -59,18 +52,11 @@ const statusLabels = {
  * in place, first handing the rows shown now to `onRefresh` so the feed can
  * mark what changed.
  */
-export default function MarketToolbar({
-  filters,
-  onRefresh,
-  className,
-}: Props) {
+export default function MarketToolbar({ filters, onRefresh, className }: Props) {
   const navigate = useNavigate({ from: "/admin/market" });
   const queryClient = useQueryClient();
-  const { data, dataUpdatedAt } = useSuspenseInfiniteQuery(
-    marketActivityQuery(filters),
-  );
-  const refreshing =
-    useIsFetching({ queryKey: marketActivityKey, type: "active" }) > 0;
+  const { data, dataUpdatedAt } = useSuspenseInfiniteQuery(marketActivityQuery(filters));
+  const refreshing = useIsFetching({ queryKey: marketActivityKey, type: "active" }) > 0;
 
   const statusItems = [
     { value: "any", label: m.admin_market_status_any() },
@@ -89,9 +75,7 @@ export default function MarketToolbar({
   }
 
   return (
-    <div
-      className={cn("flex flex-wrap items-center gap-2 md:gap-3", className)}
-    >
+    <div className={cn("flex flex-wrap items-center gap-2 md:gap-3", className)}>
       <Button onClick={refresh} disabled={refreshing}>
         <IconRefresh className={cn(refreshing && "animate-spin")} />
         <span>{m.admin_market_refresh()}</span>
@@ -101,12 +85,7 @@ export default function MarketToolbar({
           message={m.admin_market_updated}
           inputs={{ time: "" }}
           markup={{
-            time: () => (
-              <Timestamp
-                date={new Date(dataUpdatedAt)}
-                format={updatedFormat}
-              />
-            ),
+            time: () => <Timestamp date={new Date(dataUpdatedAt)} format={updatedFormat} />,
           }}
         />
       </span>
@@ -142,10 +121,7 @@ export default function MarketToolbar({
           })
         }
       >
-        <SelectTrigger
-          aria-label={m.admin_market_status_label()}
-          className="min-w-44"
-        >
+        <SelectTrigger aria-label={m.admin_market_status_label()} className="min-w-44">
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end" className="w-auto min-w-(--anchor-width)">

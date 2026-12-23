@@ -37,9 +37,7 @@ export default function ListShelf(props: Props) {
     <ErrorBoundary
       fallback={
         <ShelfRow>
-          <p className="text-sm text-muted-foreground">
-            {m.list_shelf_error()}
-          </p>
+          <p className="text-sm text-muted-foreground">{m.list_shelf_error()}</p>
         </ShelfRow>
       }
     >
@@ -83,9 +81,7 @@ function ListShelfContent({
             <ListPill list={list} />
             <CardFan list={list} />
           </div>
-          <span className="text-xs leading-snug font-semibold wrap-anywhere">
-            {list.name}
-          </span>
+          <span className="text-xs leading-snug font-semibold wrap-anywhere">{list.name}</span>
         </Link>
       ))}
 
@@ -104,11 +100,7 @@ function ListShelfContent({
             />
           )}
 
-          <CreateListDialog
-            objektLists={lists}
-            open={createOpen}
-            onOpenChange={setCreateOpen}
-          />
+          <CreateListDialog objektLists={lists} open={createOpen} onOpenChange={setCreateOpen} />
           <DiscordFormatDialog
             objektLists={lists}
             open={discordOpen}
@@ -122,9 +114,7 @@ function ListShelfContent({
 
 function EmptyMessage({ displayName }: { displayName: string }) {
   return (
-    <p className="text-sm text-muted-foreground">
-      {m.list_shelf_empty({ username: displayName })}
-    </p>
+    <p className="text-sm text-muted-foreground">{m.list_shelf_empty({ username: displayName })}</p>
   );
 }
 
@@ -132,8 +122,7 @@ function EmptyMessage({ displayName }: { displayName: string }) {
  * Sits in the corner of the fan so the list name underneath can wrap freely.
  */
 function ListPill({ list }: { list: ListShelfItem }) {
-  const className =
-    "absolute top-1.5 left-1.5 z-10 h-4 px-1.5 text-xxs shadow-md";
+  const className = "absolute top-1.5 left-1.5 z-10 h-4 px-1.5 text-xxs shadow-md";
 
   switch (list.type) {
     case "have":
@@ -166,19 +155,13 @@ function ListPill({ list }: { list: ListShelfItem }) {
 const fanLayouts = [
   ["left-12 top-2"],
   ["left-8.5 top-2.5 -rotate-6", "left-15.5 top-2.5 rotate-6"],
-  [
-    "left-5.5 top-3 -rotate-10",
-    "left-12 top-2 z-1",
-    "left-18.5 top-3 rotate-10",
-  ],
+  ["left-5.5 top-3 -rotate-10", "left-12 top-2 z-1", "left-18.5 top-3 rotate-10"],
 ];
 
 function CardFan({ list }: { list: ListShelfItem }) {
   const layout = fanLayouts[list.previews.length - 1];
   if (layout === undefined) {
-    return (
-      <IconList className="absolute inset-0 m-auto size-5 text-muted-foreground/50" />
-    );
+    return <IconList className="absolute inset-0 m-auto size-5 text-muted-foreground/50" />;
   }
 
   return list.previews.map((preview, i) => (
@@ -216,9 +199,7 @@ function ActionTile({
       <div className="grid h-20 place-items-center rounded-lg border border-dashed border-border text-muted-foreground transition-colors group-hover:border-foreground/20 group-hover:text-foreground group-focus-visible:border-cosmo">
         {icon}
       </div>
-      <span className="text-xs leading-snug font-semibold text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-xs leading-snug font-semibold text-muted-foreground">{label}</span>
     </button>
   );
 }

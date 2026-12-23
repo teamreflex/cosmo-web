@@ -44,15 +44,9 @@ export default function FilterDataSource({ dataSource, setDataSource }: Props) {
                 <div className="shrink-0">{source.icon}</div>
                 <div className="flex min-w-0 flex-col">
                   <span className="font-medium">{source.label}</span>
-                  <span className="text-xxs text-muted-foreground">
-                    {source.subtitle}
-                  </span>
+                  <span className="text-xxs text-muted-foreground">{source.subtitle}</span>
                 </div>
-                {selected && (
-                  <span className="ml-auto font-mono text-xs text-cosmo">
-                    ●
-                  </span>
-                )}
+                {selected && <span className="ml-auto font-mono text-xs text-cosmo">●</span>}
               </button>
             );
           })}

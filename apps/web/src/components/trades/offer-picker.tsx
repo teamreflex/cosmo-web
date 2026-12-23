@@ -14,12 +14,7 @@ import { ObjektCardFace } from "../objekt/common";
 import SelectableCard from "../trade-listings/selectable-card";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
-import {
-  type OfferCard,
-  type OfferPicks,
-  type OfferSide,
-  offerTones,
-} from "./offer-picks";
+import { type OfferCard, type OfferPicks, type OfferSide, offerTones } from "./offer-picks";
 
 const columns = {
   give: { arrow: "←", title: m.list_matches_you_have_they_want },
@@ -80,11 +75,7 @@ export function OfferColumns(props: OfferColumnsProps) {
   );
 }
 
-function OfferColumn({
-  side,
-  priority,
-  ...props
-}: OfferColumnsProps & { side: OfferSide }) {
+function OfferColumn({ side, priority, ...props }: OfferColumnsProps & { side: OfferSide }) {
   const { selection } = props;
   const column = columns[side];
   const tone = offerTones[side];
@@ -98,9 +89,7 @@ function OfferColumn({
   };
 
   return (
-    <div
-      className={cn("flex flex-col gap-2 border-l-2 pl-2 sm:pl-3", tone.border)}
-    >
+    <div className={cn("flex flex-col gap-2 border-l-2 pl-2 sm:pl-3", tone.border)}>
       <div
         className={cn(
           "flex items-center gap-1.5 text-xxs font-semibold tracking-wider uppercase",
@@ -109,19 +98,10 @@ function OfferColumn({
       >
         <span>{column.arrow}</span>
         <span className="flex-1 truncate">{column.title()}</span>
-        <span className="font-mono text-muted-foreground tabular-nums">
-          {slugs.length}
-        </span>
+        <span className="font-mono text-muted-foreground tabular-nums">{slugs.length}</span>
       </div>
-      {selection !== null &&
-      side === "get" &&
-      selection.serials.get.length > 1 ? (
-        <AccountGroups
-          {...cards}
-          slugs={slugs}
-          selection={selection}
-          priority={priority}
-        />
+      {selection !== null && side === "get" && selection.serials.get.length > 1 ? (
+        <AccountGroups {...cards} slugs={slugs} selection={selection} priority={priority} />
       ) : (
         <OfferCards
           {...cards}
@@ -155,13 +135,7 @@ type OfferCardsProps = {
  * The cards for some of a column's collections. A first row is three cards
  * on phones and up to six wider.
  */
-function OfferCards({
-  slugs,
-  collections,
-  priority,
-  selection,
-  ...card
-}: OfferCardsProps) {
+function OfferCards({ slugs, collections, priority, selection, ...card }: OfferCardsProps) {
   return (
     <div className={cardGrid}>
       {slugs.map((slug, index) => {
@@ -215,12 +189,9 @@ function PickableCard({
   const picked = selection.picks[side];
   // a `get` copy at another of their accounts than the picks' can't join them
   const elsewhere =
-    side === "get" &&
-    selection.account !== null &&
-    selection.account.address !== account?.address;
+    side === "get" && selection.account !== null && selection.account.address !== account?.address;
   const here = elsewhere ? undefined : picked.get(slug);
-  const serials =
-    side === "give" ? selection.serials.give : (account?.serials ?? {});
+  const serials = side === "give" ? selection.serials.give : (account?.serials ?? {});
   const pick = here ?? serials[slug] ?? null;
 
   function toggle() {
@@ -239,9 +210,7 @@ function PickableCard({
         side,
         card,
         account:
-          account === undefined
-            ? null
-            : { address: account.address, username: account.username },
+          account === undefined ? null : { address: account.address, username: account.username },
       });
     }
   }
@@ -392,10 +361,7 @@ function CollectionCard({
         type="button"
         aria-label={`${collection.member} ${collection.collectionNo}`}
         onClick={() => {
-          queryClient.setQueryData(
-            objektQuery(collection.slug).queryKey,
-            collection,
-          );
+          queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
           open(collection.slug);
         }}
         style={{ "--objekt-background-color": collection.backgroundColor }}
@@ -412,8 +378,7 @@ function CollectionCard({
  * each side of a counter on a listing in the listing's own words.
  */
 type OfferBarCounts =
-  | { kind: "copies"; give: number; get: number }
-  | { kind: "listing"; summary: ReactNode };
+  { kind: "copies"; give: number; get: number } | { kind: "listing"; summary: ReactNode };
 
 type OfferBarProps = {
   /** above the counts, naming who the offer goes to */
@@ -449,12 +414,8 @@ export function OfferBar({ eyebrow, counts, help, children }: OfferBarProps) {
               message={m.list_matches_offer_counts}
               inputs={{ give: counts.give, get: counts.get }}
               markup={{
-                give: ({ children }) => (
-                  <span className={offerTones.give.text}>{children}</span>
-                ),
-                get: ({ children }) => (
-                  <span className={offerTones.get.text}>{children}</span>
-                ),
+                give: ({ children }) => <span className={offerTones.give.text}>{children}</span>,
+                get: ({ children }) => <span className={offerTones.get.text}>{children}</span>,
               }}
             />
           </span>
@@ -465,8 +426,7 @@ export function OfferBar({ eyebrow, counts, help, children }: OfferBarProps) {
         aria-live="polite"
         className="text-xs text-muted-foreground md:order-last md:basis-full lg:order-none lg:min-w-0 lg:flex-1"
       >
-        {counts.kind === "copies" &&
-        (counts.give >= MAX_OFFERED || counts.get >= MAX_OFFERED)
+        {counts.kind === "copies" && (counts.give >= MAX_OFFERED || counts.get >= MAX_OFFERED)
           ? m.list_matches_offer_full({ count: MAX_OFFERED })
           : help}
       </p>
@@ -493,9 +453,7 @@ export function OfferColumnsSkeleton() {
 export function OfferColumnsError({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <p className="text-sm text-muted-foreground">
-        {m.list_matches_serials_error()}
-      </p>
+      <p className="text-sm text-muted-foreground">{m.list_matches_serials_error()}</p>
       <Button variant="outline" size="sm" onClick={onRetry}>
         <IconRefresh /> {m.common_retry()}
       </Button>

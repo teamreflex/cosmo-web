@@ -24,8 +24,7 @@ export function adminErasInfiniteQuery() {
   return infiniteQueryOptions({
     // shares the ["admin", "eras"] prefix so era mutations invalidate both
     queryKey: ["admin", "eras", "paginated"],
-    queryFn: ({ pageParam }) =>
-      $fetchAdminEras({ data: { cursor: pageParam } }),
+    queryFn: ({ pageParam }) => $fetchAdminEras({ data: { cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
@@ -34,8 +33,7 @@ export function adminErasInfiniteQuery() {
 export function adminEventsQuery() {
   return infiniteQueryOptions({
     queryKey: ["admin", "events"],
-    queryFn: ({ pageParam }) =>
-      $fetchAdminEvents({ data: { cursor: pageParam } }),
+    queryFn: ({ pageParam }) => $fetchAdminEvents({ data: { cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
@@ -66,8 +64,7 @@ export function spotifyAlbumQuery(albumId: string) {
 export function eventObjektsQuery(eventSlug: string) {
   return infiniteQueryOptions({
     queryKey: ["event-objekts", eventSlug],
-    queryFn: ({ pageParam }) =>
-      $fetchEventObjekts({ data: { eventSlug, cursor: pageParam } }),
+    queryFn: ({ pageParam }) => $fetchEventObjekts({ data: { eventSlug, cursor: pageParam } }),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextStartAfter,
   });
@@ -84,10 +81,7 @@ type PaginatedEventsQueryParams = {
   filters?: Omit<EventsFilters, "artist">;
 };
 
-export function paginatedEventsQuery({
-  artists,
-  filters,
-}: PaginatedEventsQueryParams) {
+export function paginatedEventsQuery({ artists, filters }: PaginatedEventsQueryParams) {
   return infiniteQueryOptions({
     queryKey: ["events", "paginated", artists, filters],
     queryFn: ({ pageParam }) =>

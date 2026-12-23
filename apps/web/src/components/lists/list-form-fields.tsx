@@ -6,13 +6,7 @@ import { Controller, useFormContext } from "react-hook-form";
 import CurrencySelect from "../misc/currency-select";
 import { Field, FieldDescription, FieldError, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 
@@ -91,14 +85,10 @@ function DescriptionField({ showPublicNotice }: { showPublicNotice: boolean }) {
             rows={3}
             maxLength={500}
             value={field.value ?? ""}
-            onChange={(e) =>
-              field.onChange(e.target.value === "" ? undefined : e.target.value)
-            }
+            onChange={(e) => field.onChange(e.target.value === "" ? undefined : e.target.value)}
           />
           {showPublicNotice && (
-            <FieldDescription>
-              {m.list_description_public_notice()}
-            </FieldDescription>
+            <FieldDescription>{m.list_description_public_notice()}</FieldDescription>
           )}
           <FieldError errors={[fieldState.error]} />
         </Field>
@@ -148,18 +138,14 @@ function DiscoverableField() {
       render={({ field }) => (
         <Field>
           <div className="flex items-center justify-between">
-            <FieldLabel htmlFor="discoverable">
-              {m.list_discoverable()}
-            </FieldLabel>
+            <FieldLabel htmlFor="discoverable">{m.list_discoverable()}</FieldLabel>
             <Switch
               id="discoverable"
               checked={field.value === true}
               onCheckedChange={field.onChange}
             />
           </div>
-          <FieldDescription>
-            {m.list_discoverable_description()}
-          </FieldDescription>
+          <FieldDescription>{m.list_discoverable_description()}</FieldDescription>
         </Field>
       )}
     />
@@ -186,13 +172,10 @@ function PairField({ type, lists, listId }: PairFieldProps) {
           ? list.type === "want" &&
             !lists.some(
               (other) =>
-                other.type === "have" &&
-                other.id !== listId &&
-                other.linkedWantListId === list.id,
+                other.type === "have" && other.id !== listId && other.linkedWantListId === list.id,
             )
           : list.type === "have" &&
-            (list.linkedWantListId === null ||
-              list.linkedWantListId === listId),
+            (list.linkedWantListId === null || list.linkedWantListId === listId),
       )
       .map((list) => ({ value: list.id, label: list.name })),
   ];
@@ -206,9 +189,7 @@ function PairField({ type, lists, listId }: PairFieldProps) {
           <Select
             items={items}
             value={field.value ?? "__unpaired__"}
-            onValueChange={(value) =>
-              field.onChange(value === "__unpaired__" ? null : value)
-            }
+            onValueChange={(value) => field.onChange(value === "__unpaired__" ? null : value)}
           >
             <SelectTrigger>
               <SelectValue />
@@ -221,9 +202,7 @@ function PairField({ type, lists, listId }: PairFieldProps) {
               ))}
             </SelectContent>
           </Select>
-          <FieldDescription>
-            {m.list_pair_required_for_matching()}
-          </FieldDescription>
+          <FieldDescription>{m.list_pair_required_for_matching()}</FieldDescription>
         </Field>
       )}
     />

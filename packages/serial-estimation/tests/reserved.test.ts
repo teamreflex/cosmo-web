@@ -1,10 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-  collectionKind,
-  estimateSerials,
-  isChunked,
-  SERIAL_CUTOFF,
-} from "../src";
+import { collectionKind, estimateSerials, isChunked, SERIAL_CUTOFF } from "../src";
 import { hideSerials, loadFixture, misses, serialsOf } from "./fixture";
 
 describe("physical collections and coupon sets", () => {
@@ -25,9 +20,7 @@ describe("physical collections and coupon sets", () => {
     expect(misses(truth, before, -200)).toEqual([]);
 
     expect(truth.get(18942307)).toBe(14412);
-    const after = serialsOf(
-      estimateSerials(collection, new Map([[18942307, 14412]])),
-    );
+    const after = serialsOf(estimateSerials(collection, new Map([[18942307, 14412]])));
     expect(misses(truth, after)).toEqual([]);
   });
 
@@ -121,10 +114,7 @@ describe("physical collections and coupon sets", () => {
       { ...range, shared: true, foreign: [1020] },
     ]) {
       expect(
-        estimateSerials(
-          { kind: "reserved", objekts, reservations: [reservation] },
-          new Map(),
-        ),
+        estimateSerials({ kind: "reserved", objekts, reservations: [reservation] }, new Map()),
       ).toEqual([{ tokenId: 1040, serial: 35 }]);
     }
 

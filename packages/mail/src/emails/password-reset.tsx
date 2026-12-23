@@ -1,9 +1,4 @@
-import {
-  ActionButton,
-  Layout,
-  Paragraph,
-  PasteLink,
-} from "./_components/layout";
+import { ActionButton, Layout, Paragraph, PasteLink } from "./_components/layout";
 import type { RenderConfig } from "./_components/layout";
 import { previewConfig, previewUrl } from "./_components/samples";
 

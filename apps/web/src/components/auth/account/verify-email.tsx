@@ -4,12 +4,7 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/i18n/messages";
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
-import {
-  IconAlertCircle,
-  IconCircleCheck,
-  IconMail,
-  IconMailCheck,
-} from "@tabler/icons-react";
+import { IconAlertCircle, IconCircleCheck, IconMail, IconMailCheck } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 

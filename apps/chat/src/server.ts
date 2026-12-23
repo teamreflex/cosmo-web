@@ -12,7 +12,5 @@ import { OpenStreams } from "./open-streams";
  * tests add in-memory services and call it through RpcTest.
  */
 export const ChatServerLayer = Layer.mergeAll(HandlersLive, ChatAuthLive).pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(TradeChannels.layer, Disconnects.layer, OpenStreams.layer),
-  ),
+  Layer.provideMerge(Layer.mergeAll(TradeChannels.layer, Disconnects.layer, OpenStreams.layer)),
 );

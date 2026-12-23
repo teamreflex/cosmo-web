@@ -16,8 +16,7 @@ export function useObjektSerial() {
    * the rendered one, so the setter stays referentially stable.
    */
   const setSerial = (
-    serial:
-      number | undefined | ((prev: number | undefined) => number | undefined),
+    serial: number | undefined | ((prev: number | undefined) => number | undefined),
   ) => {
     void navigate({
       to: ".",

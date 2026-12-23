@@ -1,11 +1,7 @@
 import { indexer } from "@/lib/server/db/indexer";
 import { Objekt } from "@/lib/universal/objekt-conversion";
 import type { userCollectionBackendSchema } from "@/lib/universal/parsers";
-import {
-  collectionSorts,
-  profileSorts,
-  supportedSort,
-} from "@/lib/universal/sorts";
+import { collectionSorts, profileSorts, supportedSort } from "@/lib/universal/sorts";
 import { isMemberSort, isMintSort } from "@apollo/cosmo/types/common";
 import {
   collectionOwners,
@@ -14,22 +10,9 @@ import {
   members,
   objekts,
 } from "@apollo/database/indexer/schema";
-import type {
-  Collection,
-  Objekt as ObjektRow,
-} from "@apollo/database/indexer/types";
+import type { Collection, Objekt as ObjektRow } from "@apollo/database/indexer/types";
 import { Addresses, isEqual } from "@apollo/util";
-import {
-  and,
-  eq,
-  getColumns,
-  gt,
-  lt,
-  lte,
-  type SQL,
-  sql,
-  type SQLWrapper,
-} from "drizzle-orm";
+import { and, eq, getColumns, gt, lt, lte, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import type * as z from "zod";
 import { searchConditions } from "./filter-data.server";
 import {
@@ -73,14 +56,10 @@ export async function fetchOwnedObjektsPage(
 ) {
   const isSpin = isEqual(data.address, Addresses.SPIN);
   const owner = data.address.toLowerCase();
-  const within = [
-    ...conditions,
-    ...(isSpin ? [] : await searchConditions(data.search)),
-  ];
+  const within = [...conditions, ...(isSpin ? [] : await searchConditions(data.search))];
 
   // the client only reads `total` from page 0, so skip the count elsewhere
-  const total =
-    isSpin || data.page > 0 ? 0 : await fetchCount(owner, data, within);
+  const total = isSpin || data.page > 0 ? 0 : await fetchCount(owner, data, within);
   const results = await fetchObjekts(data, owner, isSpin, within);
 
   const hasNext = results.length === PER_PAGE;
@@ -120,10 +99,7 @@ async function fetchObjekts(
    * duplicate and mint sorts.
    * Only collection sorts apply there; anything else falls back to newest.
    */
-  const sort = supportedSort(
-    data.sort,
-    isSpin ? collectionSorts : profileSorts,
-  );
+  const sort = supportedSort(data.sort, isSpin ? collectionSorts : profileSorts);
   if (isCountSort(sort) || isCollectionOrderSort(sort)) {
     return await fetchRankedObjekts(data, owner, isSpin, sort, within);
   }
@@ -136,10 +112,7 @@ async function fetchObjekts(
   );
 
   if (sort === "newest" || sort === "oldest") {
-    const page = withObjektSort(
-      indexer.select().from(objekts).where(matching).$dynamic(),
-      sort,
-    )
+    const page = withObjektSort(indexer.select().from(objekts).where(matching).$dynamic(), sort)
       .limit(PER_PAGE)
       .offset(data.page * PER_PAGE)
       .as("page");
@@ -199,9 +172,7 @@ async function fetchRankedObjekts(
     data.transferable || isSpin
       ? indexer
           .select({
-            collectionId: sql<string>`${objekts.collectionId}`.as(
-              "collection_id",
-            ),
+            collectionId: sql<string>`${objekts.collectionId}`.as("collection_id"),
             copies: sql<number>`count(*)::int`.as("copies"),
           })
           .from(objekts)
@@ -216,9 +187,7 @@ async function fetchRankedObjekts(
           .groupBy(objekts.collectionId)
       : indexer
           .select({
-            collectionId: sql<string>`${collectionOwners.collectionId}`.as(
-              "collection_id",
-            ),
+            collectionId: sql<string>`${collectionOwners.collectionId}`.as("collection_id"),
             copies: sql<number>`${collectionOwners.copies}`.as("copies"),
           })
           .from(collectionOwners)
@@ -250,16 +219,10 @@ async function fetchRankedObjekts(
     );
   }
   if (isCollectionOrderSort(sort)) {
-    rankedQuery = rankedQuery.innerJoin(
-      collections,
-      eq(collections.id, owned.collectionId),
-    );
+    rankedQuery = rankedQuery.innerJoin(collections, eq(collections.id, owned.collectionId));
   }
   if (isMemberSort(sort)) {
-    rankedQuery = rankedQuery.leftJoin(
-      members,
-      eq(members.name, collections.member),
-    );
+    rankedQuery = rankedQuery.leftJoin(members, eq(members.name, collections.member));
   }
   const ranked = indexer.$with("ranked").as(rankedQuery);
 
@@ -279,20 +242,13 @@ async function fetchRankedObjekts(
         offset: ranked.offset,
       })
       .from(ranked)
-      .where(
-        and(
-          lt(ranked.offset, end),
-          gt(sql`${ranked.offset} + ${ranked.copies}`, start),
-        ),
-      )
+      .where(and(lt(ranked.offset, end), gt(sql`${ranked.offset} + ${ranked.copies}`, start)))
       .orderBy(ranked.offset)
       .limit(PER_PAGE),
   );
 
   // a collection's copies run by serial under a count sort, and by id otherwise
-  const copyOrder = isCountSort(sort)
-    ? sql`${objekts.serial}, ${objekts.id}`
-    : sql`${objekts.id}`;
+  const copyOrder = isCountSort(sort) ? sql`${objekts.serial}, ${objekts.id}` : sql`${objekts.id}`;
 
   /**
    * Spin holds thousands of old copies of a collection, so probing it one collection at a time
@@ -328,9 +284,7 @@ async function fetchRankedObjekts(
       .from(monthCopies)
       .innerJoin(objekts, eq(objekts.id, monthCopies.id))
       .innerJoin(collections, eq(collections.id, objekts.collectionId))
-      .where(
-        and(gt(monthCopies.position, start), lte(monthCopies.position, end)),
-      )
+      .where(and(gt(monthCopies.position, start), lte(monthCopies.position, end)))
       .orderBy(monthCopies.position)
       .comment({ fn: "fetchObjektsBlockchainRankedSpin" });
   }

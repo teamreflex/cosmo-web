@@ -12,9 +12,7 @@ import * as z from "zod";
  * The neighbours come back even when the serial itself doesn't exist.
  */
 export const $fetchObjektSerial = createServerFn({ method: "GET" })
-  .validator(
-    z.object({ slug: z.string(), serial: z.number().int().positive() }),
-  )
+  .validator(z.object({ slug: z.string(), serial: z.number().int().positive() }))
   .handler(async ({ data }): Promise<SerialLookup> => {
     const collection = await indexer.query.collections.findFirst({
       where: { slug: data.slug },
@@ -43,12 +41,7 @@ export const $fetchObjektSerial = createServerFn({ method: "GET" })
           sql<number | null>`(${indexer
             .select({ serial: min(objekts.serial) })
             .from(objekts)
-            .where(
-              and(
-                eq(objekts.collectionId, table.id),
-                gt(objekts.serial, data.serial),
-              ),
-            )})`,
+            .where(and(eq(objekts.collectionId, table.id), gt(objekts.serial, data.serial)))})`,
       },
     });
 
@@ -67,8 +60,7 @@ export const $fetchObjektSerial = createServerFn({ method: "GET" })
 
     const transfers: SerialTransfer[] = objekt.transfers.map((transfer) => ({
       ...transfer,
-      fromUsername:
-        addressMap.get(transfer.from.toLowerCase())?.username ?? null,
+      fromUsername: addressMap.get(transfer.from.toLowerCase())?.username ?? null,
       toUsername: addressMap.get(transfer.to.toLowerCase())?.username ?? null,
     }));
 

@@ -94,14 +94,11 @@ export const Upgraded = event(
 export type UpgradedEventArgs = EParams<typeof Upgraded>;
 
 /** Voted(uint256,uint256,address,uint256,bytes32) */
-export const Voted = event(
-  "0x0f066129e5902e103e22209fff5d12a79f07dc9ef7c78fe10ff64c741a20c8ec",
-  {
-    tokenId: indexed(uint256),
-    pollId: indexed(uint256),
-    voter: address,
-    tokenAmount: uint256,
-    hash: bytes32,
-  },
-);
+export const Voted = event("0x0f066129e5902e103e22209fff5d12a79f07dc9ef7c78fe10ff64c741a20c8ec", {
+  tokenId: indexed(uint256),
+  pollId: indexed(uint256),
+  voter: address,
+  tokenAmount: uint256,
+  hash: bytes32,
+});
 export type VotedEventArgs = EParams<typeof Voted>;

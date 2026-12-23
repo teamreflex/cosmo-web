@@ -1,11 +1,7 @@
 import { MAX_PER_ROW, MAX_TOTAL_WANTED } from "./caps";
 import type { ListingUnits } from "./lifecycle";
 import type { ListingPayment, TradePayment } from "./payment";
-import {
-  matchesRanges,
-  type ObjektAttributes,
-  type RangeFilter,
-} from "./range";
+import { matchesRanges, type ObjektAttributes, type RangeFilter } from "./range";
 
 /**
  * One row of a listing's trade side: a number of copies of one collection,
@@ -55,9 +51,7 @@ export function allocate(
   const rows = wants.map((want) => ({
     want,
     // inventory indexes this want could take, in inventory order
-    candidates: inventory.flatMap((objekt, index) =>
-      fitsWant(want, objekt) ? [index] : [],
-    ),
+    candidates: inventory.flatMap((objekt, index) => (fitsWant(want, objekt) ? [index] : [])),
     picks: new Set<number>(),
   }));
   type Row = (typeof rows)[number];
@@ -163,9 +157,7 @@ export function allocateUnits(
 ) {
   const cap = Math.min(
     unitsLeft(room),
-    Math.floor(
-      MAX_TOTAL_WANTED / wants.reduce((sum, want) => sum + want.count, 0),
-    ),
+    Math.floor(MAX_TOTAL_WANTED / wants.reduce((sum, want) => sum + want.count, 0)),
     ...wants.map((want) => Math.floor(MAX_PER_ROW / want.count)),
   );
   for (let size = cap; size > 1; size--) {
@@ -193,10 +185,7 @@ export function unitsOf(picked: number, unitSize: number) {
  * so only no tokens fill it. An offer on a listing doesn't store which row
  * each of its tokens was for, so accepting it allocates them afresh.
  */
-export function fillsExactly(
-  wants: readonly TradeWant[],
-  tokens: readonly InventoryObjekt[],
-) {
+export function fillsExactly(wants: readonly TradeWant[], tokens: readonly InventoryObjekt[]) {
   return (
     new Set(tokens.map((token) => token.tokenId)).size === tokens.length &&
     wants.reduce((sum, want) => sum + want.count, 0) === tokens.length &&
@@ -249,10 +238,7 @@ export function listingOfferRefusal(
     wants: readonly TradeWant[];
     payment: ListingPayment | null;
   },
-):
-  | { reason: "terms_changed" }
-  | { reason: "token_missing"; tokenId: number }
-  | null {
+): { reason: "terms_changed" } | { reason: "token_missing"; tokenId: number } | null {
   const units = offerUnits(offer, listing.units);
   if (
     units === null ||

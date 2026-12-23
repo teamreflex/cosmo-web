@@ -1,6 +1,4 @@
-import GridMemberOverview, {
-  GridMemberAvatar,
-} from "@/components/grid/grid-member-overview";
+import GridMemberOverview, { GridMemberAvatar } from "@/components/grid/grid-member-overview";
 import GridSeasonPanel from "@/components/grid/grid-season-panel";
 import GridSeasonTabs from "@/components/grid/grid-season-tabs";
 import GridUnitPanel from "@/components/grid/grid-unit-panel";
@@ -41,19 +39,13 @@ export default function GridLedgerView(props: Props) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {summary.units.map((unit) => (
               <span key={unit.season}>
-                <span className="font-semibold text-foreground">
-                  {unit.season}
-                </span>{" "}
-                · {m.grid_units_title()}:{" "}
-                {m.grid_max_units({ count: unit.maxUnits.toString() })}
+                <span className="font-semibold text-foreground">{unit.season}</span> ·{" "}
+                {m.grid_units_title()}: {m.grid_max_units({ count: unit.maxUnits.toString() })}
               </span>
             ))}
           </div>
         )}
-        <GridMemberOverview
-          members={summary.members}
-          onSelect={props.onSelectMember}
-        />
+        <GridMemberOverview members={summary.members} onSelect={props.onSelectMember} />
       </div>
     );
   }
@@ -61,9 +53,7 @@ export default function GridLedgerView(props: Props) {
   const { member } = props;
   const section = summary.members.find((s) => s.member === member);
   // the season the URL names, or the member's newest
-  const season =
-    section?.seasons.find((s) => s.season === props.season) ??
-    section?.seasons[0];
+  const season = section?.seasons.find((s) => s.season === props.season) ?? section?.seasons[0];
   const units =
     summary.units?.filter(
       (unit) =>
@@ -121,18 +111,10 @@ function MemberHeading({
     <div className="flex items-center gap-3">
       <GridMemberAvatar member={member} />
       <div className="flex min-w-0 flex-col">
-        <h2 className="truncate font-cosmo text-2xl font-bold tracking-wide uppercase">
-          {member}
-        </h2>
+        <h2 className="truncate font-cosmo text-2xl font-bold tracking-wide uppercase">{member}</h2>
         {summary !== undefined && (
           <span className="text-sm text-muted-foreground">
-            <span
-              className={
-                summary.completable > 0
-                  ? "font-semibold text-cosmo-text"
-                  : undefined
-              }
-            >
+            <span className={summary.completable > 0 ? "font-semibold text-cosmo-text" : undefined}>
               {m.grid_completable({ count: summary.completable.toString() })}
             </span>{" "}
             · {m.grid_overview_specials({ count: summary.specials.toString() })}
@@ -144,9 +126,5 @@ function MemberHeading({
 }
 
 function NoData() {
-  return (
-    <p className="py-6 text-center text-sm text-muted-foreground">
-      {m.grid_no_data()}
-    </p>
-  );
+  return <p className="py-6 text-center text-sm text-muted-foreground">{m.grid_no_data()}</p>;
 }

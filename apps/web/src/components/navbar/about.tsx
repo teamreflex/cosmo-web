@@ -28,9 +28,7 @@ export default function AboutDialog({ open, onOpenChange }: Props) {
             {env.VITE_APP_NAME} <span className="text-xs">ver.</span>{" "}
             <span className="text-xs text-muted-foreground">{commitHash}</span>
           </AlertDialogTitle>
-          <AlertDialogDescription
-            render={<div className="flex flex-col gap-2" />}
-          >
+          <AlertDialogDescription render={<div className="flex flex-col gap-2" />}>
             <p>{m.logo_description({ appName: env.VITE_APP_NAME })}</p>
             <p>{m.logo_source_code()}</p>
           </AlertDialogDescription>

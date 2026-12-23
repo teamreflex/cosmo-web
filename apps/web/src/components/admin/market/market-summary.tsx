@@ -21,13 +21,8 @@ export default function MarketSummary() {
   ];
 
   return (
-    <section
-      aria-label={m.admin_market_summary_label()}
-      className="@container flex flex-col gap-2"
-    >
-      <h2 className="text-xs text-muted-foreground">
-        {m.admin_market_summary_label()}
-      </h2>
+    <section aria-label={m.admin_market_summary_label()} className="@container flex flex-col gap-2">
+      <h2 className="text-xs text-muted-foreground">{m.admin_market_summary_label()}</h2>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border @lg:grid-cols-3 @4xl:grid-cols-6">
         {cells.map((cell) => (
           <StatCell

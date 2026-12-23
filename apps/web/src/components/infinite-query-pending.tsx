@@ -1,10 +1,5 @@
 import { m } from "@/i18n/messages";
-import {
-  IconChevronDown,
-  IconLoader2,
-  IconPaw,
-  IconRefresh,
-} from "@tabler/icons-react";
+import { IconChevronDown, IconLoader2, IconPaw, IconRefresh } from "@tabler/icons-react";
 import type { QueryStatus } from "@tanstack/react-query";
 import { useOnInView } from "react-intersection-observer";
 import { Button } from "./ui/button";
@@ -33,19 +28,16 @@ export function InfiniteQueryNext({
   return (
     <div className="flex justify-center py-6">
       {/* ready to fetch next page */}
-      {status === "success" &&
-        hasNextPage &&
-        !isFetchingNextPage &&
-        !failed && (
-          <button
-            ref={inViewRef}
-            aria-label={m.common_load_more()}
-            onClick={fetchNextPage}
-            disabled={isFetchingNextPage}
-          >
-            <IconChevronDown className="h-12 w-12 animate-bounce motion-reduce:animate-none" />
-          </button>
-        )}
+      {status === "success" && hasNextPage && !isFetchingNextPage && !failed && (
+        <button
+          ref={inViewRef}
+          aria-label={m.common_load_more()}
+          onClick={fetchNextPage}
+          disabled={isFetchingNextPage}
+        >
+          <IconChevronDown className="h-12 w-12 animate-bounce motion-reduce:animate-none" />
+        </button>
+      )}
 
       {/* fetching next page */}
       {isFetchingNextPage && (
@@ -62,9 +54,7 @@ export function InfiniteQueryNext({
       )}
 
       {/* no more pages */}
-      {status === "success" && !hasNextPage && (
-        <IconPaw aria-hidden className="h-6 w-6" />
-      )}
+      {status === "success" && !hasNextPage && <IconPaw aria-hidden className="h-6 w-6" />}
     </div>
   );
 }

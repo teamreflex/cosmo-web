@@ -11,12 +11,7 @@ import { usePinnedBinder, useToggleBinderPin } from "@/hooks/use-binder-pin";
 import { m } from "@/i18n/messages";
 import { type BinderPreview, binderTextColour } from "@/lib/universal/binders";
 import { cn } from "@/lib/utils";
-import {
-  IconLoader2,
-  IconPin,
-  IconPinFilled,
-  IconPinnedOff,
-} from "@tabler/icons-react";
+import { IconLoader2, IconPin, IconPinFilled, IconPinnedOff } from "@tabler/icons-react";
 import { Suspense } from "react";
 import type { SyntheticEvent } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -43,11 +38,7 @@ export default function BinderPinOverlay({ binder, isOwner }: OverlayProps) {
       className="z-2 rounded-tl-[2.4cqw]"
     >
       <OverlayActionRow>
-        {isOwner ? (
-          <UnpinButton binder={binder} />
-        ) : (
-          <OverlayIcon icon={IconPin} />
-        )}
+        {isOwner ? <UnpinButton binder={binder} /> : <OverlayIcon icon={IconPin} />}
       </OverlayActionRow>
       <OverlayStatusRail>
         <OverlayStatus>{m.objekt_overlay_pinned()}</OverlayStatus>

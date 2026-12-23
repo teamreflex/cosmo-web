@@ -16,22 +16,12 @@ type Props = {
  * the cover flying out of this element. It's a real link to the share URL, so
  * it also opens in a new tab. Hovering or focusing it prefetches the pages.
  */
-export default function BinderViewerLink({
-  binder,
-  className,
-  children,
-}: Props) {
+export default function BinderViewerLink({ binder, className, children }: Props) {
   const { open, prefetch } = useOpenBinder();
 
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     // modified clicks open a new tab, which has nothing to fly from
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
     // the viewer opens straight away, rather than waiting on the router

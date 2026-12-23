@@ -11,10 +11,7 @@ import {
 import { m } from "@/i18n/messages";
 import { getLocale } from "@/i18n/runtime";
 import { fxCurrenciesQuery } from "@/lib/queries/fx";
-import {
-  commonCurrencies,
-  DEFAULT_CURRENCY,
-} from "@/lib/universal/schema/currency";
+import { commonCurrencies, DEFAULT_CURRENCY } from "@/lib/universal/schema/currency";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -50,12 +47,7 @@ export default function CurrencySelect(props: Props) {
   );
 }
 
-function CurrencyTrigger({
-  id,
-  placeholder = m.list_currency(),
-  ariaLabel,
-  className,
-}: Props) {
+function CurrencyTrigger({ id, placeholder = m.list_currency(), ariaLabel, className }: Props) {
   return (
     <SelectTrigger id={id} aria-label={ariaLabel} className={className}>
       <SelectValue placeholder={placeholder} />
@@ -68,21 +60,16 @@ function CurrencySelectOptions(props: Props) {
   const names = new Intl.DisplayNames(getLocale(), { type: "currency" });
   // USD is the base of every rate, so it's offered even without a row
   const common = commonCurrencies.filter(
-    (currency) =>
-      currency === DEFAULT_CURRENCY || currencies.includes(currency),
+    (currency) => currency === DEFAULT_CURRENCY || currencies.includes(currency),
   );
-  const others = currencies.filter(
-    (currency) => !commonCurrencies.some((c) => c === currency),
-  );
+  const others = currencies.filter((currency) => !commonCurrencies.some((c) => c === currency));
 
   function renderItem(currency: string) {
     const name = names.of(currency);
     return (
       // typeahead matches the code, not the name
       <SelectItem key={currency} value={currency} label={currency}>
-        {name === undefined || name === currency
-          ? currency
-          : `${currency} · ${name}`}
+        {name === undefined || name === currency ? currency : `${currency} · ${name}`}
       </SelectItem>
     );
   }

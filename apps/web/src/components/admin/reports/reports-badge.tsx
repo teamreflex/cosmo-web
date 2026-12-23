@@ -24,9 +24,5 @@ function OpenCount() {
     return null;
   }
 
-  return (
-    <SidebarMenuBadge className="text-muted-foreground">
-      {data.open}
-    </SidebarMenuBadge>
-  );
+  return <SidebarMenuBadge className="text-muted-foreground">{data.open}</SidebarMenuBadge>;
 }

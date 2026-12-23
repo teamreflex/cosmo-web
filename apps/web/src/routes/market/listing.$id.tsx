@@ -24,11 +24,7 @@ import {
 import { MetadataDialogProvider } from "@/providers/metadata-dialog-provider";
 import { IconHeartBroken } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  notFound,
-  stripSearchParams,
-} from "@tanstack/react-router";
+import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/market/listing/$id")({
   component: RouteComponent,
@@ -61,11 +57,7 @@ export const Route = createFileRoute("/market/listing/$id")({
     const { listing, viewer } = page;
 
     // the poster's blocked listing names the objekts that block it
-    if (
-      listing.stop === "blocked" &&
-      account?.cosmo &&
-      viewer.role === "poster"
-    ) {
+    if (listing.stop === "blocked" && account?.cosmo && viewer.role === "poster") {
       void context.queryClient
         .query(
           offeredTokenRefusalsQuery(
@@ -78,9 +70,7 @@ export const Route = createFileRoute("/market/listing/$id")({
     // every option's range rows in one request
     for (const query of rangeMatchCountQueries(
       listing.options.flatMap((option) =>
-        option.wants.flatMap((want) =>
-          want.kind === "range" ? [want.ranges] : [],
-        ),
+        option.wants.flatMap((want) => (want.kind === "range" ? [want.ranges] : [])),
       ),
     )) {
       void context.queryClient.query(query).catch(noop);
@@ -143,9 +133,7 @@ function NotFoundComponent() {
   return (
     <main className="container flex w-full flex-col items-center justify-center gap-2 py-12">
       <IconHeartBroken className="h-24 w-24" />
-      <p className="text-sm font-semibold">
-        {m.trade_error_listing_not_found()}
-      </p>
+      <p className="text-sm font-semibold">{m.trade_error_listing_not_found()}</p>
     </main>
   );
 }

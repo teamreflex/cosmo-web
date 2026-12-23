@@ -86,8 +86,7 @@ export async function mirrorImages(
     .filter(
       (target) =>
         target.sourceUrl !== "" &&
-        objektImageRef(target.side, target.slug, target.sourceUrl).version !==
-          target.version &&
+        objektImageRef(target.side, target.slug, target.sourceUrl).version !== target.version &&
         (cooldowns.get(`${target.side}/${target.slug}`) ?? 0) <= now,
     );
   if (pending.length === 0) {

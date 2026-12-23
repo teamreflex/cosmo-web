@@ -34,10 +34,7 @@ export default function UserAvatar({ className, ...props }: Props) {
 
   if (props.deleted === true) {
     return (
-      <Avatar
-        className={cn("size-20", className)}
-        aria-label={m.common_deleted_user()}
-      >
+      <Avatar className={cn("size-20", className)} aria-label={m.common_deleted_user()}>
         <AvatarFallback>?</AvatarFallback>
       </Avatar>
     );

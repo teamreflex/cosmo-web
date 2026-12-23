@@ -1,13 +1,6 @@
 import type { Collection, Transfer } from "@apollo/database/indexer/types";
 
-export const transferTypes = [
-  "all",
-  "trade",
-  "sent",
-  "received",
-  "mint",
-  "spin",
-] as const;
+export const transferTypes = ["all", "trade", "sent", "received", "mint", "spin"] as const;
 export type TransferType = (typeof transferTypes)[number];
 
 /**

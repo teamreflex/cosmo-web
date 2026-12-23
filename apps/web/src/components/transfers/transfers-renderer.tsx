@@ -10,15 +10,8 @@ import {
   type TransferType,
   typeHasCounterparty,
 } from "@/lib/universal/transfers";
-import {
-  IconArrowsExchange,
-  IconHeartBroken,
-  IconRefresh,
-} from "@tabler/icons-react";
-import {
-  QueryErrorResetBoundary,
-  useSuspenseInfiniteQuery,
-} from "@tanstack/react-query";
+import { IconArrowsExchange, IconHeartBroken, IconRefresh } from "@tabler/icons-react";
+import { QueryErrorResetBoundary, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { TransfersFilters } from "../collection/filter-contexts/transfers-filters";
@@ -130,9 +123,7 @@ function Transfers({ address, filters, counterparty }: TransfersProps) {
   );
 
   const rows = [
-    ...new Map(
-      query.data.pages.flatMap((p) => p.results).map((row) => [row.id, row]),
-    ).values(),
+    ...new Map(query.data.pages.flatMap((p) => p.results).map((row) => [row.id, row])).values(),
   ];
   const days = groupByDay(rows, now);
 
@@ -165,12 +156,8 @@ function Transfers({ address, filters, counterparty }: TransfersProps) {
         >
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 bg-muted/40 px-3.5 py-2 group-not-first-of-type/day:border-t sm:px-4">
             <h3 className="text-sm font-semibold">{day.label}</h3>
-            <span className="text-xs text-muted-foreground max-sm:hidden">
-              {day.sub}
-            </span>
-            <span className="ml-auto text-xs text-muted-foreground">
-              {day.tally}
-            </span>
+            <span className="text-xs text-muted-foreground max-sm:hidden">{day.sub}</span>
+            <span className="ml-auto text-xs text-muted-foreground">{day.tally}</span>
           </div>
           <ol>
             {day.rows.map((row) => (

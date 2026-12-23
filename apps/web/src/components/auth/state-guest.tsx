@@ -12,12 +12,7 @@ export default function StateGuest() {
       <div className="hidden md:contents">
         <ClientOnly
           fallback={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={m.settings_language()}
-              disabled
-            >
+            <Button variant="ghost" size="icon" aria-label={m.settings_language()} disabled>
               <IconLanguage className="size-6" />
             </Button>
           }

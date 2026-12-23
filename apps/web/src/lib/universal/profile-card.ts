@@ -1,8 +1,4 @@
-import {
-  OBJEKT_ASPECT,
-  OG_CARD_HEIGHT,
-  OG_CARD_WIDTH,
-} from "@/lib/universal/og-card";
+import { OBJEKT_ASPECT, OG_CARD_HEIGHT, OG_CARD_WIDTH } from "@/lib/universal/og-card";
 
 /**
  * Bump whenever the card's look changes. It's part of the image URL, so
@@ -150,9 +146,7 @@ function placement(
 export function placeCards(count: number, seed: number): CardPlacement[] {
   const fan = FANS.at(count);
   if (fan !== undefined) {
-    return fan.map((spot, i) =>
-      placement(spot.x, spot.y, spot.width, spot.rotate, i),
-    );
+    return fan.map((spot, i) => placement(spot.x, spot.y, spot.width, spot.rotate, i));
   }
   return scatter(count, seed);
 }
@@ -175,9 +169,7 @@ const MIN_VISIBLE = 0.75;
  */
 function scatter(count: number, seed: number): CardPlacement[] {
   const rand = random(seed);
-  const bleed =
-    MAX_BLEED *
-    Math.min(1, Math.max(0, (count - 8) / (PROFILE_CARD_MAX_OBJEKTS - 8)));
+  const bleed = MAX_BLEED * Math.min(1, Math.max(0, (count - 8) / (PROFILE_CARD_MAX_OBJEKTS - 8)));
   const region = {
     x: -bleed,
     y: -bleed,
@@ -188,11 +180,7 @@ function scatter(count: number, seed: number): CardPlacement[] {
   const rows = Math.ceil(count / cols);
   const cellWidth = region.width / cols;
   const cellHeight = region.height / rows;
-  const baseWidth = Math.min(
-    250,
-    cellWidth * 0.95,
-    (cellHeight * 1.15) / OBJEKT_ASPECT,
-  );
+  const baseWidth = Math.min(250, cellWidth * 0.95, (cellHeight * 1.15) / OBJEKT_ASPECT);
 
   return Array.from({ length: cols * rows }, (_, i) => ({
     col: i % cols,
@@ -225,13 +213,7 @@ function scatter(count: number, seed: number): CardPlacement[] {
         else y += pushDown;
       }
 
-      return placement(
-        x,
-        y,
-        width,
-        Math.round((rand() - 0.5) * 38),
-        Math.floor(rand() * 100),
-      );
+      return placement(x, y, width, Math.round((rand() - 0.5) * 38), Math.floor(rand() * 100));
     });
 }
 

@@ -19,26 +19,21 @@ const CachedArtistsSchema = Schema.Struct({
  * Fetch artists and full member data from COSMO.
  * Cached for 1 hour.
  */
-export const $fetchArtists = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const signal = getRequestSignal();
-    return await remember(
-      ARTISTS_CACHE_KEY,
-      60 * 60,
-      async () => {
-        const { accessToken } = await getProxiedToken(signal);
-        const withMembers = await runCosmo(
-          fetchAllArtists(accessToken),
-          signal,
-        );
-        const artistMap: Record<string, CosmoArtistWithMembersBFF> = {};
-        withMembers.forEach((artist) => {
-          artistMap[artist.id.toLowerCase()] = artist;
-        });
+export const $fetchArtists = createServerFn({ method: "GET" }).handler(async () => {
+  const signal = getRequestSignal();
+  return await remember(
+    ARTISTS_CACHE_KEY,
+    60 * 60,
+    async () => {
+      const { accessToken } = await getProxiedToken(signal);
+      const withMembers = await runCosmo(fetchAllArtists(accessToken), signal);
+      const artistMap: Record<string, CosmoArtistWithMembersBFF> = {};
+      withMembers.forEach((artist) => {
+        artistMap[artist.id.toLowerCase()] = artist;
+      });
 
-        return { artists: artistMap };
-      },
-      CachedArtistsSchema,
-    );
-  },
-);
+      return { artists: artistMap };
+    },
+    CachedArtistsSchema,
+  );
+});

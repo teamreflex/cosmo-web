@@ -12,12 +12,7 @@ export type MarketStats = {
   sellerCount: number;
 };
 
-export const marketSorts = [
-  "floorAsc",
-  "floorDesc",
-  "mostListed",
-  "recentlyListed",
-] as const;
+export const marketSorts = ["floorAsc", "floorDesc", "mostListed", "recentlyListed"] as const;
 export type MarketSort = (typeof marketSorts)[number];
 export const DEFAULT_MARKET_SORT: MarketSort = "recentlyListed";
 
@@ -38,8 +33,7 @@ export const marketListedWindowMs = {
  * One market card: a collection with the floor and listing count of its
  * priced sale listings.
  */
-export type MarketItem = Collection &
-  Pick<MarketStats, "floorUsd" | "listingCount">;
+export type MarketItem = Collection & Pick<MarketStats, "floorUsd" | "listingCount">;
 
 export type MarketCursor = z.infer<typeof marketCursorSchema>;
 

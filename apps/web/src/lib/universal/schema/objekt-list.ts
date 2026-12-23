@@ -14,9 +14,7 @@ export const listNameSchema = z
     "Name can only use letters, numbers and spaces",
   );
 
-const descriptionSchema = z
-  .string()
-  .max(500, "Description cannot be longer than 500 characters");
+const descriptionSchema = z.string().max(500, "Description cannot be longer than 500 characters");
 
 const baseCreate = z.object({
   name: listNameSchema,
@@ -170,10 +168,10 @@ export const saleListFormSchema = z.object({
         selected: z.boolean(),
         price: z.number().nullable(),
       })
-      .refine(
-        (row) => !row.selected || salePriceSchema.safeParse(row.price).success,
-        { error: SALE_PRICE_ERROR, path: ["price"] },
-      ),
+      .refine((row) => !row.selected || salePriceSchema.safeParse(row.price).success, {
+        error: SALE_PRICE_ERROR,
+        path: ["price"],
+      }),
   ),
 });
 export type SaleListFormValues = z.infer<typeof saleListFormSchema>;

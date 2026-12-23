@@ -24,10 +24,7 @@ import { formatError } from "@/lib/client/errors";
 import { $createApiKey } from "@/lib/functions/api-keys";
 import { apiKeysQuery, searchUsersQuery } from "@/lib/queries/api-keys";
 import type { UserSearchResult } from "@/lib/universal/api-keys";
-import {
-  type CreateApiKeyInput,
-  createApiKeySchema,
-} from "@/lib/universal/schema/api-keys";
+import { type CreateApiKeyInput, createApiKeySchema } from "@/lib/universal/schema/api-keys";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconCopy, IconLoader2, IconPlus } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -44,9 +41,7 @@ const EXPIRY_OPTIONS = [
 
 export default function CreateApiKeyDialog() {
   const [open, setOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<UserSearchResult | null>(
-    null,
-  );
+  const [selectedUser, setSelectedUser] = useState<UserSearchResult | null>(null);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
@@ -111,16 +106,10 @@ export default function CreateApiKeyDialog() {
           <>
             <DialogHeader>
               <DialogTitle>{m.admin_api_key_created_title()}</DialogTitle>
-              <DialogDescription>
-                {m.admin_api_key_created_description()}
-              </DialogDescription>
+              <DialogDescription>{m.admin_api_key_created_description()}</DialogDescription>
             </DialogHeader>
             <div className="flex items-center gap-2">
-              <Input
-                readOnly
-                value={createdKey}
-                className="font-mono text-xs"
-              />
+              <Input readOnly value={createdKey} className="font-mono text-xs" />
               <Button
                 type="button"
                 variant="outline"
@@ -141,14 +130,9 @@ export default function CreateApiKeyDialog() {
           <>
             <DialogHeader>
               <DialogTitle>{m.admin_api_keys_new()}</DialogTitle>
-              <DialogDescription>
-                {m.admin_api_key_create_description()}
-              </DialogDescription>
+              <DialogDescription>{m.admin_api_key_create_description()}</DialogDescription>
             </DialogHeader>
-            <form
-              onSubmit={form.handleSubmit(handleSubmit)}
-              className="flex flex-col gap-4"
-            >
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
               <Controller
                 control={form.control}
                 name="userId"
@@ -162,9 +146,7 @@ export default function CreateApiKeyDialog() {
                       minLength={3}
                       getKey={(user) => user.id}
                       getLabel={(user) => `@${user.cosmoUsername}`}
-                      getInitial={(user) =>
-                        user.cosmoUsername.charAt(0).toUpperCase()
-                      }
+                      getInitial={(user) => user.cosmoUsername.charAt(0).toUpperCase()}
                       placeholder={m.user_search_placeholder()}
                     />
                     <FieldError errors={[fieldState.error]} />
@@ -176,9 +158,7 @@ export default function CreateApiKeyDialog() {
                 name="name"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="api-key-name">
-                      {m.admin_api_key_name()}
-                    </FieldLabel>
+                    <FieldLabel htmlFor="api-key-name">{m.admin_api_key_name()}</FieldLabel>
                     <Input id="api-key-name" {...field} />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
@@ -192,15 +172,9 @@ export default function CreateApiKeyDialog() {
                     <FieldLabel>{m.admin_api_key_expiry()}</FieldLabel>
                     <Select
                       items={expiryItems}
-                      value={
-                        EXPIRY_OPTIONS.find((o) => o.days === field.value)
-                          ?.value ?? "none"
-                      }
+                      value={EXPIRY_OPTIONS.find((o) => o.days === field.value)?.value ?? "none"}
                       onValueChange={(value) =>
-                        field.onChange(
-                          EXPIRY_OPTIONS.find((o) => o.value === value)?.days ??
-                            null,
-                        )
+                        field.onChange(EXPIRY_OPTIONS.find((o) => o.value === value)?.days ?? null)
                       }
                     >
                       <SelectTrigger className="w-full">
@@ -218,16 +192,12 @@ export default function CreateApiKeyDialog() {
                 )}
               />
               <DialogFooter className="mt-2">
-                <DialogClose
-                  render={<Button type="button" variant="outline" />}
-                >
+                <DialogClose render={<Button type="button" variant="outline" />}>
                   {m.common_cancel()}
                 </DialogClose>
                 <Button type="submit" disabled={mutation.isPending}>
                   <span>{m.common_create()}</span>
-                  {mutation.isPending && (
-                    <IconLoader2 className="animate-spin" />
-                  )}
+                  {mutation.isPending && <IconLoader2 className="animate-spin" />}
                 </Button>
               </DialogFooter>
             </form>

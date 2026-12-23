@@ -37,12 +37,7 @@ type Props = {
  * soon as it's asked to, and `?binder=` mirrors it so the URL shares it and a
  * shared link opens it. Consumers open it with `useOpenBinder().open()`.
  */
-export function BinderViewerProvider({
-  userId,
-  username,
-  isOwner,
-  children,
-}: Props) {
+export function BinderViewerProvider({ userId, username, isOwner, children }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const slug = route.useSearch({ select: (search) => search.binder });
@@ -82,20 +77,13 @@ export function BinderViewerProvider({
     });
   }
 
-  function open(
-    preview: BinderPreview,
-    element?: HTMLElement,
-    cover = element,
-  ) {
+  function open(preview: BinderPreview, element?: HTMLElement, cover = element) {
     // render the viewer after the tap paints, rather than inside it
     startTransition(() => {
       setViewer((current) => ({
         key: (current?.key ?? 0) + 1,
         slug: preview.slug,
-        origin:
-          element === undefined || cover === undefined
-            ? null
-            : { element, cover, preview },
+        origin: element === undefined || cover === undefined ? null : { element, cover, preview },
         closing: false,
       }));
     });
@@ -103,16 +91,12 @@ export function BinderViewerProvider({
   }
 
   function prefetch(preview: BinderPreview) {
-    void queryClient
-      .query(binderQuery(preview.userId, preview.slug))
-      .catch(noop);
+    void queryClient.query(binderQuery(preview.userId, preview.slug)).catch(noop);
   }
 
   function close() {
     setViewer((current) =>
-      current === null || current.closing
-        ? current
-        : { ...current, closing: true },
+      current === null || current.closing ? current : { ...current, closing: true },
     );
     mirror(undefined);
   }
@@ -130,11 +114,7 @@ export function BinderViewerProvider({
           viewer={viewer}
           onClose={close}
           // a newer viewer has taken over when the key doesn't match
-          onClosed={() =>
-            setViewer((current) =>
-              current?.key === viewer.key ? null : current,
-            )
-          }
+          onClosed={() => setViewer((current) => (current?.key === viewer.key ? null : current))}
         />
       )}
     </BinderViewerContext.Provider>

@@ -31,10 +31,7 @@ export const TradeSide = Schema.Literals(tradeSides);
 export const MessageBody = Schema.Redacted(
   Schema.String.pipe(
     Schema.decodeTo(
-      Schema.String.check(
-        Schema.isNonEmpty(),
-        Schema.isMaxLength(MAX_MESSAGE_LENGTH),
-      ),
+      Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(MAX_MESSAGE_LENGTH)),
       SchemaTransformation.transform({
         decode: sanitizeMessage,
         encode: (text) => text,

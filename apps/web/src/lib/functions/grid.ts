@@ -36,9 +36,7 @@ export const $fetchGridSummary = createServerFn({ method: "GET" })
           data.address,
           data.artist,
           // a unit pairs members, so one member's unit panel counts every member's
-          data.member === undefined || hasUnits(data.artist)
-            ? undefined
-            : { member: data.member },
+          data.member === undefined || hasUnits(data.artist) ? undefined : { member: data.member },
         ),
         sourceTokens: [],
         memberOrder: await fetchGridMembers(data.artist),
@@ -61,11 +59,7 @@ export const $fetchGridSeason = createServerFn({ method: "GET" })
         artist: data.artist,
         catalog: await fetchGridCatalog(data.artist),
         owned: await fetchOwnedGridCounts(data.address, data.artist, data),
-        sourceTokens: await fetchGridSourceTokens(
-          data.address,
-          data.artist,
-          data,
-        ),
+        sourceTokens: await fetchGridSourceTokens(data.address, data.artist, data),
         // the rows are one member's, which leaves nothing to order
         memberOrder: [],
       }).members[0]?.seasons[0] ?? null

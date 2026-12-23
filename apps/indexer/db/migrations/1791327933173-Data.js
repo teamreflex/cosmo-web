@@ -116,12 +116,8 @@ module.exports = class Data1791327933173 {
     await db.query(`DROP FUNCTION IF EXISTS objekt_stats_delete();`);
     await db.query(`DROP FUNCTION IF EXISTS objekt_stats_update();`);
     await db.query(`DROP FUNCTION IF EXISTS objekt_stats_insert();`);
-    await db.query(
-      `DROP FUNCTION IF EXISTS collection_stats_remove(varchar, text);`,
-    );
-    await db.query(
-      `DROP FUNCTION IF EXISTS collection_stats_add(varchar, text);`,
-    );
+    await db.query(`DROP FUNCTION IF EXISTS collection_stats_remove(varchar, text);`);
+    await db.query(`DROP FUNCTION IF EXISTS collection_stats_add(varchar, text);`);
     await db.query(`DROP TABLE IF EXISTS "collection_stats";`);
   }
 };

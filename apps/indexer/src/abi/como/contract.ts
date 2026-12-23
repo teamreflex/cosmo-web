@@ -71,10 +71,7 @@ export class Contract extends ContractBase {
     return this.eth_call(balanceOf, { account, id });
   }
 
-  balanceOfBatch(
-    accounts: BalanceOfBatchParams["accounts"],
-    ids: BalanceOfBatchParams["ids"],
-  ) {
+  balanceOfBatch(accounts: BalanceOfBatchParams["accounts"], ids: BalanceOfBatchParams["ids"]) {
     return this.eth_call(balanceOfBatch, { accounts, ids });
   }
 

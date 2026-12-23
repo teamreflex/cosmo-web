@@ -1,10 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { getLocale } from "@/i18n/runtime";
 import { cn } from "@/lib/utils";
 import { IconLoader2 } from "@tabler/icons-react";

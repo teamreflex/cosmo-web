@@ -9,11 +9,7 @@ import { $fetchArtists } from "@/lib/functions/artists";
 import { indexer } from "@/lib/server/db/indexer";
 import { fetchCardImages, renderOgCard } from "@/lib/server/og-card.server";
 import { parseColour } from "@/lib/universal/colour";
-import {
-  copiesLabel,
-  objektInk,
-  objektNameLabel,
-} from "@/lib/universal/objekt-card";
+import { copiesLabel, objektInk, objektNameLabel } from "@/lib/universal/objekt-card";
 import type { ObjektCard } from "@/lib/universal/objekt-card";
 import { Objekt } from "@/lib/universal/objekt-conversion";
 import { objektCardName } from "@/lib/universal/og-card";
@@ -24,15 +20,11 @@ import { eq, sql } from "drizzle-orm";
  * Gather what a collection's card shows. The copy count is the objekt dialog's, kept by the
  * indexer's triggers in `collection_stats` rather than counted. Undefined for an unknown slug.
  */
-export async function fetchObjektCard(
-  slug: string,
-): Promise<ObjektCard | undefined> {
+export async function fetchObjektCard(slug: string): Promise<ObjektCard | undefined> {
   const [row] = await indexer
     .select({
       collection: collections,
-      copies: sql`coalesce(${collectionStats.objektCount}, 0)::int`.mapWith(
-        Number,
-      ),
+      copies: sql`coalesce(${collectionStats.objektCount}, 0)::int`.mapWith(Number),
     })
     .from(collections)
     .leftJoin(collectionStats, eq(collectionStats.collectionId, collections.id))
@@ -57,9 +49,7 @@ export async function fetchObjektCard(
     edition: collectionEdition(collection),
     season: collection.season,
     type:
-      collection.onOffline === "online"
-        ? m.filter_online_digital()
-        : m.filter_online_physical(),
+      collection.onOffline === "online" ? m.filter_online_digital() : m.filter_online_physical(),
     copies: row.copies.toLocaleString("en"),
     copiesLabel: copiesLabel(row.copies, collection.onOffline),
     unobtainable: row.collection.unobtainable,
@@ -68,8 +58,7 @@ export async function fetchObjektCard(
     front: getObjektFrontImageUrl(collection, "thumbnail"),
     back: {
       // a collection whose metadata never carried a back image stores an empty URL
-      image:
-        collection.backImage === "" ? null : getObjektBackImageUrl(collection),
+      image: collection.backImage === "" ? null : getObjektBackImageUrl(collection),
       artist: collection.artist,
       member: collection.member,
       class: collection.class,

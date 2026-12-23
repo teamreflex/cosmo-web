@@ -18,10 +18,7 @@ export const Route = createFileRoute("/api/v1/user/by-addresses")({
        */
       POST: async ({ request }) => {
         if (!(await verifyRequestApiKey(request))) {
-          return Response.json(
-            { error: "invalid authorization" },
-            { status: 401 },
-          );
+          return Response.json({ error: "invalid authorization" }, { status: 401 });
         }
 
         // a body that isn't JSON fails the schema like any other bad body

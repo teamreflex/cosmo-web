@@ -30,8 +30,7 @@ export default function ComoCalendar({ artists, transfers }: Props) {
   const [now] = useState(() => new Date());
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const days = getDays(now);
-  const startOffset =
-    (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
+  const startOffset = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
   const offset = Array.from({ length: startOffset }, (_, i) => i + 1);
   const remainder = Array.from(
     { length: (7 - ((days.length + startOffset) % 7)) % 7 },
@@ -77,23 +76,17 @@ export default function ComoCalendar({ artists, transfers }: Props) {
               .map((a) => (
                 <div className="contents" key={a.name}>
                   <div className="absolute top-1 right-1">
-                    {(calendar[day]?.[a.id.toLowerCase()]?.carried ?? 0) >
-                      0 && (
+                    {(calendar[day]?.[a.id.toLowerCase()]?.carried ?? 0) > 0 && (
                       <Tooltip>
                         <TooltipTrigger>
                           <IconSparkles className="h-5 w-5 text-yellow-600" />
                         </TooltipTrigger>
                         <TooltipContent className="flex flex-col gap-1">
-                          <p className="font-semibold">
-                            {m.como_carried_over()}
-                          </p>
+                          <p className="font-semibold">{m.como_carried_over()}</p>
 
                           <div className="flex items-center justify-center gap-2">
                             <ArtistIcon artist={a.id} />
-                            <span>
-                              {calendar[day]?.[a.id.toLowerCase()]?.carried ??
-                                0}
-                            </span>
+                            <span>{calendar[day]?.[a.id.toLowerCase()]?.carried ?? 0}</span>
                           </div>
                         </TooltipContent>
                       </Tooltip>
@@ -102,9 +95,7 @@ export default function ComoCalendar({ artists, transfers }: Props) {
 
                   <div className="flex items-center gap-2">
                     <ArtistIcon artist={a.id} />
-                    <span>
-                      {calendar[day]?.[a.id.toLowerCase()]?.count ?? 0}
-                    </span>
+                    <span>{calendar[day]?.[a.id.toLowerCase()]?.count ?? 0}</span>
                   </div>
                 </div>
               ))}

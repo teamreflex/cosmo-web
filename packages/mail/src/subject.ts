@@ -29,7 +29,5 @@ export function notificationSubject(
 ) {
   const [first] = items;
   const subject = itemSubject(first, appName);
-  return items.length === 1
-    ? subject
-    : `${subject} (+${items.length - 1} more)`;
+  return items.length === 1 ? subject : `${subject} (+${items.length - 1} more)`;
 }

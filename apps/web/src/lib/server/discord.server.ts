@@ -3,15 +3,8 @@ import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
 import { baseUrl } from "@/lib/utils";
 import { collections, objekts } from "@apollo/database/indexer/schema";
-import {
-  cosmoAccounts,
-  tradeOfferItems,
-  user,
-} from "@apollo/database/web/schema";
-import {
-  type DisputeAlert,
-  disputeWebhookRequest,
-} from "@apollo/trades/disputes";
+import { cosmoAccounts, tradeOfferItems, user } from "@apollo/database/web/schema";
+import { type DisputeAlert, disputeWebhookRequest } from "@apollo/trades/disputes";
 import { captureException } from "@sentry/bun";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { ofetch } from "ofetch";
@@ -29,9 +22,7 @@ export async function alertDispute(alert: DisputeAlert) {
 }
 
 async function postDispute(webhookUrl: string, alert: DisputeAlert) {
-  const userIds = [alert.fromUserId, alert.toUserId].flatMap((id) =>
-    id === null ? [] : [id],
-  );
+  const userIds = [alert.fromUserId, alert.toUserId].flatMap((id) => (id === null ? [] : [id]));
   const [parties, items] = await Promise.all([
     db
       .select({
@@ -42,10 +33,7 @@ async function postDispute(webhookUrl: string, alert: DisputeAlert) {
       .from(user)
       .leftJoin(
         cosmoAccounts,
-        and(
-          eq(cosmoAccounts.userId, user.id),
-          eq(cosmoAccounts.isPrimary, true),
-        ),
+        and(eq(cosmoAccounts.userId, user.id), eq(cosmoAccounts.isPrimary, true)),
       )
       .where(inArray(user.id, userIds)),
     db
@@ -70,9 +58,7 @@ async function postDispute(webhookUrl: string, alert: DisputeAlert) {
 
   // the indexer's ids are text; web stores them as integers
   const tokenIds = items.flatMap((item) =>
-    [item.tokenId, item.substituteTokenId].flatMap((id) =>
-      id === null ? [] : [String(id)],
-    ),
+    [item.tokenId, item.substituteTokenId].flatMap((id) => (id === null ? [] : [String(id)])),
   );
   const tokens =
     tokenIds.length === 0
@@ -87,8 +73,7 @@ async function postDispute(webhookUrl: string, alert: DisputeAlert) {
           .innerJoin(collections, eq(objekts.collectionId, collections.id))
           .where(inArray(objekts.id, tokenIds));
 
-  const party = (userId: string | null) =>
-    parties.find((row) => row.id === userId) ?? null;
+  const party = (userId: string | null) => parties.find((row) => row.id === userId) ?? null;
   const request = disputeWebhookRequest(webhookUrl, baseUrl(), alert, {
     parties: { from: party(alert.fromUserId), to: party(alert.toUserId) },
     items,

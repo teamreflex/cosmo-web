@@ -1,10 +1,6 @@
 import type { Picks } from "@/hooks/use-listing-picks";
 import { m } from "@/i18n/messages";
-import {
-  buyingText,
-  formatAmount,
-  ratioText,
-} from "@/lib/client/trade-listings";
+import { buyingText, formatAmount, ratioText } from "@/lib/client/trade-listings";
 import type { TradeRatio } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
 import ComposerStepper from "./composer-stepper";
@@ -24,12 +20,7 @@ type Props = {
  * many the pool has free or a buy listing has left, with what each side
  * then counts. Phones leave the counts to the bottom bar.
  */
-export default function ListingUnits({
-  ratio,
-  picks,
-  poster = false,
-  amount,
-}: Props) {
+export default function ListingUnits({ ratio, picks, poster = false, amount }: Props) {
   // with no asking price on the claimer's payment, the units are the objekts alone; a buy listing's reads "an offer for 1"
   const text =
     ratio.payment?.amount === null && ratio.payment.sender === "to"
@@ -77,12 +68,7 @@ export default function ListingUnits({
         valueClassName="min-w-10 text-lg font-normal"
         onStep={(delta) => picks.setUnits(picks.units + delta)}
       />
-      <UnitCounts
-        picks={picks}
-        poster={poster}
-        amount={amount}
-        className="max-md:hidden"
-      />
+      <UnitCounts picks={picks} poster={poster} amount={amount} className="max-md:hidden" />
     </div>
   );
 }
@@ -120,9 +106,7 @@ export function UnitCounts({
     count: picks.giveTotal,
     amount: priced?.side === "to" ? priced.amount : null,
   };
-  const [got, given] = poster
-    ? [claimerSide, posterSide]
-    : [posterSide, claimerSide];
+  const [got, given] = poster ? [claimerSide, posterSide] : [posterSide, claimerSide];
   return (
     <span className={cn("flex gap-4 text-xs tabular-nums", className)}>
       {(got.count > 0 || got.amount !== null) && (

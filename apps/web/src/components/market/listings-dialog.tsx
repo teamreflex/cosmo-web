@@ -12,11 +12,7 @@ type Props = {
 /**
  * Every sale listing of a collection.
  */
-export default function ListingsDialog({
-  collection,
-  open,
-  onOpenChange,
-}: Props) {
+export default function ListingsDialog({ collection, open, onOpenChange }: Props) {
   return (
     <DetailDialog
       title={collection.collectionId}

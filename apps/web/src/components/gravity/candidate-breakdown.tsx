@@ -39,12 +39,7 @@ export default function CandidateBreakdown(props: Props) {
   );
 
   return (
-    <div
-      className={cn(
-        "grid items-start gap-2",
-        columns.length > 1 && "md:grid-cols-2",
-      )}
-    >
+    <div className={cn("grid items-start gap-2", columns.length > 1 && "md:grid-cols-2")}>
       {columns.map((column) => (
         <SlotCard
           key={column.ranking.slot.id}
@@ -90,16 +85,8 @@ function SlotCard(props: SlotCardProps) {
 
       <div className="flex flex-col">
         {visible.map((row) => (
-          <motion.div
-            key={row.candidate.name}
-            layout
-            transition={ROW_TRANSITION}
-          >
-            <RaceRow
-              row={row}
-              color={props.color(row.candidate.name)}
-              memberColor={props.color}
-            />
+          <motion.div key={row.candidate.name} layout transition={ROW_TRANSITION}>
+            <RaceRow row={row} color={props.color(row.candidate.name)} memberColor={props.color} />
           </motion.div>
         ))}
       </div>

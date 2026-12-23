@@ -15,8 +15,9 @@ type Props = {
  * admin sidebar takes a varying share of the screen.
  */
 export default function AuditLog({ filters }: Props) {
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useSuspenseInfiniteQuery(staffAuditQuery(filters));
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
+    staffAuditQuery(filters),
+  );
   const rows = data.pages.flatMap((page) => page.rows);
 
   return (

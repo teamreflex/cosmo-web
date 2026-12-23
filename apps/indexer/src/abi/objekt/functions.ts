@@ -1,24 +1,11 @@
-import {
-  address,
-  array,
-  bool,
-  bytes,
-  bytes4,
-  bytes32,
-  string,
-  uint256,
-} from "@subsquid/evm-codec";
+import { address, array, bool, bytes, bytes4, bytes32, string, uint256 } from "@subsquid/evm-codec";
 import { func } from "../abi.support.js";
 import type { FunctionArguments, FunctionReturn } from "../abi.support.js";
 
 /** DEFAULT_ADMIN_ROLE() */
 export const DEFAULT_ADMIN_ROLE = func("0xa217fddf", {}, bytes32);
-export type DEFAULT_ADMIN_ROLEParams = FunctionArguments<
-  typeof DEFAULT_ADMIN_ROLE
->;
-export type DEFAULT_ADMIN_ROLEReturn = FunctionReturn<
-  typeof DEFAULT_ADMIN_ROLE
->;
+export type DEFAULT_ADMIN_ROLEParams = FunctionArguments<typeof DEFAULT_ADMIN_ROLE>;
+export type DEFAULT_ADMIN_ROLEReturn = FunctionReturn<typeof DEFAULT_ADMIN_ROLE>;
 
 /** ERROR_BLACKLISTED_MSG_SENDER() */
 export const ERROR_BLACKLISTED_MSG_SENDER = func("0x1111d78f", {}, string);
@@ -82,12 +69,8 @@ export type ERROR_ONLY_OWNERReturn = FunctionReturn<typeof ERROR_ONLY_OWNER>;
 
 /** ERROR_SENDER_NOT_ADMIN() */
 export const ERROR_SENDER_NOT_ADMIN = func("0x1abd34e2", {}, string);
-export type ERROR_SENDER_NOT_ADMINParams = FunctionArguments<
-  typeof ERROR_SENDER_NOT_ADMIN
->;
-export type ERROR_SENDER_NOT_ADMINReturn = FunctionReturn<
-  typeof ERROR_SENDER_NOT_ADMIN
->;
+export type ERROR_SENDER_NOT_ADMINParams = FunctionArguments<typeof ERROR_SENDER_NOT_ADMIN>;
+export type ERROR_SENDER_NOT_ADMINReturn = FunctionReturn<typeof ERROR_SENDER_NOT_ADMIN>;
 
 /** MINTER_ROLE() */
 export const MINTER_ROLE = func("0xd5391393", {}, bytes32);
@@ -101,12 +84,8 @@ export type OPERATOR_ROLEReturn = FunctionReturn<typeof OPERATOR_ROLE>;
 
 /** UPGRADE_INTERFACE_VERSION() */
 export const UPGRADE_INTERFACE_VERSION = func("0xad3cb1cc", {}, string);
-export type UPGRADE_INTERFACE_VERSIONParams = FunctionArguments<
-  typeof UPGRADE_INTERFACE_VERSION
->;
-export type UPGRADE_INTERFACE_VERSIONReturn = FunctionReturn<
-  typeof UPGRADE_INTERFACE_VERSION
->;
+export type UPGRADE_INTERFACE_VERSIONParams = FunctionArguments<typeof UPGRADE_INTERFACE_VERSION>;
+export type UPGRADE_INTERFACE_VERSIONReturn = FunctionReturn<typeof UPGRADE_INTERFACE_VERSION>;
 
 /** approvalWhitelists(address) */
 export const approvalWhitelists = func(
@@ -116,12 +95,8 @@ export const approvalWhitelists = func(
   },
   bool,
 );
-export type ApprovalWhitelistsParams = FunctionArguments<
-  typeof approvalWhitelists
->;
-export type ApprovalWhitelistsReturn = FunctionReturn<
-  typeof approvalWhitelists
->;
+export type ApprovalWhitelistsParams = FunctionArguments<typeof approvalWhitelists>;
+export type ApprovalWhitelistsReturn = FunctionReturn<typeof approvalWhitelists>;
 
 /** approve(address,uint256) */
 export const approve = func("0x095ea7b3", {
@@ -241,12 +216,8 @@ export const isObjektTransferable = func(
   },
   bool,
 );
-export type IsObjektTransferableParams = FunctionArguments<
-  typeof isObjektTransferable
->;
-export type IsObjektTransferableReturn = FunctionReturn<
-  typeof isObjektTransferable
->;
+export type IsObjektTransferableParams = FunctionArguments<typeof isObjektTransferable>;
+export type IsObjektTransferableReturn = FunctionReturn<typeof isObjektTransferable>;
 
 /** mint(address,uint256,bool) */
 export const mint = func("0xd1a1beb4", {
@@ -320,21 +291,15 @@ export const safeTransferFrom_1 = func("0xb88d4fde", {
   tokenId: uint256,
   data: bytes,
 });
-export type SafeTransferFromParams_1 = FunctionArguments<
-  typeof safeTransferFrom_1
->;
-export type SafeTransferFromReturn_1 = FunctionReturn<
-  typeof safeTransferFrom_1
->;
+export type SafeTransferFromParams_1 = FunctionArguments<typeof safeTransferFrom_1>;
+export type SafeTransferFromReturn_1 = FunctionReturn<typeof safeTransferFrom_1>;
 
 /** setApprovalForAll(address,bool) */
 export const setApprovalForAll = func("0xa22cb465", {
   operator: address,
   approved: bool,
 });
-export type SetApprovalForAllParams = FunctionArguments<
-  typeof setApprovalForAll
->;
+export type SetApprovalForAllParams = FunctionArguments<typeof setApprovalForAll>;
 export type SetApprovalForAllReturn = FunctionReturn<typeof setApprovalForAll>;
 
 /** setApprovalWhitelist(address,bool) */
@@ -342,12 +307,8 @@ export const setApprovalWhitelist = func("0xca0429e0", {
   addr: address,
   isWhitelisted: bool,
 });
-export type SetApprovalWhitelistParams = FunctionArguments<
-  typeof setApprovalWhitelist
->;
-export type SetApprovalWhitelistReturn = FunctionReturn<
-  typeof setApprovalWhitelist
->;
+export type SetApprovalWhitelistParams = FunctionArguments<typeof setApprovalWhitelist>;
+export type SetApprovalWhitelistReturn = FunctionReturn<typeof setApprovalWhitelist>;
 
 /** setBaseURI(string) */
 export const setBaseURI = func("0x55f804b3", {
@@ -372,9 +333,7 @@ export const supportsInterface = func(
   },
   bool,
 );
-export type SupportsInterfaceParams = FunctionArguments<
-  typeof supportsInterface
->;
+export type SupportsInterfaceParams = FunctionArguments<typeof supportsInterface>;
 export type SupportsInterfaceReturn = FunctionReturn<typeof supportsInterface>;
 
 /** symbol() */
@@ -402,12 +361,8 @@ export const tokenOfOwnerByIndex = func(
   },
   uint256,
 );
-export type TokenOfOwnerByIndexParams = FunctionArguments<
-  typeof tokenOfOwnerByIndex
->;
-export type TokenOfOwnerByIndexReturn = FunctionReturn<
-  typeof tokenOfOwnerByIndex
->;
+export type TokenOfOwnerByIndexParams = FunctionArguments<typeof tokenOfOwnerByIndex>;
+export type TokenOfOwnerByIndexReturn = FunctionReturn<typeof tokenOfOwnerByIndex>;
 
 /** tokenURI(uint256) */
 export const tokenURI = func(

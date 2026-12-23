@@ -40,10 +40,7 @@ export const fetchGravity = Effect.fn("Cosmo.fetchGravity")(function* (
 /**
  * Fetch the poll fields.
  */
-export const fetchPoll = Effect.fn("Cosmo.fetchPoll")(function* (
-  token: string,
-  pollId: number,
-) {
+export const fetchPoll = Effect.fn("Cosmo.fetchPoll")(function* (token: string, pollId: number) {
   const client = yield* cosmoClient;
   const response = yield* client
     .get(`/bff/v3/polls/${pollId}`, { headers: bearer(token) })

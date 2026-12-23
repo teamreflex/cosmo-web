@@ -42,13 +42,9 @@ export function itemLine(item: NotificationItem, appName: string): string {
     case "offer_received":
       return `${party} sent you an offer`;
     case "offer_countered":
-      return item.again
-        ? `${party} sent you a new counter`
-        : `${party} countered your offer`;
+      return item.again ? `${party} sent you a new counter` : `${party} countered your offer`;
     case "offer_accepted":
-      return item.counter
-        ? `${party} accepted your counter`
-        : `${party} accepted your offer`;
+      return item.counter ? `${party} accepted your counter` : `${party} accepted your offer`;
     case "listing_claimed":
       return `${party} accepted your listing`;
     case "trade_deadline_extended":
@@ -124,13 +120,9 @@ export function NotificationItemView({
   const detail = itemDetail(item);
   return (
     <>
-      <Text className="m-0 text-[15px] leading-[24px]">
-        {itemLine(item, config.appName)}.
-      </Text>
+      <Text className="m-0 text-[15px] leading-[24px]">{itemLine(item, config.appName)}.</Text>
       {detail === null ? null : (
-        <Text className="m-0 mt-1 text-[14px] leading-[22px] text-muted">
-          {detail}
-        </Text>
+        <Text className="m-0 mt-1 text-[14px] leading-[22px] text-muted">{detail}</Text>
       )}
       {item.type === "trade_reminder_bare" ? null : (
         <TradeSummary youGet={item.youGet} youSend={item.youSend} />

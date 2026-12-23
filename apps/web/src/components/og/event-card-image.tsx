@@ -11,19 +11,13 @@ import {
   sameName,
 } from "@/lib/universal/event-card";
 import type { EventCard } from "@/lib/universal/event-card";
-import {
-  OBJEKT_ASPECT,
-  OBJEKT_RADIUS,
-  OG_CARD_FONTS,
-} from "@/lib/universal/og-card";
+import { OBJEKT_ASPECT, OBJEKT_RADIUS, OG_CARD_FONTS } from "@/lib/universal/og-card";
 import { getSeasonColor } from "@/lib/universal/seasons";
 
 const BACKGROUND = "#141519";
 const META = "#e4e5ea";
-const TEXT_SHADOW =
-  "0 2px 4px rgba(0, 0, 0, 0.35), 0 4px 18px rgba(0, 0, 0, 0.35)";
-const CARD_SHADOW =
-  "0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4)";
+const TEXT_SHADOW = "0 2px 4px rgba(0, 0, 0, 0.35), 0 4px 18px rgba(0, 0, 0, 0.35)";
+const CARD_SHADOW = "0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4)";
 
 /**
  * Dark underlay beneath a season pill, so its 20% fill reads the same on any backdrop.
@@ -191,11 +185,7 @@ export default function EventCardImage({ card }: Props) {
             whiteSpace: "nowrap",
           }}
         >
-          <div
-            style={{ fontWeight: 500, color: META, textShadow: TEXT_SHADOW }}
-          >
-            {card.type}
-          </div>
+          <div style={{ fontWeight: 500, color: META, textShadow: TEXT_SHADOW }}>{card.type}</div>
           {card.seasons.map((season) => (
             <SeasonPill key={season} season={season} />
           ))}

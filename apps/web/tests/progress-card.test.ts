@@ -10,9 +10,7 @@ describe("progressStanding", () => {
   ] satisfies [number, number, ReturnType<typeof progressStanding>][])(
     "rank %d of %d",
     (rank, collectors, expected) => {
-      expect(progressStanding({ rank, collectors, count: 1 })).toEqual(
-        expected,
-      );
+      expect(progressStanding({ rank, collectors, count: 1 })).toEqual(expected);
     },
   );
 });

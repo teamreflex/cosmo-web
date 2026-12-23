@@ -20,8 +20,7 @@ type EventCardLargeProps = {
 const EASING = [0.4, 0.0, 0.2, 1] as const;
 
 export default function EventCardLarge(props: EventCardLargeProps) {
-  const eraImageUrl =
-    props.event.era.imageUrl || props.event.era.spotifyAlbumArt;
+  const eraImageUrl = props.event.era.imageUrl || props.event.era.spotifyAlbumArt;
   const eventImageUrl = props.event.imageUrl || eraImageUrl;
   const loading = props.priority ? undefined : "lazy";
 
@@ -62,9 +61,7 @@ export default function EventCardLarge(props: EventCardLargeProps) {
             {/* Content */}
             <div className="flex min-h-0 flex-col gap-1 p-4">
               {/* Title */}
-              <h3 className="line-clamp-2 leading-tight font-semibold">
-                {props.event.name}
-              </h3>
+              <h3 className="line-clamp-2 leading-tight font-semibold">{props.event.name}</h3>
 
               {/* Description - fixed height */}
               <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">

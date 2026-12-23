@@ -1,9 +1,6 @@
 import { m } from "@/i18n/messages";
 import { useId } from "react";
-import type {
-  ControllerFieldState,
-  ControllerRenderProps,
-} from "react-hook-form";
+import type { ControllerFieldState, ControllerRenderProps } from "react-hook-form";
 import { Field, FieldDescription, FieldError, FieldLabel } from "../ui/field";
 import { Textarea } from "../ui/textarea";
 
@@ -42,9 +39,7 @@ export default function StaffNoteField({ field, fieldState, optional }: Props) {
         {...field}
         value={field.value ?? ""}
       />
-      <FieldDescription id={descriptionId}>
-        {m.admin_dispute_note_description()}
-      </FieldDescription>
+      <FieldDescription id={descriptionId}>{m.admin_dispute_note_description()}</FieldDescription>
       <FieldError errors={[fieldState.error]} />
     </Field>
   );

@@ -61,49 +61,31 @@ function RouteComponent() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Card className="min-h-36">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-semibold">
-                {m.stats_total_objekts()}
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold">{m.stats_total_objekts()}</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {formatCount(data.totalCount)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {m.stats_total_objekts_desc()}
-              </p>
+              <div className="text-2xl font-bold">{formatCount(data.totalCount)}</div>
+              <p className="text-xs text-muted-foreground">{m.stats_total_objekts_desc()}</p>
             </CardContent>
           </Card>
 
           <Card className="min-h-36">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-semibold">
-                {m.stats_scanned_objekts()}
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold">{m.stats_scanned_objekts()}</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {formatCount(data.scannedCount)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {m.stats_scanned_objekts_desc()}
-              </p>
+              <div className="text-2xl font-bold">{formatCount(data.scannedCount)}</div>
+              <p className="text-xs text-muted-foreground">{m.stats_scanned_objekts_desc()}</p>
             </CardContent>
           </Card>
 
           <Card className="min-h-36">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-semibold">
-                {m.stats_premier_objekts()}
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold">{m.stats_premier_objekts()}</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {formatCount(data.premierCount)}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {m.stats_premier_objekts_desc()}
-              </p>
+              <div className="text-2xl font-bold">{formatCount(data.premierCount)}</div>
+              <p className="text-xs text-muted-foreground">{m.stats_premier_objekts_desc()}</p>
             </CardContent>
           </Card>
         </div>
@@ -113,9 +95,7 @@ function RouteComponent() {
           {/* artist breakdown chart */}
           <div className="flex flex-col gap-2">
             <div className="flex h-10 flex-row items-end gap-2">
-              <h2 className="text-xl font-semibold">
-                {m.stats_artist_breakdown()}
-              </h2>
+              <h2 className="text-xl font-semibold">{m.stats_artist_breakdown()}</h2>
             </div>
 
             <Card>
@@ -151,43 +131,31 @@ function PendingComponent() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Card className="min-h-36">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-semibold">
-                {m.stats_total_objekts()}
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold">{m.stats_total_objekts()}</CardTitle>
             </CardHeader>
             <CardContent>
               <Skeleton className="mb-1 h-7 w-20" />
-              <p className="text-xs text-muted-foreground">
-                {m.stats_total_objekts_desc()}
-              </p>
+              <p className="text-xs text-muted-foreground">{m.stats_total_objekts_desc()}</p>
             </CardContent>
           </Card>
 
           <Card className="min-h-36">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-semibold">
-                {m.stats_scanned_objekts()}
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold">{m.stats_scanned_objekts()}</CardTitle>
             </CardHeader>
             <CardContent>
               <Skeleton className="mb-1 h-7 w-20" />
-              <p className="text-xs text-muted-foreground">
-                {m.stats_scanned_objekts_desc()}
-              </p>
+              <p className="text-xs text-muted-foreground">{m.stats_scanned_objekts_desc()}</p>
             </CardContent>
           </Card>
 
           <Card className="min-h-36">
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-semibold">
-                {m.stats_premier_objekts()}
-              </CardTitle>
+              <CardTitle className="text-sm font-semibold">{m.stats_premier_objekts()}</CardTitle>
             </CardHeader>
             <CardContent>
               <Skeleton className="mb-1 h-7 w-7" />
-              <p className="text-xs text-muted-foreground">
-                {m.stats_premier_objekts_desc()}
-              </p>
+              <p className="text-xs text-muted-foreground">{m.stats_premier_objekts_desc()}</p>
             </CardContent>
           </Card>
         </div>
@@ -197,9 +165,7 @@ function PendingComponent() {
           {/* artist breakdown chart */}
           <div className="flex flex-col gap-2">
             <div className="flex h-10 flex-row items-end gap-2">
-              <h2 className="text-xl font-semibold">
-                {m.stats_artist_breakdown()}
-              </h2>
+              <h2 className="text-xl font-semibold">{m.stats_artist_breakdown()}</h2>
             </div>
             <Skeleton className="h-108.5" />
           </div>
@@ -207,9 +173,7 @@ function PendingComponent() {
           {/* member breakdown chart */}
           <div className="flex flex-col gap-2">
             <div className="flex flex-row items-end justify-between gap-2">
-              <h2 className="text-xl font-semibold">
-                {m.stats_member_breakdown()}
-              </h2>
+              <h2 className="text-xl font-semibold">{m.stats_member_breakdown()}</h2>
               <Skeleton className="h-9 w-30" />
             </div>
             <Skeleton className="h-108.5" />

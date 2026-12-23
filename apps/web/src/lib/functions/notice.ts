@@ -8,11 +8,9 @@ const NOTICE_CACHE_KEY = "notice";
 /**
  * Read the platform notice shown in the navbar. Public, returns null when unset.
  */
-export const $getNotice = createServerFn({ method: "GET" }).handler(
-  async () => {
-    return await redis.get(NOTICE_CACHE_KEY);
-  },
-);
+export const $getNotice = createServerFn({ method: "GET" }).handler(async () => {
+  return await redis.get(NOTICE_CACHE_KEY);
+});
 
 /**
  * Set or clear the platform notice in Redis. An empty message removes it.

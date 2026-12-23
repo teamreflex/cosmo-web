@@ -19,11 +19,7 @@ import type { RangeFilter } from "../src/range";
 
 let nextTokenId = 1;
 
-function objekt(
-  season: string,
-  member: string,
-  collectionNo: string,
-): InventoryObjekt {
+function objekt(season: string, member: string, collectionNo: string): InventoryObjekt {
   return {
     tokenId: nextTokenId++,
     slug: `${season}-${member}-${collectionNo}`.toLowerCase(),
@@ -106,9 +102,7 @@ describe("allocateUnits", () => {
 
   test("takes as many units as the inventory fills", () => {
     const inventory = firsts(3);
-    expect(
-      allocateUnits(wants, inventory, { kind: "pool", free: 8, unitSize: 1 }),
-    ).toEqual({
+    expect(allocateUnits(wants, inventory, { kind: "pool", free: 8, unitSize: 1 })).toEqual({
       units: 3,
       allocation: [{ tokenIds: inventory.map((o) => o.tokenId), missing: 0 }],
     });
@@ -128,18 +122,12 @@ describe("allocateUnits", () => {
   test("stops at the total cap across rows", () => {
     const inventory = [
       ...firsts(MAX_TOTAL_WANTED),
-      ...Array.from({ length: MAX_TOTAL_WANTED }, () =>
-        objekt("Atom01", "HeeJin", "101Z"),
-      ),
+      ...Array.from({ length: MAX_TOTAL_WANTED }, () => objekt("Atom01", "HeeJin", "101Z")),
     ];
-    const both = [
-      range(1, { member: ["HaSeul"] }),
-      exact(1, "atom01-heejin-101z"),
-    ];
-    expect(
-      allocateUnits(both, inventory, { kind: "pool", free: 20, unitSize: 1 })
-        .units,
-    ).toBe(MAX_TOTAL_WANTED / 2);
+    const both = [range(1, { member: ["HaSeul"] }), exact(1, "atom01-heejin-101z")];
+    expect(allocateUnits(both, inventory, { kind: "pool", free: 20, unitSize: 1 }).units).toBe(
+      MAX_TOTAL_WANTED / 2,
+    );
   });
 
   test("is 0 with one unit's shortfall when nothing fills", () => {
@@ -157,9 +145,9 @@ describe("allocateUnits", () => {
   });
 
   test("is 0 when the free pool can't make a unit", () => {
-    expect(
-      allocateUnits(wants, firsts(2), { kind: "pool", free: 1, unitSize: 2 }),
-    ).toMatchObject({ units: 0 });
+    expect(allocateUnits(wants, firsts(2), { kind: "pool", free: 1, unitSize: 2 })).toMatchObject({
+      units: 0,
+    });
   });
 });
 
@@ -169,60 +157,34 @@ describe("allocateUnits on a buy listing", () => {
   const wants = [range(1, { member: ["HaSeul"] })];
 
   test("stops at the units the listing has left", () => {
-    expect(
-      allocateUnits(wants, haseuls(5), { kind: "buy", maxUnits: 3, taken: 1 })
-        .units,
-    ).toBe(2);
+    expect(allocateUnits(wants, haseuls(5), { kind: "buy", maxUnits: 3, taken: 1 }).units).toBe(2);
   });
 
   test("takes several units in one claim when the inventory fills them", () => {
-    expect(
-      allocateUnits(wants, haseuls(2), { kind: "buy", maxUnits: 3, taken: 0 })
-        .units,
-    ).toBe(2);
+    expect(allocateUnits(wants, haseuls(2), { kind: "buy", maxUnits: 3, taken: 0 }).units).toBe(2);
   });
 
   test("is 0 once its trades hold every unit", () => {
-    expect(
-      allocateUnits(wants, haseuls(5), { kind: "buy", maxUnits: 3, taken: 3 }),
-    ).toMatchObject({ units: 0 });
+    expect(allocateUnits(wants, haseuls(5), { kind: "buy", maxUnits: 3, taken: 3 })).toMatchObject({
+      units: 0,
+    });
   });
 });
 
 describe("unitsLeft", () => {
   test.each([
-    [
-      "a pool's free objekts in whole units",
-      { kind: "pool", unitSize: 2, free: 5 },
-      2,
-    ],
-    [
-      "a buy listing's units no trade holds",
-      { kind: "buy", maxUnits: 3, taken: 2 },
-      1,
-    ],
+    ["a pool's free objekts in whole units", { kind: "pool", unitSize: 2, free: 5 }, 2],
+    ["a buy listing's units no trade holds", { kind: "buy", maxUnits: 3, taken: 2 }, 1],
     ["none at the cap", { kind: "buy", maxUnits: 3, taken: 3 }, 0],
-    [
-      "none past it, after an edit lowered it",
-      { kind: "buy", maxUnits: 2, taken: 3 },
-      0,
-    ],
-  ] satisfies [string, Parameters<typeof unitsLeft>[0], number][])(
-    "%s",
-    (_, room, expected) => {
-      expect(unitsLeft(room)).toBe(expected);
-    },
-  );
+    ["none past it, after an edit lowered it", { kind: "buy", maxUnits: 2, taken: 3 }, 0],
+  ] satisfies [string, Parameters<typeof unitsLeft>[0], number][])("%s", (_, room, expected) => {
+    expect(unitsLeft(room)).toBe(expected);
+  });
 });
 
 describe("offerUnits", () => {
   test("a pool listing's offer takes its picks in units", () => {
-    expect(
-      offerUnits(
-        { picks: [1, 2, 3, 4], units: null },
-        { kind: "pool", unitSize: 2 },
-      ),
-    ).toBe(2);
+    expect(offerUnits({ picks: [1, 2, 3, 4], units: null }, { kind: "pool", unitSize: 2 })).toBe(2);
   });
 
   test("a buy listing's offer takes the units it recorded and picks nothing", () => {
@@ -238,12 +200,9 @@ describe("unitsOf", () => {
     ["several units", 6, 2, 3],
     ["a count between units", 5, 2, null],
     ["a sale's one objekt", 1, 1, 1],
-  ] satisfies [string, number, number, number | null][])(
-    "%s",
-    (_, picked, unitSize, expected) => {
-      expect(unitsOf(picked, unitSize)).toBe(expected);
-    },
-  );
+  ] satisfies [string, number, number, number | null][])("%s", (_, picked, unitSize, expected) => {
+    expect(unitsOf(picked, unitSize)).toBe(expected);
+  });
 });
 
 describe("fillsExactly", () => {
@@ -276,9 +235,7 @@ describe("listingOfferRefusal", () => {
     ...token,
   });
   const kimlips = (count: number) =>
-    Array.from({ length: count }, () =>
-      found(objekt("Atom01", "KimLip", "101Z")),
-    );
+    Array.from({ length: count }, () => found(objekt("Atom01", "KimLip", "101Z")));
   // a listing of four pool objekts in units of two, for two KimLip 101Z a unit
   const listing = {
     pool: new Set([101, 102, 103, 104]),
@@ -369,26 +326,17 @@ describe("payment-only offers", () => {
     ["any amount on a listing open to offers", "price_or_offer", 250, null],
     ["any amount on a listing that only takes offers", "offer_only", 250, null],
     ["the asking price at a fixed price", "price_only", 300, null],
-    [
-      "another amount at a fixed price",
-      "price_only",
-      250,
-      { reason: "terms_changed" },
-    ],
-  ] satisfies [
-    string,
-    ListingPayment["mode"],
-    number,
-    { reason: "terms_changed" } | null,
-  ][])("%s", (_, mode, amount, expected) => {
-    const payment: ListingPayment =
-      mode === "offer_only"
-        ? { side: "to", currency: "USD", methods: ["wise"], mode, amount: null }
-        : { side: "to", currency: "USD", methods: ["wise"], mode, amount: 300 };
-    expect(listingOfferRefusal(offer([101], amount), sale(payment))).toEqual(
-      expected,
-    );
-  });
+    ["another amount at a fixed price", "price_only", 250, { reason: "terms_changed" }],
+  ] satisfies [string, ListingPayment["mode"], number, { reason: "terms_changed" } | null][])(
+    "%s",
+    (_, mode, amount, expected) => {
+      const payment: ListingPayment =
+        mode === "offer_only"
+          ? { side: "to", currency: "USD", methods: ["wise"], mode, amount: null }
+          : { side: "to", currency: "USD", methods: ["wise"], mode, amount: 300 };
+      expect(listingOfferRefusal(offer([101], amount), sale(payment))).toEqual(expected);
+    },
+  );
 
   test("a fixed price is judged for every unit the offer takes", () => {
     const payment: ListingPayment = {
@@ -398,9 +346,7 @@ describe("payment-only offers", () => {
       mode: "price_only",
       amount: 300,
     };
-    expect(listingOfferRefusal(offer([101, 102], 600), sale(payment))).toBe(
-      null,
-    );
+    expect(listingOfferRefusal(offer([101, 102], 600), sale(payment))).toBe(null);
     expect(listingOfferRefusal(offer([101, 102], 300), sale(payment))).toEqual({
       reason: "terms_changed",
     });
@@ -415,9 +361,7 @@ describe("payment-only offers", () => {
       amount: null,
     };
     expect(paymentFits(null, payment, 1)).toBe(false);
-    expect(
-      paymentFits({ sender: "to", amount: 250, currency: "USD" }, null, 1),
-    ).toBe(false);
+    expect(paymentFits({ sender: "to", amount: 250, currency: "USD" }, null, 1)).toBe(false);
     expect(paymentFits(null, null, 1)).toBe(true);
   });
 
@@ -429,12 +373,8 @@ describe("payment-only offers", () => {
       mode: "price_or_offer",
       amount: 300,
     };
-    expect(
-      paymentFits({ sender: "from", amount: 250, currency: "USD" }, payment, 1),
-    ).toBe(false);
-    expect(
-      paymentFits({ sender: "to", amount: 250, currency: "KRW" }, payment, 1),
-    ).toBe(false);
+    expect(paymentFits({ sender: "from", amount: 250, currency: "USD" }, payment, 1)).toBe(false);
+    expect(paymentFits({ sender: "to", amount: 250, currency: "KRW" }, payment, 1)).toBe(false);
   });
 });
 

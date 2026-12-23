@@ -11,32 +11,14 @@ import {
   type TradeEventRow,
   type TradeNotification,
 } from "@/trades";
-import {
-  listDrainCursor,
-  tradeOfferItems,
-  tradeOffers,
-} from "@apollo/database/web/schema";
+import { listDrainCursor, tradeOfferItems, tradeOffers } from "@apollo/database/web/schema";
 import { bumpUpdatedAt } from "@apollo/database/web/sql";
 import type { TradeSide } from "@apollo/database/web/types";
 import { DatabaseWeb } from "@apollo/services/database-web";
 import type { DisputeAlert } from "@apollo/trades/disputes";
-import {
-  offerTransition,
-  proposerId,
-  transition,
-} from "@apollo/trades/lifecycle";
+import { offerTransition, proposerId, transition } from "@apollo/trades/lifecycle";
 import { DRAIN_CURSOR_NAME } from "@apollo/trades/timers";
-import {
-  and,
-  asc,
-  eq,
-  exists,
-  inArray,
-  lte,
-  ne,
-  sql,
-  type SQLWrapper,
-} from "drizzle-orm";
+import { and, asc, eq, exists, inArray, lte, ne, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 import type { ScheduledTask } from "../task";
@@ -89,10 +71,7 @@ export const tradeTimersTask = {
               // users, then the offers in id order (docs/locking.md)
               const locked = yield* lockUsers(
                 tx,
-                dueExpiry.flatMap((offer) => [
-                  offer.fromUserId,
-                  offer.toUserId,
-                ]),
+                dueExpiry.flatMap((offer) => [offer.fromUserId, offer.toUserId]),
               );
               const ids = dueExpiry.map((offer) => offer.id);
               yield* tx
@@ -157,12 +136,7 @@ export const tradeTimersTask = {
           .select({ id: tradeOfferItems.id })
           .from(tradeOfferItems)
           .innerJoin(listing, eq(listing.id, tradeOfferItems.listingId))
-          .where(
-            and(
-              eq(tradeOfferItems.offerId, offerId),
-              ne(listing.status, "open"),
-            ),
-          ),
+          .where(and(eq(tradeOfferItems.offerId, offerId), ne(listing.status, "open"))),
       );
     const dueDecline = yield* db
       .select({
@@ -182,10 +156,7 @@ export const tradeTimersTask = {
               // users, then the offers in id order (docs/locking.md); a listing never reopens, so it needs no lock
               const locked = yield* lockUsers(
                 tx,
-                dueDecline.flatMap((offer) => [
-                  offer.fromUserId,
-                  offer.toUserId,
-                ]),
+                dueDecline.flatMap((offer) => [offer.fromUserId, offer.toUserId]),
               );
               const ids = dueDecline.map((offer) => offer.id);
               yield* tx
@@ -199,10 +170,7 @@ export const tradeTimersTask = {
                * An offer answered since the scan is left alone. The claimer's offers and counters
                * are declined by the listing; the poster's own counters are withdrawn as theirs.
                */
-              const end = (
-                event: "decline" | "withdraw",
-                proposedBy: TradeSide,
-              ) => {
+              const end = (event: "decline" | "withdraw", proposedBy: TradeSide) => {
                 const { from, to } = offerTransition(event);
                 return tx
                   .update(tradeOffers)
@@ -257,10 +225,7 @@ export const tradeTimersTask = {
               };
             }),
           );
-    yield* publishTradeUpdates([
-      ...closedOffers.declined,
-      ...closedOffers.withdrawn,
-    ]);
+    yield* publishTradeUpdates([...closedOffers.declined, ...closedOffers.withdrawn]);
     yield* Effect.logInfo(
       `Declined ${closedOffers.declined.length} pending offers and withdrew ${closedOffers.withdrawn.length} posters' counters on closed listings`,
     );
@@ -274,9 +239,7 @@ export const tradeTimersTask = {
           .for("share");
         const chainTime = cursor?.chainTime ?? null;
         if (chainTime === null) {
-          yield* Effect.logError(
-            "No drain watermark yet, so no trade can time out",
-          );
+          yield* Effect.logError("No drain watermark yet, so no trade can time out");
           return undefined;
         }
         const lag = Date.now() - chainTime.getTime();
@@ -320,10 +283,7 @@ export const tradeTimersTask = {
         const trades = yield* lockLiveTrades(
           tx,
           due.map((trade) => trade.id),
-          and(
-            eq(tradeOffers.status, "accepted"),
-            lte(tradeOffers.deadlineAt, chainTime),
-          ),
+          and(eq(tradeOffers.status, "accepted"), lte(tradeOffers.deadlineAt, chainTime)),
         );
 
         const notifications: TradeNotification[] = [];
@@ -334,9 +294,7 @@ export const tradeTimersTask = {
         for (const trade of trades) {
           const result = transition(trade.state, { type: "time_out" });
           if (!result.ok) {
-            return yield* Effect.die(
-              `time out refused on trade ${trade.id}: ${result.reason}`,
-            );
+            return yield* Effect.die(`time out refused on trade ${trade.id}: ${result.reason}`);
           }
           if (result.trade.status === "disputed") {
             const frozen = yield* disputeAtDeadline(tx, trade);
@@ -365,10 +323,7 @@ export const tradeTimersTask = {
          */
         const closed = yield* closeSpentListings(tx, [...listingIds]);
         yield* insertTradeEvents(tx, events);
-        yield* insertTradeNotifications(tx, locked, [
-          ...notifications,
-          ...closed.notifications,
-        ]);
+        yield* insertTradeNotifications(tx, locked, [...notifications, ...closed.notifications]);
 
         return {
           chainTime,

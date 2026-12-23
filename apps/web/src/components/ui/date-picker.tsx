@@ -1,10 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { IconCalendar } from "@tabler/icons-react";
 import { format } from "date-fns";
@@ -45,12 +41,7 @@ export function DatePicker({
         {value ? format(value, "PPP") : <span>{placeholder}</span>}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" side={side}>
-        <Calendar
-          mode="single"
-          selected={value}
-          defaultMonth={value}
-          onSelect={onChange}
-        />
+        <Calendar mode="single" selected={value} defaultMonth={value} onSelect={onChange} />
       </PopoverContent>
     </Popover>
   );

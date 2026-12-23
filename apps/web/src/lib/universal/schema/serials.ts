@@ -1,9 +1,6 @@
 import * as z from "zod";
 
-const tokenIdSchema = z
-  .string()
-  .trim()
-  .regex(/^\d+$/, "Token ID must be numeric");
+const tokenIdSchema = z.string().trim().regex(/^\d+$/, "Token ID must be numeric");
 
 export const confirmSerialSchema = z.object({
   tokenId: tokenIdSchema,

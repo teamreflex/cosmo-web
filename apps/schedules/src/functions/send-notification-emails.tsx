@@ -54,9 +54,7 @@ export const sendNotificationEmailsTask = {
       "MGET",
       ...pending.map((row) => cooldownKey(row.userId)),
     );
-    const userIds = pending.flatMap((row, i) =>
-      cooling[i] === null ? [row.userId] : [],
-    );
+    const userIds = pending.flatMap((row, i) => (cooling[i] === null ? [row.userId] : []));
     if (userIds.length === 0) return;
 
     /**
@@ -96,10 +94,7 @@ export const sendNotificationEmailsTask = {
     if (emailable.length === 0) return;
 
     const release = (ids: string[]) =>
-      db
-        .update(notifications)
-        .set({ emailedAt: null })
-        .where(inArray(notifications.id, ids));
+      db.update(notifications).set({ emailedAt: null }).where(inArray(notifications.id, ids));
 
     /**
      * A failed read would fail the run with every emailable row stamped, and
@@ -151,10 +146,7 @@ export const sendNotificationEmailsTask = {
               )
               .leftJoin(
                 toAccount,
-                and(
-                  eq(toAccount.address, tradeOffers.toAddress),
-                  isNotNull(tradeOffers.toUserId),
-                ),
+                and(eq(toAccount.address, tradeOffers.toAddress), isNotNull(tradeOffers.toUserId)),
               )
               .leftJoin(parentOffer, eq(parentOffer.id, tradeOffers.parentId))
               .where(inArray(tradeOffers.id, offerIds));
@@ -177,11 +169,7 @@ export const sendNotificationEmailsTask = {
               .orderBy(asc(tradeOfferItems.id));
 
       // the indexer's ids are text; web stores them as integers
-      const tokenIds = [
-        ...new Set(
-          items.flatMap((i) => (i.tokenId === null ? [] : [i.tokenId])),
-        ),
-      ];
+      const tokenIds = [...new Set(items.flatMap((i) => (i.tokenId === null ? [] : [i.tokenId])))];
       const tokens =
         tokenIds.length === 0
           ? []
@@ -269,10 +257,9 @@ export const sendNotificationEmailsTask = {
               }),
             ),
             Effect.catch((error) =>
-              Effect.logError(
-                `Failed to finish the email to ${email.userId}`,
-                error,
-              ).pipe(Effect.as(false)),
+              Effect.logError(`Failed to finish the email to ${email.userId}`, error).pipe(
+                Effect.as(false),
+              ),
             ),
           ),
       { concurrency: 5 },

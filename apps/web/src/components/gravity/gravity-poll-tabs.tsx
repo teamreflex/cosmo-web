@@ -66,9 +66,7 @@ export default function GravityPollTabs(props: Props) {
                 {/* the date is in the viewer's timezone; a non-breaking space holds the line so titles never shift */}
                 <span className="font-mono text-xxs leading-4 text-muted-foreground">
                   <ClientOnly fallback=" ">
-                    {poll.startDate !== null
-                      ? format(poll.startDate, "MMM d")
-                      : " "}
+                    {poll.startDate !== null ? format(poll.startDate, "MMM d") : " "}
                   </ClientOnly>
                 </span>
               </TabsTrigger>

@@ -5,10 +5,7 @@ import { IconChevronDown, IconX } from "@tabler/icons-react";
 import { useState } from "react";
 import { UserSearch } from "../user-search";
 import type { SearchedUser } from "../user-search";
-import {
-  filterChipClassName,
-  filterChipValueClassName,
-} from "./filter-chip-styles";
+import { filterChipClassName, filterChipValueClassName } from "./filter-chip-styles";
 
 type Props = {
   user: SearchedUser | null;
@@ -29,37 +26,19 @@ export default function TransferUserFilter({ user, setUser }: Props) {
   }
 
   return (
-    <UserSearch
-      open={open}
-      onOpenChange={setOpen}
-      onSelect={onSelect}
-      recent={recent}
-    >
-      <div
-        className={filterChipClassName(active)}
-        data-active={active || undefined}
-      >
-        <button
-          type="button"
-          className="flex items-center gap-2"
-          onClick={() => setOpen(true)}
-        >
+    <UserSearch open={open} onOpenChange={setOpen} onSelect={onSelect} recent={recent}>
+      <div className={filterChipClassName(active)} data-active={active || undefined}>
+        <button type="button" className="flex items-center gap-2" onClick={() => setOpen(true)}>
           <span>{m.filter_user()}</span>
           <span className={filterChipValueClassName(active)}>
             <span className="max-w-32 truncate">
               {user ? accountName(user.nickname) : m.filter_value_any()}
             </span>
           </span>
-          {!active && (
-            <IconChevronDown className="size-3 text-muted-foreground" />
-          )}
+          {!active && <IconChevronDown className="size-3 text-muted-foreground" />}
         </button>
         {active && (
-          <button
-            type="button"
-            aria-label={m.filter_user_clear()}
-            onClick={() => setUser(null)}
-          >
+          <button type="button" aria-label={m.filter_user_clear()} onClick={() => setUser(null)}>
             <IconX className="size-3 text-muted-foreground transition-colors hover:text-foreground" />
           </button>
         )}

@@ -34,9 +34,7 @@ export default function ProgressBreakdown(props: Props) {
   const [hideComplete, setHideComplete] = useState(false);
   const hideCompleteId = useId();
 
-  const rows = hideComplete
-    ? props.rows.filter((row) => row.owned < row.total)
-    : props.rows;
+  const rows = hideComplete ? props.rows.filter((row) => row.owned < row.total) : props.rows;
 
   return (
     <div
@@ -45,19 +43,10 @@ export default function ProgressBreakdown(props: Props) {
     >
       {/* phones put the switch on its own row under the heading and type */}
       <div className="flex h-21 flex-wrap items-center gap-x-5 gap-y-1 sm:h-11">
-        <h2 className="mr-auto font-cosmo text-lg uppercase">
-          {m.progress_breakdown()}
-        </h2>
+        <h2 className="mr-auto font-cosmo text-lg uppercase">{m.progress_breakdown()}</h2>
         <div className="flex h-11 items-center gap-2 max-sm:order-last max-sm:w-full">
-          <Switch
-            id={hideCompleteId}
-            checked={hideComplete}
-            onCheckedChange={setHideComplete}
-          />
-          <Label
-            htmlFor={hideCompleteId}
-            className="cursor-pointer text-sm font-semibold"
-          >
+          <Switch id={hideCompleteId} checked={hideComplete} onCheckedChange={setHideComplete} />
+          <Label htmlFor={hideCompleteId} className="cursor-pointer text-sm font-semibold">
             {m.progress_hide_complete()}
           </Label>
         </div>
@@ -83,9 +72,7 @@ export default function ProgressBreakdown(props: Props) {
             row={row}
             classes={props.classes}
             selected={selected}
-            onSelect={(key) =>
-              setSelected((prev) => (prev === key ? undefined : key))
-            }
+            onSelect={(key) => setSelected((prev) => (prev === key ? undefined : key))}
           />
         ))}
       </div>
@@ -147,9 +134,7 @@ function SeasonRow({ row, classes, selected, onSelect }: SeasonRowProps) {
               <h4 className="font-cosmo uppercase">
                 {row.season} · {m.progress_class({ class: open.class })}
               </h4>
-              <p className="text-sm text-muted-foreground">
-                {cellSummary(open)}
-              </p>
+              <p className="text-sm text-muted-foreground">{cellSummary(open)}</p>
             </div>
             <Button
               variant="outline"
@@ -222,10 +207,7 @@ function ClassCell({ progress, isSelected, onSelect }: ClassCellProps) {
             {m.progress_missing_count({ count: missing })}
           </span>
           <span className="block h-1 overflow-hidden rounded-full bg-muted max-sm:hidden">
-            <span
-              className="block h-full bg-cosmo"
-              style={{ width: `${percentage}%` }}
-            />
+            <span className="block h-full bg-cosmo" style={{ width: `${percentage}%` }} />
           </span>
         </span>
       )}
@@ -241,8 +223,7 @@ function cellSummary(progress: SeasonProgress) {
       total: progress.total,
     }),
     missing > 0 && m.progress_missing_count({ count: missing }),
-    progress.unobtainable > 0 &&
-      m.progress_unobtainable_count({ count: progress.unobtainable }),
+    progress.unobtainable > 0 && m.progress_unobtainable_count({ count: progress.unobtainable }),
   ]
     .filter(Boolean)
     .join(" · ");

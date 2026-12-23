@@ -1,10 +1,5 @@
 import { DatabaseIndexer } from "@/db-indexer";
-import {
-  type BatchPlan,
-  type OutboxRow,
-  parseOutboxRow,
-  planBatch,
-} from "@/outbox";
+import { type BatchPlan, type OutboxRow, parseOutboxRow, planBatch } from "@/outbox";
 import {
   closeSpentListings,
   endTrade,
@@ -29,11 +24,7 @@ import {
 } from "@apollo/database/web/schema";
 import { bumpUpdatedAt } from "@apollo/database/web/sql";
 import { DatabaseWeb, type WebTx } from "@apollo/services/database-web";
-import {
-  cancelRequestCleared,
-  offerTransition,
-  proposerId,
-} from "@apollo/trades/lifecycle";
+import { cancelRequestCleared, offerTransition, proposerId } from "@apollo/trades/lifecycle";
 import { DRAIN_CURSOR_NAME } from "@apollo/trades/timers";
 import {
   expectedItems,
@@ -42,28 +33,14 @@ import {
   toChainRow,
 } from "@apollo/trades/transfers";
 import { pinCacheKey } from "@apollo/util-server";
-import {
-  and,
-  asc,
-  eq,
-  gt,
-  inArray,
-  isNull,
-  lt,
-  lte,
-  max,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, lte, max, or, sql } from "drizzle-orm";
 import { Data, Effect } from "effect";
 import { Redis } from "effect/persistence";
 import type { ScheduledTask } from "../task";
 
 const BATCH_SIZE = 1000;
 
-export class MalformedOutboxRowError extends Data.TaggedError(
-  "MalformedOutboxRowError",
-)<{
+export class MalformedOutboxRowError extends Data.TaggedError("MalformedOutboxRowError")<{
   id: bigint;
 }> {}
 
@@ -199,9 +176,7 @@ const applyPlan = (tx: WebTx, plan: BatchPlan) =>
     const numericTokenIds = tokenIds.map(Number);
 
     // partial unique index on (tokenId, objektListId) makes this an index lookup
-    yield* tx
-      .delete(objektListEntries)
-      .where(inArray(objektListEntries.tokenId, tokenIds));
+    yield* tx.delete(objektListEntries).where(inArray(objektListEntries.tokenId, tokenIds));
 
     const deletedPins = yield* tx
       .delete(pins)
@@ -240,9 +215,7 @@ const applyPlan = (tx: WebTx, plan: BatchPlan) =>
     // pinned binders preview page 1 or their cover
     const previewChangedBinderIds = [
       ...new Set([
-        ...deletedBinderEntries
-          .filter((e) => e.page === 0)
-          .map((e) => e.binderId),
+        ...deletedBinderEntries.filter((e) => e.page === 0).map((e) => e.binderId),
         ...clearedCovers.map((b) => b.id),
       ]),
     ];
@@ -259,9 +232,7 @@ const applyPlan = (tx: WebTx, plan: BatchPlan) =>
       covers: clearedCovers.length,
     };
 
-    const addresses = [
-      ...new Set([...deletedPins, ...binderPins].map((p) => p.address)),
-    ];
+    const addresses = [...new Set([...deletedPins, ...binderPins].map((p) => p.address))];
     if (addresses.length === 0) return { cacheKeys: [], ...counts };
 
     const accounts = yield* tx.query.cosmoAccounts.findMany({
@@ -272,10 +243,7 @@ const applyPlan = (tx: WebTx, plan: BatchPlan) =>
     // bust both address-keyed and username-keyed cache entries since
     // either can be requested by the web app.
     return {
-      cacheKeys: accounts.flatMap((a) => [
-        pinCacheKey(a.address),
-        pinCacheKey(a.username),
-      ]),
+      cacheKeys: accounts.flatMap((a) => [pinCacheKey(a.address), pinCacheKey(a.username)]),
       ...counts,
     };
   });
@@ -318,9 +286,7 @@ const applyTrades = (tx: WebTx, rows: readonly OutboxRow[]) =>
       .innerJoin(tradeOffers, eq(tradeOffers.id, tradeOfferItems.offerId))
       .where(
         and(
-          inArray(tradeOfferItems.tokenId, [
-            ...new Set(rows.map((row) => Number(row.tokenId))),
-          ]),
+          inArray(tradeOfferItems.tokenId, [...new Set(rows.map((row) => Number(row.tokenId)))]),
           or(
             eq(tradeOfferItems.live, true),
             and(
@@ -328,10 +294,7 @@ const applyTrades = (tx: WebTx, rows: readonly OutboxRow[]) =>
               eq(tradeOffers.status, "open"),
               isNull(tradeOfferItems.leftAt),
             ),
-            and(
-              eq(tradeOffers.kind, "trade"),
-              eq(tradeOffers.status, "pending"),
-            ),
+            and(eq(tradeOffers.kind, "trade"), eq(tradeOffers.status, "pending")),
           ),
         ),
       );
@@ -362,9 +325,7 @@ const applyTrades = (tx: WebTx, rows: readonly OutboxRow[]) =>
 
     const recorded = trades.flatMap((trade) => {
       const chainEvents = folded.trades.get(trade.id);
-      return chainEvents === undefined
-        ? []
-        : [{ trade, ...recordChainEvents(trade, chainEvents) }];
+      return chainEvents === undefined ? [] : [{ trade, ...recordChainEvents(trade, chainEvents) }];
     });
     const arrivals = recorded.flatMap((trade) => trade.arrivals);
     if (arrivals.length > 0) {
@@ -390,13 +351,9 @@ const applyTrades = (tx: WebTx, rows: readonly OutboxRow[]) =>
 
     // pending offers and open listings, before completions lock their listings
     const broken = yield* breakOffers(tx, folded);
-    const events = [
-      ...recorded.flatMap((trade) => trade.events),
-      ...broken.events,
-    ];
-    const { completed = [], pending = [] } = Object.groupBy(
-      recorded,
-      (trade) => (trade.state.status === "completed" ? "completed" : "pending"),
+    const events = [...recorded.flatMap((trade) => trade.events), ...broken.events];
+    const { completed = [], pending = [] } = Object.groupBy(recorded, (trade) =>
+      trade.state.status === "completed" ? "completed" : "pending",
     );
     const endedNotifications: TradeNotification[] = [];
     const listingIds = new Set(broken.listingIds);
@@ -412,16 +369,8 @@ const applyTrades = (tx: WebTx, rows: readonly OutboxRow[]) =>
      * of the batch's trades ended; a broken one's poster hears which token
      * closed it. A completed trade's listing can only fill.
      */
-    const closed = yield* closeSpentListings(
-      tx,
-      [...listingIds],
-      folded.breaks,
-    );
-    const notifications = [
-      ...broken.notifications,
-      ...closed.notifications,
-      ...endedNotifications,
-    ];
+    const closed = yield* closeSpentListings(tx, [...listingIds], folded.breaks);
+    const notifications = [...broken.notifications, ...closed.notifications, ...endedNotifications];
     if (pending.length > 0) {
       yield* tx
         .update(tradeOffers)
@@ -434,9 +383,7 @@ const applyTrades = (tx: WebTx, rows: readonly OutboxRow[]) =>
         );
     }
     // an arrival clears a request to cancel made before it (recordChainEvents())
-    const cleared = pending.filter(({ trade, state }) =>
-      cancelRequestCleared(trade.state, state),
-    );
+    const cleared = pending.filter(({ trade, state }) => cancelRequestCleared(trade.state, state));
     if (cleared.length > 0) {
       yield* tx
         .update(tradeOffers)
@@ -475,10 +422,7 @@ const applyTrades = (tx: WebTx, rows: readonly OutboxRow[]) =>
  * refused; returned, the caller closes it once the batch's trades have
  * ended. An offer accepted since the unlocked read is left to its trade.
  */
-const breakOffers = (
-  tx: WebTx,
-  { breaks, departed }: ReturnType<typeof foldTransfers>,
-) =>
+const breakOffers = (tx: WebTx, { breaks, departed }: ReturnType<typeof foldTransfers>) =>
   Effect.gen(function* () {
     if (breaks.size === 0) {
       return { events: [], notifications: [], listingIds: [] };
@@ -526,10 +470,7 @@ const breakOffers = (
               ...listingIds.map((listingId) =>
                 and(
                   eq(tradeOfferItems.offerId, listingId),
-                  inArray(
-                    tradeOfferItems.tokenId,
-                    departed.get(listingId) ?? [],
-                  ),
+                  inArray(tradeOfferItems.tokenId, departed.get(listingId) ?? []),
                 ),
               ),
             ),
@@ -545,24 +486,20 @@ const breakOffers = (
     // the token that broke each stale offer, for its event and its proposer
     const stale = offers.flatMap((offer) => {
       const broke = breaks.get(offer.id);
-      return broke === undefined
-        ? []
-        : [{ id: offer.id, userId: proposerId(offer), ...broke }];
+      return broke === undefined ? [] : [{ id: offer.id, userId: proposerId(offer), ...broke }];
     });
     return {
       events: stale.map(({ id, tokenId, reason }): TradeEventRow => ({
         tradeId: id,
         event: { type: "stale", tokenId, reason },
       })),
-      notifications: stale.map(
-        ({ id, userId, tokenId }): TradeNotification => ({
-          type: "offer_stale",
-          userId,
-          offerId: id,
-          actorId: null,
-          tokenId,
-        }),
-      ),
+      notifications: stale.map(({ id, userId, tokenId }): TradeNotification => ({
+        type: "offer_stale",
+        userId,
+        offerId: id,
+        actorId: null,
+        tokenId,
+      })),
       listingIds,
     };
   });

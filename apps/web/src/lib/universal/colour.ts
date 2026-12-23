@@ -2,8 +2,7 @@
  * Red, green and blue of a `#rrggbb` colour, each from 0 to 255.
  */
 function hexChannels(hex: string): [number, number, number] {
-  const channel = (offset: number) =>
-    Number.parseInt(hex.slice(offset, offset + 2), 16);
+  const channel = (offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16);
   return [channel(1), channel(3), channel(5)];
 }
 
@@ -36,9 +35,7 @@ export function parseColour(value: string) {
   const text = value.trim().toLowerCase();
   const hex = /^#?([0-9a-f]{6})$/.exec(text);
   if (hex !== null) return `#${hex[1]}`;
-  const rgb = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/.exec(
-    text,
-  );
+  const rgb = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/.exec(text);
   if (rgb === null) return null;
   const channels = rgb.slice(1).map(Number);
   return channels.every((channel) => channel <= 255) ? toHex(channels) : null;
@@ -83,11 +80,7 @@ export function toHsl(color: string): [number, number, number] {
   if (delta === 0) return [0, 0, lightness];
   const saturation = delta / (1 - Math.abs(2 * lightness - 1));
   const hue =
-    max === r
-      ? ((g - b) / delta + 6) % 6
-      : max === g
-        ? (b - r) / delta + 2
-        : (r - g) / delta + 4;
+    max === r ? ((g - b) / delta + 6) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
   return [hue * 60, saturation, lightness];
 }
 

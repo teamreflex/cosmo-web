@@ -13,12 +13,7 @@ import type { ValidArtist } from "@apollo/cosmo/types/common";
 import { Suspense, useId } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import SuggestionChip from "../binders/suggestion-chip";
-import type {
-  FlagKey,
-  PickerFilterAction,
-  PickerFilters,
-  PickerScope,
-} from "./picker-filters";
+import type { FlagKey, PickerFilterAction, PickerFilters, PickerScope } from "./picker-filters";
 import { suggestionSource } from "./picker-filters";
 
 type Props = {
@@ -100,10 +95,7 @@ export default function PickerFilterPanel({
           </Suspense>
         )}
 
-        <ScopedGroup
-          title={m.filter_type()}
-          options={within(validOnlineTypes, scope?.onOffline)}
-        >
+        <ScopedGroup title={m.filter_type()} options={within(validOnlineTypes, scope?.onOffline)}>
           {(types) =>
             types.map((type) => (
               <Option
@@ -116,9 +108,7 @@ export default function PickerFilterPanel({
                   })
                 }
               >
-                {type === "offline"
-                  ? m.filter_online_physical()
-                  : m.filter_online_digital()}
+                {type === "offline" ? m.filter_online_physical() : m.filter_online_digital()}
               </Option>
             ))
           }
@@ -173,10 +163,7 @@ export default function PickerFilterPanel({
         >
           {m.common_reset()}
         </Button>
-        <Button
-          className="h-[38px] flex-2 rounded-md font-semibold"
-          onClick={onClose}
-        >
+        <Button className="h-[38px] flex-2 rounded-md font-semibold" onClick={onClose}>
           {m.binder_picker_show({ count: shown })}
         </Button>
       </div>
@@ -195,12 +182,7 @@ type ArtistFiltersProps = {
  * Member, season and class options for the chosen artist. Seasons and classes
  * come from the cached filter data.
  */
-function ArtistFilters({
-  artist,
-  filters,
-  scope,
-  onChange,
-}: ArtistFiltersProps) {
+function ArtistFilters({ artist, filters, scope, onChange }: ArtistFiltersProps) {
   const { getArtist } = useArtists();
   const { seasons, classes } = useFilterData();
   const lower = artist.toLowerCase();
@@ -220,9 +202,7 @@ function ArtistFilters({
             <Option
               key={member.id}
               pressed={filters.member.includes(member.name)}
-              onClick={() =>
-                onChange({ type: "toggle", key: "member", value: member.name })
-              }
+              onClick={() => onChange({ type: "toggle", key: "member", value: member.name })}
               className="pl-1"
             >
               <img
@@ -239,8 +219,7 @@ function ArtistFilters({
       <ScopedGroup
         title={m.common_season()}
         options={within(
-          seasons.find((s) => s.artist.id.toLowerCase() === lower)?.seasons ??
-            [],
+          seasons.find((s) => s.artist.id.toLowerCase() === lower)?.seasons ?? [],
           scope?.season,
         )}
       >
@@ -250,9 +229,7 @@ function ArtistFilters({
               key={season}
               pressed={filters.season.includes(season)}
               seasonColor={getSeasonColor(season)}
-              onClick={() =>
-                onChange({ type: "toggle", key: "season", value: season })
-              }
+              onClick={() => onChange({ type: "toggle", key: "season", value: season })}
             >
               {season}
             </Option>
@@ -263,10 +240,9 @@ function ArtistFilters({
       <ScopedGroup
         title={m.common_class()}
         options={within(
-          (
-            classes.find((c) => c.artist.id.toLowerCase() === lower)?.classes ??
-            []
-          ).toSorted((a, b) => classSort(a, b, artist)),
+          (classes.find((c) => c.artist.id.toLowerCase() === lower)?.classes ?? []).toSorted(
+            (a, b) => classSort(a, b, artist),
+          ),
           scope?.class,
         )}
       >
@@ -275,9 +251,7 @@ function ArtistFilters({
             <Option
               key={className}
               pressed={filters.class.includes(className)}
-              onClick={() =>
-                onChange({ type: "toggle", key: "class", value: className })
-              }
+              onClick={() => onChange({ type: "toggle", key: "class", value: className })}
             >
               {className}
             </Option>
@@ -348,13 +322,7 @@ type OptionProps = ComponentProps<"button"> & {
  * A toggleable filter option. Seasons carry their own colour, like everywhere
  * else seasons are shown.
  */
-function Option({
-  pressed,
-  seasonColor,
-  className,
-  style,
-  ...props
-}: OptionProps) {
+function Option({ pressed, seasonColor, className, style, ...props }: OptionProps) {
   const seasonal = seasonColor !== undefined && seasonColor !== null;
 
   return (
@@ -395,9 +363,7 @@ function Toggle({ flag, label, filters, onChange }: ToggleProps) {
       <Switch
         id={id}
         checked={filters[flag]}
-        onCheckedChange={(value) =>
-          onChange({ type: "flag", key: flag, value })
-        }
+        onCheckedChange={(value) => onChange({ type: "flag", key: flag, value })}
       />
     </div>
   );

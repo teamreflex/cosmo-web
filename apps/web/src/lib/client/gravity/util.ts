@@ -35,9 +35,7 @@ export function getPollStatus(
  * grand gravities) use slot-based view metadata instead, so their candidate
  * content is derived from the choices.
  */
-export function pollCandidates(
-  poll: CosmoPollChoices,
-): PollSelectedContentImage[] {
+export function pollCandidates(poll: CosmoPollChoices): PollSelectedContentImage[] {
   if (poll.type !== "combination-poll") {
     return poll.pollViewMetadata.selectedContent;
   }
@@ -83,8 +81,5 @@ export function findPoll(gravity: CosmoGravity) {
     index,
   }));
 
-  return (
-    polls.find((poll) => ["counting", "finalized"].includes(poll.status)) ??
-    polls[0]
-  );
+  return polls.find((poll) => ["counting", "finalized"].includes(poll.status)) ?? polls[0];
 }

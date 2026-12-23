@@ -5,12 +5,7 @@ import { addr } from "@apollo/util";
  * isn't in the poster's account (or the indexer doesn't know it), COSMO
  * won't transfer it, the poster locked it, or an accepted trade holds it.
  */
-export const tokenRefusalReasons = [
-  "not_owned",
-  "untransferable",
-  "locked",
-  "live",
-] as const;
+export const tokenRefusalReasons = ["not_owned", "untransferable", "locked", "live"] as const;
 
 export type TokenRefusalReason = (typeof tokenRefusalReasons)[number];
 
@@ -86,9 +81,7 @@ export function tokenRefusals(
       address,
       holdings,
     );
-    return reason === null
-      ? []
-      : [{ kind: "token_unavailable", tokenId, reason }];
+    return reason === null ? [] : [{ kind: "token_unavailable", tokenId, reason }];
   });
 }
 
@@ -135,8 +128,7 @@ export function pickSerials(
       slug,
       (named.get(slug) ?? []).flatMap((tokenId): SerialPick[] => {
         const state = states.get(tokenId);
-        return state?.kind === "found" &&
-          tokenRefusal(state, address, flags) === null
+        return state?.kind === "found" && tokenRefusal(state, address, flags) === null
           ? [{ tokenId, serial: state.serial }]
           : [];
       })[0] ??

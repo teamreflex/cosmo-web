@@ -8,18 +8,12 @@ import * as Schema from "effect/Schema";
  */
 
 // a missing or forged token, an impersonated session or an active ban
-export class Unauthorized extends Schema.TaggedError<Unauthorized>()(
-  "Unauthorized",
-  {},
-) {
+export class Unauthorized extends Schema.TaggedError<Unauthorized>()("Unauthorized", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
 // the token reached its `exp`; the client fetches a new one and rejoins
-export class TokenExpired extends Schema.TaggedError<TokenExpired>()(
-  "TokenExpired",
-  {},
-) {
+export class TokenExpired extends Schema.TaggedError<TokenExpired>()("TokenExpired", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
@@ -27,23 +21,14 @@ export class TokenExpired extends Schema.TaggedError<TokenExpired>()(
  * The token's session ended or the user was disconnected. The client
  * fetches a new token and rejoins, which a signed-out user can't.
  */
-export class SessionEnded extends Schema.TaggedError<SessionEnded>()(
-  "SessionEnded",
-  {},
-) {
+export class SessionEnded extends Schema.TaggedError<SessionEnded>()("SessionEnded", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
-export class ChatUnavailable extends Schema.TaggedError<ChatUnavailable>()(
-  "ChatUnavailable",
-  {},
-) {}
+export class ChatUnavailable extends Schema.TaggedError<ChatUnavailable>()("ChatUnavailable", {}) {}
 
 // no such trade, or not one the caller may read; the two look the same
-export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()(
-  "ChatNotFound",
-  {},
-) {
+export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFound", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
@@ -60,44 +45,28 @@ export class StaffAccessRequired extends Schema.TaggedError<StaffAccessRequired>
 }
 
 // the trade has ended, or the caller is staff
-export class ChatReadOnly extends Schema.TaggedError<ChatReadOnly>()(
-  "ChatReadOnly",
-  {},
-) {
+export class ChatReadOnly extends Schema.TaggedError<ChatReadOnly>()("ChatReadOnly", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
-export class Forbidden extends Schema.TaggedError<Forbidden>()(
-  "Forbidden",
-  {},
-) {
+export class Forbidden extends Schema.TaggedError<Forbidden>()("Forbidden", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
-export class RateLimited extends Schema.TaggedError<RateLimited>()(
-  "RateLimited",
-  { retryAfterMs: Schema.Number },
-) {
+export class RateLimited extends Schema.TaggedError<RateLimited>()("RateLimited", {
+  retryAfterMs: Schema.Number,
+}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
-export class MessageNotFound extends Schema.TaggedError<MessageNotFound>()(
-  "MessageNotFound",
-  {},
-) {
+export class MessageNotFound extends Schema.TaggedError<MessageNotFound>()("MessageNotFound", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
-export class AlreadyReported extends Schema.TaggedError<AlreadyReported>()(
-  "AlreadyReported",
-  {},
-) {
+export class AlreadyReported extends Schema.TaggedError<AlreadyReported>()("AlreadyReported", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }
 
-export class ReportNotFound extends Schema.TaggedError<ReportNotFound>()(
-  "ReportNotFound",
-  {},
-) {
+export class ReportNotFound extends Schema.TaggedError<ReportNotFound>()("ReportNotFound", {}) {
   override readonly [ErrorReporter.ignore] = true;
 }

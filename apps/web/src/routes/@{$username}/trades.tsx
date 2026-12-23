@@ -33,9 +33,7 @@ export const Route = createFileRoute("/@{$username}/trades")({
     ]);
 
     void context.queryClient
-      .infiniteQuery(
-        transfersQuery(target.cosmo.address, deps.searchParams, selected),
-      )
+      .infiniteQuery(transfersQuery(target.cosmo.address, deps.searchParams, selected))
       .catch(noop);
 
     return { selected, cosmo: target.cosmo };
@@ -45,8 +43,7 @@ export const Route = createFileRoute("/@{$username}/trades")({
       title: loaderData?.cosmo
         ? m.trades_title_with_username({ username: loaderData.cosmo.username })
         : m.trades_title(),
-      canonical:
-        loaderData && `/@${profileIdentifier(loaderData.cosmo)}/trades`,
+      canonical: loaderData && `/@${profileIdentifier(loaderData.cosmo)}/trades`,
     }),
 });
 

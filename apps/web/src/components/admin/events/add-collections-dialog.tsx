@@ -14,10 +14,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/i18n/messages";
 import { $addCollectionsToEvent } from "@/lib/functions/events";
-import {
-  adminEventCollectionsQuery,
-  adminEventsQuery,
-} from "@/lib/queries/events";
+import { adminEventCollectionsQuery, adminEventsQuery } from "@/lib/queries/events";
 import { cn } from "@/lib/utils";
 import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
 import { slugify } from "@apollo/util";
@@ -35,11 +32,7 @@ type Props = {
   artist: CosmoArtistWithMembersBFF;
 };
 
-export default function AddCollectionsDialog({
-  eventId,
-  eventName,
-  artist,
-}: Props) {
+export default function AddCollectionsDialog({ eventId, eventName, artist }: Props) {
   const { filterData } = route.useLoaderData();
   const [open, setOpen] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -66,12 +59,9 @@ export default function AddCollectionsDialog({
   });
 
   const artistMembers = artist.artistMembers.map((m) => m.name);
-  const memberAliases = Object.fromEntries(
-    artist.artistMembers.map((m) => [m.name, m.alias]),
-  );
+  const memberAliases = Object.fromEntries(artist.artistMembers.map((m) => [m.name, m.alias]));
   const availableSeasons =
-    filterData.seasons.find((s) => s.artistId === artist.id.toLowerCase())
-      ?.seasons ?? [];
+    filterData.seasons.find((s) => s.artistId === artist.id.toLowerCase())?.seasons ?? [];
 
   const expandedSlugs = useMemo(() => {
     if (
@@ -109,13 +99,7 @@ export default function AddCollectionsDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={m.aria_add_collections()}
-          />
-        }
+        render={<Button size="icon-xs" variant="ghost" aria-label={m.aria_add_collections()} />}
       >
         <IconPlus className="size-4" />
       </DialogTrigger>
@@ -150,10 +134,7 @@ export default function AddCollectionsDialog({
             {/* Collection Numbers */}
             <Field>
               <FieldLabel>{m.admin_matrix_collection_numbers()}</FieldLabel>
-              <CollectionNumberInput
-                value={collectionNumbers}
-                onChange={setCollectionNumbers}
-              />
+              <CollectionNumberInput value={collectionNumbers} onChange={setCollectionNumbers} />
             </Field>
 
             {/* Description */}
@@ -166,8 +147,8 @@ export default function AddCollectionsDialog({
                 rows={2}
               />
               <p className="text-xs text-muted-foreground">
-                Leaving the description empty will skip updating this field.
-                Good for re-assigning event.
+                Leaving the description empty will skip updating this field. Good for re-assigning
+                event.
               </p>
             </Field>
           </div>
@@ -198,18 +179,15 @@ export default function AddCollectionsDialog({
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              Collections will be upserted. If a collection already exists, its
-              description will be overwritten and event will be updated.
+              Collections will be upserted. If a collection already exists, its description will be
+              overwritten and event will be updated.
             </p>
           </div>
         </div>
 
         {/* Submit */}
         <div className="flex justify-end">
-          <Button
-            onClick={handleSubmit}
-            disabled={mutation.isPending || !canSubmit}
-          >
+          <Button onClick={handleSubmit} disabled={mutation.isPending || !canSubmit}>
             {mutation.isPending ? (
               <IconLoader2 className="size-4 animate-spin" />
             ) : (
@@ -223,11 +201,7 @@ export default function AddCollectionsDialog({
   );
 }
 
-function expandMatrix(
-  seasons: string[],
-  members: string[],
-  collections: string[],
-): string[] {
+function expandMatrix(seasons: string[], members: string[], collections: string[]): string[] {
   const slugs: string[] = [];
   for (const season of seasons) {
     for (const member of members) {

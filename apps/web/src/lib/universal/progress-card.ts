@@ -116,15 +116,10 @@ export function memberFigures(card: {
     text: `${format(card.owned)} / ${format(card.total)} collected`,
   } satisfies MemberPill;
   return {
-    figure:
-      standing.kind === "rank"
-        ? `#${format(standing.rank)}`
-        : `top ${standing.percent}%`,
+    figure: standing.kind === "rank" ? `#${format(standing.rank)}` : `top ${standing.percent}%`,
     caption: `of ${format(standing.collectors)} ${card.member.name} collectors`,
     pills:
-      percent >= 10
-        ? [collected, { kind: "complete", text: `${percent}% complete` }]
-        : [collected],
+      percent >= 10 ? [collected, { kind: "complete", text: `${percent}% complete` }] : [collected],
   };
 }
 
@@ -154,9 +149,7 @@ export function onDark(color: string) {
  * ring stands off the ground.
  */
 export function ringOutline(color: string, alpha: number) {
-  return luminance(color) < DARK
-    ? "rgba(255, 255, 255, 0.35)"
-    : `rgba(20, 21, 25, ${alpha})`;
+  return luminance(color) < DARK ? "rgba(255, 255, 255, 0.35)" : `rgba(20, 21, 25, ${alpha})`;
 }
 
 /**
@@ -197,9 +190,7 @@ export function podiumSpots(members: PodiumMember[]): PodiumSpot[] {
   const solo = members.length === 1;
   return members.map((member, place) => ({
     member,
-    center: solo
-      ? 600
-      : 600 + (order.indexOf(place) - (members.length - 1) / 2) * PODIUM_COLUMN,
+    center: solo ? 600 : 600 + (order.indexOf(place) - (members.length - 1) / 2) * PODIUM_COLUMN,
     bottom: solo ? 440 : 452,
     size: solo ? 280 : (PODIUM_SIZES[place] ?? 150),
     ring: place === 0 ? 10 : 7,

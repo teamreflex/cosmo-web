@@ -1,8 +1,5 @@
 import { m } from "@/i18n/messages";
-import type {
-  NotificationCollection,
-  NotificationListItem,
-} from "@/lib/universal/notifications";
+import type { NotificationCollection, NotificationListItem } from "@/lib/universal/notifications";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { Link, linkOptions } from "@tanstack/react-router";
 import { RowAvatar, RowBody } from "./row-parts";

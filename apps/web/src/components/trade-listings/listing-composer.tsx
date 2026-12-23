@@ -46,19 +46,12 @@ import {
   paymentPricing,
   stepUnitSize,
 } from "@/lib/universal/trade-listing-form";
-import {
-  acceptanceOf,
-  type TokenRefusalReason,
-} from "@/lib/universal/trade-listings";
+import { acceptanceOf, type TokenRefusalReason } from "@/lib/universal/trade-listings";
 import { track } from "@/lib/utils";
 import type { ListingOfferMode } from "@apollo/database/web/types";
 import { MAX_NOTE_LENGTH, MAX_POOL } from "@apollo/trades/caps";
 import { totalWanted } from "@apollo/trades/composer";
-import {
-  type ListingInput,
-  listingInputSchema,
-  paymentTakesOffers,
-} from "@apollo/trades/listing";
+import { type ListingInput, listingInputSchema, paymentTakesOffers } from "@apollo/trades/listing";
 import { amountSchema } from "@apollo/trades/payment";
 import { MAX_RANGE_VALUES } from "@apollo/trades/range";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
@@ -73,12 +66,7 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
-import {
-  Controller,
-  useForm,
-  type UseFormReturn,
-  useWatch,
-} from "react-hook-form";
+import { Controller, useForm, type UseFormReturn, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import ResponsiveSheet from "../responsive-sheet";
 import {
@@ -181,12 +169,7 @@ export default function ListingComposer({
     setOpened(open);
     if (open) setAddress(initialAddress);
   }
-  const offering = useOfferedRefusals(
-    form,
-    address,
-    editedListing,
-    view === "form",
-  );
+  const offering = useOfferedRefusals(form, address, editedListing, view === "form");
   const [display, setDisplay] = useState<ComposerDisplay>(initialDisplay);
   const [discarding, setDiscarding] = useState(false);
   // a submission waiting for the poster to confirm the listing takes offers
@@ -205,9 +188,7 @@ export default function ListingComposer({
   });
   const { artistList } = useArtists();
   const { currency: displayCurrency } = useDisplayCurrency();
-  const currency =
-    useWatch({ control: form.control, name: "payment.currency" }) ??
-    displayCurrency;
+  const currency = useWatch({ control: form.control, name: "payment.currency" }) ?? displayCurrency;
   // each artist's members, keyed as ranges store artists
   const rosters = new Map(
     artistList.map((artist) => [
@@ -264,8 +245,7 @@ export default function ListingComposer({
       // the listing moved on while the dialog was open, so its terms are gone
       if (
         mode.kind === "edit" &&
-        (error.message === "listing_closed" ||
-          error.message === "listing_not_found")
+        (error.message === "listing_closed" || error.message === "listing_not_found")
       ) {
         onOpenChange(false);
         void invalidateListings();
@@ -363,11 +343,7 @@ export default function ListingComposer({
   // a payment on either side needs the listing's currency and methods
   function addPaymentTerms() {
     if (form.getValues("payment") === undefined) {
-      form.setValue(
-        "payment",
-        { currency: displayCurrency, methods: [] },
-        dirtyOptions(form),
-      );
+      form.setValue("payment", { currency: displayCurrency, methods: [] }, dirtyOptions(form));
     }
   }
 
@@ -379,17 +355,14 @@ export default function ListingComposer({
    */
   function setPaymentPricing(
     open: boolean,
-    typed?:
-      | { side: "from"; amount: string }
-      | { side: "to"; option: number; amount: string },
+    typed?: { side: "from"; amount: string } | { side: "to"; option: number; amount: string },
   ) {
     const offered = form.getValues("offeredPayment");
     const rows =
       offered !== undefined
         ? [
             {
-              amount:
-                typed?.side === "from" ? typed.amount : (offered.amount ?? ""),
+              amount: typed?.side === "from" ? typed.amount : (offered.amount ?? ""),
               write: (amount: string | undefined) =>
                 form.setValue(
                   "offeredPayment",
@@ -450,9 +423,7 @@ export default function ListingComposer({
     ) {
       setHeld({
         submission,
-        mixed: values.options.some(
-          (option) => acceptanceOf(option) !== "offer",
-        ),
+        mixed: values.options.some((option) => acceptanceOf(option) !== "offer"),
       });
     } else {
       post(submission);
@@ -467,9 +438,7 @@ export default function ListingComposer({
   }
 
   const title =
-    mode.kind === "create"
-      ? m.listing_composer_title_create()
-      : m.listing_composer_title_edit();
+    mode.kind === "create" ? m.listing_composer_title_create() : m.listing_composer_title_edit();
 
   const shell = (
     <form
@@ -495,9 +464,7 @@ export default function ListingComposer({
               label={m.listing_account_post_from()}
               // what's being posted posts from this account
               disabled={mutation.isPending}
-              fixed={
-                mode.kind === "edit" ? m.listing_account_fixed() : undefined
-              }
+              fixed={mode.kind === "edit" ? m.listing_account_fixed() : undefined}
               className="border-b border-border bg-muted/40 px-4 py-3 md:px-5"
             />
             <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -509,11 +476,7 @@ export default function ListingComposer({
                   onAdd={() => setView("picker")}
                   onChange={setOffered}
                   onAddPayment={() => {
-                    form.setValue(
-                      "offeredPayment",
-                      { amount: "" },
-                      dirtyOptions(form),
-                    );
+                    form.setValue("offeredPayment", { amount: "" }, dirtyOptions(form));
                     addPaymentTerms();
                     syncMaxUnits();
                   }}
@@ -521,15 +484,9 @@ export default function ListingComposer({
                 <OfferedPayment
                   form={form}
                   currency={currency}
-                  onAmount={(amount) =>
-                    setPaymentPricing(openToOffers(), { side: "from", amount })
-                  }
+                  onAmount={(amount) => setPaymentPricing(openToOffers(), { side: "from", amount })}
                   onRemove={() => {
-                    form.setValue(
-                      "offeredPayment",
-                      undefined,
-                      dirtyOptions(form),
-                    );
+                    form.setValue("offeredPayment", undefined, dirtyOptions(form));
                     dropUnusedPaymentTerms();
                     syncMaxUnits();
                   }}
@@ -571,10 +528,7 @@ export default function ListingComposer({
                 }
               />
             </div>
-            <PaymentStrip
-              form={form}
-              onOffers={(open) => setPaymentPricing(open)}
-            />
+            <PaymentStrip form={form} onOffers={(open) => setPaymentPricing(open)} />
             <RatioStrip form={form} currency={currency} />
             <BuyStrip form={form} />
             <NoteStrip form={form} />
@@ -661,9 +615,7 @@ function DiscardDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>
-            {m.listing_composer_discard_keep()}
-          </AlertDialogCancel>
+          <AlertDialogCancel>{m.listing_composer_discard_keep()}</AlertDialogCancel>
           <AlertDialogAction
             type="button"
             variant="destructive"
@@ -715,9 +667,7 @@ function OfferedSection({
       refusals={refusals}
       error={form.formState.errors.offered?.message}
       onAdd={onAdd}
-      onRemove={(tokenId) =>
-        onChange(offered.filter((item) => item.tokenId !== tokenId))
-      }
+      onRemove={(tokenId) => onChange(offered.filter((item) => item.tokenId !== tokenId))}
     />
   );
 }
@@ -760,10 +710,7 @@ function OfferedPayment({
 /**
  * The listing's payment terms (ComposerPaymentStrip), once either side has a payment. The poster's payment on top of their objekts is a fixed price, so the offers control shows only while the claimer pays or the listing buys (paymentTakesOffers()).
  */
-function PaymentStrip({
-  form,
-  onOffers,
-}: FormProps & { onOffers: (open: boolean) => void }) {
+function PaymentStrip({ form, onOffers }: FormProps & { onOffers: (open: boolean) => void }) {
   const [terms, offeredPayment, maxUnits] = useWatch({
     control: form.control,
     name: ["payment", "offeredPayment", "maxUnits"],
@@ -783,12 +730,8 @@ function PaymentStrip({
               }
             : null
         }
-        onCurrency={(next) =>
-          form.setValue("payment.currency", next, dirtyOptions(form))
-        }
-        onMethods={(next) =>
-          form.setValue("payment.methods", next, dirtyOptions(form))
-        }
+        onCurrency={(next) => form.setValue("payment.currency", next, dirtyOptions(form))}
+        onMethods={(next) => form.setValue("payment.methods", next, dirtyOptions(form))}
       />
     )
   );
@@ -814,8 +757,7 @@ function optionPhrases(
     const wanted = totalWanted(wants);
     const row = wants.find((want) => want.kind === "payment");
     if (row === undefined) return [countText(wanted)];
-    if (row.amount === undefined)
-      return wanted === 0 ? [] : [countText(wanted)];
+    if (row.amount === undefined) return wanted === 0 ? [] : [countText(wanted)];
     const price = priceText(row.amount, currency);
     return [wanted === 0 ? price : withPayment(countText(wanted), price)];
   });
@@ -835,8 +777,7 @@ function RatioStrip({ form, currency }: FormProps & { currency: string }) {
   const over = unitSize !== undefined && unitSize > offered.length;
   const wanted = wantedText(options, currency);
 
-  return options.every((wants) => wants.length === 0) ||
-    (offered.length < 2 && !over) ? null : (
+  return options.every((wants) => wants.length === 0) || (offered.length < 2 && !over) ? null : (
     <ComposerRatio
       unitSize={formUnitSize({ offered, unitSize })}
       bundle={unitSize === undefined}
@@ -846,20 +787,14 @@ function RatioStrip({ form, currency }: FormProps & { currency: string }) {
         wanted === null || options.length > 1
           ? { kind: "offers" }
           : {
-              kind: options.every((wants) =>
-                wants.every((want) => want.kind === "payment"),
-              )
+              kind: options.every((wants) => wants.every((want) => want.kind === "payment"))
                 ? "price"
                 : "objekts",
               text: wanted,
             }
       }
       onChange={(next) =>
-        form.setValue(
-          "unitSize",
-          stepUnitSize(next, offered.length),
-          dirtyOptions(form),
-        )
+        form.setValue("unitSize", stepUnitSize(next, offered.length), dirtyOptions(form))
       }
     />
   );
@@ -930,9 +865,7 @@ function PickerView({
             <IconArrowLeft />
             {m.common_back()}
           </Button>
-          <span className="text-sm font-semibold">
-            {m.listing_composer_add_objekts()}
-          </span>
+          <span className="text-sm font-semibold">{m.listing_composer_add_objekts()}</span>
         </>
       }
       picked={new Set(offered.map((item) => item.tokenId))}
@@ -1020,26 +953,15 @@ function ComposerFooter({
   cancel: ReactNode;
 }) {
   const reasonId = useId();
-  const [unitSize, maxUnits, options, offeredPayment, payment, note] = useWatch(
-    {
-      control: form.control,
-      name: [
-        "unitSize",
-        "maxUnits",
-        "options",
-        "offeredPayment",
-        "payment",
-        "note",
-      ],
-    },
-  );
+  const [unitSize, maxUnits, options, offeredPayment, payment, note] = useWatch({
+    control: form.control,
+    name: ["unitSize", "maxUnits", "options", "offeredPayment", "payment", "note"],
+  });
   // the range rows count their own matches, keyed as the schema reads them; this reads the counts they cached
   const rangeMatches = useQueries({
     queries: options.flat().flatMap((want) => {
       const ranges = want.kind === "range" ? parsedRanges(want.ranges) : null;
-      return ranges === null
-        ? []
-        : [{ ...rangeMatchCountQuery(ranges), enabled: false }];
+      return ranges === null ? [] : [{ ...rangeMatchCountQuery(ranges), enabled: false }];
     }),
     combine: (results) => results.map((result) => result.data),
   });
@@ -1100,9 +1022,7 @@ function ComposerFooter({
           aria-describedby={reason === null ? undefined : reasonId}
           className="max-md:h-11 max-md:flex-1"
         >
-          {mode.kind === "create"
-            ? m.listing_composer_post()
-            : m.listing_composer_save()}
+          {mode.kind === "create" ? m.listing_composer_post() : m.listing_composer_save()}
           {pending && <Spinner />}
         </Button>
       </div>
@@ -1123,9 +1043,7 @@ function priceText(amount: string, currency: string) {
 
 // a side of the summary with its payment added, "1 objekt + $3.00"
 function withPrice(text: string, amount: string | undefined, currency: string) {
-  return amount === undefined
-    ? text
-    : withPayment(text, priceText(amount, currency));
+  return amount === undefined ? text : withPayment(text, priceText(amount, currency));
 }
 
 /**
@@ -1157,10 +1075,7 @@ function footerSummary(
 
 function blockedReason(
   block: ReturnType<typeof composerBlock>,
-  {
-    emptyOption,
-    ...ratio
-  }: { unitSize: number; offered: number; emptyOption: number },
+  { emptyOption, ...ratio }: { unitSize: number; offered: number; emptyOption: number },
 ) {
   switch (block) {
     case "offered":

@@ -27,9 +27,7 @@ import {
 } from "../ui/dropdown-menu";
 import { ScrollArea } from "../ui/scroll-area";
 import BatchSaleListDialog from "./batch-sale-list-dialog";
-import BatchSerialPickerDialog, {
-  type PickerMode,
-} from "./batch-serial-picker-dialog";
+import BatchSerialPickerDialog, { type PickerMode } from "./batch-serial-picker-dialog";
 import ListItemShell from "./list-item-shell";
 
 type Props = {
@@ -39,34 +37,24 @@ type Props = {
 export default function BatchAddToList({ lists }: Props) {
   const [open, setOpen] = useState(false);
   const [saleListPending, setSaleListPending] = useState<ObjektList>();
-  const [pickerPending, setPickerPending] = useState<
-    { list: ObjektList } & PickerMode
-  >();
-  const selected = Array.from(
-    useObjektSelection((state) => state.selected).values(),
-  );
+  const [pickerPending, setPickerPending] = useState<{ list: ObjektList } & PickerMode>();
+  const selected = Array.from(useObjektSelection((state) => state.selected).values());
 
   /**
    * index selections carry no owned serial,
    * so have/sale prompt the user to pick which copies they own via the serial picker dialog instead
    */
-  const collections = selected.flatMap((s) =>
-    s.type === "collection" ? [s.collection] : [],
-  );
+  const collections = selected.flatMap((s) => (s.type === "collection" ? [s.collection] : []));
   const hasCollections = collections.length > 0;
 
   // want lists track collections you don't own, so they only apply to index
   // (collection) selections, not owned-serial selections on a profile
-  const filtered = lists.filter(
-    (list) => list.type !== "want" || hasCollections,
-  );
+  const filtered = lists.filter((list) => list.type !== "want" || hasCollections);
 
   return (
     <>
       <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger
-          render={<Button type="button" variant="cosmo" size="sm" />}
-        >
+        <DropdownMenuTrigger render={<Button type="button" variant="cosmo" size="sm" />}>
           <IconPlaylistAdd />
           <span>{m.batch_add_to_list()}</span>
         </DropdownMenuTrigger>
@@ -187,27 +175,17 @@ type ItemProps = {
 
 function RegularItem({ list, selected, onDone }: ItemProps) {
   const slugs = selected.map((s) => s.collection.slug);
-  const mutate = useAddToList(
-    { list, attempted: new Set(slugs).size, onDone },
-    () =>
-      $addObjektsToList({
-        data: { objektListId: list.id, slugs },
-      }),
+  const mutate = useAddToList({ list, attempted: new Set(slugs).size, onDone }, () =>
+    $addObjektsToList({
+      data: { objektListId: list.id, slugs },
+    }),
   );
-  return (
-    <ListItemShell
-      list={list}
-      isPending={mutate.isPending}
-      onClick={() => mutate.mutate()}
-    />
-  );
+  return <ListItemShell list={list} isPending={mutate.isPending} onClick={() => mutate.mutate()} />;
 }
 
 function HaveItem({ list, selected, onDone }: ItemProps) {
   // only transferable serials can be tracked on a have list
-  const eligible = selected
-    .filter(isTokenSelection)
-    .filter((s) => s.token.transferable);
+  const eligible = selected.filter(isTokenSelection).filter((s) => s.token.transferable);
   const mutate = useAddToList(
     {
       list,
@@ -233,13 +211,7 @@ function HaveItem({ list, selected, onDone }: ItemProps) {
     mutate.mutate();
   }
 
-  return (
-    <ListItemShell
-      list={list}
-      isPending={mutate.isPending}
-      onClick={handleClick}
-    />
-  );
+  return <ListItemShell list={list} isPending={mutate.isPending} onClick={handleClick} />;
 }
 
 type WantItemProps = {
@@ -250,23 +222,15 @@ type WantItemProps = {
 
 function WantItem({ list, collections, onDone }: WantItemProps) {
   // want lists stack quantity, so every collection counts as added
-  const mutate = useAddToList(
-    { list, attempted: collections.length, onDone },
-    () =>
-      $addObjektsToWantList({
-        data: {
-          objektListId: list.id,
-          objekts: collections.map((c) => ({
-            slug: c.slug,
-          })),
-        },
-      }),
+  const mutate = useAddToList({ list, attempted: collections.length, onDone }, () =>
+    $addObjektsToWantList({
+      data: {
+        objektListId: list.id,
+        objekts: collections.map((c) => ({
+          slug: c.slug,
+        })),
+      },
+    }),
   );
-  return (
-    <ListItemShell
-      list={list}
-      isPending={mutate.isPending}
-      onClick={() => mutate.mutate()}
-    />
-  );
+  return <ListItemShell list={list} isPending={mutate.isPending} onClick={() => mutate.mutate()} />;
 }

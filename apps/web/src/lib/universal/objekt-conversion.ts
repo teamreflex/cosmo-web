@@ -90,19 +90,13 @@ export namespace Objekt {
    * Converts an objekt row from the indexer to the token fields. The class is
    * its collection's.
    */
-  export function tokenFromRow(
-    objekt: TokenRow,
-    className: string,
-  ): Objekt.Token {
+  export function tokenFromRow(objekt: TokenRow, className: string): Objekt.Token {
     return {
       serial: objekt.serial,
       tokenId: Number(objekt.id),
       transferable: objekt.transferable,
       acquiredAt: objekt.receivedAt.toISOString(),
-      nonTransferableReason: nonTransferableReason(
-        className,
-        objekt.transferable,
-      ),
+      nonTransferableReason: nonTransferableReason(className, objekt.transferable),
     };
   }
 
@@ -110,10 +104,7 @@ export namespace Objekt {
    * Converts an objekt row and its collection row from the indexer to the
    * common fields.
    */
-  export function fromRow(
-    objekt: TokenRow,
-    collection: CollectionFields,
-  ): Objekt.Objekt {
+  export function fromRow(objekt: TokenRow, collection: CollectionFields): Objekt.Objekt {
     return {
       collection: fromIndexer(collection),
       objekt: tokenFromRow(objekt, collection.class),
@@ -125,15 +116,9 @@ export namespace Objekt {
  * The fields of a collection that are stored, which an indexer row and its
  * search document both hold.
  */
-type CollectionFields = Omit<
-  Objekt.Collection,
-  "slug" | "artistName" | "onOffline"
->;
+type CollectionFields = Omit<Objekt.Collection, "slug" | "artistName" | "onOffline">;
 
-type TokenRow = Pick<
-  ObjektRow,
-  "id" | "serial" | "transferable" | "receivedAt"
->;
+type TokenRow = Pick<ObjektRow, "id" | "serial" | "transferable" | "receivedAt">;
 
 export type NonTransferableReason = "welcome-objekt" | "not-transferable";
 
@@ -152,11 +137,7 @@ export function nonTransferableReason(
   return transferable === false ? "not-transferable" : undefined;
 }
 
-type DerivedExtras = Pick<
-  Objekt.Collection,
-  "slug" | "artistName" | "onOffline"
-> &
-  ColorFixes;
+type DerivedExtras = Pick<Objekt.Collection, "slug" | "artistName" | "onOffline"> & ColorFixes;
 
 /**
  * Derives extra fields from the objekt.
@@ -201,9 +182,7 @@ const onOfflineMap = new Map<string, "online" | "offline">([
   ["A", "offline"],
 ]);
 
-type ColorFixes = Partial<
-  Pick<Objekt.Collection, "backgroundColor" | "textColor">
->;
+type ColorFixes = Partial<Pick<Objekt.Collection, "backgroundColor" | "textColor">>;
 
 /**
  * COSMO doesn't use the objekt background color,

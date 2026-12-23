@@ -10,10 +10,9 @@ import { createResilientTask, SCHEDULED_TASKS } from "./task";
  * Every queue worker, plus the cleanup that trims old job ids.
  * They run from the moment the layer is built until shutdown.
  */
-const queueWorkers = Layer.mergeAll(
-  tradeNotificationsWorker,
-  cleanupLayer,
-).pipe(Layer.provide([webDatabaseLayer, redisLayer]));
+const queueWorkers = Layer.mergeAll(tradeNotificationsWorker, cleanupLayer).pipe(
+  Layer.provide([webDatabaseLayer, redisLayer]),
+);
 
 const main = Effect.gen(function* () {
   yield* Effect.logInfo("Starting scheduled tasks...");
@@ -27,6 +26,4 @@ const main = Effect.gen(function* () {
   return yield* Effect.never;
 });
 
-BunRuntime.runMain(
-  main.pipe(Effect.provide(Layer.mergeAll(servicesLayer, queueWorkers))),
-);
+BunRuntime.runMain(main.pipe(Effect.provide(Layer.mergeAll(servicesLayer, queueWorkers))));

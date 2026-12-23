@@ -44,8 +44,6 @@ export function extendedDeadline(
   hours: (typeof EXTEND_HOURS)[number],
 ) {
   return new Date(
-    now.getTime() +
-      Math.max(0, deadline.getTime() - frozenAt.getTime()) +
-      hours * 60 * 60 * 1000,
+    now.getTime() + Math.max(0, deadline.getTime() - frozenAt.getTime()) + hours * 60 * 60 * 1000,
   );
 }

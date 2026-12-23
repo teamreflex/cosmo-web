@@ -417,11 +417,7 @@
   "feedback_badge_positive": "好評価{percent}",
   "feedback_badge_ratings": [
     {
-      "declarations": [
-        "input count",
-        "input formatted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input formatted", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "評価{formatted}件"
@@ -1286,11 +1282,7 @@
   ],
   "profile_cosmo_accounts_aria": [
     {
-      "declarations": [
-        "input count",
-        "input names",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input names", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "認証済みのCOSMOアカウント：{names}"
@@ -3202,11 +3194,7 @@
   "listing_composer_ratio_each_offer": "1回のトレードは出品するオブジェクト{#b}{give}{/b}個です。",
   "listing_composer_ratio_times_offer": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "{offered}個を出品しているので、最大{count}回トレードでき、相手はあなたのどれを受け取るか選べます。{offered}にすると、すべてを一度にトレードします。"

@@ -13,11 +13,7 @@ type Props = {
   onClear: () => void;
 };
 
-export default function SpotifyAlbumDisplay({
-  selectedAlbum,
-  spotifyAlbumId,
-  onClear,
-}: Props) {
+export default function SpotifyAlbumDisplay({ selectedAlbum, spotifyAlbumId, onClear }: Props) {
   // just picked, so it takes focus from the search it replaces
   if (selectedAlbum) {
     return <AlbumCard album={selectedAlbum} onClear={onClear} autoFocus />;
@@ -60,9 +56,7 @@ function AlbumCard({ album, onClear, autoFocus = false }: AlbumCardProps) {
 
   return (
     <div className="flex items-center gap-3 rounded-md border p-2">
-      {imageUrl && (
-        <img src={imageUrl} alt={album.name} className="size-12 rounded" />
-      )}
+      {imageUrl && <img src={imageUrl} alt={album.name} className="size-12 rounded" />}
       <div className="flex flex-1 flex-col">
         <span className="font-medium">{album.name}</span>
         <span className="text-xs text-muted-foreground">

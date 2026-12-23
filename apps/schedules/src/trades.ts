@@ -15,10 +15,7 @@ import type {
   TradeOfferItem,
 } from "@apollo/database/web/types";
 import type { WebTx } from "@apollo/services/database-web";
-import {
-  TRADE_EVENTS_CHANNEL,
-  tradeUpdateMessage,
-} from "@apollo/trades/events";
+import { TRADE_EVENTS_CHANNEL, tradeUpdateMessage } from "@apollo/trades/events";
 import {
   endedTradeColumns,
   leavingPicks,
@@ -70,13 +67,7 @@ export const lockUsers = Effect.fn("lockUsers")(function* (
  */
 export type LiveTrade = Pick<
   TradeOffer,
-  | "id"
-  | "status"
-  | "fromUserId"
-  | "toUserId"
-  | "fromAddress"
-  | "cancelledBy"
-  | "proposedBy"
+  "id" | "status" | "fromUserId" | "toUserId" | "fromAddress" | "cancelledBy" | "proposedBy"
 > & {
   toAddress: string;
   items: Pick<
@@ -219,12 +210,7 @@ export const endTrade = Effect.fn("endTrade")(function* (
   const [ended] = yield* tx
     .update(tradeOffers)
     .set({ ...endedTradeColumns(next), endedAt: sql`now()` })
-    .where(
-      and(
-        eq(tradeOffers.id, trade.id),
-        eq(tradeOffers.status, trade.state.status),
-      ),
-    )
+    .where(and(eq(tradeOffers.id, trade.id), eq(tradeOffers.status, trade.state.status)))
     .returning({ id: tradeOffers.id });
   if (!ended) {
     return yield* Effect.die(`trade ${trade.id} changed under its lock`);
@@ -233,12 +219,7 @@ export const endTrade = Effect.fn("endTrade")(function* (
   yield* tx
     .update(tradeOfferItems)
     .set({ live: false })
-    .where(
-      and(
-        eq(tradeOfferItems.offerId, trade.id),
-        eq(tradeOfferItems.live, true),
-      ),
-    );
+    .where(and(eq(tradeOfferItems.offerId, trade.id), eq(tradeOfferItems.live, true)));
 
   const listings = tradeListings(trade.items);
   if (listings.size > 0) {
@@ -270,15 +251,13 @@ export const endTrade = Effect.fn("endTrade")(function* (
   return {
     event: { tradeId: trade.id, event: ending.event } satisfies TradeEventRow,
     listingIds: [...listings.keys()],
-    notifications: [trade.fromUserId, trade.toUserId].map(
-      (userId): TradeNotification => ({
-        type: ending.type,
-        userId,
-        offerId: trade.id,
-        actorId: null,
-        tokenId: null,
-      }),
-    ),
+    notifications: [trade.fromUserId, trade.toUserId].map((userId): TradeNotification => ({
+      type: ending.type,
+      userId,
+      offerId: trade.id,
+      actorId: null,
+      tokenId: null,
+    })),
   };
 });
 
@@ -368,9 +347,7 @@ export const closeSpentListings = Effect.fn("closeSpentListings")(function* (
       ...listing,
       units: listingUnits(listing),
     });
-    return event === null
-      ? []
-      : [{ id: listing.id, fromUserId: listing.fromUserId, event }];
+    return event === null ? [] : [{ id: listing.id, fromUserId: listing.fromUserId, event }];
   });
   for (const [event, rows] of Map.groupBy(closed, ({ event }) => event)) {
     const { from, to } = listingTransition(event);
@@ -419,11 +396,7 @@ export const disputeAtDeadline = Effect.fn("disputeAtDeadline")(function* (
     .insert(reports)
     .values({
       reporterId:
-        reporter === null
-          ? null
-          : reporter === "from"
-            ? trade.fromUserId
-            : trade.toUserId,
+        reporter === null ? null : reporter === "from" ? trade.fromUserId : trade.toUserId,
       reason: "deadline_passed",
       targetType: "trade",
       targetId: trade.id,
@@ -438,12 +411,7 @@ export const disputeAtDeadline = Effect.fn("disputeAtDeadline")(function* (
       disputeReportId: report.id,
       updatedAt: bumpUpdatedAt,
     })
-    .where(
-      and(
-        eq(tradeOffers.id, trade.id),
-        eq(tradeOffers.status, trade.state.status),
-      ),
-    )
+    .where(and(eq(tradeOffers.id, trade.id), eq(tradeOffers.status, trade.state.status)))
     .returning({ id: tradeOffers.id });
   if (!disputed) {
     return yield* Effect.die(`trade ${trade.id} changed under its lock`);
@@ -455,15 +423,13 @@ export const disputeAtDeadline = Effect.fn("disputeAtDeadline")(function* (
       tradeId: trade.id,
       event: { type: "disputed", by: "deadline", reportId: report.id },
     } satisfies TradeEventRow,
-    notifications: [trade.fromUserId, trade.toUserId].map(
-      (userId): TradeNotification => ({
-        type: "trade_disputed",
-        userId,
-        offerId: trade.id,
-        actorId: null,
-        tokenId: null,
-      }),
-    ),
+    notifications: [trade.fromUserId, trade.toUserId].map((userId): TradeNotification => ({
+      type: "trade_disputed",
+      userId,
+      offerId: trade.id,
+      actorId: null,
+      tokenId: null,
+    })),
   };
 });
 
@@ -496,20 +462,16 @@ export type TradeNotification = NewTradeNotification & {
  * skipping recipients that `lockUsers` didn't return (gone, or never
  * locked) and recipients with an active ban.
  */
-export const insertTradeNotifications = Effect.fn("insertTradeNotifications")(
-  function* (
-    tx: WebTx,
-    locked: ReadonlyMap<string, boolean>,
-    rows: readonly TradeNotification[],
-  ) {
-    const values = rows.flatMap(({ userId, ...row }) =>
-      userId !== null && locked.get(userId) === false
-        ? [{ ...row, userId }]
-        : [],
-    );
-    if (values.length > 0) yield* tx.insert(notifications).values(values);
-  },
-);
+export const insertTradeNotifications = Effect.fn("insertTradeNotifications")(function* (
+  tx: WebTx,
+  locked: ReadonlyMap<string, boolean>,
+  rows: readonly TradeNotification[],
+) {
+  const values = rows.flatMap(({ userId, ...row }) =>
+    userId !== null && locked.get(userId) === false ? [{ ...row, userId }] : [],
+  );
+  if (values.length > 0) yield* tx.insert(notifications).values(values);
+});
 
 /**
  * Announces trades whose rows changed on the `trade-events` channel, once
@@ -521,8 +483,7 @@ export const publishTradeUpdates = Effect.fn("publishTradeUpdates")(function* (
   const redis = yield* Redis.Redis;
   yield* Effect.forEach(
     tradeIds,
-    (tradeId) =>
-      redis.send("PUBLISH", TRADE_EVENTS_CHANNEL, tradeUpdateMessage(tradeId)),
+    (tradeId) => redis.send("PUBLISH", TRADE_EVENTS_CHANNEL, tradeUpdateMessage(tradeId)),
     { concurrency: "unbounded", discard: true },
   );
 });

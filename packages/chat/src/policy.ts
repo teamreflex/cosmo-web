@@ -6,12 +6,7 @@ import {
   type TradeSide,
 } from "@apollo/database/web/types";
 import * as Effect from "effect/Effect";
-import {
-  ChatNotFound,
-  ChatReadOnly,
-  Forbidden,
-  StaffAccessRequired,
-} from "./errors";
+import { ChatNotFound, ChatReadOnly, Forbidden, StaffAccessRequired } from "./errors";
 import type { MessageSender } from "./items";
 
 /**
@@ -40,20 +35,14 @@ export type ChatTrade = {
  * `globalChatReading` with nothing on the trade open.
  */
 export type ChatAccess =
-  | { kind: "party"; side: TradeSide }
-  | { kind: "staff"; reportId: string }
-  | { kind: "global" };
+  { kind: "party"; side: TradeSide } | { kind: "staff"; reportId: string } | { kind: "global" };
 
 // who a message is sent as: a party, or staff under the report it's audited under, if any
 export type SendAccess =
-  | { kind: "party"; side: TradeSide }
-  | { kind: "staff"; reportId: string | null };
+  { kind: "party"; side: TradeSide } | { kind: "staff"; reportId: string | null };
 
 // a conversation opens once an offer is accepted and stays readable after it ends
-const chatStatuses: readonly TradeOfferStatus[] = [
-  ...liveTradeStatuses,
-  ...endedTradeStatuses,
-];
+const chatStatuses: readonly TradeOfferStatus[] = [...liveTradeStatuses, ...endedTradeStatuses];
 
 const sendStatuses: readonly TradeOfferStatus[] = liveTradeStatuses;
 
@@ -112,9 +101,7 @@ export function canJoinChat(
   if (global) {
     return Effect.succeed({ kind: "global" });
   }
-  return reportScoped
-    ? Effect.fail(new StaffAccessRequired())
-    : Effect.fail(new ChatNotFound());
+  return reportScoped ? Effect.fail(new StaffAccessRequired()) : Effect.fail(new ChatNotFound());
 }
 
 // staff write to both parties while the trade has an open report
@@ -157,8 +144,7 @@ export function canReportMessage(
   access: ChatAccess,
   message: { sender: MessageSender | null },
 ): Effect.Effect<void, Forbidden> {
-  return access.kind === "party" &&
-    message.sender === (access.side === "from" ? "to" : "from")
+  return access.kind === "party" && message.sender === (access.side === "from" ? "to" : "from")
     ? Effect.void
     : Effect.fail(new Forbidden());
 }
@@ -174,8 +160,7 @@ export function canRemoveMessage(
   if (access.kind === "global") {
     return Effect.fail(new StaffAccessRequired());
   }
-  return access.kind === "staff" &&
-    can(viewer.role, { trade: ["remove-message"] })
+  return access.kind === "staff" && can(viewer.role, { trade: ["remove-message"] })
     ? Effect.succeed(access.reportId)
     : Effect.fail(new Forbidden());
 }

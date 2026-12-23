@@ -33,8 +33,6 @@ module.exports = class Data1780533509824 {
     await db.query(
       `CREATE INDEX IF NOT EXISTS "IDX_15a8d2966ae7e5e9b2ff47104f" ON "transfer" ("collection_id");`,
     );
-    await db.query(
-      `DROP INDEX IF EXISTS "idx_objekt_on_owner_transferable_collection_id";`,
-    );
+    await db.query(`DROP INDEX IF EXISTS "idx_objekt_on_owner_transferable_collection_id";`);
   }
 };

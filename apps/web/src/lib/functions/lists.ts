@@ -7,14 +7,8 @@ import {
 } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
-import {
-  authenticatedMiddleware,
-  cosmoMiddleware,
-} from "@/lib/server/middlewares";
-import {
-  assertSupportedCurrency,
-  fetchLatestFxRate,
-} from "@/lib/server/objekts/fx.server";
+import { authenticatedMiddleware, cosmoMiddleware } from "@/lib/server/middlewares";
+import { assertSupportedCurrency, fetchLatestFxRate } from "@/lib/server/objekts/fx.server";
 import {
   assertUserOwnsList,
   queueTradeNotifications,
@@ -76,10 +70,7 @@ import * as z from "zod";
  */
 export const $fetchObjektList = createServerFn({ method: "GET" })
   .validator(
-    z.union([
-      z.object({ id: z.string() }),
-      z.object({ userId: z.string(), slug: z.string() }),
-    ]),
+    z.union([z.object({ id: z.string() }), z.object({ userId: z.string(), slug: z.string() })]),
   )
   .handler(async ({ data }) => {
     const result = await db.query.objektLists.findFirst({
@@ -94,9 +85,7 @@ export const $fetchObjektList = createServerFn({ method: "GET" })
     // a have list points at its want list, a want list is pointed at by a have list
     const { linkedWantList, linkingHaveList, ...list } = result;
 
-    const fxRateToUsd = list.currency
-      ? await fetchLatestFxRate(list.currency)
-      : null;
+    const fxRateToUsd = list.currency ? await fetchLatestFxRate(list.currency) : null;
 
     return {
       ...list,
@@ -124,9 +113,7 @@ export const $fetchListShelf = createServerFn({ method: "GET" })
       },
     });
 
-    const slugs = [
-      ...new Set(lists.flatMap((l) => l.entries.map((e) => e.collectionId))),
-    ];
+    const slugs = [...new Set(lists.flatMap((l) => l.entries.map((e) => e.collectionId)))];
 
     if (slugs.length === 0) {
       return lists.map(({ entries: _, ...list }) => ({
@@ -187,9 +174,7 @@ export const $getObjektListWithUser = createServerFn({ method: "GET" })
     });
     if (!list) return null;
 
-    const fxRateToUsd = list.currency
-      ? await fetchLatestFxRate(list.currency)
-      : null;
+    const fxRateToUsd = list.currency ? await fetchLatestFxRate(list.currency) : null;
 
     const { user, ...listData } = list;
     const { cosmoAccount, ...userRow } = user;
@@ -200,8 +185,7 @@ export const $getObjektListWithUser = createServerFn({ method: "GET" })
       fxRateToUsd,
       user: owner,
       // an OAuth-only account has no username, and its provider name is only public beside its socials
-      userDisplay:
-        owner.username ?? (owner.showSocials ? userRow.name : undefined),
+      userDisplay: owner.username ?? (owner.showSocials ? userRow.name : undefined),
       cosmoUsername: cosmoAccount?.username,
     };
   });
@@ -312,12 +296,7 @@ export const $createLiveList = createServerFn({ method: "POST" })
         await tx
           .update(objektLists)
           .set({ linkedWantListId: row.id })
-          .where(
-            and(
-              eq(objektLists.id, data.pairListId),
-              eq(objektLists.userId, userId),
-            ),
-          );
+          .where(and(eq(objektLists.id, data.pairListId), eq(objektLists.userId, userId)));
       }
 
       return row;
@@ -378,10 +357,7 @@ export const $updateObjektList = createServerFn({ method: "POST" })
         description: data.description ?? null,
       })
       .where(
-        and(
-          eq(objektLists.id, data.id),
-          eq(objektLists.userId, context.session.session.userId),
-        ),
+        and(eq(objektLists.id, data.id), eq(objektLists.userId, context.session.session.userId)),
       )
       .returning();
 
@@ -459,10 +435,7 @@ export const $updateLiveList = createServerFn({ method: "POST" })
         if (alreadyLinked) {
           throw new ExpectedError("want_list_already_linked");
         }
-      } else if (
-        target.linkedWantListId !== null &&
-        target.linkedWantListId !== data.id
-      ) {
+      } else if (target.linkedWantListId !== null && target.linkedWantListId !== data.id) {
         throw new ExpectedError("have_list_already_linked");
       }
     }
@@ -478,9 +451,7 @@ export const $updateLiveList = createServerFn({ method: "POST" })
       const [row] = await tx
         .update(objektLists)
         .set(
-          data.type === "have"
-            ? { ...baseUpdate, linkedWantListId: data.pairListId }
-            : baseUpdate,
+          data.type === "have" ? { ...baseUpdate, linkedWantListId: data.pairListId } : baseUpdate,
         )
         .where(and(eq(objektLists.id, data.id), eq(objektLists.userId, userId)))
         .returning();
@@ -531,10 +502,7 @@ export const $deleteObjektList = createServerFn({ method: "POST" })
     await db
       .delete(objektLists)
       .where(
-        and(
-          eq(objektLists.id, data.id),
-          eq(objektLists.userId, context.session.session.userId),
-        ),
+        and(eq(objektLists.id, data.id), eq(objektLists.userId, context.session.session.userId)),
       );
 
     throw redirect({ to: "/" });
@@ -589,10 +557,7 @@ export const $addObjektsToSaleList = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
 
-    const entries = await withOwnedTokenSlugs(
-      linkedOwners(context.cosmoLinks),
-      data.entries,
-    );
+    const entries = await withOwnedTokenSlugs(linkedOwners(context.cosmoLinks), data.entries);
 
     const verifiedAt = new Date().toISOString();
 
@@ -643,10 +608,7 @@ export const $addObjektsToHaveList = createServerFn({ method: "POST" })
     const userId = context.session.user.id;
 
     // verify ownership against the indexer first, at any of the caller's accounts
-    const owned = await withOwnedTokenSlugs(
-      linkedOwners(context.cosmoLinks),
-      data.objekts,
-    );
+    const owned = await withOwnedTokenSlugs(linkedOwners(context.cosmoLinks), data.objekts);
 
     const verifiedAt = new Date().toISOString();
 
@@ -912,11 +874,7 @@ export const $findTradePartnersForList = createServerFn({ method: "GET" })
     }
 
     const userIds = [...new Set(matches.map((r) => r.userId))];
-    const slugs = [
-      ...new Set(
-        matches.flatMap((r) => [...r.theyHaveIWant, ...r.iHaveTheyWant]),
-      ),
-    ];
+    const slugs = [...new Set(matches.flatMap((r) => [...r.theyHaveIWant, ...r.iHaveTheyWant]))];
 
     const [cosmos, indexedCollections] = await Promise.all([
       db.query.cosmoAccounts.findMany({
@@ -931,10 +889,7 @@ export const $findTradePartnersForList = createServerFn({ method: "GET" })
         : Promise.resolve([]),
     ]);
 
-    const identityByUserId = new Map<
-      string,
-      { username: string; user: PublicUser }
-    >();
+    const identityByUserId = new Map<string, { username: string; user: PublicUser }>();
     for (const cosmo of cosmos) {
       // a banned user can't be offered a trade, so they aren't a partner
       if (!cosmo.userId || !cosmo.user || isBanActive(cosmo.user)) continue;
@@ -951,10 +906,7 @@ export const $findTradePartnersForList = createServerFn({ method: "GET" })
 
     // each partner's pairs, in the order their first pair ranked
     const partners: TradePartner[] = [];
-    for (const [partnerUserId, rows] of Map.groupBy(
-      matches,
-      (row) => row.userId,
-    )) {
+    for (const [partnerUserId, rows] of Map.groupBy(matches, (row) => row.userId)) {
       const identity = identityByUserId.get(partnerUserId);
       if (!identity) continue;
       partners.push({
@@ -1005,9 +957,7 @@ export const $fetchOfferSerials = createServerFn({ method: "GET" })
     const theyHaveIWant = sharedCollections(h.id, anchor.wantListId);
     const iHaveTheyWant = sharedCollections(w.id, anchor.haveListId);
     const [first, second] =
-      anchor.type === "want"
-        ? [theyHaveIWant, iHaveTheyWant]
-        : [iHaveTheyWant, theyHaveIWant];
+      anchor.type === "want" ? [theyHaveIWant, iHaveTheyWant] : [iHaveTheyWant, theyHaveIWant];
     const pairs = await db
       .select({ give: iHaveTheyWant, get: theyHaveIWant })
       .from(h)
@@ -1019,18 +969,11 @@ export const $fetchOfferSerials = createServerFn({ method: "GET" })
           sql`cardinality(${iHaveTheyWant}) > 0`,
         ),
       )
-      .orderBy(
-        sql`cardinality(${first}) desc`,
-        sql`cardinality(${second}) desc`,
-        h.id,
-      );
+      .orderBy(sql`cardinality(${first}) desc`, sql`cardinality(${second}) desc`, h.id);
 
     // a list has no cap, so past it a collection shows as unavailable
     const side = (key: "give" | "get") =>
-      [...new Set(pairs.flatMap((pair) => pair[key]))].slice(
-        0,
-        MAX_OFFER_SERIAL_SLUGS,
-      );
+      [...new Set(pairs.flatMap((pair) => pair[key]))].slice(0, MAX_OFFER_SERIAL_SLUGS);
     const serials = await readOfferSerials(
       { userId, address },
       {
@@ -1150,10 +1093,7 @@ export const $fetchCounterMatches = createServerFn({ method: "GET" })
       give,
       get,
       collections: Object.fromEntries(
-        indexed.map((collection) => [
-          collection.slug,
-          Objekt.fromIndexer(collection),
-        ]),
+        indexed.map((collection) => [collection.slug, Objekt.fromIndexer(collection)]),
       ),
       // the offer's collections come first, so they're always within the cap
       serials: await readOfferSerials(
@@ -1179,10 +1119,7 @@ export const $fetchCounterMatches = createServerFn({ method: "GET" })
  * looks a collection up across every list. Mine is read once into an array
  * rather than once per partner list.
  */
-function sharedCollections(
-  partnerListId: SQLWrapper,
-  myListId: SQLWrapper | string,
-) {
+function sharedCollections(partnerListId: SQLWrapper, myListId: SQLWrapper | string) {
   return sql<string[]>`array(
     select ${objektListEntries.collectionId} from ${objektListEntries}
     where ${objektListEntries.objektListId} = ${partnerListId}
@@ -1306,10 +1243,7 @@ function formatMemberCollections(
 
       if (currency && c.quantity !== undefined) {
         const qty = c.quantity > 1 ? ` x${c.quantity}` : "";
-        const price =
-          c.price != null
-            ? ` (${c.price.toLocaleString("en")} ${currency})`
-            : "";
+        const price = c.price != null ? ` (${c.price.toLocaleString("en")} ${currency})` : "";
         return `${label}${qty}${price}`;
       }
       return label;
@@ -1334,8 +1268,7 @@ function format(
   for (const entry of entries) {
     const collection = collectionsMap.get(entry.collectionId);
     if (collection) {
-      const memberCollections =
-        groupedCollectionsByMember.get(collection.member) ?? [];
+      const memberCollections = groupedCollectionsByMember.get(collection.member) ?? [];
       memberCollections.push({
         ...collection,
         quantity: entry.quantity,
@@ -1353,10 +1286,7 @@ function format(
       return orderA - orderB;
     })
     .map(([member, memberCollections]) => {
-      const formattedCollections = formatMemberCollections(
-        memberCollections,
-        currency,
-      );
+      const formattedCollections = formatMemberCollections(memberCollections, currency);
       return `${member} ${formattedCollections}`;
     });
 }

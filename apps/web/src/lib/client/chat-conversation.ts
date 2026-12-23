@@ -1,9 +1,4 @@
-import type {
-  ChatUnavailable,
-  RateLimited,
-  SessionEnded,
-  TokenExpired,
-} from "@apollo/chat/errors";
+import type { ChatUnavailable, RateLimited, SessionEnded, TokenExpired } from "@apollo/chat/errors";
 import { type ChatItem, isKnownEvent } from "@apollo/chat/items";
 import type { RpcClientError } from "effect/rpc/RpcClientError";
 
@@ -16,9 +11,7 @@ import type { RpcClientError } from "effect/rpc/RpcClientError";
  */
 export type Conversation = {
   items: readonly ChatItem[];
-  connection:
-    | { state: "live" }
-    | { state: "connecting" | "reconnecting"; unreachable: boolean };
+  connection: { state: "live" } | { state: "connecting" | "reconnecting"; unreachable: boolean };
 };
 
 /**
@@ -53,8 +46,7 @@ export function applyUpdates(
         break;
       case "Down":
         connection = {
-          state:
-            connection.state === "connecting" ? "connecting" : "reconnecting",
+          state: connection.state === "connecting" ? "connecting" : "reconnecting",
           unreachable: update.failures >= UNREACHABLE_AFTER,
         };
         break;

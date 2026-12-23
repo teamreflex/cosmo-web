@@ -8,10 +8,7 @@ import { m } from "@/i18n/messages";
 import { roleLabels } from "@/lib/client/feedback";
 import { tradeTimeFormat } from "@/lib/client/trades";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
-import type {
-  AdminReportDetail,
-  ReportTargetFeedback,
-} from "@/lib/universal/reports";
+import type { AdminReportDetail, ReportTargetFeedback } from "@/lib/universal/reports";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -31,9 +28,7 @@ type Props = {
 export default function FeedbackReport({ report, feedback }: Props) {
   if (feedback === null) {
     return (
-      <p className="px-4 py-3.5 text-sm text-muted-foreground">
-        {m.admin_reports_feedback_gone()}
-      </p>
+      <p className="px-4 py-3.5 text-sm text-muted-foreground">{m.admin_reports_feedback_gone()}</p>
     );
   }
 
@@ -56,9 +51,7 @@ export default function FeedbackReport({ report, feedback }: Props) {
             markup={{
               author: author.markup,
               rated: rated.markup,
-              time: () => (
-                <Timestamp date={feedback.createdAt} format={tradeTimeFormat} />
-              ),
+              time: () => <Timestamp date={feedback.createdAt} format={tradeTimeFormat} />,
             }}
           />
         }
@@ -74,16 +67,10 @@ export default function FeedbackReport({ report, feedback }: Props) {
       </FeedbackBody>
 
       {feedback.removed && (
-        <p className="text-xs text-muted-foreground">
-          {m.admin_reports_feedback_rating_removed()}
-        </p>
+        <p className="text-xs text-muted-foreground">{m.admin_reports_feedback_rating_removed()}</p>
       )}
       {open && !feedback.removed && (
-        <RemoveFeedback
-          reportId={report.id}
-          feedbackId={feedback.id}
-          ratedName={rated.text}
-        />
+        <RemoveFeedback reportId={report.id} feedbackId={feedback.id} ratedName={rated.text} />
       )}
     </div>
   );
@@ -126,9 +113,7 @@ function RemoveFeedback({
         ratedName={ratedName}
         onClose={() => setRemoving(false)}
         // a lost race also needs the latest state
-        onSettled={() =>
-          void queryClient.invalidateQueries(adminReportsQueryFilter)
-        }
+        onSettled={() => void queryClient.invalidateQueries(adminReportsQueryFilter)}
       />
     </>
   );

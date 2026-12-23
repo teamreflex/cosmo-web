@@ -19,19 +19,13 @@ export default function AttributePanel({ objekt }: Props) {
       <AttrCell
         label={m.common_type()}
         value={
-          objekt.onOffline === "online"
-            ? m.filter_online_digital()
-            : m.filter_online_physical()
+          objekt.onOffline === "online" ? m.filter_online_digital() : m.filter_online_physical()
         }
       />
       {edition !== null ? (
         <AttrCell label={m.objekt_attribute_edition()} value={edition} />
       ) : (
-        <AttrCell
-          label={m.objekt_attribute_number()}
-          value={objekt.collectionNo}
-          mono
-        />
+        <AttrCell label={m.objekt_attribute_number()} value={objekt.collectionNo} mono />
       )}
     </div>
   );

@@ -40,11 +40,7 @@ export function sequentialSerials(
     }
     // a claim in a block already passed sits inside it
     const passed = blocks[nextBlock - 1];
-    if (
-      position === undefined &&
-      passed !== undefined &&
-      objekt.tokenId <= passed.to
-    ) {
+    if (position === undefined && passed !== undefined && objekt.tokenId <= passed.to) {
       position = count - (passed.to - objekt.tokenId);
     }
     position ??= ++count;

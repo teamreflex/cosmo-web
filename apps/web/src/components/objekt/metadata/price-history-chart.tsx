@@ -9,10 +9,7 @@ import {
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { m } from "@/i18n/messages";
 import { formatDay } from "@/lib/client/time";
-import {
-  type PriceHistoryPoint,
-  SPARSE_PRICE_HISTORY,
-} from "@/lib/universal/objekts";
+import { type PriceHistoryPoint, SPARSE_PRICE_HISTORY } from "@/lib/universal/objekts";
 import { useId, useState } from "react";
 import {
   Area,
@@ -117,14 +114,7 @@ export default function PriceHistoryChart({ points }: Props) {
       rows[index + 1]?.floor == null;
     if (points.length >= SPARSE_PRICE_HISTORY && !isolated) return null;
     return (
-      <Dot
-        cx={cx}
-        cy={cy}
-        r={3}
-        stroke={stroke}
-        strokeWidth={2}
-        fill="var(--color-background)"
-      />
+      <Dot cx={cx} cy={cy} r={3} stroke={stroke} strokeWidth={2} fill="var(--color-background)" />
     );
   }
 
@@ -136,16 +126,8 @@ export default function PriceHistoryChart({ points }: Props) {
       <ComposedChart data={rows} margin={{ left: 0, right: 8, top: 4 }}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop
-              offset="0%"
-              stopColor="var(--color-floor)"
-              stopOpacity={0.28}
-            />
-            <stop
-              offset="100%"
-              stopColor="var(--color-floor)"
-              stopOpacity={0}
-            />
+            <stop offset="0%" stopColor="var(--color-floor)" stopOpacity={0.28} />
+            <stop offset="100%" stopColor="var(--color-floor)" stopOpacity={0} />
           </linearGradient>
         </defs>
 
@@ -214,12 +196,7 @@ export default function PriceHistoryChart({ points }: Props) {
           tickFormatter={(amount: number) => format(amount).text}
         />
         {/* hidden, but still on the right so it doesn't reserve left gutter */}
-        <YAxis
-          yAxisId="count"
-          orientation="right"
-          hide
-          domain={[0, (max: number) => max * 4]}
-        />
+        <YAxis yAxisId="count" orientation="right" hide domain={[0, (max: number) => max * 4]} />
 
         <Area
           yAxisId="price"

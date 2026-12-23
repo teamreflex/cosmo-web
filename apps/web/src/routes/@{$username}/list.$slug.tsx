@@ -18,12 +18,7 @@ import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
 import { objektListFrontendSchema } from "@/lib/universal/parsers";
 import { IconArrowsExchange, IconHeartBroken } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  Link,
-  notFound,
-  redirect,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/@{$username}/list/$slug")({
   staleTime: 1000 * 60 * 15, // 15 minutes
@@ -70,9 +65,7 @@ export const Route = createFileRoute("/@{$username}/list/$slug")({
 
     // fetch entries
     void context.queryClient
-      .infiniteQuery(
-        objektListQuery(objektList.id, deps.searchParams, selected),
-      )
+      .infiniteQuery(objektListQuery(objektList.id, deps.searchParams, selected))
       .catch(noop);
 
     const isAuthenticated = account?.user.id === objektList.userId;
@@ -106,11 +99,7 @@ function RouteComponent() {
           className={buttonVariants({ variant: "outline", size: "sm" })}
         >
           <IconArrowsExchange />
-          <span>
-            {pairedList.type === "have"
-              ? m.list_type_have()
-              : m.list_type_want()}
-          </span>
+          <span>{pairedList.type === "have" ? m.list_type_have() : m.list_type_want()}</span>
         </Link>
       )}
       {isAuthenticated &&

@@ -4,12 +4,7 @@ import { reasonLabel, unsendableReason } from "@/lib/client/objekt-util";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { IconLock, IconMailOff, IconPin } from "@tabler/icons-react";
 import ActionSheet from "./action-sheet";
-import {
-  CornerOverlay,
-  OverlayActionRow,
-  OverlayIcon,
-  OverlayStatusRail,
-} from "./corner-overlay";
+import { CornerOverlay, OverlayActionRow, OverlayIcon, OverlayStatusRail } from "./corner-overlay";
 import OverlayStatus from "./overlay-status";
 
 type Props = {
@@ -57,12 +52,7 @@ export default function ActionOverlay({
 
   if (authenticated) {
     return (
-      <ActionSheet
-        collection={collection}
-        token={token}
-        isLocked={isLocked}
-        isPinned={isPinned}
-      />
+      <ActionSheet collection={collection} token={token} isLocked={isLocked} isPinned={isPinned} />
     );
   }
 

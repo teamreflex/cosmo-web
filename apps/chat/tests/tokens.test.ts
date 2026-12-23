@@ -39,9 +39,7 @@ function send(state: MemoryState, token: string | null) {
     signer,
     Effect.gen(function* () {
       const chat = yield* client(token);
-      return yield* outcome(
-        chat.Send({ tradeId: TRADE, body: Redacted.make("hi") }),
-      );
+      return yield* outcome(chat.Send({ tradeId: TRADE, body: Redacted.make("hi") }));
     }),
   );
 }
@@ -84,24 +82,16 @@ describe("ChatAuth refuses forged and stale tokens", () => {
       "HS256 signed with the public key as the secret",
       async () => sign(await publicKeyAsSecret(signer), claims("alice")),
     ],
-    [
-      "a key the JWKS doesn't list",
-      async () => mint(stranger, { sub: "alice" }),
-    ],
+    ["a key the JWKS doesn't list", async () => mint(stranger, { sub: "alice" })],
     [
       "the wrong audience",
-      async () =>
-        mint(signer, { sub: "alice", claims: { aud: "ws://elsewhere" } }),
+      async () => mint(signer, { sub: "alice", claims: { aud: "ws://elsewhere" } }),
     ],
     [
       "the wrong issuer",
-      async () =>
-        mint(signer, { sub: "alice", claims: { iss: "http://evil.test" } }),
+      async () => mint(signer, { sub: "alice", claims: { iss: "http://evil.test" } }),
     ],
-    [
-      "no session id",
-      async () => mint(signer, { sub: "alice", claims: { sid: undefined } }),
-    ],
+    ["no session id", async () => mint(signer, { sub: "alice", claims: { sid: undefined } })],
   ])("%s is Unauthorized", async (_label, token) => {
     expect(await send(world(), await token())).toBe("Unauthorized");
   });

@@ -74,11 +74,7 @@ const connect = Effect.fn(function* (token: string, origin = ORIGIN) {
 const now = () => Date.now();
 
 function run<A, E>(
-  program: Effect.Effect<
-    A,
-    E,
-    Scope.Scope | Layer.Success<ReturnType<typeof served>>
-  >,
+  program: Effect.Effect<A, E, Scope.Scope | Layer.Success<ReturnType<typeof served>>>,
 ) {
   return Effect.runPromise(
     program.pipe(
@@ -113,13 +109,9 @@ test("a message crosses the socket as text, a date, then CaughtUp", async () => 
         sender: "from",
       });
       expect(
-        message?._tag === "Message" &&
-          message.body !== null &&
-          Redacted.value(message.body),
+        message?._tag === "Message" && message.body !== null && Redacted.value(message.body),
       ).toBe("hello over the wire");
-      expect(message?._tag === "Message" && message.sentAt).toBeInstanceOf(
-        Date,
-      );
+      expect(message?._tag === "Message" && message.sentAt).toBeInstanceOf(Date);
       expect(caughtUp).toEqual({ _tag: "CaughtUp" });
     }),
   );
@@ -143,9 +135,7 @@ test("a trade id in upper case names the trade stored in lower case", async () =
         .Join({ tradeId: LETTERED_TRADE })
         .pipe(Stream.take(1), Stream.runCollect);
       expect(
-        message?._tag === "Message" &&
-          message.body !== null &&
-          Redacted.value(message.body),
+        message?._tag === "Message" && message.body !== null && Redacted.value(message.body),
       ).toBe("any spelling");
     }),
   );
@@ -159,16 +149,12 @@ test("refusals keep their tags across the socket", async () => {
   await run(
     Effect.gen(function* () {
       const outsider = yield* connect(carol);
-      expect(
-        yield* outcome(
-          outsider.Send({ tradeId: TRADE, body: Redacted.make("hi") }),
-        ),
-      ).toBe("ChatNotFound");
+      expect(yield* outcome(outsider.Send({ tradeId: TRADE, body: Redacted.make("hi") }))).toBe(
+        "ChatNotFound",
+      );
 
       const stale = yield* connect(expired);
-      expect(
-        yield* outcome(Stream.runHead(stale.Join({ tradeId: TRADE }))),
-      ).toBe("TokenExpired");
+      expect(yield* outcome(Stream.runHead(stale.Join({ tradeId: TRADE })))).toBe("TokenExpired");
     }),
   );
 });
@@ -178,11 +164,9 @@ test("a socket from another origin is refused", async () => {
   await run(
     Effect.gen(function* () {
       const foreign = yield* connect(alice, "http://evil.test");
-      expect(
-        yield* outcome(
-          foreign.Send({ tradeId: TRADE, body: Redacted.make("hi") }),
-        ),
-      ).toBe("RpcClientError");
+      expect(yield* outcome(foreign.Send({ tradeId: TRADE, body: Redacted.make("hi") }))).toBe(
+        "RpcClientError",
+      );
     }),
   );
 });

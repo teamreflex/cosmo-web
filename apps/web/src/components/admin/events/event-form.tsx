@@ -33,10 +33,7 @@ type EventFormProps = {
   onImageClear: () => void;
 };
 
-export default function EventForm({
-  onImageSelect,
-  onImageClear,
-}: EventFormProps) {
+export default function EventForm({ onImageSelect, onImageClear }: EventFormProps) {
   const { data: eras } = useSuspenseQuery(adminErasQuery());
   const { artists, filterData } = route.useLoaderData();
   const { artistList } = useArtists();
@@ -45,9 +42,7 @@ export default function EventForm({
   const selectedArtist = useWatch({ control: form.control, name: "artist" });
 
   // filter eras by selected artist
-  const filteredEras = selectedArtist
-    ? eras.filter((era) => era.artist === selectedArtist)
-    : eras;
+  const filteredEras = selectedArtist ? eras.filter((era) => era.artist === selectedArtist) : eras;
 
   const artistItems = artistList.map((artist) => ({
     value: artist.id,
@@ -89,9 +84,7 @@ export default function EventForm({
                 }}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue
-                    placeholder={m.admin_event_artist_placeholder()}
-                  />
+                  <SelectValue placeholder={m.admin_event_artist_placeholder()} />
                 </SelectTrigger>
                 <SelectContent>
                   {artistItems.map((item) => (
@@ -204,11 +197,7 @@ export default function EventForm({
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor="slug">{m.admin_event_slug()}</FieldLabel>
-            <Input
-              id="slug"
-              placeholder={m.admin_event_slug_placeholder()}
-              {...field}
-            />
+            <Input id="slug" placeholder={m.admin_event_slug_placeholder()} {...field} />
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}
@@ -220,9 +209,7 @@ export default function EventForm({
         name="description"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="description">
-              {m.admin_event_description()}
-            </FieldLabel>
+            <FieldLabel htmlFor="description">{m.admin_event_description()}</FieldLabel>
             <Textarea
               id="description"
               placeholder={m.admin_event_description_placeholder()}
@@ -268,15 +255,8 @@ export default function EventForm({
         name="twitterUrl"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="twitterUrl">
-              {m.admin_event_twitter_url()}
-            </FieldLabel>
-            <Input
-              id="twitterUrl"
-              type="url"
-              placeholder="https://x.com/..."
-              {...field}
-            />
+            <FieldLabel htmlFor="twitterUrl">{m.admin_event_twitter_url()}</FieldLabel>
+            <Input id="twitterUrl" type="url" placeholder="https://x.com/..." {...field} />
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}
@@ -288,15 +268,8 @@ export default function EventForm({
         name="discordUrl"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="discordUrl">
-              {m.admin_event_discord_url()}
-            </FieldLabel>
-            <Input
-              id="discordUrl"
-              type="url"
-              placeholder="https://discord.gg/..."
-              {...field}
-            />
+            <FieldLabel htmlFor="discordUrl">{m.admin_event_discord_url()}</FieldLabel>
+            <Input id="discordUrl" type="url" placeholder="https://discord.gg/..." {...field} />
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}
@@ -309,14 +282,8 @@ export default function EventForm({
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel>{m.admin_event_start_date()}</FieldLabel>
-            <DateTimePicker
-              value={field.value}
-              onChange={field.onChange}
-              side="bottom"
-            />
-            <p className="text-xs text-muted-foreground">
-              {m.admin_event_timezone_hint()}
-            </p>
+            <DateTimePicker value={field.value} onChange={field.onChange} side="bottom" />
+            <p className="text-xs text-muted-foreground">{m.admin_event_timezone_hint()}</p>
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}
@@ -329,11 +296,7 @@ export default function EventForm({
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel>{m.admin_event_end_date()}</FieldLabel>
-            <DateTimePicker
-              value={field.value}
-              onChange={field.onChange}
-              side="bottom"
-            />
+            <DateTimePicker value={field.value} onChange={field.onChange} side="bottom" />
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}
@@ -354,11 +317,7 @@ function EraLabel(props: EraLabelProps) {
   return (
     <>
       {imageUrl ? (
-        <img
-          src={imageUrl}
-          alt={props.era.name}
-          className="aspect-square size-4 rounded"
-        />
+        <img src={imageUrl} alt={props.era.name} className="aspect-square size-4 rounded" />
       ) : (
         <div className="size-4 rounded bg-muted" />
       )}
@@ -380,9 +339,7 @@ function SeasonSelection(props: SeasonSelectionProps) {
     return null;
   }
 
-  const seasons =
-    props.seasons.find((s) => s.artistId === artist.toLowerCase())?.seasons ??
-    [];
+  const seasons = props.seasons.find((s) => s.artistId === artist.toLowerCase())?.seasons ?? [];
 
   return (
     <Controller
@@ -397,8 +354,7 @@ function SeasonSelection(props: SeasonSelectionProps) {
                 key={`${props.artist}-${season}`}
                 variant={seasonBadgeVariant(season)}
                 className={cn(
-                  field.value.includes(season) &&
-                    "border-foreground bg-foreground text-background",
+                  field.value.includes(season) && "border-foreground bg-foreground text-background",
                 )}
                 render={
                   <button

@@ -35,19 +35,11 @@ type Props = {
  * or keeping the trade only clears the request, so neither asks first;
  * agreeing opens its dialog.
  */
-export default function CancelRequestCard({
-  tradeId,
-  listingId,
-  name,
-  request,
-  onAgree,
-}: Props) {
+export default function CancelRequestCard({ tradeId, listingId, name, request, onAgree }: Props) {
   const invalidateTrade = useInvalidateTrade(listingId);
   const mutation = useMutation({
     mutationFn: () =>
-      request.mine
-        ? $withdrawCancel({ data: { tradeId } })
-        : $declineCancel({ data: { tradeId } }),
+      request.mine ? $withdrawCancel({ data: { tradeId } }) : $declineCancel({ data: { tradeId } }),
     onSuccess: () =>
       toast.success(
         request.mine
@@ -87,12 +79,8 @@ export default function CancelRequestCard({
   return (
     <Alert variant="warning">
       <IconAlertCircle />
-      <AlertTitle>
-        {m.trade_page_cancel_request_theirs_title({ name })}
-      </AlertTitle>
-      <AlertDescription>
-        {m.trade_page_cancel_request_theirs_description()}
-      </AlertDescription>
+      <AlertTitle>{m.trade_page_cancel_request_theirs_title({ name })}</AlertTitle>
+      <AlertDescription>{m.trade_page_cancel_request_theirs_description()}</AlertDescription>
       {(request.decline || request.agree || request.recording) && (
         <AlertAction className="max-md:w-full">
           {request.decline && (
@@ -112,11 +100,7 @@ export default function CancelRequestCard({
               size="sm"
               className={button}
               disabled={mutation.isPending || !request.agree}
-              title={
-                request.agree
-                  ? undefined
-                  : m.trade_error_trade_transfer_pending()
-              }
+              title={request.agree ? undefined : m.trade_error_trade_transfer_pending()}
               onClick={onAgree}
             >
               {m.trade_page_cancel_request_agree()}

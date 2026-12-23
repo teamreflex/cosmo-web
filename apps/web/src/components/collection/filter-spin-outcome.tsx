@@ -1,9 +1,7 @@
 import { m } from "@/i18n/messages";
 import type { SpinOutcome } from "@/lib/universal/transfers";
 import FilterChip from "./filter-chip";
-import SingleSelectList, {
-  type SingleSelectOption,
-} from "./single-select-list";
+import SingleSelectList, { type SingleSelectOption } from "./single-select-list";
 
 type Value = SpinOutcome | "all";
 
@@ -27,9 +25,7 @@ export default function SpinOutcomeFilter({ outcome, setOutcome }: Props) {
       valueLabel={
         value === "all"
           ? m.filter_value_all()
-          : (
-              options.find((o) => o.value === value)?.label ?? value
-            ).toLowerCase()
+          : (options.find((o) => o.value === value)?.label ?? value).toLowerCase()
       }
       active={outcome !== undefined}
       width={180}

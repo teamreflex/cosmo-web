@@ -35,8 +35,7 @@ export default function Blockchain(props: Props) {
   const { selectedIds } = useArtists();
   const gridColumns = useGridColumns();
 
-  const usingFilters =
-    filtersAreDirty(filters) || !props.showLocked || Boolean(search);
+  const usingFilters = filtersAreDirty(filters) || !props.showLocked || Boolean(search);
   const isSpin = isEqual(props.targetCosmo.address, Addresses.SPIN);
 
   /**
@@ -55,9 +54,7 @@ export default function Blockchain(props: Props) {
       // hide locked objekts when the filter is toggled
       const shouldDisplayLocked = props.showLocked ? true : !isLocked;
 
-      return usingFilters
-        ? shouldDisplayLocked
-        : shouldDisplayLocked && shouldDisplayPinned;
+      return usingFilters ? shouldDisplayLocked : shouldDisplayLocked && shouldDisplayPinned;
     },
     [lockedObjekts, pins, usingFilters, props.showLocked],
   );

@@ -58,12 +58,8 @@ describe("Send", () => {
       Effect.gen(function* () {
         const cipher = yield* MessageCipher;
         const bytes = yield* cipher.encrypt(TRADE, text("secret"));
-        expect(Redacted.value(yield* cipher.decrypt(TRADE, bytes))).toBe(
-          "secret",
-        );
-        expect(yield* outcome(cipher.decrypt(OTHER_TRADE, bytes))).toBe(
-          "MessageUnreadable",
-        );
+        expect(Redacted.value(yield* cipher.decrypt(TRADE, bytes))).toBe("secret");
+        expect(yield* outcome(cipher.decrypt(OTHER_TRADE, bytes))).toBe("MessageUnreadable");
       }),
     );
   });
@@ -74,9 +70,9 @@ describe("Send", () => {
       signer,
       Effect.gen(function* () {
         const carol = yield* client(token("carol"));
-        expect(
-          yield* outcome(carol.Send({ tradeId: TRADE, body: text("hi") })),
-        ).toBe("ChatNotFound");
+        expect(yield* outcome(carol.Send({ tradeId: TRADE, body: text("hi") }))).toBe(
+          "ChatNotFound",
+        );
       }),
     );
   });
@@ -88,19 +84,13 @@ describe("Send", () => {
       Effect.gen(function* () {
         const alice = yield* client(token("alice"));
         for (let index = 0; index < 10; index++) {
-          expect(
-            yield* outcome(
-              alice.Send({ tradeId: TRADE, body: text(`${index}`) }),
-            ),
-          ).toBe("ok");
+          expect(yield* outcome(alice.Send({ tradeId: TRADE, body: text(`${index}`) }))).toBe("ok");
         }
-        expect(
-          yield* outcome(alice.Send({ tradeId: TRADE, body: text("11") })),
-        ).toBe("RateLimited");
+        expect(yield* outcome(alice.Send({ tradeId: TRADE, body: text("11") }))).toBe(
+          "RateLimited",
+        );
         yield* TestClock.adjust("10 seconds");
-        expect(
-          yield* outcome(alice.Send({ tradeId: TRADE, body: text("12") })),
-        ).toBe("ok");
+        expect(yield* outcome(alice.Send({ tradeId: TRADE, body: text("12") }))).toBe("ok");
       }),
     );
   });
@@ -136,20 +126,16 @@ describe("isolation", () => {
         const seenByBob = yield* bobSees.take(5);
         const seenByDave = yield* daveSees.take(5);
         yield* settle;
-        expect([...(yield* bobSees.drain), ...(yield* daveSees.drain)]).toEqual(
-          [],
-        );
+        expect([...(yield* bobSees.drain), ...(yield* daveSees.drain)]).toEqual([]);
 
         const ids = (trade: string) =>
-          state.rows
-            .filter((row) => row.tradeId === trade)
-            .map((row) => row.id);
-        expect(
-          seenByBob.map((item) => item.id).toSorted((a, b) => a - b),
-        ).toEqual(ids(TRADE).toSorted((a, b) => a - b));
-        expect(
-          seenByDave.map((item) => item.id).toSorted((a, b) => a - b),
-        ).toEqual(ids(OTHER_TRADE).toSorted((a, b) => a - b));
+          state.rows.filter((row) => row.tradeId === trade).map((row) => row.id);
+        expect(seenByBob.map((item) => item.id).toSorted((a, b) => a - b)).toEqual(
+          ids(TRADE).toSorted((a, b) => a - b),
+        );
+        expect(seenByDave.map((item) => item.id).toSorted((a, b) => a - b)).toEqual(
+          ids(OTHER_TRADE).toSorted((a, b) => a - b),
+        );
       }),
     );
   });
@@ -170,9 +156,7 @@ describe("Report", () => {
           body: text("hi"),
         });
         const chat = yield* client(token(reporter));
-        expect(yield* outcome(chat.Report({ messageId, reason: "spam" }))).toBe(
-          expected,
-        );
+        expect(yield* outcome(chat.Report({ messageId, reason: "spam" }))).toBe(expected);
       }),
     );
   });

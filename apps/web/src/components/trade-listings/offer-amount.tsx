@@ -28,14 +28,7 @@ type Props = {
  * price when there is one, with the total for every unit the offer takes.
  * It reads as the viewer's offer when they pay it and as their price when they are paid it.
  */
-export default function OfferAmount({
-  payment,
-  viewer,
-  units,
-  amount,
-  invalid,
-  onChange,
-}: Props) {
+export default function OfferAmount({ payment, viewer, units, amount, invalid, onChange }: Props) {
   const id = useId();
   const reasonId = useId();
   const parsed = amountSchema.safeParse(amount);
@@ -43,9 +36,7 @@ export default function OfferAmount({
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Label htmlFor={id}>
-          {payment.side === viewer
-            ? m.listing_offer_amount()
-            : m.listing_offer_amount_price()}
+          {payment.side === viewer ? m.listing_offer_amount() : m.listing_offer_amount_price()}
         </Label>
         <AmountField
           id={id}

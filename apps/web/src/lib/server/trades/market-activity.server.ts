@@ -1,13 +1,6 @@
 import { db } from "@/lib/server/db";
-import {
-  foldTradeItems,
-  readIndexed,
-  tradeSideSummary,
-} from "@/lib/server/trades/feed.server";
-import {
-  toPartyName,
-  tradeDispute,
-} from "@/lib/server/trades/trade-view.server";
+import { foldTradeItems, readIndexed, tradeSideSummary } from "@/lib/server/trades/feed.server";
+import { toPartyName, tradeDispute } from "@/lib/server/trades/trade-view.server";
 import {
   marketActivityOrigin,
   type MarketActivityPage,
@@ -23,27 +16,9 @@ import {
   tradeOffers,
   user,
 } from "@apollo/database/web/schema";
-import type {
-  TradeEvent,
-  TradeOffer,
-  TradeOfferItem,
-} from "@apollo/database/web/types";
-import {
-  tradeListingId,
-  tradeParts,
-  tradeState,
-} from "@apollo/trades/lifecycle";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  inArray,
-  lt,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import type { TradeEvent, TradeOffer, TradeOfferItem } from "@apollo/database/web/types";
+import { tradeListingId, tradeParts, tradeState } from "@apollo/trades/lifecycle";
+import { and, asc, desc, eq, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 const PAGE_SIZE = 40;
@@ -59,17 +34,12 @@ const toCosmo = alias(cosmoAccounts, "to_cosmo");
  * every write to a trade, so a trade that was offered, accepted or had an
  * objekt arrive comes back to the top.
  */
-export async function fetchMarketActivity(
-  input: MarketActivityInput,
-): Promise<MarketActivityPage> {
+export async function fetchMarketActivity(input: MarketActivityInput): Promise<MarketActivityPage> {
   const statuses = marketActivityTradeStatuses(input);
   if (statuses.length === 0) {
     return { rows: [], nextCursor: undefined, total: 0 };
   }
-  const filter = and(
-    eq(tradeOffers.kind, "trade"),
-    inArray(tradeOffers.status, statuses),
-  );
+  const filter = and(eq(tradeOffers.kind, "trade"), inArray(tradeOffers.status, statuses));
   const cursor = input.cursor;
 
   const page = db.$with("page").as(
@@ -97,10 +67,7 @@ export async function fetchMarketActivity(
             ? undefined
             : or(
                 lt(tradeOffers.updatedAt, new Date(cursor.at)),
-                and(
-                  eq(tradeOffers.updatedAt, new Date(cursor.at)),
-                  lt(tradeOffers.id, cursor.id),
-                ),
+                and(eq(tradeOffers.updatedAt, new Date(cursor.at)), lt(tradeOffers.id, cursor.id)),
               ),
         ),
       )
@@ -187,9 +154,7 @@ export async function fetchMarketActivity(
       };
     }),
     nextCursor:
-      hasMore && last !== undefined
-        ? { at: last.updatedAt.toISOString(), id: last.id }
-        : undefined,
+      hasMore && last !== undefined ? { at: last.updatedAt.toISOString(), id: last.id } : undefined,
     total,
   };
 }

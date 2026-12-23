@@ -5,13 +5,7 @@ import { IconX } from "@tabler/icons-react";
 import type { ReactNode, RefObject } from "react";
 import { Button } from "./ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "./ui/dialog";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerFooter,
-  DrawerTitle,
-} from "./ui/drawer";
+import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerTitle } from "./ui/drawer";
 
 type Props = {
   title: ReactNode;
@@ -60,11 +54,7 @@ export default function ResponsiveSheet({
 
   if (isDesktop) {
     return (
-      <Dialog
-        open={open}
-        onOpenChange={onOpenChange}
-        onOpenChangeComplete={onOpenChangeComplete}
-      >
+      <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
         <DialogContent
           showCloseButton={false}
           initialFocus={initialFocus}
@@ -84,13 +74,7 @@ export default function ResponsiveSheet({
               {aside}
               <DialogClose
                 disabled={closeDisabled}
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={m.common_close()}
-                  />
-                }
+                render={<Button variant="ghost" size="icon-sm" aria-label={m.common_close()} />}
               >
                 <IconX />
               </DialogClose>
@@ -108,17 +92,10 @@ export default function ResponsiveSheet({
   }
 
   return (
-    <Drawer
-      open={open}
-      onOpenChange={onOpenChange}
-      onOpenChangeComplete={onOpenChangeComplete}
-    >
+    <Drawer open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <DrawerContent
         initialFocus={initialFocus}
-        className={cn(
-          "max-h-[92dvh] gap-0 rounded-t-md p-0",
-          (!narrow || tall) && "h-[92dvh]",
-        )}
+        className={cn("max-h-[92dvh] gap-0 rounded-t-md p-0", (!narrow || tall) && "h-[92dvh]")}
       >
         <header className="flex shrink-0 flex-col gap-2 border-b border-border px-4 pt-1.5 pb-3">
           <div className="flex items-center gap-2">

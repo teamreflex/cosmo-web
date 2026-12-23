@@ -48,9 +48,7 @@ export default function UpdateDialog() {
       </AlertDialogTrigger>
       <AlertDialogContent size="lg">
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            {m.updates_title({ appName: env.VITE_APP_NAME })}
-          </AlertDialogTitle>
+          <AlertDialogTitle>{m.updates_title({ appName: env.VITE_APP_NAME })}</AlertDialogTitle>
           <AlertDialogDescription className="sr-only">
             {m.updates_title({ appName: env.VITE_APP_NAME })}
           </AlertDialogDescription>

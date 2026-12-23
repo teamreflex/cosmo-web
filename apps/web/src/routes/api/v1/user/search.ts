@@ -11,10 +11,7 @@ export const Route = createFileRoute("/api/v1/user/search")({
        */
       GET: async ({ request }) => {
         if (!(await verifyRequestApiKey(request))) {
-          return Response.json(
-            { error: "invalid authorization" },
-            { status: 401 },
-          );
+          return Response.json({ error: "invalid authorization" }, { status: 401 });
         }
 
         const parsed = userSearchSchema.safeParse({
@@ -27,9 +24,7 @@ export const Route = createFileRoute("/api/v1/user/search")({
           );
         }
 
-        return Response.json(
-          await searchUsers(parsed.data.query, request.signal),
-        );
+        return Response.json(await searchUsers(parsed.data.query, request.signal));
       },
     },
   },

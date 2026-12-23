@@ -6,17 +6,7 @@ import {
   userFeedbackStats,
 } from "@apollo/database/web/schema";
 import { ratedRole } from "@apollo/trades/feedback";
-import {
-  and,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  min,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, min, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type * as z from "zod";
 import {
@@ -56,9 +46,7 @@ function feedbackPool(address: string) {
  * every profile of one user reads the same totals. Nothing in it depends on
  * the viewer.
  */
-export async function readFeedbackSummary(
-  address: string,
-): Promise<FeedbackSummary> {
+export async function readFeedbackSummary(address: string): Promise<FeedbackSummary> {
   const pool = feedbackPool(address);
   const pooled = db.select({ address: pool.address }).from(pool);
   const { rating, role } = tradeFeedback;
@@ -77,12 +65,7 @@ export async function readFeedbackSummary(
       firstAt: min(tradeFeedback.createdAt).as("first_at"),
     })
     .from(tradeFeedback)
-    .where(
-      and(
-        inArray(tradeFeedback.toAddress, pooled),
-        isNull(tradeFeedback.removedAt),
-      ),
-    )
+    .where(and(inArray(tradeFeedback.toAddress, pooled), isNull(tradeFeedback.removedAt)))
     .as("ratings");
   // the score and the share are the summed stats rows', of scored ratings alone
   const stats = db
@@ -157,12 +140,8 @@ export async function readFeedbackEntries(
         eq(tradeFeedback.toAddress, pool.address),
         isNull(tradeFeedback.removedAt),
         // the stored role is the rater's, the inverse of the one rated in
-        data.role === "all"
-          ? undefined
-          : eq(tradeFeedback.role, ratedRole(data.role)),
-        data.rating === "all"
-          ? undefined
-          : eq(tradeFeedback.rating, data.rating),
+        data.role === "all" ? undefined : eq(tradeFeedback.role, ratedRole(data.role)),
+        data.rating === "all" ? undefined : eq(tradeFeedback.rating, data.rating),
         cursor === undefined
           ? undefined
           : sql`(${tradeFeedback.createdAt}, ${tradeFeedback.id}) < (${db
@@ -183,10 +162,7 @@ export async function readFeedbackEntries(
         .as("score"),
     })
     .from(raterLinks)
-    .innerJoin(
-      userFeedbackStats,
-      eq(userFeedbackStats.address, raterLinks.address),
-    )
+    .innerJoin(userFeedbackStats, eq(userFeedbackStats.address, raterLinks.address))
     .where(eq(raterLinks.userId, entry.fromUserId))
     .as("rater_rep");
   const fromCosmo = alias(cosmoAccounts, "from_cosmo");
@@ -212,15 +188,10 @@ export async function readFeedbackEntries(
         .select({ listingId: tradeOfferItems.listingId })
         .from(tradeOfferItems)
         .where(
-          and(
-            eq(tradeOfferItems.offerId, entry.tradeId),
-            isNotNull(tradeOfferItems.listingId),
-          ),
+          and(eq(tradeOfferItems.offerId, entry.tradeId), isNotNull(tradeOfferItems.listingId)),
         )
         .limit(1)})`,
-      poolSize: sql<number>`(select count(*)::int from ${pool})`.mapWith(
-        Number,
-      ),
+      poolSize: sql<number>`(select count(*)::int from ${pool})`.mapWith(Number),
     })
     .from(pool)
     .crossJoinLateral(entry)

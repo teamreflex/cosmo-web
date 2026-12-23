@@ -7,12 +7,7 @@ import {
   type Log as _Log,
 } from "@subsquid/evm-processor";
 import * as ABI_COMO from "./abi/como";
-import {
-  ENTRY_POINTS,
-  execute,
-  executeBatch,
-  UserOperationEvent,
-} from "./abi/erc4337";
+import { ENTRY_POINTS, execute, executeBatch, UserOperationEvent } from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
 import { env } from "./env";
@@ -28,17 +23,14 @@ const COSMO_START_BLOCK = 67373256;
 export const CHAIN: Chain = "base";
 
 // keccak256("OPERATOR_ROLE"): who may call batchUpdateObjektTransferability on the objekt contract
-export const OPERATOR_ROLE =
-  "0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929";
+export const OPERATOR_ROLE = "0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929";
 
 /**
  * Every account holding OPERATOR_ROLE on the objekt contract, lowercased.
  * An account missing here has its transferability updates dropped silently, so a grant to one
  * stops the indexer. Holders granted below COSMO_START_BLOCK were read from the contract's logs.
  */
-export const OPERATORS: readonly string[] = [
-  "0xdce2a0d3cd94165c5f3f55d6f9e3d3737cda8741",
-];
+export const OPERATORS: readonly string[] = ["0xdce2a0d3cd94165c5f3f55d6f9e3d3737cda8741"];
 
 /**
  * Implementations the UPGRADEABLE proxies were upgraded to after COSMO_START_BLOCK, lowercased.
@@ -47,10 +39,7 @@ export const OPERATORS: readonly string[] = [
 export const REVIEWED_IMPLEMENTATIONS: readonly string[] = [];
 
 // the proxies whose implementation `src/abi` has to match
-export const UPGRADEABLE: readonly string[] = [
-  Addresses.OBJEKT,
-  Addresses.GRAVITY,
-];
+export const UPGRADEABLE: readonly string[] = [Addresses.OBJEKT, Addresses.GRAVITY];
 
 // oxlint-disable-next-line no-console -- startup banner logs before the squid logger exists
 console.log(
@@ -96,10 +85,7 @@ export const LOG_REQUESTS: LogRequest[] = [
   // single and batch como transfers
   {
     address: [Addresses.COMO],
-    topic0: [
-      ABI_COMO.events.TransferSingle.topic,
-      ABI_COMO.events.TransferBatch.topic,
-    ],
+    topic0: [ABI_COMO.events.TransferSingle.topic, ABI_COMO.events.TransferBatch.topic],
   },
   // gravity votes and reveals
   {

@@ -1,13 +1,6 @@
-import type {
-  CosmoFilters,
-  PropsWithFilters,
-  SetCosmoFilters,
-} from "@/hooks/use-cosmo-filters";
+import type { CosmoFilters, PropsWithFilters, SetCosmoFilters } from "@/hooks/use-cosmo-filters";
 import { resolveUpdate } from "@/lib/client/filters";
-import {
-  countActiveListingFilters,
-  type ListingFeedSearch,
-} from "@/lib/universal/parsers";
+import { countActiveListingFilters, type ListingFeedSearch } from "@/lib/universal/parsers";
 import type { ListingType } from "@apollo/trades/listing";
 import { getRouteApi } from "@tanstack/react-router";
 

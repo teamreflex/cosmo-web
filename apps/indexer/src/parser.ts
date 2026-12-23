@@ -47,27 +47,21 @@ export function parseBlocks(blocks: BlockData<Fields>[]) {
     // gravity reveals, without their candidates
     revealed: logs
       .filter(
-        (log) =>
-          Addresses.GRAVITY === addr(log.address) &&
-          ABI_GRAVITY.events.Revealed.is(log),
+        (log) => Addresses.GRAVITY === addr(log.address) && ABI_GRAVITY.events.Revealed.is(log),
       )
       .map(parseRevealed),
 
     // role grants on the objekt contract
     roleGrants: logs
       .filter(
-        (log) =>
-          Addresses.OBJEKT === addr(log.address) &&
-          ABI_OBJEKT.events.RoleGranted.is(log),
+        (log) => Addresses.OBJEKT === addr(log.address) && ABI_OBJEKT.events.RoleGranted.is(log),
       )
       .map(parseRoleGrant),
 
     // implementation upgrades of the objekt and gravity contracts
     upgrades: logs
       .filter(
-        (log) =>
-          UPGRADEABLE.includes(addr(log.address)) &&
-          ABI_OBJEKT.events.Upgraded.is(log),
+        (log) => UPGRADEABLE.includes(addr(log.address)) && ABI_OBJEKT.events.Upgraded.is(log),
       )
       .map(parseUpgrade),
   };
@@ -248,11 +242,7 @@ export type OperatorCall = {
 /**
  * Parse a block's operator calls, in the order the chain ran them.
  */
-function parseOperatorCalls({
-  header,
-  logs,
-  transactions,
-}: BlockData<Fields>): OperatorCall[] {
+function parseOperatorCalls({ header, logs, transactions }: BlockData<Fields>): OperatorCall[] {
   const calls: { position: [number, number]; call: OperatorCall }[] = [];
   const block = {
     blockHash: header.hash,
@@ -260,10 +250,7 @@ function parseOperatorCalls({
   };
 
   for (const log of logs) {
-    if (
-      !ENTRY_POINTS.includes(addr(log.address)) ||
-      !UserOperationEvent.is(log)
-    ) {
+    if (!ENTRY_POINTS.includes(addr(log.address)) || !UserOperationEvent.is(log)) {
       continue;
     }
 
@@ -299,9 +286,7 @@ function parseOperatorCalls({
   }
 
   return calls
-    .sort(
-      (a, b) => a.position[0] - b.position[0] || a.position[1] - b.position[1],
-    )
+    .sort((a, b) => a.position[0] - b.position[0] || a.position[1] - b.position[1])
     .map(({ call }) => call);
 }
 

@@ -16,12 +16,7 @@ import {
   totalSize,
 } from "@/lib/universal/gravity-card";
 import type { GravityCard } from "@/lib/universal/gravity-card";
-import {
-  barSegments,
-  OG_CARD_FONTS,
-  OG_CARD_HEIGHT,
-  OG_CARD_WIDTH,
-} from "@/lib/universal/og-card";
+import { barSegments, OG_CARD_FONTS, OG_CARD_HEIGHT, OG_CARD_WIDTH } from "@/lib/universal/og-card";
 import type { CSSProperties } from "react";
 
 const BACKGROUND = "#0e0f13";
@@ -154,9 +149,7 @@ export default function GravityCardImage({ card, bannerFit }: Props) {
           flexDirection: "column",
         }}
       >
-        <div
-          style={{ height: 52, display: "flex", alignItems: "center", gap: 14 }}
-        >
+        <div style={{ height: 52, display: "flex", alignItems: "center", gap: 14 }}>
           <div
             style={{
               width: 52,
@@ -169,10 +162,7 @@ export default function GravityCardImage({ card, bannerFit }: Props) {
             }}
           >
             {card.artist.logo !== null && (
-              <img
-                src={card.artist.logo}
-                style={{ width: 52, height: 52, objectFit: "cover" }}
-              />
+              <img src={card.artist.logo} style={{ width: 52, height: 52, objectFit: "cover" }} />
             )}
           </div>
           <div style={{ fontSize: 30, fontWeight: 700, whiteSpace: "nowrap" }}>
@@ -185,9 +175,7 @@ export default function GravityCardImage({ card, bannerFit }: Props) {
               padding: "6px 14px",
             }}
           >
-            {card.type === "grand-gravity"
-              ? m.gravity_badge_grand()
-              : m.gravity_badge_event()}
+            {card.type === "grand-gravity" ? m.gravity_badge_grand() : m.gravity_badge_event()}
           </div>
           <div style={{ flexGrow: 1 }} />
           <div style={{ width: 70, height: 42, display: "flex" }}>
@@ -211,11 +199,7 @@ export default function GravityCardImage({ card, bannerFit }: Props) {
         )}
 
         {view.kind === "candidates" ? (
-          <Candidates
-            dates={view.dates}
-            candidates={view.candidates}
-            round={card.round !== null}
-          />
+          <Candidates dates={view.dates} candidates={view.candidates} round={card.round !== null} />
         ) : (
           <Results voters={view.voters} resultKey={view.key} />
         )}
@@ -257,9 +241,7 @@ function Band(props: { resultKey: ResultKey | null }) {
         display: "flex",
         flexDirection: "column",
         gap: BAR_GAP,
-        backgroundColor: heights.some((height) => height > 0)
-          ? BACKGROUND
-          : PLAIN_BAND,
+        backgroundColor: heights.some((height) => height > 0) ? BACKGROUND : PLAIN_BAND,
       }}
     >
       {segments.map(
@@ -280,11 +262,7 @@ function Band(props: { resultKey: ResultKey | null }) {
   );
 }
 
-function Candidates(props: {
-  dates: [string, string];
-  candidates: string[];
-  round: boolean;
-}) {
+function Candidates(props: { dates: [string, string]; candidates: string[]; round: boolean }) {
   const list = candidateList(props.candidates, props.round);
   const count = props.candidates.length;
 
@@ -324,20 +302,13 @@ function Candidates(props: {
         }}
       >
         {list.rows.map((lines, index) => (
-          <div
-            key={index}
-            style={{ ...LIST_ROW, display: "flex", flexDirection: "column" }}
-          >
+          <div key={index} style={{ ...LIST_ROW, display: "flex", flexDirection: "column" }}>
             {lines.map((line, number) => (
               <Line key={number}>{line}</Line>
             ))}
           </div>
         ))}
-        {list.more > 0 && (
-          <div style={{ ...LIST_ROW, color: MUTED }}>
-            {`+${list.more} more`}
-          </div>
-        )}
+        {list.more > 0 && <div style={{ ...LIST_ROW, color: MUTED }}>{`+${list.more} more`}</div>}
       </div>
     </div>
   );
@@ -427,9 +398,7 @@ function Results(props: { voters: number; resultKey: ResultKey }) {
           <KeyRow
             color={OTHERS_SWATCH}
             ink="#b9bbc3"
-            lines={[
-              key.others.count === 1 ? "1 other" : `${key.others.count} others`,
-            ]}
+            lines={[key.others.count === 1 ? "1 other" : `${key.others.count} others`]}
             padding={key.padding}
             share={shareLabel(key.others.como, key.total)}
           />

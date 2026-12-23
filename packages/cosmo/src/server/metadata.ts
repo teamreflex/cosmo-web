@@ -34,9 +34,7 @@ const withMetadataRetry = <A, E extends { readonly _tag: string }, R>(
 /**
  * Fetch objekt metadata from the v1 API.
  */
-export const fetchMetadataV1 = Effect.fn("Cosmo.fetchMetadataV1")(function* (
-  tokenId: string,
-) {
+export const fetchMetadataV1 = Effect.fn("Cosmo.fetchMetadataV1")(function* (tokenId: string) {
   const client = yield* metadataClient;
   return yield* client
     .get(`/objekt/v1/token/${tokenId}`)
@@ -47,9 +45,7 @@ export const fetchMetadataV1 = Effect.fn("Cosmo.fetchMetadataV1")(function* (
  * Fetch objekt metadata from the v3 API.
  * Shouldn't be used as it doesn't contain full collection data.
  */
-export const fetchMetadataV3 = Effect.fn("Cosmo.fetchMetadataV3")(function* (
-  tokenId: string,
-) {
+export const fetchMetadataV3 = Effect.fn("Cosmo.fetchMetadataV3")(function* (tokenId: string) {
   const client = yield* metadataClient;
   return yield* client
     .get(`/bff/v3/objekts/nft-metadata/${tokenId}`)

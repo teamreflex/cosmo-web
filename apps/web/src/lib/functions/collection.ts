@@ -1,8 +1,5 @@
 import { clearTag } from "@/lib/server/cache.server";
-import {
-  requireLinkedAccount,
-  requireLinkedAddress,
-} from "@/lib/server/cosmo-accounts.server";
+import { requireLinkedAccount, requireLinkedAddress } from "@/lib/server/cosmo-accounts.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
 import { authenticatedMiddleware } from "@/lib/server/middlewares";
@@ -24,16 +21,10 @@ import * as z from "zod";
  * by a transfer can always be removed.
  */
 export const $toggleObjektLock = createServerFn({ method: "POST" })
-  .validator(
-    cosmoAddressSchema.extend({ tokenId: z.number(), lock: z.boolean() }),
-  )
+  .validator(cosmoAddressSchema.extend({ tokenId: z.number(), lock: z.boolean() }))
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const address = await requireLinkedAddress(
-      db,
-      context.session.user.id,
-      data.address,
-    );
+    const address = await requireLinkedAddress(db, context.session.user.id, data.address);
 
     // lock the objekt
     if (data.lock) {
@@ -60,12 +51,7 @@ export const $toggleObjektLock = createServerFn({ method: "POST" })
     // unlock
     await db
       .delete(lockedObjekts)
-      .where(
-        and(
-          eq(lockedObjekts.address, address),
-          eq(lockedObjekts.tokenId, data.tokenId),
-        ),
-      );
+      .where(and(eq(lockedObjekts.address, address), eq(lockedObjekts.tokenId, data.tokenId)));
 
     return true;
   });
@@ -81,11 +67,7 @@ export const $pinObjekt = createServerFn({ method: "POST" })
   )
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }): Promise<ProfilePin> => {
-    const link = await requireLinkedAccount(
-      db,
-      context.session.user.id,
-      data.address,
-    );
+    const link = await requireLinkedAccount(db, context.session.user.id, data.address);
     const objekt = await indexer.query.objekts.findFirst({
       where: {
         id: data.tokenId.toString(),
@@ -133,16 +115,10 @@ export const $unpinObjekt = createServerFn({ method: "POST" })
   )
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const link = await requireLinkedAccount(
-      db,
-      context.session.user.id,
-      data.address,
-    );
+    const link = await requireLinkedAccount(db, context.session.user.id, data.address);
     await db
       .delete(pins)
-      .where(
-        and(eq(pins.tokenId, data.tokenId), eq(pins.address, link.address)),
-      );
+      .where(and(eq(pins.tokenId, data.tokenId), eq(pins.address, link.address)));
 
     await clearTag(pinCacheKey(link.username), pinCacheKey(link.address));
     return true;
@@ -163,11 +139,7 @@ export const $reorderPins = createServerFn({ method: "POST" })
   )
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
-    const link = await requireLinkedAccount(
-      db,
-      context.session.user.id,
-      data.address,
-    );
+    const link = await requireLinkedAccount(db, context.session.user.id, data.address);
     const updated = await db.transaction(async (tx) => {
       /**
        * A multi-row UPDATE locks in scan order, so two reorders in flight for
@@ -186,9 +158,7 @@ export const $reorderPins = createServerFn({ method: "POST" })
         tx
           .select({
             id: pins.id,
-            idx: sql<number>`row_number() over (order by ${pins.position}, ${pins.id})`.as(
-              "idx",
-            ),
+            idx: sql<number>`row_number() over (order by ${pins.position}, ${pins.id})`.as("idx"),
           })
           .from(pins)
           .where(eq(pins.address, link.address)),
@@ -241,10 +211,9 @@ export const $reorderPins = createServerFn({ method: "POST" })
         tx
           .select({
             id: keyed.id,
-            position:
-              sql<number>`(row_number() over (order by ${keyed.sortKey}) - 1)::int`.as(
-                "position",
-              ),
+            position: sql<number>`(row_number() over (order by ${keyed.sortKey}) - 1)::int`.as(
+              "position",
+            ),
           })
           .from(keyed),
       );
@@ -255,12 +224,7 @@ export const $reorderPins = createServerFn({ method: "POST" })
         .update(pins)
         .set({ position: sql`${renumbered.position}` })
         .from(renumbered)
-        .where(
-          and(
-            eq(pins.id, renumbered.id),
-            ne(pins.position, renumbered.position),
-          ),
-        )
+        .where(and(eq(pins.id, renumbered.id), ne(pins.position, renumbered.position)))
         .returning({ id: pins.id });
     });
 

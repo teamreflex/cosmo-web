@@ -1,7 +1,5 @@
 import ObjektPanel from "@/components/objekt/detail/objekt-panel";
-import SortButton, {
-  type SortDir,
-} from "@/components/objekt/detail/sort-button";
+import SortButton, { type SortDir } from "@/components/objekt/detail/sort-button";
 import { ApproxPrice } from "@/components/objekt/price-display";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -10,11 +8,7 @@ import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import { collectionListingsQuery } from "@/lib/queries/listings";
 import { objektPriceHistoryQuery } from "@/lib/queries/objekt-queries";
-import {
-  type CollectionListing,
-  type ListingStats,
-  listingStats,
-} from "@/lib/universal/listings";
+import { type CollectionListing, type ListingStats, listingStats } from "@/lib/universal/listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconLoader2 } from "@tabler/icons-react";
@@ -115,9 +109,7 @@ function useWideColumn() {
 
 function Listings({ collection, layout }: Props & { layout: Layout }) {
   const { user } = useUserState();
-  const { data: listings } = useSuspenseQuery(
-    collectionListingsQuery(collection.slug),
-  );
+  const { data: listings } = useSuspenseQuery(collectionListingsQuery(collection.slug));
   const [sortKey, setSortKey] = useState<SortKey>("price");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
@@ -142,11 +134,7 @@ function Listings({ collection, layout }: Props & { layout: Layout }) {
       active={sortKey === key}
       dir={sortDir}
       onClick={() => toggleSort(key)}
-      className={
-        layout === "wide"
-          ? undefined
-          : "h-8 flex-1 justify-center border-transparent"
-      }
+      className={layout === "wide" ? undefined : "h-8 flex-1 justify-center border-transparent"}
     >
       {sortLabels[key]()}
     </SortButton>
@@ -224,9 +212,7 @@ function Listings({ collection, layout }: Props & { layout: Layout }) {
         </div>
       </div>
 
-      {stats !== null && (
-        <ListingsStatsStrip collection={collection} stats={stats} />
-      )}
+      {stats !== null && <ListingsStatsStrip collection={collection} stats={stats} />}
 
       <div className="min-h-0 flex-1 overflow-auto">{rows}</div>
     </div>
@@ -286,23 +272,14 @@ function CountFrom({ stats }: { stats: ListingStats }) {
 }
 
 function Message({ children }: { children: ReactNode }) {
-  return (
-    <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-      {children}
-    </p>
-  );
+  return <p className="px-4 py-8 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
 /**
  * Listings without a value for the key (no FX rate, unknown serial) sort last
  * in either direction. "Listed" ascending is newest first.
  */
-function compare(
-  a: CollectionListing,
-  b: CollectionListing,
-  key: SortKey,
-  dir: SortDir,
-) {
+function compare(a: CollectionListing, b: CollectionListing, key: SortKey, dir: SortDir) {
   const x = sortValue(a, key);
   const y = sortValue(b, key);
   if (x === null || y === null) {

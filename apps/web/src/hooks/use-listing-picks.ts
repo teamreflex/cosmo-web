@@ -115,8 +115,7 @@ export function useListingPicks(
         new Map(picked.flat().map((pick) => [pick.tokenId, pick.attributes])),
       ),
     giveTotal,
-    pickedCount:
-      offered.length + picked.reduce((total, picks) => total + picks.length, 0),
+    pickedCount: offered.length + picked.reduce((total, picks) => total + picks.length, 0),
     total: offeredCount + giveTotal,
     short: viewer.rows.reduce((total, row) => total + row.missing, 0),
     freeze: (offer: boolean): ConfirmSnapshot => ({
@@ -158,9 +157,7 @@ export function useListingPicks(
     // a copy the server says can't be given, out of whichever row holds it
     dropPicked: (tokenId: number) =>
       update((current) => ({
-        picked: current.picked.map((picks) =>
-          picks.filter((shown) => shown.tokenId !== tokenId),
-        ),
+        picked: current.picked.map((picks) => picks.filter((shown) => shown.tokenId !== tokenId)),
       })),
     /**
      * Takes a copy out of the row, or adds it while the row has room and it

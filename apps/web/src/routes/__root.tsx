@@ -23,12 +23,7 @@ import dmSans from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal
 import { IconFileUnknown, IconRefresh } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  createRootRouteWithContext,
-  HeadContent,
-  Link,
-  Scripts,
-} from "@tanstack/react-router";
+import { createRootRouteWithContext, HeadContent, Link, Scripts } from "@tanstack/react-router";
 import React from "react";
 import appCss from "../styles/tailwind.css?url";
 
@@ -42,10 +37,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     // only a signed-in viewer has a bell to count unread notifications for
     void context.queryClient
       .query(currentAccountQuery)
-      .then(
-        (account) =>
-          account && context.queryClient.query(unreadNotificationsQuery),
-      )
+      .then((account) => account && context.queryClient.query(unreadNotificationsQuery))
       .catch(noop);
     void context.queryClient.query(artistsQuery).catch(noop);
     void context.queryClient.query(filterDataQuery).catch(noop);
@@ -180,9 +172,7 @@ function ShellComponent({ children }: { children: React.ReactNode }) {
               <Navbar />
 
               {/* content */}
-              <div className="flex min-w-full flex-col text-foreground">
-                {children}
-              </div>
+              <div className="flex min-w-full flex-col text-foreground">{children}</div>
             </div>
           </TooltipProvider>
 
@@ -201,9 +191,7 @@ function NotFoundComponent() {
   return (
     <div className="flex w-full flex-col items-center justify-center gap-2 py-12">
       <IconFileUnknown className="h-24 w-24" />
-      <p className="text-center text-sm font-semibold">
-        {m.error_page_not_found()}
-      </p>
+      <p className="text-center text-sm font-semibold">{m.error_page_not_found()}</p>
       <Link to="/" className={buttonVariants({ variant: "outline" })}>
         {m.delete_account_back_home()}
       </Link>

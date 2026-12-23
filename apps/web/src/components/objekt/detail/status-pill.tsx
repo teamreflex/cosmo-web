@@ -25,12 +25,7 @@ type Props = VariantProps<typeof statusPillVariants> & {
   className?: string;
 };
 
-export default function StatusPill({
-  tone,
-  children,
-  glyph,
-  className,
-}: Props) {
+export default function StatusPill({ tone, children, glyph, className }: Props) {
   return (
     <span className={cn(statusPillVariants({ tone }), className)}>
       {glyph}

@@ -24,11 +24,7 @@ type Calendar = {
 /**
  * Build a breakdown per day and per contract of all Como drops.
  */
-export function buildCalendar(
-  date: Date,
-  objekts: ObjektWithCollection[],
-  timezone: string,
-) {
+export function buildCalendar(date: Date, objekts: ObjektWithCollection[], timezone: string) {
   const calendar: Calendar = {};
 
   // the displayed local month, interpreted in the viewer's timezone
@@ -61,10 +57,7 @@ export function buildCalendar(
       const dropInZone = toZonedTime(dropUtc, timezone);
 
       // skip drops that fall outside the displayed local month
-      if (
-        dropInZone.getMonth() !== displayedMonth ||
-        dropInZone.getFullYear() !== displayedYear
-      ) {
+      if (dropInZone.getMonth() !== displayedMonth || dropInZone.getFullYear() !== displayedYear) {
         continue;
       }
 

@@ -46,32 +46,23 @@ export function useAddToList<TVariables = void>(
         toastCountedAdd(options, inserted);
       }
 
-      await queryClient.invalidateQueries(
-        objektListQueryFilter(options.list.id),
-      );
+      await queryClient.invalidateQueries(objektListQueryFilter(options.list.id));
       options.onDone?.();
     },
     onError: (error) => {
       toast.error(
         formatError(
           error,
-          "collectionName" in options
-            ? { collectionId: options.collectionName }
-            : undefined,
+          "collectionName" in options ? { collectionId: options.collectionName } : undefined,
         ),
       );
     },
   });
 }
 
-function toastNamedAdd(
-  options: { list: ObjektList } & NamedAdd,
-  inserted: number,
-) {
+function toastNamedAdd(options: { list: ObjektList } & NamedAdd, inserted: number) {
   if (inserted === 0) {
-    toast.info(
-      m.list_already_on_list({ collectionId: options.collectionName }),
-    );
+    toast.info(m.list_already_on_list({ collectionId: options.collectionName }));
     return;
   }
   toast.success(
@@ -82,10 +73,7 @@ function toastNamedAdd(
   );
 }
 
-function toastCountedAdd(
-  options: { list: ObjektList } & CountedAdd,
-  inserted: number,
-) {
+function toastCountedAdd(options: { list: ObjektList } & CountedAdd, inserted: number) {
   const alreadyListed = Math.max(options.attempted - inserted, 0);
   const notTradable = options.notTradable ?? 0;
 

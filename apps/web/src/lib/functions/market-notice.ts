@@ -24,8 +24,7 @@ const NOTICE_MAX_AGE = 60 * 60 * 24 * 365;
 export const $fetchDismissedNotices = createServerFn({
   method: "GET",
 }).handler(() => {
-  const dismissed = (notice: Notice) =>
-    fetchCookie(notice, z.number()) === NOTICE_VERSIONS[notice];
+  const dismissed = (notice: Notice) => fetchCookie(notice, z.number()) === NOTICE_VERSIONS[notice];
   return {
     "market-notice": dismissed("market-notice"),
     "range-offers-notice": dismissed("range-offers-notice"),

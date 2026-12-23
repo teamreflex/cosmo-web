@@ -281,10 +281,7 @@ export function posterNameSize(name: string, rating: string | null) {
     Math.max(
       POSTER.minName,
       Math.floor(
-        (POSTER.width -
-          (rating === null
-            ? 0
-            : POSTER.gap + bodyWidth(rating) * POSTER.rating)) /
+        (POSTER.width - (rating === null ? 0 : POSTER.gap + bodyWidth(rating) * POSTER.rating)) /
           bodyWidth(name),
       ),
     ),
@@ -314,8 +311,7 @@ function placeFan(
   const span = w * (1 + step * (n - 1));
   const left = box.x + (box.w - span) / 2;
   const top = box.y + (box.h - h) / 2;
-  const rotations =
-    n === 1 ? [side === "give" ? 3 : -3] : n === 2 ? [-5, 5] : [-8, 0, 8];
+  const rotations = n === 1 ? [side === "give" ? 3 : -3] : n === 2 ? [-5, 5] : [-8, 0, 8];
   const drops = n === 3 ? [16, 0, 16] : [0, 0];
   for (const index of n === 3 ? [0, 2, 1] : shown.keys()) {
     const picture = shown[index];
@@ -338,13 +334,7 @@ function placeFan(
   };
 }
 
-function placeMoney(
-  box: Box,
-  head: string,
-  tone: string,
-  price: CardPrice,
-  scene: CardScene,
-) {
+function placeMoney(box: Box, head: string, tone: string, price: CardPrice, scene: CardScene) {
   const w = Math.min(380, box.w);
   const h = Math.min(260, box.h);
   scene.money.push({
@@ -365,10 +355,7 @@ function placeMoney(
  * 30px; under that, and for words, the body face on narrower margins, sized
  * to its longest word so it wraps between words.
  */
-function amountFace(
-  price: CardPrice,
-  width: number,
-): Pick<MoneyTile, "face" | "size" | "inset"> {
+function amountFace(price: CardPrice, width: number): Pick<MoneyTile, "face" | "size" | "inset"> {
   const display = fitDisplay(price.amount, 76, width - 48);
   if (price.priced && display >= 30) {
     return { face: "display", size: display, inset: 24 };
@@ -386,23 +373,16 @@ function amountFace(
  * lone range as one tall tile, two side by side, more in a grid of compact
  * tiles. A box too small for them all shows what fits and counts the rest.
  */
-function placeRanges(
-  want: Extract<CardWant, { kind: "range" }>,
-  box: Box,
-  scene: CardScene,
-) {
+function placeRanges(want: Extract<CardWant, { kind: "range" }>, box: Box, scene: CardScene) {
   const k = want.ranges.length;
   const columns = box.w >= RANGE_MIN.w * 2 + GAP ? 2 : 1;
   const rows = box.h >= RANGE_MIN.h * 2 + GAP ? 2 : 1;
   const shown = Math.min(k, columns * rows);
   const across = Math.min(columns, shown);
   const down = Math.ceil(shown / across);
-  const w =
-    shown === 1 ? Math.min(300, box.w) : (box.w - GAP * (across - 1)) / across;
+  const w = shown === 1 ? Math.min(300, box.w) : (box.w - GAP * (across - 1)) / across;
   const h =
-    down === 1
-      ? Math.min(shown === 1 ? 380 : 360, box.h)
-      : (box.h - GAP * (down - 1)) / down;
+    down === 1 ? Math.min(shown === 1 ? 380 : 360, box.h) : (box.h - GAP * (down - 1)) / down;
   const top = box.y + (box.h - (h * down + GAP * (down - 1))) / 2;
   const tiles = want.ranges.slice(0, shown).map((range, index): RangeTile => {
     const row = Math.floor(index / across);
@@ -410,10 +390,7 @@ function placeRanges(
     const inRow = Math.min(across, shown - row * across);
     return {
       range,
-      x:
-        box.x +
-        (box.w - (w * inRow + GAP * (inRow - 1))) / 2 +
-        (index % across) * (w + GAP),
+      x: box.x + (box.w - (w * inRow + GAP * (inRow - 1))) / 2 + (index % across) * (w + GAP),
       y: top + row * (h + GAP),
       w,
       h,
@@ -468,9 +445,7 @@ function orPill(x: number, y: number): CardPill {
 function labelWidth(label: Omit<CardLabel, "x" | "width">) {
   return (
     bodyWidth(label.word) * LABEL_SIZE +
-    (label.qualifier === null
-      ? 0
-      : LABEL_GAP + bodyWidth(label.qualifier) * LABEL_SIZE) +
+    (label.qualifier === null ? 0 : LABEL_GAP + bodyWidth(label.qualifier) * LABEL_SIZE) +
     (label.payment === null ? 0 : LABEL_GAP + moneyPillWidth(label.payment))
   );
 }
@@ -493,10 +468,7 @@ function placePayment(
   scene: CardScene,
 ): Box {
   const full = `+ ${payment.full}`;
-  if (
-    label !== null &&
-    labelWidth({ ...label, payment: full }) <= label.width
-  ) {
+  if (label !== null && labelWidth({ ...label, payment: full }) <= label.width) {
     label.payment = full;
     return box;
   }
@@ -530,12 +502,7 @@ function wantPictures(want: CardWant): CardPicture[] {
  * row as its tiles, anything else as a fan of its pictures, with a payment
  * beside them placed as placePayment() places it.
  */
-function placeOption(
-  option: CardOption,
-  box: Box,
-  label: CardLabel | null,
-  scene: CardScene,
-) {
+function placeOption(option: CardOption, box: Box, label: CardLabel | null, scene: CardScene) {
   const [only] = option.wants;
   if (only === undefined) {
     if (option.price !== null) {
@@ -549,19 +516,13 @@ function placeOption(
       : placePayment(
           {
             full: option.price.beside,
-            short: option.price.priced
-              ? option.price.amount
-              : option.price.beside,
+            short: option.price.priced ? option.price.amount : option.price.beside,
           },
           label,
           box,
           scene,
         );
-  if (
-    option.wants.length === 1 &&
-    only.kind === "range" &&
-    area.w >= RANGE_MIN.w
-  ) {
+  if (option.wants.length === 1 && only.kind === "range" && area.w >= RANGE_MIN.w) {
     placeRanges(only, area, scene);
     return;
   }
@@ -579,8 +540,7 @@ function placeOption(
   }
   // an "any of" row counts its collections, any other row its objekts
   const pictures = option.wants.reduce(
-    (sum, want) =>
-      sum + (want.kind === "choice" ? want.objekts.length : want.count),
+    (sum, want) => sum + (want.kind === "choice" ? want.objekts.length : want.count),
     0,
   );
   if (pictures > fan.shown) {
@@ -674,12 +634,7 @@ export function cardScene(card: ListingCard, anyOneOf: string): CardScene {
   card.options.forEach((option, index) => {
     const box = boxes[index];
     if (box !== undefined) {
-      placeOption(
-        option,
-        box,
-        card.options.length === 1 ? askingLabel : null,
-        scene,
-      );
+      placeOption(option, box, card.options.length === 1 ? askingLabel : null, scene);
     }
   });
   return scene;
@@ -736,16 +691,13 @@ function pictureTint(picture: CardPicture): HalfTint {
  * glow; the first option's first picture, or a price's amber glow.
  */
 export function halfTints(card: ListingCard): [HalfTint, HalfTint] {
-  const offered =
-    card.offering.kind === "objekts" ? card.offering.objekts[0] : undefined;
+  const offered = card.offering.kind === "objekts" ? card.offering.objekts[0] : undefined;
   const [wanted] = (card.options[0]?.wants ?? []).flatMap(wantPictures);
   return [
     offered === undefined
       ? { image: null, ground: glow(BUY_TONE) }
       : pictureTint({ kind: "objekt", objekt: offered }),
-    wanted === undefined
-      ? { image: null, ground: glow(PRICE_TONE) }
-      : pictureTint(wanted),
+    wanted === undefined ? { image: null, ground: glow(PRICE_TONE) } : pictureTint(wanted),
   ];
 }
 
@@ -758,9 +710,7 @@ export function cardImages(card: ListingCard, scene: CardScene) {
     all: [
       ...halfTints(card).map((tint) => tint.image),
       ...scene.fans.map((fan) =>
-        fan.picture.kind === "objekt"
-          ? fan.picture.objekt.image
-          : fan.picture.range.picture,
+        fan.picture.kind === "objekt" ? fan.picture.objekt.image : fan.picture.range.picture,
       ),
       ...scene.ranges.map((tile) => tile.range.picture),
     ],

@@ -1,9 +1,6 @@
 import { Chain } from "@/chain";
 import { DatabaseIndexer } from "@/db-indexer";
-import {
-  subsquidHotBlocks,
-  subsquidStatus,
-} from "@apollo/database/indexer/schema";
+import { subsquidHotBlocks, subsquidStatus } from "@apollo/database/indexer/schema";
 import { processorHeadKey } from "@apollo/util-server";
 import { eq, sql } from "drizzle-orm";
 import { Data, Effect } from "effect";
@@ -37,9 +34,7 @@ export const syncProcessorHeadTask = {
       .where(eq(subsquidStatus.id, 0));
     const [head] = yield* db
       .select({
-        height: sql<
-          number | null
-        >`coalesce(max(${subsquidHotBlocks.height}), (${finalized}))`,
+        height: sql<number | null>`coalesce(max(${subsquidHotBlocks.height}), (${finalized}))`,
       })
       .from(subsquidHotBlocks);
 
@@ -62,6 +57,4 @@ export const syncProcessorHeadTask = {
 /**
  * The indexer hasn't applied a block yet.
  */
-export class NoIndexedBlockError extends Data.TaggedError(
-  "NoIndexedBlockError",
-)<{}> {}
+export class NoIndexedBlockError extends Data.TaggedError("NoIndexedBlockError")<{}> {}

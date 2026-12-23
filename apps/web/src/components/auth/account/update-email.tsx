@@ -1,9 +1,5 @@
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
-import {
-  InputGroup,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { InputGroup, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { m } from "@/i18n/messages";
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
@@ -47,9 +43,7 @@ export default function UpdateEmail({ email, verified }: Props) {
     mutation.mutate(data, {
       onSuccess: () => {
         toast.success(
-          verified
-            ? m.auth_email_change_confirmation_sent()
-            : m.auth_email_verification_sent(),
+          verified ? m.auth_email_change_confirmation_sent() : m.auth_email_verification_sent(),
         );
         void router.invalidate();
       },
@@ -60,10 +54,7 @@ export default function UpdateEmail({ email, verified }: Props) {
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex w-full flex-col gap-2"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex w-full flex-col gap-2">
       <Controller
         control={form.control}
         name="email"
@@ -78,9 +69,7 @@ export default function UpdateEmail({ email, verified }: Props) {
               />
               <InputGroupButton
                 type="submit"
-                disabled={
-                  mutation.isPending || form.formState.isDirty === false
-                }
+                disabled={mutation.isPending || form.formState.isDirty === false}
               >
                 {mutation.isPending ? (
                   <IconLoader2 className="h-4 w-4 animate-spin" />
@@ -89,9 +78,7 @@ export default function UpdateEmail({ email, verified }: Props) {
                 )}
               </InputGroupButton>
             </InputGroup>
-            <FieldDescription>
-              {m.settings_email_change_description()}
-            </FieldDescription>
+            <FieldDescription>{m.settings_email_change_description()}</FieldDescription>
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}

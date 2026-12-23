@@ -182,11 +182,7 @@ export default function ListingView({
       }
       status={
         role.role === "closed" && endedNormally(role.state) ? (
-          <ClosedStatus
-            listing={listing}
-            state={role.state}
-            tradeId={role.tradeId}
-          />
+          <ClosedStatus listing={listing} state={role.state} tradeId={role.tradeId} />
         ) : undefined
       }
       actions={actions()}
@@ -215,10 +211,7 @@ export default function ListingView({
             <div
               inert={account.loading}
               aria-busy={account.loading}
-              className={cn(
-                "transition-opacity",
-                account.loading && "opacity-60",
-              )}
+              className={cn("transition-opacity", account.loading && "opacity-60")}
             >
               <AllocationPicker
                 viewer={picks.viewer}
@@ -246,10 +239,7 @@ export default function ListingView({
             address={role.address}
             {...dialogProps("edit")}
           />
-          <WithdrawListingDialog
-            listingId={listing.id}
-            {...dialogProps("withdraw")}
-          />
+          <WithdrawListingDialog listingId={listing.id} {...dialogProps("withdraw")} />
         </>
       )}
       {role.role === "picker" && picks !== null && (
@@ -331,25 +321,16 @@ function PickerHalf({
  * for", or "You're looking for" for the poster, who also reads how many of
  * theirs the rows are for on a listing with a ratio.
  */
-function ListingWants({
-  listing,
-  role,
-}: {
-  listing: TradeListing;
-  role: ListingRole;
-}) {
+function ListingWants({ listing, role }: { listing: TradeListing; role: ListingRole }) {
   if (role.role !== "poster") {
-    return (
-      <WantList options={listing.options} closed={role.role === "closed"} />
-    );
+    return <WantList options={listing.options} closed={role.role === "closed"} />;
   }
   return (
     <WantList
       options={listing.options}
       heading="you_look_for"
       summary={
-        listing.units.kind === "pool" &&
-        hasRatio(listing.units.unitSize, listing.items.length)
+        listing.units.kind === "pool" && hasRatio(listing.units.unitSize, listing.items.length)
           ? m.listing_detail_wants_per({ count: listing.units.unitSize })
           : undefined
       }
@@ -378,11 +359,7 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
     case "closed":
       return (
         !endedNormally(role.state) && (
-          <ClosedAlert
-            listing={listing}
-            state={role.state}
-            tradeId={role.tradeId}
-          />
+          <ClosedAlert listing={listing} state={role.state} tradeId={role.tradeId} />
         )
       );
     case "signed_out":
@@ -436,12 +413,8 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
       return (
         <Alert role="status" variant="warning">
           <IconAlertTriangle />
-          <AlertTitle id={reasonId}>
-            {m.trade_error_listing_unavailable()}
-          </AlertTitle>
-          <AlertDescription id={detailId}>
-            {m.listing_detail_blocked_body()}
-          </AlertDescription>
+          <AlertTitle id={reasonId}>{m.trade_error_listing_unavailable()}</AlertTitle>
+          <AlertDescription id={detailId}>{m.listing_detail_blocked_body()}</AlertDescription>
         </Alert>
       );
     }
@@ -450,20 +423,11 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
         picks !== null && (
           <>
             {role.viewer.endedOffer !== null && (
-              <EndedOfferAlert
-                listing={listing}
-                ended={role.viewer.endedOffer}
-              />
+              <EndedOfferAlert listing={listing} ended={role.viewer.endedOffer} />
             )}
             <Alert
               role="status"
-              variant={
-                picks.valid
-                  ? "success"
-                  : picks.short > 0
-                    ? "warning"
-                    : "default"
-              }
+              variant={picks.valid ? "success" : picks.short > 0 ? "warning" : "default"}
               className="max-md:hidden"
             >
               {picks.valid ? (
@@ -474,9 +438,7 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
                 <IconCircleDashed />
               )}
               <AlertTitle>{pickCount(picks)}</AlertTitle>
-              <AlertDescription id={reasonId}>
-                {pickReason(picks, listing)}
-              </AlertDescription>
+              <AlertDescription id={reasonId}>{pickReason(picks, listing)}</AlertDescription>
             </Alert>
           </>
         )
@@ -535,11 +497,7 @@ function RoleActions({
         <LinkCosmo
           trigger={
             <Button variant="cosmo" className={className}>
-              <img
-                src="/cosmo.webp"
-                alt=""
-                className="aspect-square size-5 rounded-full"
-              />
+              <img src="/cosmo.webp" alt="" className="aspect-square size-5 rounded-full" />
               {m.listing_detail_link_cosmo()}
             </Button>
           }
@@ -548,11 +506,7 @@ function RoleActions({
     case "poster":
       return (
         <>
-          <Button
-            variant="outline"
-            className={className}
-            onClick={() => onDialog("edit")}
-          >
+          <Button variant="outline" className={className} onClick={() => onDialog("edit")}>
             <IconPencil />
             {m.listing_composer_edit()}
           </Button>
@@ -561,11 +515,7 @@ function RoleActions({
             bumpedAt={listing.bumpedAt}
             className={className}
           />
-          <Button
-            variant="destructive"
-            className={className}
-            onClick={() => onDialog("withdraw")}
-          >
+          <Button variant="destructive" className={className} onClick={() => onDialog("withdraw")}>
             <IconX />
             {m.listing_detail_withdraw()}
           </Button>
@@ -593,22 +543,15 @@ function RoleActions({
             </Button>
           )}
           <Button
-            className={cn(
-              "data-disabled:pointer-events-none data-disabled:opacity-50",
-              className,
-            )}
+            className={cn("data-disabled:pointer-events-none data-disabled:opacity-50", className)}
             disabled={picks === null || !picks.valid}
             focusableWhenDisabled
-            aria-describedby={
-              role.role === "refused" ? `${reasonId} ${detailId}` : reasonId
-            }
+            aria-describedby={role.role === "refused" ? `${reasonId} ${detailId}` : reasonId}
             onClick={() => {
               if (picks !== null) onAccept(picks, acceptance === "offer");
             }}
           >
-            {acceptance === "offer"
-              ? m.listing_detail_send_offer()
-              : m.listing_detail_accept()}
+            {acceptance === "offer" ? m.listing_detail_send_offer() : m.listing_detail_accept()}
           </Button>
         </>
       );
@@ -670,9 +613,7 @@ function PickProgress({ picks }: { picks: Picks }) {
     <span
       className={cn(
         "flex items-center gap-1.5 text-sm font-medium tabular-nums",
-        picks.valid
-          ? "text-teal-700 dark:text-teal-500"
-          : "text-amber-700 dark:text-amber-400",
+        picks.valid ? "text-teal-700 dark:text-teal-500" : "text-amber-700 dark:text-amber-400",
       )}
     >
       {picks.valid && <IconCircleCheck className="size-3.5" />}

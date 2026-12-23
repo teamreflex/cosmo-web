@@ -7,12 +7,8 @@ module.exports = class Data1794336418697 {
      * Polygon per artist, so chain says which chain a row's poll_id, block_number and hash
      * belong to. rows written before the column existed are all Abstract.
      */
-    await db.query(
-      `CREATE TYPE "chain" AS ENUM ('polygon', 'abstract', 'base');`,
-    );
-    await db.query(
-      `ALTER TABLE "vote" ADD COLUMN "chain" "chain" NOT NULL DEFAULT 'abstract';`,
-    );
+    await db.query(`CREATE TYPE "chain" AS ENUM ('polygon', 'abstract', 'base');`);
+    await db.query(`ALTER TABLE "vote" ADD COLUMN "chain" "chain" NOT NULL DEFAULT 'abstract';`);
 
     /**
      * a poll's votes are found by (chain, token_id, poll_id): poll summaries and the processor's

@@ -54,8 +54,7 @@ export function UserSearch({
     enabled: enableQuery,
   });
 
-  const showResults =
-    queryIsAddress || (status === "success" && dataUpdatedAt > 0);
+  const showResults = queryIsAddress || (status === "success" && dataUpdatedAt > 0);
 
   // filter out recent users who exist in the search results
   const recentUsers = data
@@ -84,10 +83,7 @@ export function UserSearch({
         description={m.user_search_placeholder()}
       >
         <Command>
-          <Notice
-            className="bg-destructive/10 text-destructive"
-            enabled={status === "error"}
-          >
+          <Notice className="bg-destructive/10 text-destructive" enabled={status === "error"}>
             <p>
               {error !== null && isRateLimitErrorCode(error.message)
                 ? m.error_rate_limited()

@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type DisputeDetails,
-  type DisputeItemRow,
-  disputeWebhookRequest,
-} from "../src/disputes";
+import { type DisputeDetails, type DisputeItemRow, disputeWebhookRequest } from "../src/disputes";
 
 const at = new Date("2026-11-21T00:00:00Z");
 
@@ -34,8 +30,7 @@ function sends(
       tokens,
     },
   );
-  return body.embeds[0]?.fields.find((field) => field.name === `${party} sends`)
-    ?.value;
+  return body.embeds[0]?.fields.find((field) => field.name === `${party} sends`)?.value;
 }
 
 // what the buyer, who only pays, sends
@@ -104,8 +99,6 @@ describe("disputeWebhookRequest: objekts", () => {
   });
 
   test("names an accepted copy and the serial it stood in for", () => {
-    expect(sellerSends(11)).toBe(
-      "- HeeJin Atom01 101Z #00002, accepted in place of #00001",
-    );
+    expect(sellerSends(11)).toBe("- HeeJin Atom01 101Z #00002, accepted in place of #00001");
   });
 });

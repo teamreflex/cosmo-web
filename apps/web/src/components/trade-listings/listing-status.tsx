@@ -1,8 +1,5 @@
 import { m } from "@/i18n/messages";
-import {
-  formatClaimerOfferRefusal,
-  formatTokenRefusal,
-} from "@/lib/client/errors/trades";
+import { formatClaimerOfferRefusal, formatTokenRefusal } from "@/lib/client/errors/trades";
 import {
   formatAmount,
   namedItem,
@@ -44,20 +41,11 @@ import {
 } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  type PropsWithChildren,
-  type ReactNode,
-  Suspense,
-  useId,
-  useState,
-} from "react";
+import { type PropsWithChildren, type ReactNode, Suspense, useId, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import Countdown, { Ticker } from "../misc/countdown";
 import ListingCounterSheet from "../trades/listing-counter-sheet";
-import OfferActionDialog, {
-  type OfferAction,
-  type OfferKind,
-} from "../trades/offer-action-dialog";
+import OfferActionDialog, { type OfferAction, type OfferKind } from "../trades/offer-action-dialog";
 import type { OfferButton } from "../trades/offer-view";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Badge } from "../ui/badge";
@@ -124,9 +112,7 @@ export function StateCard({
         <h2 className="min-w-0 font-semibold">{title}</h2>
         {meta}
         {time !== undefined && (
-          <span className="ms-auto text-xs text-muted-foreground tabular-nums">
-            {time}
-          </span>
+          <span className="ms-auto text-xs text-muted-foreground tabular-nums">{time}</span>
         )}
       </div>
       <div className="flex flex-col gap-3 px-4 py-3.5">{children}</div>
@@ -173,14 +159,8 @@ export function ClaimerCard({
       tone={deadlineAt === null ? "paused" : "trade"}
       icon={deadlineAt === null ? <IconFlag /> : <IconArrowsExchange />}
       title={m.listing_detail_claimer_trading({ poster })}
-      time={
-        deadlineAt === null ? undefined : <TimeLeft deadline={deadlineAt} />
-      }
-      actions={
-        <TradeLink tradeId={tradeId}>
-          {m.listing_detail_go_to_trade()}
-        </TradeLink>
-      }
+      time={deadlineAt === null ? undefined : <TimeLeft deadline={deadlineAt} />}
+      actions={<TradeLink tradeId={tradeId}>{m.listing_detail_go_to_trade()}</TradeLink>}
     >
       <p className="flex flex-col gap-1">
         <span>
@@ -190,18 +170,12 @@ export function ClaimerCard({
               ratio: ratioText(size),
             }}
             markup={{
-              ratio: ({ children }) => (
-                <span className="font-semibold">{children}</span>
-              ),
+              ratio: ({ children }) => <span className="font-semibold">{children}</span>,
             }}
           />{" "}
-          {deadlineAt === null
-            ? m.listing_detail_claim_disputed()
-            : claimerNext(size, poster)}
+          {deadlineAt === null ? m.listing_detail_claim_disputed() : claimerNext(size, poster)}
         </span>
-        <span className="text-muted-foreground">
-          {m.listing_detail_claimer_more()}
-        </span>
+        <span className="text-muted-foreground">{m.listing_detail_claimer_more()}</span>
       </p>
     </StateCard>
   );
@@ -248,10 +222,7 @@ export function OffererCard(props: OffererProps) {
   return (
     <Ticker fallback={<OffererState {...props} expired={false} />}>
       {(now) => (
-        <OffererState
-          {...props}
-          expired={props.offer.expiresAt.getTime() <= now.getTime()}
-        />
+        <OffererState {...props} expired={props.offer.expiresAt.getTime() <= now.getTime()} />
       )}
     </Ticker>
   );
@@ -283,9 +254,7 @@ function OffererState({
       actions={
         <>
           <TradeLink tradeId={tradeId}>
-            {(counter
-              ? m.trade_page_offer_view_counter
-              : m.listing_detail_view_offer)()}
+            {(counter ? m.trade_page_offer_view_counter : m.listing_detail_view_offer)()}
           </TradeLink>
           {!expired && (
             <>
@@ -334,9 +303,7 @@ function OffererState({
         </Alert>
       )}
       <p className="text-muted-foreground">
-        {expired
-          ? m.listing_detail_offerer_expired({ poster })
-          : m.listing_detail_offerer_wait()}
+        {expired ? m.listing_detail_offerer_expired({ poster }) : m.listing_detail_offerer_wait()}
       </p>
     </StateCard>
   );
@@ -369,10 +336,7 @@ export function PosterCounterCard(props: PosterCounterProps) {
 const posterCounterTitles = {
   offer: m.listing_detail_poster_counter_title,
   counter: m.listing_detail_poster_counter_title_again,
-} satisfies Record<
-  CounterParent["kind"],
-  (inputs: { poster: string }) => string
->;
+} satisfies Record<CounterParent["kind"], (inputs: { poster: string }) => string>;
 
 function PosterCounterState({
   listing,
@@ -413,18 +377,12 @@ function PosterCounterState({
       <OfferSides
         offer={counter}
         viewer="to"
-        dimmed={
-          refusal === null
-            ? null
-            : (refusedOfferToken(refusal, counter)?.tokenId ?? null)
-        }
+        dimmed={refusal === null ? null : (refusedOfferToken(refusal, counter)?.tokenId ?? null)}
       />
       {!expired && refusal !== null && (
         <Alert role="status" variant="warning">
           <IconAlertTriangle />
-          <AlertTitle id={reasonId}>
-            {formatClaimerOfferRefusal(refusal, counter)}
-          </AlertTitle>
+          <AlertTitle id={reasonId}>{formatClaimerOfferRefusal(refusal, counter)}</AlertTitle>
         </Alert>
       )}
       <p className="text-muted-foreground">
@@ -437,9 +395,7 @@ function PosterCounterState({
             message={m.trade_page_offer_accept_note}
             inputs={{ hours: CLAIM_WINDOW / 3_600_000 }}
             markup={{
-              b: ({ children }) => (
-                <span className="font-semibold">{children}</span>
-              ),
+              b: ({ children }) => <span className="font-semibold">{children}</span>,
             }}
           />
         )}
@@ -483,18 +439,10 @@ export function OfferAnswer({
     <>
       {answerable && (
         <>
-          <Button
-            variant="outline"
-            className="max-md:h-11"
-            onClick={() => setDialog("decline")}
-          >
+          <Button variant="outline" className="max-md:h-11" onClick={() => setDialog("decline")}>
             {m.trade_page_offer_decline()}
           </Button>
-          <Button
-            variant="outline"
-            className="max-md:h-11"
-            onClick={() => setDialog("counter")}
-          >
+          <Button variant="outline" className="max-md:h-11" onClick={() => setDialog("counter")}>
             {m.trade_page_offer_counter()}
           </Button>
           <Button
@@ -597,9 +545,7 @@ function OfferSide({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <Eyebrow tone={tone}>{title}</Eyebrow>
-      {items.length > 0 && (
-        <ObjektStrip items={items} captions dimmed={dimmed} />
-      )}
+      {items.length > 0 && <ObjektStrip items={items} captions dimmed={dimmed} />}
       {payment !== null && (
         <p className="flex items-center gap-2 text-sm">
           <Badge variant="outline">{m.listing_detail_kind_payment()}</Badge>
@@ -640,13 +586,7 @@ function TradeLink({
  * How the viewer's latest offer or counter on the listing, or the poster's counter to it, ended,
  * over the picker they can send another from.
  */
-export function EndedOfferAlert({
-  listing,
-  ended,
-}: {
-  listing: TradeListing;
-  ended: EndedOffer;
-}) {
+export function EndedOfferAlert({ listing, ended }: { listing: TradeListing; ended: EndedOffer }) {
   const poster = posterName(listing);
   if (ended.proposedBy === "from") {
     switch (ended.status) {
@@ -654,21 +594,15 @@ export function EndedOfferAlert({
         return (
           <Alert role="status">
             <IconArrowBackUp />
-            <AlertTitle>
-              {m.listing_detail_counter_withdrawn_title({ poster })}
-            </AlertTitle>
-            <AlertDescription>
-              {m.listing_detail_offer_again()}
-            </AlertDescription>
+            <AlertTitle>{m.listing_detail_counter_withdrawn_title({ poster })}</AlertTitle>
+            <AlertDescription>{m.listing_detail_offer_again()}</AlertDescription>
           </Alert>
         );
       case "expired":
         return (
           <Alert role="status">
             <IconClock />
-            <AlertTitle>
-              {m.listing_detail_counter_expired_title({ poster })}
-            </AlertTitle>
+            <AlertTitle>{m.listing_detail_counter_expired_title({ poster })}</AlertTitle>
             <AlertDescription>
               {m.listing_detail_counter_expired_body({
                 hours: OFFER_WINDOW / 3_600_000,
@@ -680,12 +614,8 @@ export function EndedOfferAlert({
         return (
           <Alert role="status">
             <IconRefresh />
-            <AlertTitle>
-              {m.listing_detail_counter_stale_title({ poster })}
-            </AlertTitle>
-            <AlertDescription>
-              {m.listing_detail_offer_stale_body_counter()}
-            </AlertDescription>
+            <AlertTitle>{m.listing_detail_counter_stale_title({ poster })}</AlertTitle>
+            <AlertDescription>{m.listing_detail_offer_stale_body_counter()}</AlertDescription>
           </Alert>
         );
     }
@@ -770,13 +700,7 @@ export function NoticeStrip({ notice }: { notice: Notice }) {
  * side stops every claim, naming each objekt that's the cause at `address`,
  * the account the listing is posted from.
  */
-export function BlockedAlert({
-  listing,
-  address,
-}: {
-  listing: TradeListing;
-  address: string;
-}) {
+export function BlockedAlert({ listing, address }: { listing: TradeListing; address: string }) {
   const fallback = <p>{m.listing_detail_poster_blocked_body()}</p>;
 
   // a buy listing offers no objekts, so only the poster's account stops it
@@ -804,13 +728,7 @@ export function BlockedAlert({
   );
 }
 
-function BlockedReasons({
-  listing,
-  address,
-}: {
-  listing: TradeListing;
-  address: string;
-}) {
+function BlockedReasons({ listing, address }: { listing: TradeListing; address: string }) {
   const { data: refusals } = useSuspenseQuery(
     offeredTokenRefusalsQuery(
       address,

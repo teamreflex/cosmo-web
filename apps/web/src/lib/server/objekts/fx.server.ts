@@ -9,9 +9,7 @@ import { desc, eq, inArray, sql } from "drizzle-orm";
  * null if no rate is available (e.g. unsupported currency or fx_rates not yet
  * populated).
  */
-export async function fetchLatestFxRate(
-  currency: string,
-): Promise<number | null> {
+export async function fetchLatestFxRate(currency: string): Promise<number | null> {
   const row = await db.query.fxRates.findFirst({
     where: { currency },
     columns: { rateToUsd: true },
@@ -52,9 +50,7 @@ export async function fetchFxCurrencies() {
     await db
       .select({ currency: fxRates.currency })
       .from(fxRates)
-      .where(
-        eq(fxRates.date, sql`(select max(${fxRates.date}) from ${fxRates})`),
-      )
+      .where(eq(fxRates.date, sql`(select max(${fxRates.date}) from ${fxRates})`))
       .orderBy(fxRates.currency)
   ).map((r) => r.currency);
 }
@@ -72,8 +68,7 @@ export async function assertSupportedCurrency(currency: string) {
   const row = await db.query.fxRates.findFirst({
     where: {
       currency,
-      RAW: (t) =>
-        sql`${t.date} = (select max(${fxRates.date}) from ${fxRates})`,
+      RAW: (t) => sql`${t.date} = (select max(${fxRates.date}) from ${fxRates})`,
     },
     columns: { currency: true },
   });
