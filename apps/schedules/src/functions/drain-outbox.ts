@@ -22,7 +22,7 @@ import {
   tradeOfferItems,
   tradeOffers,
 } from "@apollo/database/web/schema";
-import { bumpUpdatedAt } from "@apollo/database/web/sql";
+import { bumpUpdatedAt, poolRows } from "@apollo/database/web/sql";
 import { DatabaseWeb, type WebTx } from "@apollo/services/database-web";
 import { cancelRequestCleared, offerTransition, proposerId } from "@apollo/trades/lifecycle";
 import { DRAIN_CURSOR_NAME } from "@apollo/trades/timers";
@@ -466,14 +466,7 @@ const breakOffers = (tx: WebTx, { breaks, departed }: ReturnType<typeof foldTran
         .set({ leftAt: sql`now()` })
         .where(
           and(
-            or(
-              ...listingIds.map((listingId) =>
-                and(
-                  eq(tradeOfferItems.offerId, listingId),
-                  inArray(tradeOfferItems.tokenId, departed.get(listingId) ?? []),
-                ),
-              ),
-            ),
+            poolRows(listingIds.map((listingId) => [listingId, departed.get(listingId) ?? []])),
             isNull(tradeOfferItems.leftAt),
           ),
         );

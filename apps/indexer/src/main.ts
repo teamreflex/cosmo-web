@@ -9,15 +9,15 @@ import { addr, Addresses, chunk, slugifyObjekt } from "@apollo/util";
 import { type Store, TypeormDatabase } from "@subsquid/typeorm-store";
 import { randomUUID } from "crypto";
 import { In } from "typeorm";
+import { applyTransfer, loadBalances } from "./balances";
 import { env } from "./env";
 import { fatal, settleAll } from "./errors";
 import { mirrorImages } from "./images";
 import { assertLogsComplete } from "./log-check";
 import { parseOrStop } from "./logs";
-import { Collection, ComoBalance, ListEventOutbox, Objekt, type Transfer, Vote } from "./model";
+import { Collection, ListEventOutbox, Objekt, type Transfer, Vote } from "./model";
 import { assertContractsReviewed, readReveals, readTransferabilityUpdates } from "./operators";
 import {
-  type ComoBalanceEvent,
   parseBlocks,
   parseContractChanges,
   type RevealFunction,
@@ -25,6 +25,7 @@ import {
   type VoteEvent,
 } from "./parser";
 import { CHAIN, LOG_REQUESTS, processor, type ProcessorContext } from "./processor";
+import { applyReveals, revealSpan } from "./reveals";
 import { numberNewObjekts, startSerialBatch } from "./serials";
 import { readTransferability } from "./transferability";
 
@@ -57,8 +58,6 @@ processor.run(db, async (ctx) => {
     await chunk(transfers, env.COSMO_PARALLEL_COUNT, async (all) => {
       const chunk = await moveRemintedObjekts(ctx, all);
       const transferBatch: Transfer[] = [];
-      const collectionBatch = new Map<string, Collection>();
-      const objektBatch = new Map<string, Objekt>();
       const createdObjekts: { objekt: Objekt; collection: Collection }[] = [];
 
       // kick off metadata fetching
@@ -90,15 +89,24 @@ processor.run(db, async (ctx) => {
         });
       }
 
+      // load every stored row the chunk changes, once the slow metadata requests are done
+      const collectionBatch = await loadCollections(
+        ctx,
+        fulfilled.map(({ value }) => slugifyObjekt(value.objekt.collectionId)),
+      );
+      const objektBatch = await loadObjekts(
+        ctx,
+        fulfilled.map(({ item }) => item.tokenId),
+      );
+
       // iterate over each objekt metadata request
       for (const { item: transfer, value: metadata } of fulfilled) {
         // handle collection
-        const collection = await handleCollection(ctx, metadata, collectionBatch, transfer);
+        const collection = handleCollection(metadata, collectionBatch, transfer);
         collectionBatch.set(collection.slug, collection);
 
         // handle objekt
-        const { objekt, created } = await handleObjekt(
-          ctx,
+        const { objekt, created } = handleObjekt(
           metadata,
           transferableResults,
           objektBatch,
@@ -174,16 +182,9 @@ processor.run(db, async (ctx) => {
     }
 
     await chunk(comoBalanceUpdates, 2000, async (chunk) => {
-      const comoBalanceBatch = new Map<string, ComoBalance>();
+      const comoBalanceBatch = await loadBalances(ctx, chunk);
       for (const event of chunk) {
-        const balances = await handleComoBalanceUpdate(ctx, comoBalanceBatch, event);
-
-        for (const balance of balances) {
-          comoBalanceBatch.set(
-            balanceKey({ owner: balance.owner, tokenId: balance.tokenId }),
-            balance,
-          );
-        }
+        applyTransfer(comoBalanceBatch, event);
       }
 
       if (comoBalanceBatch.size > 0) {
@@ -222,27 +223,36 @@ processor.run(db, async (ctx) => {
 });
 
 /**
+ * Load the stored collections among the slugs, by slug.
+ */
+async function loadCollections(ctx: ProcessorContext<Store>, slugs: string[]) {
+  const stored = await ctx.store.find(Collection, {
+    where: { slug: In([...new Set(slugs)]) },
+  });
+  return new Map(stored.map((collection) => [collection.slug, collection] as const));
+}
+
+/**
+ * Load the stored objekts among the token ids, by token id.
+ */
+async function loadObjekts(ctx: ProcessorContext<Store>, tokenIds: string[]) {
+  const stored = await ctx.store.find(Objekt, {
+    where: { id: In([...new Set(tokenIds)]) },
+  });
+  return new Map(stored.map((objekt) => [objekt.id, objekt] as const));
+}
+
+/**
  * Create or update the collection row.
  */
-async function handleCollection(
-  ctx: ProcessorContext<Store>,
+function handleCollection(
   metadata: NormalizedObjektMetadata,
   buffer: Map<string, Collection>,
   transfer: Transfer,
 ) {
   const slug = slugifyObjekt(metadata.objekt.collectionId);
 
-  // fetch from db
-  let collection = await ctx.store.get(Collection, {
-    where: {
-      slug: slug,
-    },
-  });
-
-  // fetch out of buffer
-  if (!collection) {
-    collection = buffer.get(slug);
-  }
+  let collection = buffer.get(slug);
 
   // create
   if (!collection) {
@@ -288,20 +298,13 @@ async function handleCollection(
 /**
  * Create or update the objekt row.
  */
-async function handleObjekt(
-  ctx: ProcessorContext<Store>,
+function handleObjekt(
   metadata: CosmoObjektMetadataV1,
   minted: ReadonlyMap<string, boolean>,
   buffer: Map<string, Objekt>,
   transfer: Transfer,
 ) {
-  // fetch out of buffer
-  let objekt = buffer.get(transfer.tokenId);
-
-  // fetch from db
-  if (!objekt) {
-    objekt = await ctx.store.get(Objekt, transfer.tokenId);
-  }
+  const objekt = buffer.get(transfer.tokenId);
 
   // if not new, update fields. skip transferable and serial
   if (objekt) {
@@ -406,73 +409,6 @@ async function handleTransferabilityUpdates(
   }
 }
 
-const EXCLUDE = Object.values(Addresses);
-
-/**
- * Update como balance.
- */
-async function handleComoBalanceUpdate(
-  ctx: ProcessorContext<Store>,
-  buffer: Map<string, ComoBalance>,
-  event: ComoBalanceEvent,
-) {
-  const toUpdate: ComoBalance[] = [];
-
-  if (EXCLUDE.includes(event.from) === false) {
-    const from = await getBalance(ctx, buffer, event.from, event.tokenId);
-
-    from.amount -= event.value;
-    toUpdate.push(from);
-  }
-
-  if (EXCLUDE.includes(event.to) === false) {
-    const to = await getBalance(ctx, buffer, event.to, event.tokenId);
-
-    to.amount += event.value;
-    toUpdate.push(to);
-  }
-
-  return toUpdate;
-}
-
-/**
- * For the sake of not being able to mess this up.
- */
-function balanceKey({ owner, tokenId }: { owner: string; tokenId: number }) {
-  return `${owner}-${tokenId}`;
-}
-
-/**
- * Fetch a como balance from the buffer, db or create a new one.
- */
-async function getBalance(
-  ctx: ProcessorContext<Store>,
-  buffer: Map<string, ComoBalance>,
-  owner: string,
-  tokenId: number,
-) {
-  let balance = buffer.get(balanceKey({ owner, tokenId }));
-
-  // fetch from db
-  if (!balance) {
-    balance = await ctx.store.get(ComoBalance, {
-      where: { owner, tokenId },
-    });
-  }
-
-  // create
-  if (!balance) {
-    balance = new ComoBalance({
-      id: randomUUID(),
-      tokenId: tokenId,
-      owner: owner,
-      amount: BigInt(0),
-    });
-  }
-
-  return balance;
-}
-
 /**
  * Create a new vote row.
  */
@@ -508,22 +444,17 @@ async function handleReveals(ctx: ProcessorContext<Store>, reveals: RevealFuncti
   for (const [key, pollReveals] of grouped) {
     const [tokenId, pollId] = key.split("-").map(Number);
 
-    // every vote of this chain's poll, ordered by position (blockNumber, logIndex)
+    const { skip, take } = revealSpan(pollReveals);
+
+    // the span of this chain's poll the reveals cover, ordered by position (blockNumber, logIndex)
     const votes = await ctx.store.find(Vote, {
       where: { chain: CHAIN, tokenId, pollId },
       order: { blockNumber: "ASC", logIndex: "ASC" },
+      skip,
+      take,
     });
 
-    // Match each reveal to its vote by position
-    const toUpdate: Vote[] = [];
-    for (const reveal of pollReveals) {
-      const vote = votes[reveal.position];
-      if (vote && vote.candidateId === null) {
-        vote.candidateId = reveal.candidateId;
-        toUpdate.push(vote);
-      }
-    }
-
+    const toUpdate = applyReveals(votes, skip, pollReveals);
     if (toUpdate.length > 0) {
       await ctx.store.upsert(toUpdate);
     }

@@ -47,7 +47,7 @@ Base UI behaviours that bite:
 
 Output that differs between server and browser, such as the viewer's timezone or clock, renders only in the browser. Pick the gate by what it wraps:
 
-- A leaf component calls `use(browser(reason))` from `react-dom` inside its own `<Suspense fallback>` (`components/ui/timestamp.tsx`), and so does a wrapper in front of a lazy component that must not load on the server (`BrowserChatPanel` in `components/trades/trade-view.tsx`). The server sends the fallback and React renders the leaf while hydrating.
+- A leaf component calls `use(browser(reason))` from `react-dom` inside its own `<Suspense fallback>` (`components/ui/timestamp.tsx`), and so does a wrapper in front of a lazy component that must not load on the server (`BrowserChatPanel` in `components/trades/trade-layout.tsx`). The server sends the fallback and React renders the leaf while hydrating.
 - Without that tight `<Suspense>`, `browser()` bails out to the nearest boundary above, which can drop a whole section from the server HTML.
 - Inline JSX uses TanStack Router's `<ClientOnly fallback>` (`components/lists/list-header.tsx`). Its children are still built on the server, so keep them cheap.
 - `useHydrated()` (`hooks/use-hydrated.ts`) is only for values that aren't JSX, such as a string a chart library draws (`components/gravity/timeline-chart.tsx`). It re-renders its whole component after hydration, so call it in the smallest one.

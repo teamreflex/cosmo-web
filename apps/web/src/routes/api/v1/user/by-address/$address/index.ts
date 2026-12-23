@@ -1,4 +1,4 @@
-import { $fetchObjektsWithComo } from "@/lib/functions/como";
+import { $fetchComoDrops } from "@/lib/functions/como";
 import { $fetchArtistStatsByAddress } from "@/lib/functions/progress";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import { db } from "@/lib/server/db";
@@ -60,8 +60,8 @@ async function getCosmoAccount(address: string) {
  * Get the COMO calendar for a given address.
  */
 async function getCalendar(address: string, date: Date, tz: string) {
-  const result = await $fetchObjektsWithComo({
+  const drops = await $fetchComoDrops({
     data: { address },
   });
-  return buildCalendar(date, result, tz);
+  return buildCalendar(date, drops, tz);
 }

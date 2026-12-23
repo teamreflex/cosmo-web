@@ -1,5 +1,5 @@
 import { m } from "@/i18n/messages";
-import { $generateDiscordList } from "@/lib/functions/lists";
+import { $generateDiscordList } from "@/lib/functions/discord-list";
 import type { ObjektList } from "@apollo/database/web/types";
 import { IconCloudDownload, IconCopy, IconLoader2 } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";

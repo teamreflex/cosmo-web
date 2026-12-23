@@ -1,4 +1,4 @@
-import { and, type AnyColumn, eq, exists, inArray, sql } from "drizzle-orm";
+import { and, type AnyColumn, eq, exists, inArray, or, sql } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import { tradeOfferItems, tradeOffers } from "./schema";
 import { liveTradeStatuses, type TradeStatus } from "./types";
@@ -10,6 +10,40 @@ import { liveTradeStatuses, type TradeStatus } from "./types";
  * claimer saw.
  */
 export const bumpUpdatedAt = sql`greatest(clock_timestamp(), ${tradeOffers.updatedAt} + interval '1 millisecond')`;
+
+/**
+ * A locked trade's row, guarded on the status it was locked in. The lock
+ * means nothing else can have changed it, so an update that matches nothing
+ * is a bug.
+ */
+export function lockedTradeRow(trade: { id: string; state: { status: TradeStatus } }) {
+  return and(eq(tradeOffers.id, trade.id), eq(tradeOffers.status, trade.state.status));
+}
+
+/**
+ * The listings among the ids that are still open.
+ */
+export function openListings(listingIds: readonly string[]) {
+  return and(
+    inArray(tradeOffers.id, [...listingIds]),
+    eq(tradeOffers.kind, "listing"),
+    eq(tradeOffers.status, "open"),
+  );
+}
+
+/**
+ * The rows of each listing's pool holding any of its tokens. No listings
+ * match no rows, where an empty `or()` would match every item.
+ */
+export function poolRows(pools: readonly (readonly [listingId: string, tokenIds: number[]])[]) {
+  return (
+    or(
+      ...pools.map(([listingId, tokenIds]) =>
+        and(eq(tradeOfferItems.offerId, listingId), inArray(tradeOfferItems.tokenId, tokenIds)),
+      ),
+    ) ?? sql`false`
+  );
+}
 
 const qb = new QueryBuilder();
 const poolTrade = alias(tradeOffers, "pool_trade");
@@ -105,4 +139,16 @@ export const listingPoolState = {
       .where(tradeFromListing(["completed"])),
   ).mapWith(Boolean),
   completedUnits: listingUnitsIn(tradeOffers, ["completed"]),
+};
+
+/**
+ * What closing a listing reads of it, as closingListings() in
+ * @apollo/trades takes it, with its poster to notify.
+ */
+export const listingClosingColumns = {
+  id: tradeOffers.id,
+  fromUserId: tradeOffers.fromUserId,
+  unitSize: tradeOffers.unitSize,
+  maxUnits: tradeOffers.maxUnits,
+  ...listingPoolState,
 };

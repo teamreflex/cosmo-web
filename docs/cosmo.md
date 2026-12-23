@@ -224,6 +224,7 @@ Gravity events are polls where users place COMO on candidates, such as the next 
 - COSMO doesn't say which chain a poll ran on, so it follows from when its gravity ended (`chainAt()` in `@apollo/util`). No gravity is open across the move from Abstract to Base, so a poll's votes are all on one chain.
 - A poll's rows in `vote` are found by `(chain, token_id, poll_id)` (`indexedPoll()` in `apps/web/src/lib/server/gravity.server.ts`), because Polygon's on-chain poll ids overlap the later chains'.
 - `block_number` and `log_index` order votes within one chain only, because Base's block heights are below Abstract's. Every vote query stays inside one poll's `(chain, token_id, poll_id)`.
+- A `reveal` call can end partway through a block, so a cursor over revealed votes holds both `block_number` and `log_index` (`RevealCursor` in `apps/web/src/lib/client/gravity/types.ts`).
 - On Abstract and Base, the on-chain poll id is COSMO's poll id, so an artist's Base polls continue Abstract's numbering.
 - On Polygon, the on-chain id differs: gravity 2 uses COSMO's id minus 1, gravities up to 11 use COSMO's id, and later gravities use `pollIdOnChain` (`polygonPollId()` in `apps/web/src/lib/server/gravity.server.ts`).
 - Gravities are always posted within a day or two of their start; far-future poll dates never occur.

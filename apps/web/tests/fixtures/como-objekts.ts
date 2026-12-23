@@ -1,9 +1,15 @@
-import type { ObjektWithCollection } from "../../src/lib/universal/como";
+import type { ComoDrop } from "../../src/lib/universal/como";
+
+type MintedObjekt = { artistId: string; mintedAt: Date; amount: number };
+
+function toDrop({ artistId, mintedAt, amount }: MintedObjekt): ComoDrop {
+  return { artistId, day: mintedAt.getUTCDate(), amount };
+}
 
 // owned Special/Premier objekts for 0xa5848873c7ab6189989dd8534eecf4295b00a98d
 // (NZ +12/+13). pulled from apollo-indexer 2026-06-15 (received_at < 2026-06-01);
 // ordered by mintedAt; amount=2 marks Premier. verified against COSMO Apr+May 2026.
-export const nztUserObjekts: ObjektWithCollection[] = [
+const nztUserObjekts: MintedObjekt[] = [
   { artistId: "artms", mintedAt: new Date("2023-07-04T12:04:00Z"), amount: 1 },
   { artistId: "artms", mintedAt: new Date("2023-07-04T12:11:34Z"), amount: 1 },
   { artistId: "artms", mintedAt: new Date("2023-07-04T12:12:02Z"), amount: 1 },
@@ -326,7 +332,7 @@ export const nztUserObjekts: ObjektWithCollection[] = [
 // owned Special/Premier objekts for a GMT-7 user (America/Los_Angeles).
 // filtered to received_at < 2026-05-01 so this-month receives do not warp
 // the May 2026 totals. validated against COSMO history page for days 1-22.
-export const gmt7UserObjekts: ObjektWithCollection[] = [
+const gmt7UserObjekts: MintedObjekt[] = [
   { artistId: "artms", mintedAt: new Date("2023-07-04T12:01:16Z"), amount: 1 },
   { artistId: "artms", mintedAt: new Date("2023-07-04T12:05:28Z"), amount: 1 },
   { artistId: "artms", mintedAt: new Date("2023-07-06T12:01:15Z"), amount: 1 },
@@ -418,3 +424,6 @@ export const gmt7UserObjekts: ObjektWithCollection[] = [
   { artistId: "artms", mintedAt: new Date("2026-04-24T02:32:57Z"), amount: 1 },
   { artistId: "artms", mintedAt: new Date("2026-04-24T02:35:11Z"), amount: 1 },
 ];
+
+export const nztUserDrops = nztUserObjekts.map(toDrop);
+export const gmt7UserDrops = gmt7UserObjekts.map(toDrop);

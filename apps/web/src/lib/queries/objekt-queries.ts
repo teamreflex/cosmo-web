@@ -1,5 +1,4 @@
 import { ObjektNotFoundError } from "@/lib/client/objekt-util";
-import { $findTradePartnersForList } from "@/lib/functions/lists";
 import {
   $fetchObjektsBlockchain,
   $fetchRangeFilterObjekts,
@@ -9,6 +8,7 @@ import { $fetchObjektsIndex } from "@/lib/functions/objekts/objekt-index";
 import { $fetchObjektListEntries } from "@/lib/functions/objekts/objekt-list";
 import { $fetchObjektSerial } from "@/lib/functions/objekts/objekt-serial";
 import { $fetchPriceHistory } from "@/lib/functions/objekts/price-history";
+import { $findTradePartnersForList } from "@/lib/functions/trade-matches";
 import { $fetchTransfers } from "@/lib/functions/transfers";
 import type {
   objektIndexFrontendSchema,

@@ -1,0 +1,1 @@
+CREATE INDEX "trade_messages_body_idx" ON "trade_messages" ("trade_id") WHERE "kind" = 'text' AND "body" IS NOT NULL;

@@ -9,6 +9,7 @@ import {
   cancelMode,
   type ClaimTerms,
   claimTerms,
+  closingListings,
   type DeadlineOwed,
   editUnitsRefusal,
   leavingPicks,
@@ -24,6 +25,7 @@ import {
   owedAtDeadline,
   partyAction,
   proposerId,
+  substitutePools,
   type TradeEvent,
   type TradeItemState,
   tradeItemState,
@@ -1160,6 +1162,28 @@ describe("listingClosing", () => {
   );
 });
 
+describe("closingListings", () => {
+  test("groups the listings that close by event, leaving out those that stay open", () => {
+    const listing = {
+      unitSize: 1,
+      maxUnits: null,
+      live: false,
+      completed: false,
+      completedUnits: 0,
+    };
+    const closing = closingListings([
+      { ...listing, id: "open", pool: 1 },
+      { ...listing, id: "broken", pool: 0 },
+      { ...listing, id: "filled", pool: 0, completed: true },
+      { ...listing, id: "also broken", pool: 0 },
+    ]);
+    expect([...closing].map(([event, rows]) => [event, rows.map(({ id }) => id)])).toEqual([
+      ["break", ["broken", "also broken"]],
+      ["fill", ["filled"]],
+    ]);
+  });
+});
+
 describe("listingUnits", () => {
   test("parses a pool listing's unit size", () => {
     expect(listingUnits({ id: "l", unitSize: 2, maxUnits: null })).toEqual({
@@ -1205,6 +1229,18 @@ describe("tradeListings", () => {
 
   test("a direct offer has no listing", () => {
     expect(tradeListings([{ listingId: null, tokenId: 2 }]).size).toBe(0);
+  });
+});
+
+describe("substitutePools", () => {
+  test("looks for each accepted copy in the listing its pick came from", () => {
+    expect(
+      substitutePools([
+        { listingId: "a", substituteTokenId: 7 },
+        { listingId: "a", substituteTokenId: null },
+        { listingId: null, substituteTokenId: 8 },
+      ]),
+    ).toEqual([["a", [7]]]);
   });
 });
 

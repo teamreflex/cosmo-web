@@ -70,7 +70,7 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 ## The composer
 
-`components/trade-listings/listing-composer.tsx`, with its form helpers in `lib/universal/trade-listing-form.ts`, edits the posting input directly, and its UI speaks in ratios, never units.
+`components/trade-listings/listing-composer.tsx`, with its form helpers in `lib/universal/trade-listing-form.ts` and the wording of its ratio and footer in `lib/client/listing-composer.ts`, edits the posting input directly, and its UI speaks in ratios, never units.
 
 - Changing the account at the top clears the picked objekts, and the composer's reads (`$fetchTradeTokenStates`, `$fetchOfferedTokenRefusals`) take its address.
 - A new listing starts empty, or from the `ListingDraft` its mode carries: the form's values and what their cards show. A draft is only a starting point, so Post checks it like anything typed.

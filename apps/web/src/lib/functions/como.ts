@@ -1,6 +1,6 @@
 import { remember } from "@/lib/server/cache.server";
 import { indexer } from "@/lib/server/db/indexer";
-import type { ComoBalance, ObjektWithCollection } from "@/lib/universal/como";
+import type { ComoBalance, ComoDrop } from "@/lib/universal/como";
 import { collections, objekts } from "@apollo/database/indexer/schema";
 import { addr, Addresses, isAddress, isEqual } from "@apollo/util";
 import { createServerFn } from "@tanstack/react-start";
@@ -9,22 +9,25 @@ import * as z from "zod";
 import { $fetchArtists } from "./artists";
 
 /**
- * Fetch Special & Premier objekts for a given address.
+ * Fetch the COMO an address's Special & Premier objekts drop each month, by
+ * artist and day.
  */
-export const $fetchObjektsWithComo = createServerFn({ method: "GET" })
+export const $fetchComoDrops = createServerFn({ method: "GET" })
   .validator(z.object({ address: z.string() }))
-  .handler(async ({ data }): Promise<ObjektWithCollection[]> => {
+  .handler(async ({ data }): Promise<ComoDrop[]> => {
     // spin account doesn't accumulate como
     if (isEqual(data.address, Addresses.SPIN)) {
       return [];
     }
 
+    const day = sql<number>`extract(day from ${objekts.mintedAt} at time zone 'utc')::int`;
+
     return await indexer
       .select({
         artistId: collections.artist,
-        mintedAt: objekts.mintedAt,
+        day,
         amount: sql<number>`
-          case when ${collections.class} = 'Special' then 1 else 2 end
+          sum(case when ${collections.class} = 'Special' then 1 else 2 end)::int
         `.mapWith(Number),
       })
       .from(objekts)
@@ -36,7 +39,8 @@ export const $fetchObjektsWithComo = createServerFn({ method: "GET" })
           not(eq(collections.artist, "idntt")),
         ),
       )
-      .comment({ fn: "fetchObjektsWithComo" });
+      .groupBy(collections.artist, day)
+      .comment({ fn: "fetchComoDrops" });
   });
 
 /**

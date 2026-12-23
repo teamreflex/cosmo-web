@@ -12,7 +12,7 @@ import { useAddToList } from "@/hooks/use-add-to-list";
 import { isTokenSelection, useObjektSelection } from "@/hooks/use-objekt-selection";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
-import { $addObjektsToSaleList } from "@/lib/functions/lists";
+import { $addObjektsToSaleList } from "@/lib/functions/list-entries";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { addObjektsToSaleListSchema } from "@/lib/universal/schema/objekt-list";
 import type { ObjektList } from "@apollo/database/web/types";

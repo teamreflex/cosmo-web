@@ -12,7 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAddToList } from "@/hooks/use-add-to-list";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl, reasonLabel } from "@/lib/client/objekt-util";
-import { $addObjektsToHaveList, $addObjektsToSaleList } from "@/lib/functions/lists";
+import { $addObjektsToHaveList, $addObjektsToSaleList } from "@/lib/functions/list-entries";
 import { $fetchOwnedSerials, type OwnedSerial } from "@/lib/functions/objekts/owned-serials";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import {

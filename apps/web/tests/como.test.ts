@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { buildCalendar } from "../src/lib/universal/como";
 import { calendarDateSchema, calendarParamsSchema } from "../src/lib/universal/schema/como";
-import { gmt7UserObjekts, nztUserObjekts } from "./fixtures/como-objekts";
+import { gmt7UserDrops, nztUserDrops } from "./fixtures/como-objekts";
 
 // Sums per-artist count across all days for a given calendar.
 function totals(cal: ReturnType<typeof buildCalendar>) {
@@ -34,7 +34,7 @@ describe("buildCalendar", () => {
         // Date constructions happen here so they pick up the new TZ
         return buildCalendar(
           new Date("2026-05-15T12:00:00Z"),
-          gmt7UserObjekts,
+          gmt7UserDrops,
           "America/Los_Angeles",
         );
       }
@@ -96,11 +96,7 @@ describe("buildCalendar", () => {
 
     it("groups objekts by viewer-local day of the drop event", () => {
       // May 2026 has 31 days, so no carryover should occur.
-      const cal = buildCalendar(
-        new Date("2026-05-09T00:00:00Z"),
-        nztUserObjekts,
-        "Pacific/Auckland",
-      );
+      const cal = buildCalendar(new Date("2026-05-09T00:00:00Z"), nztUserDrops, "Pacific/Auckland");
       expect(totals(cal)).toEqual(expectedByDay);
       expect(carried(cal)).toEqual({});
     });
@@ -119,11 +115,7 @@ describe("buildCalendar", () => {
         30: 13,
       };
 
-      const cal = buildCalendar(
-        new Date("2026-04-15T00:00:00Z"),
-        nztUserObjekts,
-        "Pacific/Auckland",
-      );
+      const cal = buildCalendar(new Date("2026-04-15T00:00:00Z"), nztUserDrops, "Pacific/Auckland");
 
       expect(totals(cal)).toEqual(aprilExpectedByDay);
       expect(carried(cal)).toEqual({ 30: 7 });
@@ -165,7 +157,7 @@ describe("buildCalendar", () => {
       // May 2026 has 31 days, so no UTC-month carryover should occur.
       const cal = buildCalendar(
         new Date("2026-05-15T12:00:00Z"),
-        gmt7UserObjekts,
+        gmt7UserDrops,
         "America/Los_Angeles",
       );
       const cosmo = totals(cal);
@@ -182,7 +174,7 @@ describe("buildCalendar", () => {
       // month's last local day, where the carried-over badge belongs.
       const cal = buildCalendar(
         new Date("2026-02-15T00:00:00Z"),
-        gmt7UserObjekts,
+        gmt7UserDrops,
         "America/Los_Angeles",
       );
 

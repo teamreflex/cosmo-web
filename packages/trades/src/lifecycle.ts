@@ -741,6 +741,21 @@ export function listingClosing(listing: {
 }
 
 /**
+ * The listings that close (listingClosing()), by the event that closes them.
+ */
+export function closingListings<
+  T extends Pick<TradeOffer, "id" | "unitSize" | "maxUnits"> &
+    Omit<Parameters<typeof listingClosing>[0], "units">,
+>(listings: readonly T[]) {
+  const closing = new Map<Extract<ListingEvent, "fill" | "break">, T[]>();
+  for (const listing of listings) {
+    const event = listingClosing({ ...listing, units: listingUnits(listing) });
+    if (event !== null) closing.set(event, [...(closing.get(event) ?? []), listing]);
+  }
+  return closing;
+}
+
+/**
  * How a listing takes claims and offers:
  * - `claim`: every claim starts a trade at once;
  * - `either`: a claim at the asking price starts a trade at once, and an
@@ -837,6 +852,18 @@ export function tradeListings(
     listings.set(listingId, tokens);
   }
   return listings;
+}
+
+/**
+ * Where to look for the copies a trade's receivers accepted in place of a
+ * pick: the listing each pick came from, with the accepted copy's token.
+ */
+export function substitutePools(
+  items: readonly Pick<TradeOfferItem, "listingId" | "substituteTokenId">[],
+): [string, number[]][] {
+  return items.flatMap(({ listingId, substituteTokenId }): [string, number[]][] =>
+    listingId !== null && substituteTokenId !== null ? [[listingId, [substituteTokenId]]] : [],
+  );
 }
 
 /**

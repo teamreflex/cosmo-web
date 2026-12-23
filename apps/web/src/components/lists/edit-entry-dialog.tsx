@@ -1,5 +1,5 @@
 import { m } from "@/i18n/messages";
-import { $updateObjektListEntry } from "@/lib/functions/lists";
+import { $updateObjektListEntry } from "@/lib/functions/list-entries";
 import { objektListQueryFilter } from "@/lib/queries/objekt-queries";
 import { updateObjektListEntrySchema } from "@/lib/universal/schema/objekt-list";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";

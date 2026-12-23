@@ -1058,6 +1058,10 @@ export const tradeMessages = pgTable(
   },
   (t) => [
     index("trade_messages_trade_idx").on(t.tradeId, t.id),
+    // the messages chat-retention still has to blank, which leave it once blanked
+    index("trade_messages_body_idx")
+      .on(t.tradeId)
+      .where(sql`${t.kind} = 'text' AND ${t.body} IS NOT NULL`),
     check(
       "trade_messages_kind_chk",
       sql`CASE ${t.kind} WHEN 'text' THEN ${t.event} IS NULL ELSE ${t.event} IS NOT NULL AND num_nonnulls(${t.body}, ${t.senderId}, ${t.removedAt}) = 0 END`,

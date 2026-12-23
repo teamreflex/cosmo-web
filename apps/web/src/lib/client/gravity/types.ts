@@ -36,6 +36,15 @@ export interface Reveal {
 }
 
 /**
+ * The last vote a page of reveals read. COSMO reveals votes in this order, and
+ * a reveal can end partway through a block, so the block alone isn't enough.
+ */
+export type RevealCursor = {
+  blockNumber: number;
+  logIndex: number;
+};
+
+/**
  * Response from the aggregated gravity data endpoint.
  */
 export interface AggregatedGravityData {

@@ -44,7 +44,8 @@ Everything in a batch runs in one Subsquid transaction and commits together with
   |  read isObjektTransferable for the mints at the batch's last block           |
   |    any failure -> Sentry fatal, flush, THROW: the batch rolls back, the      |
   |                   process exits, the same blocks are redone on restart       |
-  |  handleCollection  load by slug, create or refresh from metadata             |
+  |  loadCollections, loadObjekts  one read each for the chunk's stored rows     |
+  |  handleCollection  create or refresh from metadata                           |
   |  handleObjekt      new: serial 0, read transferable / known: owner, received |
   |  numberNewObjekts  serial_reservation, estimates, renumber stored digital    |
   |  mirrorImages      R2; a failure never fails the batch                       |
@@ -53,13 +54,15 @@ Everything in a batch runs in one Subsquid transaction and commits together with
   +------------------------------------------------------------------------------+
   transferability    fetch operator bundles and receipts by hash, read the updates;
                      set objekt.transferable, insert outbox type=transferability
-  COMO balances      chunks of 2000; from -= value, to += value; skip Addresses.*
+  COMO balances      chunks of 2000; loadBalances reads a chunk's stored rows, applyTransfer
+                     does from -= value, to += value; skip Addresses.*
                           |
   [ENABLE_GRAVITY]        v
   votes              one vote row per Voted log
   reveals            fetch each Revealed log's transaction, match its reveal call;
                      offset + i = position in the poll's (block_number, log_index)
-                     order; only fills a null candidate_id
+                     order; reads the votes from the first position to the last and
+                     only fills a null candidate_id
   commit: rows + height; objekt triggers update collection_stats and the leaderboard
 ```
 
@@ -161,7 +164,9 @@ An endpoint that answers the filtered log query before it has a block returns no
 - `ctx.store.upsert` writes every mapped column of the instance. An edit made by someone else between the processor's load and its upsert is overwritten, and image mirroring can stretch that window to minutes.
 - Outbox rows are `insert`ed, never upserted, because Postgres generates their bigserial id.
 - `collection`, `transfer`, `como_balance` and `vote` ids are `randomUUID()` stored as `varchar(36)`, because Subsquid casts ids to text and a `uuid` column breaks. `objekt.id` is the token id as varchar.
-- The chunk buffers (`Map`s in `main.ts`) let repeated tokens and collections in one chunk see each other's changes before the upsert.
+- The chunk buffers (`Map`s in `main.ts`) start as every stored row the chunk changes, loaded up front, and let repeated tokens, collections and COMO holders in one chunk see each other's changes before the upsert.
+- Load a buffer after the chunk's metadata has arrived, never while it is being fetched, because an edit made between the load and the upsert is overwritten.
+- A buffer holds nothing the chunk doesn't change, because the upsert writes all of it.
 
 Who writes each `collection` column decides whether an edit survives:
 

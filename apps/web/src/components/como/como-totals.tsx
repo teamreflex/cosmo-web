@@ -1,7 +1,7 @@
 import ArtistIcon from "@/components/artist-icon";
 import { useArtists } from "@/hooks/use-artists";
 import { formatCount } from "@/lib/client/number";
-import { fetchObjektsWithComoQuery } from "@/lib/queries/como";
+import { fetchComoDropsQuery } from "@/lib/queries/como";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 type Props = {
@@ -9,7 +9,7 @@ type Props = {
 };
 
 export default function ComoTotals({ address }: Props) {
-  const { data } = useSuspenseQuery(fetchObjektsWithComoQuery(address));
+  const { data } = useSuspenseQuery(fetchComoDropsQuery(address));
   const { artistList } = useArtists();
 
   return (
@@ -21,8 +21,8 @@ export default function ComoTotals({ address }: Props) {
             +
             {formatCount(
               data
-                .filter((t) => t.artistId === artist.id.toLowerCase())
-                .reduce((sum, objekt) => sum + objekt.amount, 0),
+                .filter((drop) => drop.artistId === artist.id.toLowerCase())
+                .reduce((sum, drop) => sum + drop.amount, 0),
             )}
           </span>
         </div>

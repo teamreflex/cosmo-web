@@ -1,6 +1,6 @@
 import { OverlayIcon, OverlayIconButton } from "@/components/objekt/overlay/corner-overlay";
 import { m } from "@/i18n/messages";
-import { $removeObjektFromList } from "@/lib/functions/lists";
+import { $removeObjektFromList } from "@/lib/functions/list-entries";
 import { objektListQueryFilter } from "@/lib/queries/objekt-queries";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ObjektList } from "@apollo/database/web/types";

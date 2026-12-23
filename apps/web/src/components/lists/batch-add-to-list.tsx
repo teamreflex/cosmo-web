@@ -9,7 +9,7 @@ import {
   $addObjektsToHaveList,
   $addObjektsToList,
   $addObjektsToWantList,
-} from "@/lib/functions/lists";
+} from "@/lib/functions/list-entries";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ObjektList } from "@apollo/database/web/types";
 import { IconPlaylistAdd } from "@tabler/icons-react";

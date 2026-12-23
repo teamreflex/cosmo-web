@@ -1,10 +1,10 @@
-import { $fetchObjektsWithComo, $fetchTokenBalances } from "@/lib/functions/como";
+import { $fetchComoDrops, $fetchTokenBalances } from "@/lib/functions/como";
 import { queryOptions } from "@tanstack/react-query";
 
-export const fetchObjektsWithComoQuery = (address: string) =>
+export const fetchComoDropsQuery = (address: string) =>
   queryOptions({
     queryKey: ["como-calendar", address],
-    queryFn: () => $fetchObjektsWithComo({ data: { address } }),
+    queryFn: () => $fetchComoDrops({ data: { address } }),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });

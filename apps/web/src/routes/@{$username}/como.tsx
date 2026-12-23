@@ -4,7 +4,7 @@ import { Error } from "@/components/error-boundary";
 import { useArtists } from "@/hooks/use-artists";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
-import { fetchObjektsWithComoQuery } from "@/lib/queries/como";
+import { fetchComoDropsQuery } from "@/lib/queries/como";
 import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/@{$username}/como")({
     });
 
     const data = await context.queryClient.query({
-      ...fetchObjektsWithComoQuery(target.cosmo.address),
+      ...fetchComoDropsQuery(target.cosmo.address),
       staleTime: "static",
     });
 
@@ -45,7 +45,7 @@ function RouteComponent() {
     <main className="flex flex-col">
       <div className="container flex flex-col pt-4">
         <ClientOnly>
-          <ComoCalendar artists={artistList} transfers={data} />
+          <ComoCalendar artists={artistList} drops={data} />
         </ClientOnly>
       </div>
 

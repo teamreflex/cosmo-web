@@ -6,9 +6,13 @@ function getUtcDaysInMonth(year: number, month: number) {
   return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 }
 
-export type ObjektWithCollection = {
+/**
+ * COMO an artist's objekts drop on one day of every month: the UTC day they
+ * were minted on.
+ */
+export type ComoDrop = {
   artistId: string;
-  mintedAt: Date;
+  day: number;
   amount: number;
 };
 
@@ -24,7 +28,7 @@ type Calendar = {
 /**
  * Build a breakdown per day and per contract of all Como drops.
  */
-export function buildCalendar(date: Date, objekts: ObjektWithCollection[], timezone: string) {
+export function buildCalendar(date: Date, drops: ComoDrop[], timezone: string) {
   const calendar: Calendar = {};
 
   // the displayed local month, interpreted in the viewer's timezone
@@ -44,14 +48,12 @@ export function buildCalendar(date: Date, objekts: ObjektWithCollection[], timez
       : { year: displayedYear, month: displayedMonth + 1 },
   ];
 
-  for (const objekt of objekts) {
-    const mintUtcDay = objekt.mintedAt.getUTCDate();
-
+  for (const drop of drops) {
     for (const { year, month } of candidates) {
       const daysInUtcMonth = getUtcDaysInMonth(year, month);
       // COSMO carries day-31 mints to the last day in shorter UTC months
-      const cappedDay = Math.min(mintUtcDay, daysInUtcMonth);
-      const wasCarried = mintUtcDay > daysInUtcMonth;
+      const cappedDay = Math.min(drop.day, daysInUtcMonth);
+      const wasCarried = drop.day > daysInUtcMonth;
 
       const dropUtc = new Date(Date.UTC(year, month, cappedDay));
       const dropInZone = toZonedTime(dropUtc, timezone);
@@ -64,22 +66,22 @@ export function buildCalendar(date: Date, objekts: ObjektWithCollection[], timez
       const day = dropInZone.getDate();
 
       const dayCell = (calendar[day] ??= {});
-      const artistCell = (dayCell[objekt.artistId] ??= {
+      const artistCell = (dayCell[drop.artistId] ??= {
         count: 0,
         carried: 0,
       });
-      artistCell.count += objekt.amount;
+      artistCell.count += drop.amount;
 
       // the carried-over badge marks the month's last local day, not the cell
       // the capped drop's count landed on — in negative-GMT zones the 00:00
       // UTC drop event shifts a day earlier, so they aren't the same day
       if (wasCarried) {
         const lastDayCell = (calendar[lastDayOfMonth] ??= {});
-        const carriedCell = (lastDayCell[objekt.artistId] ??= {
+        const carriedCell = (lastDayCell[drop.artistId] ??= {
           count: 0,
           carried: 0,
         });
-        carriedCell.carried += objekt.amount;
+        carriedCell.carried += drop.amount;
       }
     }
   }

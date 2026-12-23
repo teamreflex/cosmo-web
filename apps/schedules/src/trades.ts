@@ -6,7 +6,13 @@ import {
   tradeOffers,
   user,
 } from "@apollo/database/web/schema";
-import { bumpUpdatedAt, listingPoolState } from "@apollo/database/web/sql";
+import {
+  bumpUpdatedAt,
+  listingClosingColumns,
+  lockedTradeRow,
+  openListings,
+  poolRows,
+} from "@apollo/database/web/sql";
 import type {
   NewTradeNotification,
   TradeEvent as StoredTradeEvent,
@@ -17,17 +23,17 @@ import type {
 import type { WebTx } from "@apollo/services/database-web";
 import { TRADE_EVENTS_CHANNEL, tradeUpdateMessage } from "@apollo/trades/events";
 import {
+  closingListings,
   endedTradeColumns,
   leavingPicks,
-  listingClosing,
   listingTransition,
-  listingUnits,
+  substitutePools,
   tradeListings,
   type TradeState,
   tradeState,
   waitingSide,
 } from "@apollo/trades/lifecycle";
-import { and, asc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import { Effect } from "effect";
 import { Redis } from "effect/persistence";
@@ -210,7 +216,7 @@ export const endTrade = Effect.fn("endTrade")(function* (
   const [ended] = yield* tx
     .update(tradeOffers)
     .set({ ...endedTradeColumns(next), endedAt: sql`now()` })
-    .where(and(eq(tradeOffers.id, trade.id), eq(tradeOffers.status, trade.state.status)))
+    .where(lockedTradeRow(trade))
     .returning({ id: tradeOffers.id });
   if (!ended) {
     return yield* Effect.die(`trade ${trade.id} changed under its lock`);
@@ -232,19 +238,7 @@ export const endTrade = Effect.fn("endTrade")(function* (
       yield* tx
         .update(tradeOfferItems)
         .set({ leftAt: sql`now()` })
-        .where(
-          and(
-            or(
-              ...picks.map(([listingId, tokenIds]) =>
-                and(
-                  eq(tradeOfferItems.offerId, listingId),
-                  inArray(tradeOfferItems.tokenId, tokenIds),
-                ),
-              ),
-            ),
-            isNull(tradeOfferItems.leftAt),
-          ),
-        );
+        .where(and(poolRows(picks), isNull(tradeOfferItems.leftAt)));
     }
   }
 
@@ -269,16 +263,7 @@ const pooledSubstitutes = Effect.fn("pooledSubstitutes")(function* (
   tx: WebTx,
   items: LiveTrade["items"],
 ) {
-  const pools = items.flatMap(({ listingId, substituteTokenId }) =>
-    listingId !== null && substituteTokenId !== null
-      ? [
-          and(
-            eq(tradeOfferItems.offerId, listingId),
-            eq(tradeOfferItems.tokenId, substituteTokenId),
-          ),
-        ]
-      : [],
-  );
+  const pools = substitutePools(items);
   if (pools.length === 0) return [];
   return yield* tx
     .select({
@@ -286,7 +271,7 @@ const pooledSubstitutes = Effect.fn("pooledSubstitutes")(function* (
       tokenId: tradeOfferItems.tokenId,
     })
     .from(tradeOfferItems)
-    .where(or(...pools));
+    .where(poolRows(pools));
 });
 
 /**
@@ -300,13 +285,7 @@ export const lockListings = Effect.fn("lockListings")(function* (
   return yield* tx
     .select({ id: tradeOffers.id, fromUserId: tradeOffers.fromUserId })
     .from(tradeOffers)
-    .where(
-      and(
-        inArray(tradeOffers.id, [...listingIds]),
-        eq(tradeOffers.kind, "listing"),
-        eq(tradeOffers.status, "open"),
-      ),
-    )
+    .where(openListings(listingIds))
     .orderBy(asc(tradeOffers.id))
     .for("no key update");
 });
@@ -327,29 +306,11 @@ export const closeSpentListings = Effect.fn("closeSpentListings")(function* (
 ) {
   if (listingIds.length === 0) return { broken: 0, notifications: [] };
   const listings = yield* tx
-    .select({
-      id: tradeOffers.id,
-      fromUserId: tradeOffers.fromUserId,
-      unitSize: tradeOffers.unitSize,
-      maxUnits: tradeOffers.maxUnits,
-      ...listingPoolState,
-    })
+    .select(listingClosingColumns)
     .from(tradeOffers)
-    .where(
-      and(
-        inArray(tradeOffers.id, [...listingIds]),
-        eq(tradeOffers.kind, "listing"),
-        eq(tradeOffers.status, "open"),
-      ),
-    );
-  const closed = listings.flatMap((listing) => {
-    const event = listingClosing({
-      ...listing,
-      units: listingUnits(listing),
-    });
-    return event === null ? [] : [{ id: listing.id, fromUserId: listing.fromUserId, event }];
-  });
-  for (const [event, rows] of Map.groupBy(closed, ({ event }) => event)) {
+    .where(openListings(listingIds));
+  const closing = closingListings(listings);
+  for (const [event, closed] of closing) {
     const { from, to } = listingTransition(event);
     yield* tx
       .update(tradeOffers)
@@ -358,13 +319,13 @@ export const closeSpentListings = Effect.fn("closeSpentListings")(function* (
         and(
           inArray(
             tradeOffers.id,
-            rows.map(({ id }) => id),
+            closed.map(({ id }) => id),
           ),
           inArray(tradeOffers.status, [...from]),
         ),
       );
   }
-  const broken = closed.filter(({ event }) => event === "break");
+  const broken = closing.get("break") ?? [];
   return {
     broken: broken.length,
     notifications: broken.map(({ id, fromUserId }): TradeNotification => ({
@@ -411,7 +372,7 @@ export const disputeAtDeadline = Effect.fn("disputeAtDeadline")(function* (
       disputeReportId: report.id,
       updatedAt: bumpUpdatedAt,
     })
-    .where(and(eq(tradeOffers.id, trade.id), eq(tradeOffers.status, trade.state.status)))
+    .where(lockedTradeRow(trade))
     .returning({ id: tradeOffers.id });
   if (!disputed) {
     return yield* Effect.die(`trade ${trade.id} changed under its lock`);

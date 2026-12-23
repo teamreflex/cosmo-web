@@ -9,7 +9,13 @@ import {
   tradeOffers,
   user,
 } from "@apollo/database/web/schema";
-import { bumpUpdatedAt, listingPoolState } from "@apollo/database/web/sql";
+import {
+  bumpUpdatedAt,
+  listingClosingColumns,
+  lockedTradeRow,
+  openListings,
+  poolRows,
+} from "@apollo/database/web/sql";
 import type {
   DisputeReason,
   NewTradeNotification,
@@ -18,13 +24,13 @@ import type {
 } from "@apollo/database/web/types";
 import {
   cancelRequestCleared,
+  closingListings,
   endedTradeColumns,
   leavingPicks,
-  listingClosing,
   listingTransition,
-  listingUnits,
   type PartyActionRefusal,
   type PartyFacts,
+  substitutePools,
   type TradeEvent,
   tradeListingId,
   tradeListings,
@@ -34,7 +40,7 @@ import {
 } from "@apollo/trades/lifecycle";
 import { DRAIN_CURSOR_NAME, isTimedOut } from "@apollo/trades/timers";
 import { itemStatus } from "@apollo/trades/transfers";
-import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { AuthErrorCode } from "../../universal/errors/auth";
 import { ExpectedError } from "../../universal/errors/expected";
@@ -396,8 +402,7 @@ async function readWatermark(executor: DbOrTx) {
 }
 
 /**
- * Updates a locked trade's row, guarded on the status it was locked in. The
- * lock means nothing else can have changed it, so a miss is a bug.
+ * Updates a locked trade's row (lockedTradeRow()).
  */
 export async function updateLockedTrade(
   tx: WebTx,
@@ -407,7 +412,7 @@ export async function updateLockedTrade(
   const [updated] = await tx
     .update(tradeOffers)
     .set(set)
-    .where(and(eq(tradeOffers.id, trade.id), eq(tradeOffers.status, trade.state.status)))
+    .where(lockedTradeRow(trade))
     .returning({ id: tradeOffers.id });
   if (!updated) throw new Error("Trade changed under its lock");
 }
@@ -441,7 +446,7 @@ export async function endTrade(
   await tx
     .select({ id: tradeOffers.id })
     .from(tradeOffers)
-    .where(inArray(tradeOffers.id, [...listings.keys()]))
+    .where(openListings([...listings.keys()]))
     .orderBy(asc(tradeOffers.id))
     .for("no key update");
   const picks =
@@ -452,19 +457,7 @@ export async function endTrade(
     await tx
       .update(tradeOfferItems)
       .set({ leftAt: sql`now()` })
-      .where(
-        and(
-          or(
-            ...picks.map(([listingId, tokenIds]) =>
-              and(
-                eq(tradeOfferItems.offerId, listingId),
-                inArray(tradeOfferItems.tokenId, tokenIds),
-              ),
-            ),
-          ),
-          isNull(tradeOfferItems.leftAt),
-        ),
-      );
+      .where(and(poolRows(picks), isNull(tradeOfferItems.leftAt)));
   }
   await closeSpentListings(tx, [...listings.keys()], users);
 }
@@ -474,16 +467,7 @@ export async function endTrade(
  * copy its receiver accepted in place of a pick (leavingPicks()).
  */
 async function pooledSubstitutes(tx: WebTx, items: LockedTrade["items"]) {
-  const pools = items.flatMap(({ listingId, substituteTokenId }) =>
-    listingId !== null && substituteTokenId !== null
-      ? [
-          and(
-            eq(tradeOfferItems.offerId, listingId),
-            eq(tradeOfferItems.tokenId, substituteTokenId),
-          ),
-        ]
-      : [],
-  );
+  const pools = substitutePools(items);
   if (pools.length === 0) return [];
   return tx
     .select({
@@ -491,7 +475,7 @@ async function pooledSubstitutes(tx: WebTx, items: LockedTrade["items"]) {
       tokenId: tradeOfferItems.tokenId,
     })
     .from(tradeOfferItems)
-    .where(or(...pools));
+    .where(poolRows(pools));
 }
 
 /**
@@ -508,31 +492,10 @@ async function closeSpentListings(
   users: readonly LockedUser[],
 ) {
   const listings = await tx
-    .select({
-      id: tradeOffers.id,
-      fromUserId: tradeOffers.fromUserId,
-      unitSize: tradeOffers.unitSize,
-      maxUnits: tradeOffers.maxUnits,
-      ...listingPoolState,
-    })
+    .select(listingClosingColumns)
     .from(tradeOffers)
-    .where(
-      and(
-        inArray(tradeOffers.id, [...listingIds]),
-        eq(tradeOffers.kind, "listing"),
-        eq(tradeOffers.status, "open"),
-      ),
-    );
-  const closing = Map.groupBy(
-    listings.flatMap((listing) => {
-      const event = listingClosing({
-        ...listing,
-        units: listingUnits(listing),
-      });
-      return event === null ? [] : [{ id: listing.id, fromUserId: listing.fromUserId, event }];
-    }),
-    ({ event }) => event,
-  );
+    .where(openListings(listingIds));
+  const closing = closingListings(listings);
   for (const [event, closed] of closing) {
     const { from, to } = listingTransition(event);
     await tx

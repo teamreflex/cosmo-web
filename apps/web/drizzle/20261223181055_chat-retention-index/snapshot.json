@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "98b89cb6-c44a-4da9-a670-0c2f40d35abe",
+  "prevIds": [
+    "9ec1cc3e-4b69-46b9-a50e-ce696fef1b1d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trade_messages",
+        "trade_messages_body_idx"
+      ],
+      "writes": [
+        "s|idx|public.trade_messages_body_idx",
+        "n|idx|public.trade_messages_body_idx",
+        "e|idx|public.trade_messages_body_idx",
+        "n|rel|public.trade_messages_body_idx"
+      ],
+      "reads": [
+        "n|tbl|public.trade_messages",
+        "n|sch|public",
+        "n|col|public.trade_messages.trade_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_messages",
+        "name": "trade_messages_body_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "trade_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"kind\" = 'text' AND \"body\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

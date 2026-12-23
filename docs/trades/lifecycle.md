@@ -85,13 +85,19 @@ Where a party can't cancel alone, Cancel asks the other party to agree (`askToCa
 
 ## Ending a trade
 
-`endTrade()` exists in both apps (`lib/server/trades/trade.server.ts` and `apps/schedules/src/trades.ts`) and does the same steps:
+`endTrade()` exists in both apps (`lib/server/trades/trade.server.ts` and `apps/schedules/src/trades.ts`), because they run on different database drivers, and does the same steps:
 
 1. Sets the status, `cancelled_by` and `ended_at`, and nulls `cancel_requested_by`, guarded on the status it locked.
 2. Clears `live` on its items.
-3. Locks its listings in id order.
+3. Locks its open listings in id order.
 4. If it completed, marks its picks `left_at` in each listing's pool; a buy listing's trade has none.
 5. Closes each listing that can no longer make a unit, or a buy listing whose completed units reached its most, with `closeSpentListings` ([listings.md](listings.md#listing-lifecycle)). The web app's `endTrade()` runs it itself; the schedules one returns the listings, and the drain or `trade-timers` closes them once every trade in the batch has ended, since one live trade keeps a listing open.
+
+| Part of a step            | Shared by both apps in                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| which rows it matches     | `lockedTradeRow()`, `openListings()`, `poolRows()` and `listingClosingColumns` in `@apollo/database/web/sql`       |
+| what it decides           | `endedTradeColumns()`, `substitutePools()`, `leavingPicks()` and `closingListings()` in `@apollo/trades/lifecycle` |
+| the steps and their order | nothing: change both `endTrade()`s and both `closeSpentListings`                                                   |
 
 ## Events, notifications and live updates
 

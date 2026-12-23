@@ -1,5 +1,5 @@
 import { m } from "@/i18n/messages";
-import type { ObjektWithCollection } from "@/lib/universal/como";
+import type { ComoDrop } from "@/lib/universal/como";
 import { buildCalendar, getDays } from "@/lib/universal/como";
 import { cn } from "@/lib/utils";
 import type { CosmoArtistBFF } from "@apollo/cosmo/types/artists";
@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 type Props = {
   artists: CosmoArtistBFF[];
-  transfers: ObjektWithCollection[];
+  drops: ComoDrop[];
 };
 
 function getWeek() {
@@ -25,7 +25,7 @@ function getWeek() {
   ];
 }
 
-export default function ComoCalendar({ artists, transfers }: Props) {
+export default function ComoCalendar({ artists, drops }: Props) {
   // run date functions in client
   const [now] = useState(() => new Date());
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -37,7 +37,7 @@ export default function ComoCalendar({ artists, transfers }: Props) {
     (_, i) => i + 1,
   );
 
-  const calendar = buildCalendar(now, transfers, timezone);
+  const calendar = buildCalendar(now, drops, timezone);
   const week = getWeek();
 
   return (

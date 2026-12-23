@@ -75,7 +75,7 @@ The same idea has different names and types in each database, and using the wron
 
 - `@apollo/database/web/types` holds what follows from the schema: inferred row types, the `as const` lists that enums and `$type<>()` columns are built from, the jsonb payload unions (`TradeEvent`, `StaffAuditDetail`), and `NewNotification`, the insert shape `notifications_subject_chk` allows.
 - Types shaped for the app (projections, joined rows, UI types) go in `apps/web/src/lib/universal/`.
-- `@apollo/database/web/sql` holds SQL fragments that apps/web and apps/schedules must compute identically: `bumpUpdatedAt` and `listingPoolState` ([docs/trades/data-model.md](trades/data-model.md)).
+- `@apollo/database/web/sql` holds SQL fragments that apps/web and apps/schedules must compute identically: `bumpUpdatedAt` and `listingPoolState` ([docs/trades/data-model.md](trades/data-model.md)), and the conditions both match rows by when they end a trade ([docs/trades/lifecycle.md](trades/lifecycle.md#ending-a-trade)).
 
 ## Querying
 
