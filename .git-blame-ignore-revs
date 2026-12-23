@@ -1,0 +1,5 @@
+# Commits git blame should look past: formatting only, no change in behaviour.
+# GitHub reads this file; locally run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
+# reformat to 100 columns
+e2a1a95fbce3c8f55961b11e2088ae0cc9e67c82

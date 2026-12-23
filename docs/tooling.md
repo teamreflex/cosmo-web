@@ -115,7 +115,7 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 ## TypeScript
 
 - Every workspace's `typecheck` is `bun check`, which reports exactly what `tsc` reports for the TypeScript 7 built into the installed Bun (`bun -p process.versions.typescript`).
-- TypeScript 7 has no compiler API: don't add tooling that imports `typescript` and calls `createProgram()` or `emit()`.
+- Don't add tooling that calls `ts.createProgram()` or `emit()`: the root export of `typescript` holds only the version, and the compiler API is in `typescript/sync` and `typescript/async`.
 - `tsc` itself runs in two places: the editor (`js/ts.tsdk.path`) and `apps/indexer`'s `build` (`tsc -p tsconfig.build.json`), which TypeORM needs for its decorator metadata.
 - Every workspace extends `@apollo/typescript/tsconfig.bun.json`, which turns on `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride` and the unused-locals checks.
 

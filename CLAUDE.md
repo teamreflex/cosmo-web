@@ -42,13 +42,13 @@ Read the file for an area **before** working in it. Each app and package also ha
 ## Workflow
 
 - Use Bun, never npm or pnpm.
-- Lint and typecheck are enough to verify a change; don't run `build` or `dev` for that.
+- Lint, typecheck and the workspace's tests are enough for a change nobody sees on the page. Check visible changes as [`docs/browser-testing.md`](docs/browser-testing.md) says.
 - Check a workspace's `package.json` before adding a package.
 - Add a package with `bun add <pkg> --filter <workspace>`, or `bun add <pkg> --catalog` for the root catalog. A root `bun add` without either lands in the root `package.json`.
 - Editing a `.ts` or `.tsx` file runs `bun fmt` and `bun lint --type-aware --fix` on it and returns any lint errors, so re-read a file before editing it again.
 - Use `bun lint` and `bun fmt`, never the oxlint CLI, eslint or Prettier.
 - Fix an `anti-slop/*` lint error by parsing input at its boundary, not by suppressing it; see [`packages/lint`](packages/lint/README.md).
-- TypeScript 7 has no compiler API: don't add tooling that imports `typescript`.
+- Don't add tooling built on `ts.createProgram()`: TypeScript 7's compiler API is in `typescript/sync` and `typescript/async` ([`docs/tooling.md`](docs/tooling.md#typescript)).
 - Code comments describe what the code does, never the code it replaced or the refactor that produced it.
 
 ## Project context
