@@ -39,7 +39,7 @@ export const OPERATORS: readonly string[] = ["0xdce2a0d3cd94165c5f3f55d6f9e3d373
 export const REVIEWED_IMPLEMENTATIONS: readonly string[] = [];
 
 // the proxies whose implementation `src/abi` has to match
-export const UPGRADEABLE: readonly string[] = [Addresses.OBJEKT, Addresses.GRAVITY];
+export const UPGRADEABLE: readonly string[] = [Addresses.OBJEKT, Addresses.COMO, Addresses.GRAVITY];
 
 // oxlint-disable-next-line no-console -- startup banner logs before the squid logger exists
 console.log(

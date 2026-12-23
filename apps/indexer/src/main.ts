@@ -13,11 +13,13 @@ import { env } from "./env";
 import { fatal, settleAll } from "./errors";
 import { mirrorImages } from "./images";
 import { assertLogsComplete } from "./log-check";
+import { parseOrStop } from "./logs";
 import { Collection, ComoBalance, ListEventOutbox, Objekt, type Transfer, Vote } from "./model";
 import { assertContractsReviewed, readReveals, readTransferabilityUpdates } from "./operators";
 import {
   type ComoBalanceEvent,
   parseBlocks,
+  parseContractChanges,
   type RevealFunction,
   type TransferabilityUpdate,
   type VoteEvent,
@@ -35,10 +37,14 @@ const db = new TypeormDatabase({
 processor.run(db, async (ctx) => {
   await assertLogsComplete(ctx, LOG_REQUESTS);
 
-  const { transfers, operatorCalls, comoBalanceUpdates, votes, revealed, roleGrants, upgrades } =
-    parseBlocks(ctx.blocks);
-
+  // reviewed first, so an upgrade that changed an event is reported as the upgrade
+  const { roleGrants, upgrades } = await parseOrStop(ctx, parseContractChanges);
   await assertContractsReviewed(ctx, roleGrants, upgrades);
+
+  const { transfers, operatorCalls, comoBalanceUpdates, votes, revealed } = await parseOrStop(
+    ctx,
+    parseBlocks,
+  );
 
   if (env.ENABLE_OBJEKTS) {
     startSerialBatch(ctx);

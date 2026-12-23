@@ -14,9 +14,10 @@ Every source is subscribed from `COSMO_START_BLOCK` in `src/processor.ts`, decod
 | `Addresses.COMO` `TransferSingle` / `TransferBatch`                | log                              | `como_balance`                                            |
 | `Addresses.GRAVITY` `Voted`                                        | log                              | `vote` with `candidate_id` null                           |
 | `Addresses.GRAVITY` `Revealed`                                     | log, then its transaction        | `vote.candidate_id` ([Reveals](#reveals))                 |
-| objekt `RoleGranted(OPERATOR_ROLE)`; objekt and gravity `Upgraded` | log                              | nothing; an unreviewed one stops the indexer              |
+| objekt `RoleGranted(OPERATOR_ROLE)`; all three proxies' `Upgraded` | log                              | nothing; an unreviewed one stops the indexer              |
 
-- The parser silently skips a transfer, COMO or vote log that fails to decode; a reveal or operator call that can't be read throws.
+- A log that can't be decoded stops the indexer (`parseOrStop` in `src/logs.ts`, fingerprint `indexer-log-decoding-failed`), and so does a reveal or operator call that can't be read. The restart fetches the batch again, which fixes a damaged RPC answer; a log that keeps failing means `src/abi` doesn't match the contract.
+- Pick an event's logs with `isEvent()`, never `event.is()`, because `.is()` also compares the number of topics and drops the logs of a contract that changed which fields are indexed.
 - Addresses are lowercased with `addr()` at parse time; never store a raw address.
 - `vote` holds the votes of every chain COSMO has run on ([how a poll's rows are found](../../docs/cosmo.md)). The processor writes `CHAIN` (`src/processor.ts`) on its votes and reveals only that chain's rows.
 
@@ -32,8 +33,8 @@ Everything in a batch runs in one Subsquid transaction and commits together with
 ```
   eRPC --> EvmBatchProcessor: blocks since the last height
   assertLogsComplete   an empty block its header can't clear -> asked by hash, THROW
-  parseBlocks        transfers | operator calls | como | votes | Revealed logs
   assertContractsReviewed   unknown operator grant or upgrade -> Sentry fatal, THROW
+  parseBlocks        transfers | operator calls | como | votes | Revealed logs; undecodable -> THROW
                           |
   [ENABLE_OBJEKTS]        v
   startSerialBatch   batch starts <= last height? hot-block rollback: clear tops, frontier

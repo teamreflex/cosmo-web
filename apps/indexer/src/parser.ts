@@ -5,6 +5,7 @@ import * as ABI_COMO from "./abi/como";
 import { ENTRY_POINTS, UserOperationEvent } from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
+import { decodeLog, isEvent } from "./logs";
 import { Transfer } from "./model";
 import { type Fields, type Log, UPGRADEABLE } from "./processor";
 
@@ -17,8 +18,8 @@ export function parseBlocks(blocks: BlockData<Fields>[]) {
   return {
     // objekt transfers
     transfers: logs
+      .filter((log) => isEvent(log, [Addresses.OBJEKT], ABI_OBJEKT.events.Transfer))
       .map(parseTransferEvent)
-      .filter((e) => e !== undefined)
       .map((event) => {
         return new Transfer({
           id: randomUUID(),
@@ -40,29 +41,31 @@ export function parseBlocks(blocks: BlockData<Fields>[]) {
 
     // vote creations
     votes: logs
-      .filter((log) => addr(Addresses.GRAVITY) === addr(log.address))
-      .map(parseVote)
-      .filter((e) => e !== undefined),
+      .filter((log) => isEvent(log, [Addresses.GRAVITY], ABI_GRAVITY.events.Voted))
+      .map(parseVote),
 
     // gravity reveals, without their candidates
     revealed: logs
-      .filter(
-        (log) => Addresses.GRAVITY === addr(log.address) && ABI_GRAVITY.events.Revealed.is(log),
-      )
+      .filter((log) => isEvent(log, [Addresses.GRAVITY], ABI_GRAVITY.events.Revealed))
       .map(parseRevealed),
+  };
+}
 
+/**
+ * Parse the logs that say a contract or who may call it changed.
+ */
+export function parseContractChanges(blocks: BlockData<Fields>[]) {
+  const logs = blocks.flatMap((block) => block.logs);
+
+  return {
     // role grants on the objekt contract
     roleGrants: logs
-      .filter(
-        (log) => Addresses.OBJEKT === addr(log.address) && ABI_OBJEKT.events.RoleGranted.is(log),
-      )
+      .filter((log) => isEvent(log, [Addresses.OBJEKT], ABI_OBJEKT.events.RoleGranted))
       .map(parseRoleGrant),
 
-    // implementation upgrades of the objekt and gravity contracts
+    // implementation upgrades
     upgrades: logs
-      .filter(
-        (log) => UPGRADEABLE.includes(addr(log.address)) && ABI_OBJEKT.events.Upgraded.is(log),
-      )
+      .filter((log) => isEvent(log, UPGRADEABLE, ABI_OBJEKT.events.Upgraded))
       .map(parseUpgrade),
   };
 }
@@ -79,23 +82,17 @@ export type TransferEvent = {
 /**
  * Parse a log into a Transfer.
  */
-export function parseTransferEvent(log: Log): TransferEvent | undefined {
-  try {
-    if (log.topics[0] === ABI_OBJEKT.events.Transfer.topic) {
-      const event = ABI_OBJEKT.events.Transfer.decode(log);
-      return {
-        hash: log.transactionHash,
-        from: addr(event.from),
-        to: addr(event.to),
-        contract: addr(log.address),
-        tokenId: event.tokenId.toString(),
-        timestamp: log.block.timestamp,
-      };
-    }
-    return undefined;
-  } catch (err) {
-    return undefined;
-  }
+function parseTransferEvent(log: Log): TransferEvent {
+  const event = decodeLog(log, ABI_OBJEKT.events.Transfer);
+
+  return {
+    hash: log.transactionHash,
+    from: addr(event.from),
+    to: addr(event.to),
+    contract: addr(log.address),
+    tokenId: event.tokenId.toString(),
+    timestamp: log.block.timestamp,
+  };
 }
 
 export type ComoBalanceEvent = {
@@ -110,51 +107,47 @@ export type ComoBalanceEvent = {
 /**
  * Parse a log into ComoBalanceEvents.
  */
-export function parseComoBalanceEvents(log: Log): ComoBalanceEvent[] {
-  try {
-    switch (log.topics[0]) {
-      // handle single token transfers
-      case ABI_COMO.events.TransferSingle.topic: {
-        const event = ABI_COMO.events.TransferSingle.decode(log);
-        return [
-          {
-            hash: log.transactionHash,
-            from: addr(event.from),
-            to: addr(event.to),
-            tokenId: Number(event.id),
-            value: event.value,
-            timestamp: log.block.timestamp,
-          },
-        ];
-      }
-      // handle batch token transfers
-      case ABI_COMO.events.TransferBatch.topic: {
-        const event = ABI_COMO.events.TransferBatch.decode(log);
-        const events: ComoBalanceEvent[] = [];
-
-        for (let i = 0; i < event.ids.length; i++) {
-          const value = event.values[i];
-          if (!value) {
-            continue;
-          }
-
-          events.push({
-            hash: log.transactionHash,
-            from: addr(event.from),
-            to: addr(event.to),
-            tokenId: Number(event.ids[i]),
-            value,
-            timestamp: log.block.timestamp,
-          });
-        }
-        return events;
-      }
-      // ?
-      default:
-        return [];
+function parseComoBalanceEvents(log: Log): ComoBalanceEvent[] {
+  switch (log.topics[0]) {
+    // handle single token transfers
+    case ABI_COMO.events.TransferSingle.topic: {
+      const event = decodeLog(log, ABI_COMO.events.TransferSingle);
+      return [
+        {
+          hash: log.transactionHash,
+          from: addr(event.from),
+          to: addr(event.to),
+          tokenId: Number(event.id),
+          value: event.value,
+          timestamp: log.block.timestamp,
+        },
+      ];
     }
-  } catch (err) {
-    return [];
+    // handle batch token transfers
+    case ABI_COMO.events.TransferBatch.topic: {
+      const event = decodeLog(log, ABI_COMO.events.TransferBatch);
+      const events: ComoBalanceEvent[] = [];
+
+      for (let i = 0; i < event.ids.length; i++) {
+        const value = event.values[i];
+        if (!value) {
+          continue;
+        }
+
+        events.push({
+          hash: log.transactionHash,
+          from: addr(event.from),
+          to: addr(event.to),
+          tokenId: Number(event.ids[i]),
+          value,
+          timestamp: log.block.timestamp,
+        });
+      }
+      return events;
+    }
+    // an upgrade, which parseContractChanges reads
+    default:
+      return [];
   }
 }
 
@@ -173,24 +166,20 @@ export type VoteEvent = {
 /**
  * Parse a log into a vote.
  */
-export function parseVote(log: Log): VoteEvent | undefined {
-  try {
-    const event = ABI_GRAVITY.events.Voted.decode(log);
+function parseVote(log: Log): VoteEvent {
+  const event = decodeLog(log, ABI_GRAVITY.events.Voted);
 
-    return {
-      hash: log.transactionHash,
-      id: log.id,
-      from: addr(event.voter),
-      timestamp: log.block.timestamp,
-      tokenId: Number(event.tokenId),
-      pollId: Number(event.pollId),
-      tokenAmount: event.tokenAmount,
-      blockNumber: log.block.height,
-      logIndex: log.logIndex,
-    };
-  } catch (err) {
-    return undefined;
-  }
+  return {
+    hash: log.transactionHash,
+    id: log.id,
+    from: addr(event.voter),
+    timestamp: log.block.timestamp,
+    tokenId: Number(event.tokenId),
+    pollId: Number(event.pollId),
+    tokenAmount: event.tokenAmount,
+    blockNumber: log.block.height,
+    logIndex: log.logIndex,
+  };
 }
 
 export type RevealFunction = {
@@ -214,7 +203,7 @@ export type RevealedEvent = {
  * Parse a Revealed log.
  */
 function parseRevealed(log: Log): RevealedEvent {
-  const event = ABI_GRAVITY.events.Revealed.decode(log);
+  const event = decodeLog(log, ABI_GRAVITY.events.Revealed);
 
   return {
     hash: log.transactionHash,
@@ -250,12 +239,12 @@ function parseOperatorCalls({ header, logs, transactions }: BlockData<Fields>): 
   };
 
   for (const log of logs) {
-    if (!ENTRY_POINTS.includes(addr(log.address)) || !UserOperationEvent.is(log)) {
+    if (!isEvent(log, ENTRY_POINTS, UserOperationEvent)) {
       continue;
     }
 
     // a failed user operation changed nothing
-    const event = UserOperationEvent.decode(log);
+    const event = decodeLog(log, UserOperationEvent);
     if (event.success) {
       calls.push({
         position: [log.transactionIndex, log.logIndex],
@@ -300,7 +289,7 @@ export type RoleGrant = {
  * Parse a RoleGranted log.
  */
 function parseRoleGrant(log: Log): RoleGrant {
-  const event = ABI_OBJEKT.events.RoleGranted.decode(log);
+  const event = decodeLog(log, ABI_OBJEKT.events.RoleGranted);
 
   return {
     hash: log.transactionHash,
@@ -319,7 +308,7 @@ export type Upgrade = {
  * Parse an Upgraded log.
  */
 function parseUpgrade(log: Log): Upgrade {
-  const event = ABI_OBJEKT.events.Upgraded.decode(log);
+  const event = decodeLog(log, ABI_OBJEKT.events.Upgraded);
 
   return {
     hash: log.transactionHash,
