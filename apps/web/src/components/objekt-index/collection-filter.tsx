@@ -2,8 +2,7 @@ import FilterChip from "@/components/collection/filter-chip";
 import type { CosmoFilters, SetCosmoFilters } from "@/hooks/use-cosmo-filters";
 import { useFilterData } from "@/hooks/use-filter-data";
 import { m } from "@/i18n/messages";
-import { cn } from "@/lib/utils";
-import { IconCheck } from "@tabler/icons-react";
+import { useDeferredValue } from "react";
 import {
   Command,
   CommandEmpty,
@@ -56,28 +55,42 @@ export default function CollectionFilter(props: Props) {
     >
       <Command>
         <CommandInput placeholder={m.common_search_placeholder()} />
-        <CommandList>
-          <CommandEmpty>{m.filter_collections_none()}</CommandEmpty>
-          <CommandGroup>
-            {collections.map((collection) => (
-              <CommandItem
-                key={collection}
-                value={collection}
-                className="[content-visibility:auto]"
-                onSelect={handleSelect}
-              >
-                {collection}
-                <IconCheck
-                  className={cn(
-                    "ml-auto",
-                    value.includes(collection) ? "opacity-100" : "opacity-0",
-                  )}
-                />
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
+        <CollectionOptions collections={collections} selected={value} onSelect={handleSelect} />
       </Command>
     </FilterChip>
+  );
+}
+
+type CollectionOptionsProps = {
+  collections: string[];
+  selected: string[];
+  onSelect: (collection: string) => void;
+};
+
+/**
+ * Hundreds of rows, so they render just after the popover has opened. Until then a gap of the
+ * list's full height keeps the popover from resizing.
+ */
+function CollectionOptions({ collections, selected, onSelect }: CollectionOptionsProps) {
+  const mounted = useDeferredValue(true, false);
+  if (!mounted) return <div className="h-72" />;
+
+  return (
+    <CommandList>
+      <CommandEmpty>{m.filter_collections_none()}</CommandEmpty>
+      <CommandGroup>
+        {collections.map((collection) => (
+          <CommandItem
+            key={collection}
+            value={collection}
+            data-checked={selected.includes(collection)}
+            className="[content-visibility:auto]"
+            onSelect={onSelect}
+          >
+            {collection}
+          </CommandItem>
+        ))}
+      </CommandGroup>
+    </CommandList>
   );
 }

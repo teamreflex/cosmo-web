@@ -51,6 +51,7 @@ Output that differs between server and browser, such as the viewer's timezone or
 - Without that tight `<Suspense>`, `browser()` bails out to the nearest boundary above, which can drop a whole section from the server HTML.
 - Inline JSX uses TanStack Router's `<ClientOnly fallback>` (`components/lists/list-header.tsx`). Its children are still built on the server, so keep them cheap.
 - `useHydrated()` (`hooks/use-hydrated.ts`) is only for values that aren't JSX, such as a string a chart library draws (`components/gravity/timeline-chart.tsx`). It re-renders its whole component after hydration, so call it in the smallest one.
+- A context near the root never changes value as the page hydrates, because React then hydrates every `<Suspense>` under it in one blocking task that freezes a phone. Each component that needs such a value subscribes for itself (`useMediaQuery()` in `hooks/use-media-query.ts`, which is desktop on the server).
 - `browser()` bailouts go to `onBrowserBailout`, not `onError`, so they never reach Sentry.
 - Dialog and sheet contents never render on the server, because Base UI mounts portals in the browser, so they need no gate.
 - A component that reads a sibling DOM node on its first render (`components/portal.tsx`) keeps a `useEffect` + `setState` mount gate instead, because after a client navigation `useHydrated()` is already true before the target exists. Disable `react/set-state-in-effect` on that line.
@@ -76,7 +77,7 @@ The shell and every route file's loader ship to every page ([tanstack.md](tansta
 ## Client state
 
 - Filters and other shareable view state live in URL search params ([tanstack.md](tanstack.md#routes)).
-- Per-page context lives in `providers/` (binder viewer, metadata dialog, theme, media query).
+- Per-page context lives in `providers/` (binder viewer, metadata dialog, theme).
 - A profile's target account, pins and locks are read from their queries through `hooks/use-profile.ts`. Its hooks take the query options from the `/@{$username}` layout's route context, so they throw anywhere else.
 - `src/store.ts` is the one zustand store, for recent user searches.
 

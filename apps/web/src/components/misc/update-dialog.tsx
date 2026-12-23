@@ -55,25 +55,7 @@ export default function UpdateDialog() {
         </AlertDialogHeader>
 
         <div className="flex flex-col gap-2 text-sm">
-          <Accordion>
-            {updates.map((update) => (
-              <AccordionItem key={update.date} value={update.date}>
-                <AccordionTrigger>
-                  {new Intl.DateTimeFormat(getLocale(), {
-                    dateStyle: "long",
-                    timeZone: "UTC",
-                  }).format(new Date(update.date))}
-                </AccordionTrigger>
-                <AccordionContent>
-                  <ul className="list-inside list-disc">
-                    {update.changes.map((change, i) => (
-                      <li key={i}>{change}</li>
-                    ))}
-                  </ul>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          <UpdateList />
         </div>
         <AlertDialogFooter className="sm:justify-between">
           <Button
@@ -89,6 +71,34 @@ export default function UpdateDialog() {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+/**
+ * Every update by date. Its own component so the dates are only formatted once the dialog opens,
+ * rather than on every page load.
+ */
+function UpdateList() {
+  return (
+    <Accordion>
+      {updates.map((update) => (
+        <AccordionItem key={update.date} value={update.date}>
+          <AccordionTrigger>
+            {new Intl.DateTimeFormat(getLocale(), {
+              dateStyle: "long",
+              timeZone: "UTC",
+            }).format(new Date(update.date))}
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="list-inside list-disc">
+              {update.changes.map((change, i) => (
+                <li key={i}>{change}</li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
   );
 }
 

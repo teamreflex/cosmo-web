@@ -1,3 +1,4 @@
+import { env } from "@/lib/env/client";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 
@@ -7,7 +8,7 @@ type Props = {
 
 export default function Logo({ className }: Props) {
   return (
-    <Link to="/" className={cn("h-full", className)}>
+    <Link to="/" aria-label={env.VITE_APP_NAME} className={cn("h-full", className)}>
       <LogoSVG />
     </Link>
   );
@@ -86,11 +87,11 @@ export function LogoSVG({ className, colors = "theme" }: LogoSVGProps) {
           <style>
             {`
               @keyframes blink {
-                0%, 100% { 
+                0%, 100% {
                   height: 65px;
                   y: 418px;
                 }
-                50% { 
+                50% {
                   height: 0px;
                   y: 450px;
                 }

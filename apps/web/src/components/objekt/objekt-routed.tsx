@@ -1,6 +1,6 @@
 import { useActiveObjekt } from "@/hooks/use-active-objekt";
 import { useObjektSerial } from "@/hooks/use-objekt-serial";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import MetadataSheet from "./metadata-sheet";
 
 /**
@@ -8,7 +8,9 @@ import MetadataSheet from "./metadata-sheet";
  * so opening animates, and keeps showing the last objekt while it slides away.
  */
 export default function RoutedExpandableObjekt() {
-  const { activeObjekt, setActiveObjekt } = useActiveObjekt();
+  const { activeObjekt: routedObjekt, setActiveObjekt } = useActiveObjekt();
+  // the tap on a card paints before the sheet renders, which is slow on phones
+  const activeObjekt = useDeferredValue(routedObjekt);
   const { reset } = useObjektSerial();
   const [slug, setSlug] = useState(activeObjekt);
   if (activeObjekt !== undefined && activeObjekt !== slug) {
