@@ -525,10 +525,11 @@ describe("what stops every claim", () => {
     expect(listingStop(pool(free, free), unit(1), true)).toBe("blocked");
   });
 
-  test("objekts that left the pool count for nothing", () => {
-    expect(listingStop(pool(free, { kind: "traded", at: new Date(0) }), unit(2), false)).toBe(
-      "blocked",
-    );
+  test("a pool too small because objekts left in a live trade is busy, not blocked", () => {
+    const traded: PoolAvailability = { kind: "traded", at: new Date(0) };
+    expect(listingStop(pool(traded), unit(1), false)).toBe("busy");
+    expect(listingStop(pool(free, traded), unit(2), false)).toBe("busy");
+    expect(listingStop(pool(locked, traded), unit(1), false)).toBe("blocked");
   });
 
   // a buy listing has no pool, so only the units its trades hold count
