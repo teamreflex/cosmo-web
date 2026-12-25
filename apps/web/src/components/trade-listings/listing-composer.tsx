@@ -924,6 +924,7 @@ function ratioNote({
     };
   }
   const makes = Math.floor(offered / unitSize);
+  const held = { text: m.listing_composer_ratio_held({ offered }), short: false };
   if (split !== null) {
     const needed = perTrade * split.trades;
     if (split.trades > makes) {
@@ -937,6 +938,8 @@ function ratioNote({
         short: true,
       };
     }
+    // the one trade left takes every objekt, so there is nothing to choose
+    if (unitSize === offered) return held;
     const done =
       needed === 1
         ? m.listing_composer_ratio_done_one({ offered })
@@ -964,9 +967,7 @@ function ratioNote({
         }
       : { text: m.listing_composer_ratio_options(), short: false };
   }
-  if (unitSize === offered) {
-    return { text: m.listing_composer_ratio_held({ offered }), short: false };
-  }
+  if (unitSize === offered) return held;
   switch (want.kind) {
     case "offers":
       return {
