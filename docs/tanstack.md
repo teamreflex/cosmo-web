@@ -137,7 +137,7 @@ A prefetch only helps when the component subscribes with exactly the key the loa
   |     -> invalidateQueries({ queryKey: the query holding it })
   |        router.invalidate() as well when a loader returns it directly
   |
-  +- who is signed in (email sign-in, sign-out, account deletion)
+  +- who is signed in (email sign-in or sign-up, sign-out, account deletion)
   |     -> removeViewerQueries(queryClient)
   |        invalidate or zero currentAccountQuery, then router.invalidate()
   |        (OAuth sign-in reloads the page instead)

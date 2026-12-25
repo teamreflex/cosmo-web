@@ -1,3 +1,4 @@
+import { useFinishSignIn } from "@/hooks/use-finish-sign-in";
 import { m } from "@/i18n/messages";
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
@@ -15,10 +16,13 @@ import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 
 type Props = {
+  callbackURL?: string;
   onCancel: () => void;
+  onSuccess: () => void;
 };
 
-export default function SignUp({ onCancel }: Props) {
+export default function SignUp({ callbackURL, onCancel, onSuccess }: Props) {
+  const finishSignIn = useFinishSignIn();
   const placeholder = useMemo(() => randomHandle(), []);
   const mutation = useMutation({
     mutationFn: async (data: z.infer<typeof signUpSchema>) => {
@@ -47,8 +51,12 @@ export default function SignUp({ onCancel }: Props) {
 
   function handleSubmit(data: z.infer<typeof signUpSchema>) {
     mutation.mutate(data, {
-      onSuccess: () => {
+      onSuccess: async () => {
         track("sign-up");
+        // a toast, because the dialog closes once the account is in
+        toast.success(m.auth_verification_email_sent());
+        await finishSignIn(callbackURL);
+        onSuccess();
       },
       onError: (error) => {
         toast.error(formatError(error));
@@ -60,7 +68,6 @@ export default function SignUp({ onCancel }: Props) {
     return (
       <div className="flex flex-col items-center gap-2">
         <IconCircleCheck className="h-10 w-10" />
-        <p className="text-sm font-semibold">{m.auth_verification_email_sent()}</p>
         <p className="text-sm font-semibold">{m.auth_signing_in()}</p>
       </div>
     );

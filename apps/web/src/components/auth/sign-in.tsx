@@ -27,7 +27,7 @@ type Props = {
    */
   trigger?: ReactElement;
   /**
-   * The path signing in returns to. Defaults to the home page.
+   * The path signing in or up returns to. Defaults to the home page.
    */
   callbackURL?: string;
 };
@@ -78,7 +78,13 @@ export default function SignIn({
                   />
                 );
               case "sign-up":
-                return <SignUp onCancel={() => setState("sign-in")} />;
+                return (
+                  <SignUp
+                    callbackURL={callbackURL}
+                    onCancel={() => setState("sign-in")}
+                    onSuccess={() => setOpen(false)}
+                  />
+                );
               case "forgot-password":
                 return <ForgotPassword onCancel={() => setState("sign-in")} />;
               default:
