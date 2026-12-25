@@ -129,7 +129,7 @@ type Response = {
 
 - `images` URLs point at Apollo's CDN once an image is mirrored, and at COSMO's until then.
 - `copies.total` is every copy minted, `inSpin` the ones the spin account holds, and `transferable` the transferable ones outside it.
-- `lastTransferAt` is the latest transfer of any copy, mints and spins included.
+- `lastTransferAt` is the latest transfer of any copy, mints and spins included. It is cached for 15 minutes, so it can miss a transfer newer than that.
 - `data` is absent when Apollo has no description or event for the collection.
 - `priceStats` comes from Apollo's marketplace listings and is recomputed every four hours. It is `null` when nobody lists the collection.
 
