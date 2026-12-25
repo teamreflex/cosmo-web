@@ -256,7 +256,14 @@ export default function EventForm({ onImageSelect, onImageClear }: EventFormProp
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor="twitterUrl">{m.admin_event_twitter_url()}</FieldLabel>
-            <Input id="twitterUrl" type="url" placeholder="https://x.com/..." {...field} />
+            <Input
+              id="twitterUrl"
+              type="url"
+              placeholder="https://x.com/..."
+              {...field}
+              value={field.value ?? ""}
+              onChange={(e) => field.onChange(e.target.value || null)}
+            />
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}
@@ -269,7 +276,14 @@ export default function EventForm({ onImageSelect, onImageClear }: EventFormProp
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor="discordUrl">{m.admin_event_discord_url()}</FieldLabel>
-            <Input id="discordUrl" type="url" placeholder="https://discord.gg/..." {...field} />
+            <Input
+              id="discordUrl"
+              type="url"
+              placeholder="https://discord.gg/..."
+              {...field}
+              value={field.value ?? ""}
+              onChange={(e) => field.onChange(e.target.value || null)}
+            />
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}

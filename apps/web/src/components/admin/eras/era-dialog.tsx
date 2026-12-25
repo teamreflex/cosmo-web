@@ -113,12 +113,12 @@ export default function EraDialog({ era, children }: Props) {
   function handleAlbumSelect(album: SpotifyAlbum) {
     setSelectedAlbum(album);
     form.setValue("spotifyAlbumId", album.id);
-    form.setValue("spotifyAlbumArt", album.images[0]?.url);
+    form.setValue("spotifyAlbumArt", album.images[0]?.url ?? null);
     form.setValue("name", album.name);
     const slug = slugify(album.name);
     form.setValue("slug", slug);
     selectedImageRef.current = null;
-    form.setValue("imageUrl", undefined);
+    form.setValue("imageUrl", null);
     setCurrentImageUrl(undefined);
 
     // Try to match album artist to available artists
@@ -133,8 +133,8 @@ export default function EraDialog({ era, children }: Props) {
 
   function handleAlbumClear() {
     setSelectedAlbum(null);
-    form.setValue("spotifyAlbumId", undefined);
-    form.setValue("spotifyAlbumArt", undefined);
+    form.setValue("spotifyAlbumId", null);
+    form.setValue("spotifyAlbumArt", null);
   }
 
   function handleImageSelect(file: File | null) {
@@ -143,7 +143,7 @@ export default function EraDialog({ era, children }: Props) {
 
   function handleImageClear() {
     selectedImageRef.current = null;
-    form.setValue("imageUrl", undefined);
+    form.setValue("imageUrl", null);
     setCurrentImageUrl(undefined);
   }
 
