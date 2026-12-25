@@ -2836,7 +2836,7 @@
       }
     }
   ],
-  "listing_composer_live_trade_left_out": "A trade under way doesn't bring everything each trade now needs. It won't count, so you may end up with extra.",
+  "listing_composer_live_trade_left_out": "A trade under way was agreed before you changed the terms. You'll still get its objekts, but the listing keeps asking for the full amount, so you may end up with more than you need.",
   "listing_composer_choice_help_each": "one of each, whichever comes first",
   "listing_composer_reason_choice_need": "Each “Any of” row can need at most one of each collection.",
   "listing_composer_ratio_each": "Each trade is {#b}{give}{/b} of the objekts you're offering for {#b}{get}{/b} of what you're looking for.",

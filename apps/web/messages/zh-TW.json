@@ -2776,7 +2776,7 @@
       }
     }
   ],
-  "listing_composer_live_trade_left_out": "有一筆進行中的交換沒有給齊現在每次交換所需的全部。它不會計入，因此你可能會多收到一些。",
+  "listing_composer_live_trade_left_out": "有進行中的交換是在你修改條件之前成立的。你仍會收到其中的 Objekt，但刊登徵求的數量不會減少，因此你收到的可能比需要的多。",
   "listing_composer_choice_help_each": "每款一張，先到先得",
   "listing_composer_reason_choice_need": "每個「任選」列對每個卡款最多只能需要一張。",
   "listing_composer_ratio_each": "每次交換是你提供的 Objekt 中的 {#b}{give}{/b} 張，換你想要的 {#b}{get}{/b} 張。",

@@ -2845,7 +2845,7 @@
       }
     }
   ],
-  "listing_composer_live_trade_left_out": "Un échange en cours n'apporte pas tout ce que chaque échange demande maintenant. Il ne comptera pas, et vous pourriez en recevoir en trop.",
+  "listing_composer_live_trade_left_out": "Un échange en cours a été conclu avant que vous ne changiez les conditions. Vous recevrez quand même ses objekts, mais l'annonce continuera de tout demander : vous pourriez en recevoir plus qu'il ne vous en faut.",
   "listing_composer_choice_help_each": "un de chaque, dans l'ordre où ils arrivent",
   "listing_composer_reason_choice_need": "Chaque ligne « Au choix » peut demander au plus un de chaque collection.",
   "listing_composer_ratio_each": "Chaque échange, c'est {#b}{give}{/b} des objekts que vous proposez contre {#b}{get}{/b} de ce que vous recherchez.",

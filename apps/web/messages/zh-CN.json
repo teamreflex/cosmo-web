@@ -2776,7 +2776,7 @@
       }
     }
   ],
-  "listing_composer_live_trade_left_out": "有一笔进行中的交换没有给齐现在每次交换所需的全部。它不会计入，因此你可能会多收到一些。",
+  "listing_composer_live_trade_left_out": "有进行中的交换是在你修改条件之前达成的。你仍会收到其中的 Objekt，但挂单要的数量不会减少，因此你收到的可能比需要的多。",
   "listing_composer_choice_help_each": "每款一张，先到先得",
   "listing_composer_reason_choice_need": "每个“任选”行对每个卡款最多只能需要一张。",
   "listing_composer_ratio_each": "每次交换是你提供的 Objekt 中的 {#b}{give}{/b} 张，换你想要的 {#b}{get}{/b} 张。",
