@@ -197,12 +197,17 @@ describe("calendarDateSchema", () => {
     ["the last value read as seconds", "9999999999", 9999999999000],
     ["the first value read as milliseconds", "10000000000", 10000000000],
     ["seconds with a fraction", "1731571200.5", 1731571200500],
+    ["the last millisecond of the year 9999", "253402300799999", 253402300799999],
   ])("reads %s", (_, now, expected) => {
     expect(calendarDateSchema.parse(now).getTime()).toBe(expected);
   });
 
-  it("refuses 0", () => {
-    expect(calendarDateSchema.safeParse("0").success).toBe(false);
+  it.each([
+    ["0", "0"],
+    ["the first millisecond of the year 10000", "253402300800000"],
+    ["microseconds", "1766600000000000"],
+  ])("refuses %s", (_, now) => {
+    expect(calendarDateSchema.safeParse(now).success).toBe(false);
   });
 });
 
