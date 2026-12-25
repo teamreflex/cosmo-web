@@ -1,6 +1,10 @@
 import { $checkAccountDeletion } from "@/lib/functions/account";
 import { $checkCosmoUnlink } from "@/lib/functions/auth";
+import { isExpectedError } from "@/lib/universal/errors/expected";
 import { queryOptions } from "@tanstack/react-query";
+
+// a refusal is the answer, so only a genuine failure is tried again
+const retryFailure = (failures: number, error: Error) => failures < 3 && !isExpectedError(error);
 
 /**
  * Whether the viewer may delete their account, and how they confirm it. The
@@ -11,6 +15,7 @@ import { queryOptions } from "@tanstack/react-query";
 export const accountDeletionQuery = queryOptions({
   queryKey: ["account-deletion"],
   queryFn: ({ signal }) => $checkAccountDeletion({ signal }),
+  retry: retryFailure,
   staleTime: 0,
   gcTime: 0,
 });
@@ -26,6 +31,7 @@ export const cosmoUnlinkQuery = (address: string) =>
   queryOptions({
     queryKey: [...cosmoUnlinkKey, address],
     queryFn: ({ signal }) => $checkCosmoUnlink({ data: { address }, signal }),
+    retry: retryFailure,
     staleTime: 0,
     gcTime: 0,
   });
