@@ -4,7 +4,10 @@ import { staffMiddleware } from "@/lib/server/middlewares";
 import { generateCollectionMediaKey, getPresignedUploadUrl, r2 } from "@/lib/server/r2.server";
 import { getRequestSignal } from "@/lib/server/request.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
-import { updateCollectionSchema } from "@/lib/universal/schema/collections";
+import {
+  updateCollectionColorsSchema,
+  updateCollectionSchema,
+} from "@/lib/universal/schema/collections";
 import { CosmoDecodeError } from "@apollo/cosmo/errors";
 import { runCosmo } from "@apollo/cosmo/runtime";
 import { fetchMetadataV3 } from "@apollo/cosmo/server/metadata";
@@ -14,7 +17,7 @@ import { isSourceFailure } from "@apollo/image/errors";
 import { runImage } from "@apollo/image/runtime";
 import { mirrorObjektImage } from "@apollo/image/server";
 import { createServerFn } from "@tanstack/react-start";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import * as z from "zod";
 
 const MAX_MEDIA_SIZE = 50 * 1024 * 1024; // 50MB
@@ -29,7 +32,8 @@ export const $fetchLatestCollections = createServerFn({ method: "GET" })
   .validator(z.object({ page: z.number().int().min(0) }))
   .handler(async ({ data }) => {
     const rows = await indexer.query.collections.findMany({
-      orderBy: { createdAt: "desc" },
+      // a group is minted at the same instant, so the slug keeps its order and the pages stable
+      orderBy: { createdAt: "desc", slug: "asc" },
       limit: LATEST_PER_PAGE,
       offset: data.page * LATEST_PER_PAGE,
     });
@@ -142,6 +146,20 @@ export const $updateCollection = createServerFn({ method: "POST" })
     }
 
     return updated;
+  });
+
+/**
+ * Set one color on many collections, in a single statement so either all of them change or none do.
+ */
+export const $updateCollectionColors = createServerFn({ method: "POST" })
+  .middleware([staffMiddleware({ site: ["manage"] })])
+  .validator(updateCollectionColorsSchema)
+  .handler(async ({ data }) => {
+    return indexer
+      .update(collections)
+      .set({ [data.field]: data.color })
+      .where(inArray(collections.id, data.ids))
+      .returning();
   });
 
 /**

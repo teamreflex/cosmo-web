@@ -1592,6 +1592,23 @@
   "admin_latest_collections": "최신 컬렉션",
   "admin_latest_prev": "이전 페이지",
   "admin_latest_next": "다음 페이지",
+  "admin_latest_select_page": "페이지 선택",
+  "admin_collection_select": "{collectionId} 선택",
+  "admin_collection_colors_field": "항목",
+  "admin_collection_colors_color": "색상",
+  "admin_collection_colors_copy": "열려 있는 컬렉션의 색상 복사",
+  "admin_collection_colors_apply": "적용",
+  "admin_collection_colors_pending": "적용 예정 변경 사항",
+  "admin_collection_colors_pending_empty": "적용할 변경 사항이 없습니다",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "컬렉션 {count}개가 업데이트되었습니다"
+      }
+    }
+  ],
   "admin_collection_section_identity": "기본 정보",
   "admin_collection_section_appearance": "외형",
   "admin_collection_section_attributes": "속성",

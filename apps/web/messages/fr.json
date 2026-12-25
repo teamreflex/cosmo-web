@@ -1632,6 +1632,24 @@
   "admin_latest_collections": "Dernières collections",
   "admin_latest_prev": "Page précédente",
   "admin_latest_next": "Page suivante",
+  "admin_latest_select_page": "Sélectionner la page",
+  "admin_collection_select": "Sélectionner {collectionId}",
+  "admin_collection_colors_field": "Champ",
+  "admin_collection_colors_color": "Couleur",
+  "admin_collection_colors_copy": "Copier la couleur de la collection ouverte",
+  "admin_collection_colors_apply": "Appliquer",
+  "admin_collection_colors_pending": "Modifications en attente",
+  "admin_collection_colors_pending_empty": "Aucune modification en attente",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} collection mise à jour",
+        "countPlural=other": "{count} collections mises à jour"
+      }
+    }
+  ],
   "admin_collection_section_identity": "Identité",
   "admin_collection_section_appearance": "Apparence",
   "admin_collection_section_attributes": "Attributs",

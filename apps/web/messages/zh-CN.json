@@ -1594,6 +1594,23 @@
   "admin_latest_collections": "最新卡款",
   "admin_latest_prev": "上一页",
   "admin_latest_next": "下一页",
+  "admin_latest_select_page": "选择本页",
+  "admin_collection_select": "选择 {collectionId}",
+  "admin_collection_colors_field": "字段",
+  "admin_collection_colors_color": "颜色",
+  "admin_collection_colors_copy": "复制已打开卡款的颜色",
+  "admin_collection_colors_apply": "应用",
+  "admin_collection_colors_pending": "待应用的更改",
+  "admin_collection_colors_pending_empty": "没有待应用的更改",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已更新 {count} 个卡款"
+      }
+    }
+  ],
   "admin_collection_section_identity": "基本信息",
   "admin_collection_section_appearance": "外观",
   "admin_collection_section_attributes": "属性",

@@ -1594,6 +1594,23 @@
   "admin_latest_collections": "最新卡款",
   "admin_latest_prev": "上一頁",
   "admin_latest_next": "下一頁",
+  "admin_latest_select_page": "選取本頁",
+  "admin_collection_select": "選取 {collectionId}",
+  "admin_collection_colors_field": "欄位",
+  "admin_collection_colors_color": "顏色",
+  "admin_collection_colors_copy": "複製已開啟卡款的顏色",
+  "admin_collection_colors_apply": "套用",
+  "admin_collection_colors_pending": "待套用的變更",
+  "admin_collection_colors_pending_empty": "沒有待套用的變更",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已更新 {count} 個卡款"
+      }
+    }
+  ],
   "admin_collection_section_identity": "基本資訊",
   "admin_collection_section_appearance": "外觀",
   "admin_collection_section_attributes": "屬性",

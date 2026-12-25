@@ -11,13 +11,17 @@ import { Switch } from "@/components/ui/switch";
 import { useArtists } from "@/hooks/use-artists";
 import { m } from "@/i18n/messages";
 import { filterDataQuery } from "@/lib/queries/core";
-import type { UpdateCollectionInput } from "@/lib/universal/schema/collections";
+import type {
+  CollectionColorField,
+  UpdateCollectionInput,
+} from "@/lib/universal/schema/collections";
 import { cn } from "@/lib/utils";
 import { validOnlineTypes } from "@apollo/cosmo/types/common";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import CollectionMediaUpload from "./collection-media-upload";
+import ColorSwatch from "./color-swatch";
 
 type Props = {
   currentMedia: string | null;
@@ -365,43 +369,32 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-// Hex/color field: a native color swatch paired with a free-text input so
-// non-hex legacy values (rgb(), bare hex) remain visible and editable.
-function ColorField({
-  name,
-  label,
-}: {
-  name: "textColor" | "backgroundColor" | "accentColor";
-  label: string;
-}) {
+/**
+ * A native color swatch paired with a free-text input, so non-hex legacy values (rgb(), bare hex)
+ * remain visible and editable.
+ */
+function ColorField({ name, label }: { name: CollectionColorField; label: string }) {
   const form = useFormContext<UpdateCollectionInput>();
 
   return (
     <Controller
       control={form.control}
       name={name}
-      render={({ field, fieldState }) => {
-        const swatch = /^#[0-9a-fA-F]{6}$/.test(field.value) ? field.value : "#000000";
-        return (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={name}>{label}</FieldLabel>
-            <div className="flex gap-2">
-              <input
-                type="color"
-                aria-label={label}
-                value={swatch}
-                onChange={(e) => field.onChange(e.target.value)}
-                className={cn(
-                  "h-9 w-10 shrink-0 rounded-sm border border-border bg-background",
-                  fieldState.isDirty && "border-cosmo",
-                )}
-              />
-              <Input id={name} className={cn(fieldState.isDirty && "border-cosmo")} {...field} />
-            </div>
-            <FieldError errors={[fieldState.error]} />
-          </Field>
-        );
-      }}
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <div className="flex gap-2">
+            <ColorSwatch
+              aria-label={label}
+              value={field.value}
+              onChange={field.onChange}
+              className={cn(fieldState.isDirty && "border-cosmo")}
+            />
+            <Input id={name} className={cn(fieldState.isDirty && "border-cosmo")} {...field} />
+          </div>
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
     />
   );
 }

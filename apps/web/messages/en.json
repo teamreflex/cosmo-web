@@ -1623,6 +1623,24 @@
   "admin_latest_collections": "Latest Collections",
   "admin_latest_prev": "Previous page",
   "admin_latest_next": "Next page",
+  "admin_latest_select_page": "Select page",
+  "admin_collection_select": "Select {collectionId}",
+  "admin_collection_colors_field": "Field",
+  "admin_collection_colors_color": "Color",
+  "admin_collection_colors_copy": "Copy the color from the open collection",
+  "admin_collection_colors_apply": "Apply",
+  "admin_collection_colors_pending": "Pending changes",
+  "admin_collection_colors_pending_empty": "No pending changes",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} collection updated",
+        "countPlural=other": "{count} collections updated"
+      }
+    }
+  ],
   "admin_collection_section_identity": "Identity",
   "admin_collection_section_appearance": "Appearance",
   "admin_collection_section_attributes": "Attributes",

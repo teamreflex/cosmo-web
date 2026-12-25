@@ -1592,6 +1592,23 @@
   "admin_latest_collections": "最新コレクション",
   "admin_latest_prev": "前のページ",
   "admin_latest_next": "次のページ",
+  "admin_latest_select_page": "ページを選択",
+  "admin_collection_select": "{collectionId}を選択",
+  "admin_collection_colors_field": "項目",
+  "admin_collection_colors_color": "色",
+  "admin_collection_colors_copy": "開いているコレクションの色をコピー",
+  "admin_collection_colors_apply": "適用",
+  "admin_collection_colors_pending": "適用前の変更",
+  "admin_collection_colors_pending_empty": "適用前の変更はありません",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "{count}件のコレクションを更新しました"
+      }
+    }
+  ],
   "admin_collection_section_identity": "基本情報",
   "admin_collection_section_appearance": "外観",
   "admin_collection_section_attributes": "属性",
