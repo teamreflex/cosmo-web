@@ -65,6 +65,8 @@ export const banUserSchema = z.object({
     .min(1, { error: () => m.admin_ban_reason_required() })
     .max(500, "Reason cannot be longer than 500 characters"),
   length: z.literal(banLengthOptions.map((option) => option.value)),
+  // whether to remove the reported message first, where the dialog offers to
+  removeMessage: z.boolean(),
 });
 
 export type BanUser = z.infer<typeof banUserSchema>;

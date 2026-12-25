@@ -83,6 +83,9 @@ Message reports are created only through chat. The flow is drawn in [`apps/chat/
 - The copy has no foreign key to the message, trade or sender, so it outlives staff removal, chat retention and account deletion.
 - The web app never reads message text. The report page fetches the decrypted copy from chat's `ReportedMessage` (`report: read`).
 - An open message report also lets staff with `trade: read-chat` read that trade's chat, and write to and remove from it ([`apps/chat/README.md`](../apps/chat/README.md#who-may-do-what)).
+- The Ban dialog on an open message report offers to remove the message too, for viewers with `trade: remove-message` while chat is configured. It starts ticked, because the ban resolves the report and chat removes nothing without an open one.
+- The browser calls chat's `Remove`, then the ban's server function, because the two can't share a transaction. A failed removal stops the ban. After a failed ban the message stays removed and the report stays open, so trying again only bans; `Remove` also succeeds on a message that is already gone.
+- `ban-user-dialog.tsx` reaches chat only through the lazy `remove-message-field.tsx`, so chat's client and Effect download only with a message report.
 
 ### Feedback reports
 

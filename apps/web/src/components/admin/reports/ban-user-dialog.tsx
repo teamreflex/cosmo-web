@@ -18,13 +18,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { useHasPermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
-import { formatError } from "@/lib/client/errors";
+import { formatError, LocalizedError } from "@/lib/client/errors";
 import { banLengthLabel, reportOwed, reportTitle } from "@/lib/client/reports";
 import { env } from "@/lib/env/client";
 import { $banFromMarket } from "@/lib/functions/market-ban";
 import { $banUser } from "@/lib/functions/staff-users";
+import { lazyWithPreload } from "@/lib/lazy";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
 import { banLengthOptions, isReportOpen } from "@/lib/universal/reports";
 import type { AdminReportDetail, BanScope, ReportTargetUser } from "@/lib/universal/reports";
@@ -34,9 +37,13 @@ import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconLoader2 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
+import { Suspense, useId, useRef } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import type { RemoveMessage } from "./remove-message-field";
+
+// chat's client and Effect download only with a message report
+const RemoveMessageField = lazyWithPreload(() => import("./remove-message-field"));
 
 type Props = {
   open: boolean;
@@ -72,22 +79,50 @@ const scopeOptions = {
  * Bans a reported user, or a party to a dispute, from the market or the whole app.
  * The ban carries the report's id, so the server links it to this report, open or closed, and,
  * unless it is a dispute, resolves every open report on its target.
+ * From an open message report it can also remove the message, which goes first because chat only
+ * removes one under an open report. If that fails nobody is banned; if the ban then fails, the
+ * message is already gone and trying again only bans.
  */
 export default function BanUserDialog({ open, onOpenChange, report, user, scopes }: Props) {
   const scopeId = useId();
   const reasonId = useId();
   const lengthId = useId();
   const queryClient = useQueryClient();
+  const hasPermission = useHasPermission();
+  const removeMessage = useRef<RemoveMessage>(null);
 
   const form = useForm({
     resolver: standardSchemaResolver(banUserSchema),
-    defaultValues: { scope: scopes[0] ?? "market", reason: "", length: "7d" } satisfies BanUser,
+    defaultValues: {
+      scope: scopes[0] ?? "market",
+      reason: "",
+      length: "7d",
+      removeMessage: true,
+    } satisfies BanUser,
   });
   const scope = useWatch({ control: form.control, name: "scope" });
 
+  const { target } = report;
+  const removable =
+    target.type === "message" &&
+    target.message?.removed === false &&
+    isReportOpen(report) &&
+    env.VITE_CHAT_URL !== undefined &&
+    hasPermission({ trade: ["remove-message"] })
+      ? target.message
+      : null;
+
   const mutation = useMutation({
-    mutationFn: (data: BanUser) =>
-      scopeOptions[data.scope].ban({
+    mutationFn: async (data: BanUser) => {
+      if (removable !== null && data.removeMessage) {
+        if (!(await removeMessage.current?.())) {
+          throw new LocalizedError(
+            m.admin_ban_message_not_removed({ username: staffUserText(user) }),
+          );
+        }
+        toast.success(m.admin_reports_message_removed_toast());
+      }
+      await scopeOptions[data.scope].ban({
         data: {
           userId: user.id,
           reason: data.reason,
@@ -95,15 +130,17 @@ export default function BanUserDialog({ open, onOpenChange, report, user, scopes
             banLengthOptions.find((option) => option.value === data.length)?.seconds ?? null,
           reportId: report.id,
         },
-      }),
-    onSuccess: async (_, { scope }) => {
+      });
+    },
+    onSuccess: (_, { scope }) => {
       toast.success(scopeOptions[scope].banned({ username: staffUserText(user) }));
       handleOpenChange(false);
-      await queryClient.invalidateQueries(adminReportsQueryFilter);
     },
     onError: (error) => {
       toast.error(formatError(error));
     },
+    // a failed ban can have removed the message, and a refused removal can mean the report closed
+    onSettled: () => queryClient.invalidateQueries(adminReportsQueryFilter),
   });
 
   function handleOpenChange(next: boolean) {
@@ -124,7 +161,7 @@ export default function BanUserDialog({ open, onOpenChange, report, user, scopes
     label: banLengthLabel(option.value),
   }));
   // a dispute closes when its trade is settled, whoever is banned
-  const dispute = report.target.type === "trade";
+  const dispute = target.type === "trade";
   const effects = [
     scopeOptions[scope].effect(),
     ...reportEffects(report),
@@ -234,6 +271,23 @@ export default function BanUserDialog({ open, onOpenChange, report, user, scopes
               </Field>
             )}
           />
+          {removable !== null && (
+            <Suspense fallback={<Skeleton className="h-10" />}>
+              <Controller
+                control={form.control}
+                name="removeMessage"
+                render={({ field }) => (
+                  <RemoveMessageField
+                    ref={removeMessage}
+                    messageId={removable.id}
+                    reportId={report.id}
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+            </Suspense>
+          )}
           <div className="flex flex-col gap-1.5 rounded-sm bg-secondary p-3">
             <span className="font-medium">{m.admin_ban_effects()}</span>
             <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
