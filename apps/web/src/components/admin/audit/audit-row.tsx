@@ -31,6 +31,8 @@ const actionTones = {
   "report:escalate": "text-foreground",
   "user:ban": "text-destructive",
   "user:unban": "text-destructive",
+  "user:market-ban": "text-destructive",
+  "user:market-unban": "text-destructive",
   "user:set-role": "text-destructive",
   "api-key:create": "text-destructive",
   "api-key:update": "text-destructive",

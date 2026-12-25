@@ -1,6 +1,9 @@
+import type { BanHistoryEntry } from "@/lib/universal/staff-audit";
 import type { StaffUser } from "@/lib/universal/staff-users";
 import type { TradeView } from "@/lib/universal/trades";
-import type { Role } from "@apollo/auth";
+import type { Permissions, Role } from "@apollo/auth";
+import type { MarketBan } from "@apollo/auth/market-ban";
+import { tradeSides } from "@apollo/database/web/types";
 import type {
   FeedbackRating,
   FeedbackRole,
@@ -72,35 +75,33 @@ export type AdminReportRow = {
 };
 
 /**
- * A reported user as staff see them. `ban` is null unless a ban is in force;
- * a null `until` is permanent. A `protected` account has a verified email on a protected domain, so
- * nobody can ban, unban or re-role it; only viewers who can ban are told,
- * and everyone else gets null.
+ * A reported user as staff see them. `ban`, from the whole app, and `marketBan` are null unless one
+ * is in force; a null `until` is permanent.
+ * A `protected` account has a verified email on a protected domain, so nobody can ban, unban or
+ * re-role it.
+ * Only viewers who can ban are told `protected` and `banHistory`; everyone else gets null.
  */
 export type ReportTargetUser = StaffUser & {
   id: string;
   role: Role;
   ban: { until: Date | null } | null;
+  marketBan: MarketBan | null;
+  banHistory: BanHistoryEntry[] | null;
   protected: boolean | null;
-  /** Accepted and disputed trades, which a ban leaves on hold for staff. */
+  /** Accepted and disputed trades, which a full ban leaves on hold for staff. */
   liveTradeCount: number;
 };
 
 /**
- * A disputed trade's party as staff see them, and whether a ban is in force
- * on them; null once their account is deleted.
- */
-export type ReportTradeParty = StaffUser & { banActive: boolean };
-
-/**
- * The trade a dispute is about. `current` says the report is still the
- * trade's dispute, which staff settle by completing, cancelling or extending
- * the trade.
+ * The trade a dispute is about, with both parties, either of whom staff can
+ * ban; a party is null once their account is deleted. `current` says the
+ * report is still the trade's dispute, which staff settle by completing,
+ * cancelling or extending the trade.
  */
 export type ReportTargetTrade = {
   view: TradeView;
-  from: ReportTradeParty | null;
-  to: ReportTradeParty | null;
+  from: ReportTargetUser | null;
+  to: ReportTargetUser | null;
   current: boolean;
 };
 
@@ -154,20 +155,25 @@ export type ReportOutcome =
       resolver: StaffUser | null;
     };
 
+export function isReportOpen({ status }: ReportOutcome) {
+  return status === "open" || status === "escalated";
+}
+
 /**
- * Who a ban from this report bans: the reported user, a reported message's
- * sender, or a reported rating's author.
+ * Whom staff can ban from this report: the reported user, a reported message's
+ * sender, a reported rating's author, or both parties to a disputed trade.
+ * Leaves out deleted accounts.
  */
-export function reportedUser(target: AdminReportDetailTarget) {
+export function reportedUsers(target: AdminReportDetailTarget): ReportTargetUser[] {
   switch (target.type) {
     case "user":
-      return target.user;
+      return target.user === null ? [] : [target.user];
     case "message":
-      return target.message?.sender ?? null;
+      return target.message?.sender ? [target.message.sender] : [];
     case "feedback":
-      return target.feedback?.author ?? null;
+      return target.feedback?.author ? [target.feedback.author] : [];
     case "trade":
-      return null;
+      return tradeSides.flatMap((side) => target.trade?.[side] ?? []);
   }
 }
 
@@ -181,6 +187,16 @@ export type AdminReportDetail = ReportOutcome & {
   otherOpenReportCount: number;
   target: AdminReportDetailTarget;
 };
+
+// what a ban shuts the user out of: starting trades, or the whole app
+export const banScopes = ["market", "full"] as const;
+export type BanScope = (typeof banScopes)[number];
+
+// what staff need to place or lift each kind of ban
+export const banPermissions = {
+  market: { user: ["market-ban"] },
+  full: { user: ["ban"] },
+} satisfies Record<BanScope, Permissions>;
 
 /**
  * The ban lengths staff pick from, as the admin plugin's `banExpiresIn`

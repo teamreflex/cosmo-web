@@ -139,6 +139,7 @@
   "auth_error_cosmo_required": "계속하려면 코스모 계정을 연결해 주세요.",
   "auth_error_cosmo_not_held": "해당 코스모 계정은 더 이상 {appName} 계정에 연결되어 있지 않습니다.",
   "auth_error_forbidden": "이 작업을 수행할 권한이 없습니다.",
+  "auth_error_market_banned": "마켓 이용이 정지되어 새 교환을 시작할 수 없습니다.",
   "auth_error_banned": "이 계정은 이용이 정지되었습니다.",
   "auth_error_ban_self": "자기 자신을 정지할 수 없습니다.",
   "auth_error_demote_self": "자신의 역할을 낮출 수 없습니다.",
@@ -1696,6 +1697,8 @@
   "admin_reports_reported_by": "신고자",
   "admin_reports_banned_until": "정지 기한",
   "admin_reports_banned_permanently": "영구 정지",
+  "admin_reports_market_banned_until": "마켓 정지 기한",
+  "admin_reports_market_banned_permanently": "마켓 영구 정지",
   "admin_reports_other_open": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1707,6 +1710,8 @@
   ],
   "admin_reports_unban": "정지 해제",
   "admin_reports_unbanned": "{username} 정지 해제됨",
+  "admin_reports_lift_market_ban": "마켓 정지 해제",
+  "admin_reports_market_ban_lifted": "{username} 마켓 정지 해제됨",
   "admin_reports_actions": "조치",
   "admin_reports_actions_no_ban": "조치 · 정지는 관리자만 가능",
   "admin_reports_actions_protected": "조치 · 보호된 계정은 정지할 수 없음",
@@ -1728,6 +1733,7 @@
   "admin_reports_trade_title": "교환 #{id}",
   "admin_reports_open_trade": "교환 열기",
   "admin_reports_party_banned": "정지됨",
+  "admin_reports_party_market_banned": "마켓 정지됨",
   "admin_dispute_settle": "이의 제기 처리",
   "admin_dispute_note": "양측에 남길 메모",
   "admin_dispute_note_description": "선택한 조치와 함께 교환 기록에 양측 모두에게 표시됩니다.",
@@ -1753,6 +1759,7 @@
   "admin_dispute_reminded": "{name}님에게 리마인더를 보냈습니다",
   "admin_dispute_reminded_no_email": "{name}님의 알림에 리마인더를 추가했습니다. 이메일 주소가 없어 이메일은 보내지 못했습니다.",
   "admin_dispute_report_actions": "신고",
+  "admin_dispute_ban_party": "{username} 정지",
   "admin_ban_title": "{#user}{username}{/user} 정지",
   "admin_ban_from_report": "신고 “{reason}” 기준.",
   "admin_ban_from_report_others": [
@@ -1764,15 +1771,25 @@
       }
     }
   ],
+  "admin_ban_scope": "정지 범위",
+  "admin_ban_scope_market": "마켓",
+  "admin_ban_scope_market_hint": "로그인 상태와 진행 중인 교환은 유지되지만 새 교환은 시작할 수 없습니다.",
+  "admin_ban_scope_full": "{appName} 전체",
+  "admin_ban_scope_full_hint": "로그아웃되며 다시 로그인할 수 없습니다.",
   "admin_ban_reason": "사유",
   "admin_ban_reason_hint": "이 사유는 스태프만 볼 수 있습니다. 사용자에게는 계정이 정지되었다는 사실만 표시됩니다.",
+  "admin_ban_reason_hint_market": "이 사유는 스태프만 볼 수 있습니다. 사용자에게는 마켓 이용이 정지되었다는 사실과 기한만 표시됩니다.",
   "admin_ban_reason_required": "정지 사유를 입력해 주세요.",
   "admin_ban_length": "기간",
   "admin_ban_length_7d": "7일",
   "admin_ban_length_30d": "30일",
   "admin_ban_length_permanent": "영구",
+  "admin_ban_remove_message": "메시지도 삭제",
+  "admin_ban_remove_message_hint": "정지하면 이 신고가 해결되어 이후에는 메시지를 삭제할 수 없습니다. 신고에는 별도의 사본이 남습니다.",
+  "admin_ban_message_not_removed": "메시지를 삭제하지 못해 {username}님을 정지하지 않았습니다. 다시 시도하거나 “메시지도 삭제”를 선택 해제하세요.",
   "admin_ban_effects": "수행되는 작업",
   "admin_ban_effect_sign_out": "모든 기기에서 로그아웃시키고 로그인을 차단합니다",
+  "admin_ban_effect_block_trades": "교환 글 등록, 제안 보내기, 교환 수락을 막습니다",
   "admin_ban_effect_resolve": "이 신고를 해결합니다",
   "admin_ban_effect_resolve_others": [
     {
@@ -1783,6 +1800,16 @@
       }
     }
   ],
+  "admin_ban_effect_resolve_open": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "이 사용자에 대해 처리 대기 중인 다른 신고 {count}건을 해결합니다"
+      }
+    }
+  ],
+  "admin_ban_effect_keep_dispute": "이 분쟁은 교환이 정리될 때까지 열어 둡니다",
   "admin_ban_effect_hold_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1792,9 +1819,24 @@
       }
     }
   ],
+  "admin_ban_effect_keep_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "진행 중인 교환 {count}건은 그대로 둡니다"
+      }
+    }
+  ],
   "admin_ban_effect_close_offers": "공개 중인 교환 글을 삭제하고 대기 중인 제안을 종료합니다",
   "admin_ban_effect_audit": "정지를 스태프 감사 기록에 남깁니다",
   "admin_ban_banned": "{username} 정지됨",
+  "admin_ban_banned_market": "{username} 마켓 정지됨",
+  "admin_ban_history": "정지 기록",
+  "admin_ban_history_full": "정지",
+  "admin_ban_history_full_lifted": "정지 해제",
+  "admin_ban_history_market": "마켓 정지",
+  "admin_ban_history_market_lifted": "마켓 정지 해제",
   "admin_market_nav": "마켓",
   "admin_market_title": "마켓 활동",
   "admin_market_view_label": "종류",
@@ -1875,6 +1917,8 @@
   "admin_audit_action_report_escalate": "신고를 관리자에게 전달",
   "admin_audit_action_user_ban": "사용자 정지",
   "admin_audit_action_user_unban": "사용자 정지 해제",
+  "admin_audit_action_user_market_ban": "사용자 마켓 정지",
+  "admin_audit_action_user_market_unban": "사용자 마켓 정지 해제",
   "admin_audit_action_user_set_role": "사용자 역할 변경",
   "admin_audit_action_api_key_create": "API 키 생성",
   "admin_audit_action_api_key_update": "API 키 수정",
@@ -1974,6 +2018,9 @@
   "filter_sort_mints_asc_sub": "희귀한 순 →",
   "filter_sort_mints_desc_sub": "많이 민팅된 순 →",
   "market_header": "마켓",
+  "market_ban_title": "마켓 이용이 정지되었습니다",
+  "market_ban_title_until": "{#time}{time}{/time}까지 마켓 이용이 정지되었습니다",
+  "market_ban_body": "교환 글을 올리거나 제안을 보내거나 교환을 수락할 수 없습니다. 이미 진행 중인 교환은 그대로 이어집니다.",
   "market_from": "최저",
   "filter_sort_floor_asc": "최저가: 낮은 순",
   "filter_sort_floor_desc": "최저가: 높은 순",

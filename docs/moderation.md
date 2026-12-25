@@ -39,14 +39,14 @@ One `reports` table holds every report. `target_type` says what was reported, an
 | `$resolveReport`, `$dismissReport`                          | user, message, feedback | that report; a trade report is refused `report_trade_dispute` |
 | staff complete, cancel or extend the trade (`actOnTrade()`) | trade                   | every open report on the trade resolved                       |
 | the parties agree to cancel the trade (`$agreeCancel`)      | trade                   | every open report on the trade resolved, with no resolver     |
-| `$banUser` from the report page                             | user, message, feedback | every open report on that report's target resolved            |
+| `$banUser` or `$banFromMarket` from the report page         | user, message, feedback | every open report on that report's target resolved            |
 | `$removeFeedback`                                           | feedback                | every open report on the rating resolved                      |
 | chat `Remove`                                               | message                 | nothing; staff resolve the report afterwards                  |
 
 - `resolved` and `dismissed` are final; nothing reopens a report. `reports_resolved_chk` ties `resolved_at` to those two statuses.
 - `transitionReport()` (`lib/server/reports.server.ts`) guards on the current status, so a staff member who loses a race gets `report_status_changed` instead of overwriting the other's decision.
 - A trade report closes only when its trade is settled, by staff or by the parties agreeing to cancel it, because closing it as a report would leave the trade frozen ([`trades/lifecycle.md`](trades/lifecycle.md#asking-to-cancel)). It can still be escalated.
-- A ban resolves only the reports on the one target it was started from: the user, the one message or the one rating. Reports on the user's other messages or ratings stay open, and a ban started from `/admin/accounts` resolves nothing. The ban itself is in [`auth.md`](auth.md#ban).
+- A ban resolves only the reports on the one target it was started from: the user, the one message or the one rating. Reports on the user's other messages or ratings stay open, and a ban started from `/admin/accounts` resolves nothing. A ban started from a dispute names it in the audit row and leaves it open. Both bans record this in `recordBan()`; the bans themselves are in [`auth.md`](auth.md#ban).
 - Every staff closing path writes one audit row per report it closes, in the same transaction. The parties' cancel writes none and leaves `resolved_by` null; the report page tells it from a deleted resolver by the trade's `both` canceller.
 
 ### Hidden from the staff member they concern
@@ -83,6 +83,9 @@ Message reports are created only through chat. The flow is drawn in [`apps/chat/
 - The copy has no foreign key to the message, trade or sender, so it outlives staff removal, chat retention and account deletion.
 - The web app never reads message text. The report page fetches the decrypted copy from chat's `ReportedMessage` (`report: read`).
 - An open message report also lets staff with `trade: read-chat` read that trade's chat, and write to and remove from it ([`apps/chat/README.md`](../apps/chat/README.md#who-may-do-what)).
+- The Ban dialog on an open message report offers to remove the message too, for viewers with `trade: remove-message` while chat is configured. It starts ticked, because the ban resolves the report and chat removes nothing without an open one.
+- The browser calls chat's `Remove`, then the ban's server function, because the two can't share a transaction. A failed removal stops the ban. After a failed ban the message stays removed and the report stays open, so trying again only bans; `Remove` also succeeds on a message that is already gone.
+- `ban-user-dialog.tsx` reaches chat only through the lazy `remove-message-field.tsx`, so chat's client and Effect download only with a message report.
 
 ### Feedback reports
 
@@ -99,18 +102,20 @@ Message reports are created only through chat. The flow is drawn in [`apps/chat/
 - The sidebar badge counts `open` reports only. Escalated reports show on their own tab.
 - Opening a report writes a `report:read` audit row. `reportDetailQuery()` never refetches on focus, so a visit logs once.
 - The detail shows how many other open reports share the target, since each reporter files their own.
-- A reported user shows their role, ban state, live trade count and `protected` flag. Only viewers who can ban see `protected` ([`auth.md`](auth.md#protected-accounts)).
+- A reported user, or either party to a dispute, carries their role, live trade count, the bans in force and, for viewers who can ban, their `protected` flag ([`auth.md`](auth.md#protected-accounts)) and ban history.
+- Bans show and are lifted under the reported user, message or rating, and under a dispute for each party (`user-bans.tsx`). The history is that user's ban rows in the audit log (`fetchBanHistory()`), so it covers full and market bans alike.
+- A closed report keeps its Ban buttons, because a ban closes the report it is placed from and staff would otherwise need another report on the user to swap it for the other kind.
 
 What each role sees in the action bar (`components/admin/reports/report-actions.tsx`):
 
-| Action                       | Shown when                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------- |
-| Ban (user, sender or author) | `user: ban`, the target isn't the viewer, isn't banned and isn't protected                   |
-| Escalate                     | `report: escalate` without `user: ban`, on an open report; admins ban instead                |
-| Resolve, Dismiss             | `report: resolve`, on an open or escalated report that isn't a trade report                  |
-| Complete, Cancel, Extend     | a current dispute; see [`trades/lifecycle.md`](trades/lifecycle.md)                          |
-| Remove message               | `trade: remove-message`, on an open or escalated message report whose message is still there |
-| Remove rating                | `feedback: remove`, on an open or escalated feedback report whose rating is still there      |
+| Action                                     | Shown when                                                                                                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ban (user, sender, author or either party) | `user: market-ban` or `user: ban`, on an open or closed report, for the scopes not in force on them; the target isn't the viewer and isn't protected |
+| Escalate                                   | `report: escalate` without `user: ban`, on an open report; admins ban instead                                                                        |
+| Resolve, Dismiss                           | `report: resolve`, on an open or escalated report that isn't a trade report                                                                          |
+| Complete, Cancel, Extend                   | a current dispute; see [`trades/lifecycle.md`](trades/lifecycle.md)                                                                                  |
+| Remove message                             | `trade: remove-message`, on an open or escalated message report whose message is still there                                                         |
+| Remove rating                              | `feedback: remove`, on an open or escalated feedback report whose rating is still there                                                              |
 
 ## Admin tools
 
@@ -177,7 +182,7 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
 1. Add the target to `reportTargetTypes` with a migration for the `report_target_type` enum.
 2. Add its reason list to `@apollo/database/web/types`, include it in `StoredReportReason` and label it in `lib/client/reports.ts`.
 3. Give it a filing path: a `createReportSchema` variant with a target check in `$createReport`, or its own entry point.
-4. Add its row and detail shapes to `AdminReportRowTarget` and `AdminReportDetailTarget`, then build them in `toRowTarget()` and `fetchDetailTarget()`. Add a case to `reportedUser()` if a ban from it bans someone.
+4. Add its row and detail shapes to `AdminReportRowTarget` and `AdminReportDetailTarget`, then build them in `toRowTarget()` and `fetchDetailTarget()`. Add a case to `reportedUsers()` if a ban from it bans someone.
 5. Hide it from the staff it concerns in `aboutStaff()`.
 6. Add it to `reportTargetTypeFilters` and render it in `components/admin/reports/report-target.tsx`.
 

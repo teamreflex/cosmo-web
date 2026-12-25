@@ -1,5 +1,5 @@
 import { m } from "@/i18n/messages";
-import { banLengthOptions, reportTargetTypeFilters } from "@/lib/universal/reports";
+import { banLengthOptions, banScopes, reportTargetTypeFilters } from "@/lib/universal/reports";
 import { feedbackReportReasons, reportReasons, reportStatuses } from "@apollo/database/web/types";
 import * as z from "zod";
 
@@ -58,12 +58,15 @@ export type ReportQueueInput = z.infer<typeof reportQueueSchema>;
  * `banLengthOptions`.
  */
 export const banUserSchema = z.object({
+  scope: z.enum(banScopes),
   reason: z
     .string()
     .trim()
     .min(1, { error: () => m.admin_ban_reason_required() })
     .max(500, "Reason cannot be longer than 500 characters"),
   length: z.literal(banLengthOptions.map((option) => option.value)),
+  // whether to remove the reported message first, where the dialog offers to
+  removeMessage: z.boolean(),
 });
 
 export type BanUser = z.infer<typeof banUserSchema>;

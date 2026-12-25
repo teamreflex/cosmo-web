@@ -1,3 +1,4 @@
+import { useMarketBan } from "@/hooks/use-market-ban";
 import { m } from "@/i18n/messages";
 import { currentAccountQuery } from "@/lib/queries/core";
 import { IconPlus } from "@tabler/icons-react";
@@ -11,11 +12,12 @@ import ListingComposer from "./listing-composer";
 
 /**
  * Opens the composer for a new listing. Posting needs an account with a
- * linked COSMO profile, so the same button signs in or links first. Phones
- * get an icon.
+ * linked COSMO profile, so the same button signs in or links first, and a
+ * market ban disables it. Phones get an icon.
  */
 export default function NewListingButton() {
   const { data: account } = useSuspenseQuery(currentAccountQuery);
+  const marketBan = useMarketBan();
   const href = useLocation({ select: (location) => location.href });
   const [open, setOpen] = useState(false);
   const button = (
@@ -38,6 +40,7 @@ export default function NewListingButton() {
         size="sm"
         aria-label={m.listing_composer_new()}
         className="max-md:size-9 max-md:px-0"
+        disabled={marketBan !== null}
         onClick={() => setOpen(true)}
       >
         <IconPlus />

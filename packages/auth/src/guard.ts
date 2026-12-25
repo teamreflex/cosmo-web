@@ -74,8 +74,15 @@ export function isProtectedAccount(
 }
 
 /**
- * Whether the account is protected, as `viewer` may learn it: only roles that
- * can ban are told, so nobody else can map out which accounts are protected.
+ * Whether the role can ban anyone, from the app or the market.
+ */
+export function canBanUsers(role: Role) {
+  return can(role, { user: ["ban"] }) || can(role, { user: ["market-ban"] });
+}
+
+/**
+ * Whether the account is protected, as `viewer` may learn it: only roles that can ban, from the app
+ * or the market, are told, so nobody else can map out which accounts are protected.
  * Null for everyone else.
  */
 export function protectionFor(
@@ -83,7 +90,7 @@ export function protectionFor(
   account: { email: string; emailVerified: boolean },
   domains: ReadonlySet<string>,
 ) {
-  return can(viewer, { user: ["ban"] }) ? isProtectedAccount(account, domains) : null;
+  return canBanUsers(viewer) ? isProtectedAccount(account, domains) : null;
 }
 
 /**
@@ -141,7 +148,7 @@ export function userChangeRefusal({
   return null;
 }
 
-type BanState = {
+export type BanState = {
   banned: boolean;
   banExpires: Date | null;
 };

@@ -45,7 +45,7 @@ Apollo matches people who want to swap objekts and records each swap, but never 
     |    received by its recipient in $confirmPayment)
     +-- a party cancels, nothing sent or arrived yet ------------> cancelled
     +-- one party asks to cancel, the other agrees -------------> cancelled
-    +-- a party opens a dispute, or a party is banned -----------> disputed
+    +-- a party opens a dispute, or is banned from the app ------> disputed
     +-- trade-timers: deadline_at <= the drain's watermark
     |     nothing done (no token arrived, no payment confirmed
     |     or marked paid by its payer) ---------------------------> timed_out

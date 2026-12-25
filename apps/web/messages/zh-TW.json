@@ -139,6 +139,7 @@
   "auth_error_cosmo_required": "請先連結你的 COSMO 帳號再繼續。",
   "auth_error_cosmo_not_held": "該 COSMO 帳號已不再連結你的 {appName} 帳號。",
   "auth_error_forbidden": "你沒有權限執行此動作。",
+  "auth_error_market_banned": "你已被停止使用市集，無法發起新的交換。",
   "auth_error_banned": "此帳號已被停權。",
   "auth_error_ban_self": "你無法將自己停權。",
   "auth_error_demote_self": "你無法降低自己的角色。",
@@ -1698,6 +1699,8 @@
   "admin_reports_reported_by": "檢舉者",
   "admin_reports_banned_until": "停權至",
   "admin_reports_banned_permanently": "已永久停權",
+  "admin_reports_market_banned_until": "市集停權至",
+  "admin_reports_market_banned_permanently": "已永久停權使用市集",
   "admin_reports_other_open": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1709,6 +1712,8 @@
   ],
   "admin_reports_unban": "解除停權",
   "admin_reports_unbanned": "已解除 {username} 的停權",
+  "admin_reports_lift_market_ban": "解除市集停權",
+  "admin_reports_market_ban_lifted": "已解除 {username} 的市集停權",
   "admin_reports_actions": "動作",
   "admin_reports_actions_no_ban": "動作 · 只有管理員可以停權",
   "admin_reports_actions_protected": "動作 · 受保護的帳號無法停權",
@@ -1730,6 +1735,7 @@
   "admin_reports_trade_title": "交換 #{id}",
   "admin_reports_open_trade": "開啟交換",
   "admin_reports_party_banned": "已停權",
+  "admin_reports_party_market_banned": "已停權使用市集",
   "admin_dispute_settle": "處理爭議",
   "admin_dispute_note": "給雙方的備註",
   "admin_dispute_note_description": "會與你採取的動作一起顯示在交換時間軸上，雙方都看得到。",
@@ -1755,6 +1761,7 @@
   "admin_dispute_reminded": "已向 {name} 傳送提醒",
   "admin_dispute_reminded_no_email": "已將提醒加入 {name} 的通知。對方沒有可收信的電子郵件地址。",
   "admin_dispute_report_actions": "檢舉",
+  "admin_dispute_ban_party": "停權 {username}",
   "admin_ban_title": "停權 {#user}{username}{/user}",
   "admin_ban_from_report": "來自檢舉「{reason}」。",
   "admin_ban_from_report_others": [
@@ -1766,15 +1773,25 @@
       }
     }
   ],
+  "admin_ban_scope": "停權範圍",
+  "admin_ban_scope_market": "市集",
+  "admin_ban_scope_market_hint": "保持登入狀態並保留現有交換，但無法發起新的交換。",
+  "admin_ban_scope_full": "整個 {appName}",
+  "admin_ban_scope_full_hint": "將被登出，且無法再次登入。",
   "admin_ban_reason": "原因",
   "admin_ban_reason_hint": "只有工作人員看得到此原因。使用者只會得知其帳號已被停權。",
+  "admin_ban_reason_hint_market": "只有工作人員看得到此原因。使用者只會得知其已被停止使用市集及期限。",
   "admin_ban_reason_required": "請填寫停權原因。",
   "admin_ban_length": "期限",
   "admin_ban_length_7d": "7 天",
   "admin_ban_length_30d": "30 天",
   "admin_ban_length_permanent": "永久",
+  "admin_ban_remove_message": "同時移除訊息",
+  "admin_ban_remove_message_hint": "停權會將此檢舉標為已處理，之後就無法再移除這則訊息。檢舉中會保留一份副本。",
+  "admin_ban_message_not_removed": "訊息未能移除，因此未將 {username} 停權。請再試一次，或取消勾選「同時移除訊息」。",
   "admin_ban_effects": "這將會",
   "admin_ban_effect_sign_out": "讓對方在所有裝置上登出，並禁止登入",
+  "admin_ban_effect_block_trades": "禁止其發布刊登、送出報價和接受交換",
   "admin_ban_effect_resolve": "將此檢舉標為已處理",
   "admin_ban_effect_resolve_others": [
     {
@@ -1785,6 +1802,16 @@
       }
     }
   ],
+  "admin_ban_effect_resolve_open": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "將其他 {count} 則關於對方的待處理檢舉標為已處理"
+      }
+    }
+  ],
+  "admin_ban_effect_keep_dispute": "在交換處理完畢前保持此爭議開啟",
   "admin_ban_effect_hold_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1794,9 +1821,24 @@
       }
     }
   ],
+  "admin_ban_effect_keep_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "保留其 {count} 筆進行中的交換"
+      }
+    }
+  ],
   "admin_ban_effect_close_offers": "移除其所有開放中的刊登，並關閉其待處理的報價",
   "admin_ban_effect_audit": "在工作人員稽核中記錄這次停權",
   "admin_ban_banned": "已將 {username} 停權",
+  "admin_ban_banned_market": "已停止 {username} 使用市集",
+  "admin_ban_history": "停權紀錄",
+  "admin_ban_history_full": "停權",
+  "admin_ban_history_full_lifted": "解除停權",
+  "admin_ban_history_market": "停止使用市集",
+  "admin_ban_history_market_lifted": "解除市集停權",
   "admin_market_nav": "市場",
   "admin_market_title": "市場動態",
   "admin_market_view_label": "類型",
@@ -1877,6 +1919,8 @@
   "admin_audit_action_report_escalate": "上報了檢舉",
   "admin_audit_action_user_ban": "停權了使用者",
   "admin_audit_action_user_unban": "解除了使用者的停權",
+  "admin_audit_action_user_market_ban": "停止了使用者使用市集",
+  "admin_audit_action_user_market_unban": "解除了使用者的市集停權",
   "admin_audit_action_user_set_role": "變更了使用者的角色",
   "admin_audit_action_api_key_create": "建立了 API 金鑰",
   "admin_audit_action_api_key_update": "編輯了 API 金鑰",
@@ -1976,6 +2020,9 @@
   "filter_sort_mints_asc_sub": "最稀有優先 →",
   "filter_sort_mints_desc_sub": "鑄造最多優先 →",
   "market_header": "市集",
+  "market_ban_title": "你已被停止使用市集",
+  "market_ban_title_until": "你已被停止使用市集，直到 {#time}{time}{/time}",
+  "market_ban_body": "你無法發布刊登、送出報價或接受交換。已有的交換會照常進行。",
   "market_from": "最低",
   "filter_sort_floor_asc": "地板價：由低到高",
   "filter_sort_floor_desc": "地板價：由高到低",

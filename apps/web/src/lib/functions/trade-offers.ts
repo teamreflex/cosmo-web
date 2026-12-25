@@ -14,8 +14,8 @@ import {
   notifyUsers,
   partyTrade,
   refuseLiveClash,
-  refusePoster,
   refuseTrade,
+  refuseTrader,
   updateLockedTrade,
 } from "@/lib/server/trades/trade.server";
 import type { AuthErrorCode } from "@/lib/universal/errors/auth";
@@ -56,7 +56,7 @@ export const $sendOffer = createServerFn({ method: "POST" })
     const tradeId = await db.transaction(async (tx) => {
       // both users, so neither can relink or be banned before commit
       const users = await lockParties(tx, [actor.userId, data.toUserId], "no key update");
-      refusePoster(users.find((row) => row.id === actor.userId));
+      refuseTrader(users.find((row) => row.id === actor.userId));
       const checked = await recheckOffer(tx, actor, users, preflight);
       const id = await insertOffer(tx, actor, preflight, checked, null);
       await notifyUsers(tx, [checked.recipient], {
@@ -111,7 +111,7 @@ export const $counterOffer = createServerFn({ method: "POST" })
         actor.userId,
         data.tradeId,
         parties,
-        "no key update",
+        "starts",
       );
       const next = answerOffer(trade, { type: "counter", by });
       const checked = await recheckOffer(tx, actor, users, preflight);
@@ -163,7 +163,7 @@ export const $acceptOffer = createServerFn({ method: "POST" })
         userId,
         data.tradeId,
         parties,
-        "no key update",
+        "starts",
       );
       const next = answerOffer(trade, { type: "accept", by });
       if (terms === null) {
@@ -250,7 +250,13 @@ export const $endOffer = createServerFn({ method: "POST" })
     const userId = context.session.user.id;
     const parties = await partyTrade(userId, data.tradeId);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        data.tradeId,
+        parties,
+        "continues",
+      );
       const next = answerOffer(trade, { type: data.action, by });
 
       await endTrade(tx, trade, next, users);

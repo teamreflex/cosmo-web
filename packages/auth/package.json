@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./events": "./src/events.ts",
-    "./guard": "./src/guard.ts"
+    "./guard": "./src/guard.ts",
+    "./market-ban": "./src/market-ban.ts"
   },
   "scripts": {
     "lint": "bun lint --type-aware --type-check --report-unused-disable-directives-severity=error",

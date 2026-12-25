@@ -1,3 +1,4 @@
+import { useMarketBan } from "@/hooks/use-market-ban";
 import { currentAccountQuery } from "@/lib/queries/core";
 import { tradeListingQuery } from "@/lib/queries/trade-listings";
 import {
@@ -27,6 +28,7 @@ type Props = {
 export default function ListingDetail({ id }: Props) {
   const { data: account } = useSuspenseQuery(currentAccountQuery);
   const accounts = account?.cosmoAccounts ?? [];
+  const marketBan = useMarketBan();
   const [pickedAccount, setAccount] = useState<string>();
   // an extra account the viewer picked; the primary, or one they no longer hold, is no choice, under the key the route's loader filled
   const address =
@@ -42,7 +44,7 @@ export default function ListingDetail({ id }: Props) {
   if (page === null) throw notFound();
 
   const { listing, viewer } = page;
-  const role = listingRole(listing, viewer);
+  const role = listingRole(listing, viewer, marketBan !== null);
   const option = shownOption(listing, viewer, picked);
   return (
     <ListingView
@@ -85,7 +87,11 @@ function shownOption(listing: TradeListing, viewer: ListingViewer, picked: numbe
   );
 }
 
-function listingRole(listing: TradeListing, viewer: ListingViewer): ListingRole {
+function listingRole(
+  listing: TradeListing,
+  viewer: ListingViewer,
+  marketBanned: boolean,
+): ListingRole {
   if (listing.state.status !== "open") {
     return {
       role: "closed",
@@ -105,6 +111,7 @@ function listingRole(listing: TradeListing, viewer: ListingViewer): ListingRole 
     case "offerer":
       return viewer;
     case "candidate": {
+      if (marketBanned) return { role: "banned" };
       const panel = candidatePanel(listing, viewer);
       switch (panel) {
         case "picker":

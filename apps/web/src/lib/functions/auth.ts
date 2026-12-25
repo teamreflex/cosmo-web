@@ -1,4 +1,4 @@
-import { auth } from "@/lib/server/auth.server";
+import { auth, toCurrentUser } from "@/lib/server/auth.server";
 import { clearBinderPinCache, clearOwnerPinCaches } from "@/lib/server/binders.server";
 import {
   checkCosmoUnlink,
@@ -151,14 +151,20 @@ export const $verifyCosmoBio = createServerFn({ method: "POST" })
   });
 
 /**
- * Whether the caller may unlink one of their COSMO accounts, or what blocks
- * it. Read without a lock; `$unlinkCosmo` checks again under it.
+ * Whether the caller may unlink one of their COSMO accounts, or what blocks it.
+ * A market-banned caller is refused before anything that blocks it is listed.
+ * Read without a lock; `$unlinkCosmo` checks again under it.
  */
 export const $checkCosmoUnlink = createServerFn({ method: "GET" })
   .middleware([authenticatedMiddleware])
   .validator(cosmoAddressSchema)
   .handler(async ({ data, context }): Promise<UnlinkCheck> => {
-    const { check } = await checkCosmoUnlink(db, context.session.user.id, data.address);
+    const { user } = context.session;
+    if (toCurrentUser(user).marketBan !== null) {
+      throw new ExpectedError("cosmo_unlink_banned");
+    }
+
+    const { check } = await checkCosmoUnlink(db, user.id, data.address);
     return check;
   });
 

@@ -15,14 +15,15 @@ Better Auth runs inside apps/web at `/api/auth/*`, configured in `apps/web/src/l
 - OAuth access and refresh tokens are encrypted on write with AES-256-GCM, keyed by `BETTER_AUTH_SECRET` read as hex. Nothing in the repo decrypts them. The secret's format is in [`tooling.md`](tooling.md).
 - The browser client (`lib/client/auth.ts`) has no admin or api-key plugin. Staff work goes through server functions.
 
-| Plugin                            | Used for                                                                                                                                              |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `username`                        | Apollo usernames, 3 to 20 letters and digits                                                                                                          |
-| `admin(adminPluginOptions)`       | role and ban columns, the sign-in refusal for banned users, `unbanUser`                                                                               |
-| `@better-auth/api-key`            | keys for the public API routes ([API keys](#api-keys))                                                                                                |
-| `jwt`                             | chat tokens ([Chat tokens](#chat-tokens))                                                                                                             |
-| `server-only-user-fields` (local) | keeps `currency`, `displayUsername`, `discord`, `twitter` and `name` out of client writes ([Client-written user fields](#client-written-user-fields)) |
-| `tanstackStartCookies`            | sets cookies from server functions                                                                                                                    |
+| Plugin                                    | Used for                                                                                                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `username`                                | Apollo usernames, 3 to 20 letters and digits                                                                                                          |
+| `admin(adminPluginOptions)`               | role and ban columns, the sign-in refusal for banned users, `unbanUser`                                                                               |
+| `marketBan()` (`@apollo/auth/market-ban`) | the market ban columns ([Market ban](#market-ban))                                                                                                    |
+| `@better-auth/api-key`                    | keys for the public API routes ([API keys](#api-keys))                                                                                                |
+| `jwt`                                     | chat tokens ([Chat tokens](#chat-tokens))                                                                                                             |
+| `server-only-user-fields` (local)         | keeps `currency`, `displayUsername`, `discord`, `twitter` and `name` out of client writes ([Client-written user fields](#client-written-user-fields)) |
+| `tanstackStartCookies`                    | sets cookies from server functions                                                                                                                    |
 
 `hooks.before` 404s two plugin route families and limits signed-in calls to two routes that send mail. Verification mail has its own per-recipient cap ([Email addresses](#email-addresses)).
 
@@ -112,7 +113,7 @@ Roles and the access-control `statement` are defined once in `packages/auth/src/
 | `trade: read-chat-global, write-chat-global`                                       |      |        |           | x     |
 | `feedback: remove`                                                                 |      |        | x         | x     |
 | `report: read, resolve, escalate`                                                  |      |        | x         | x     |
-| `user: ban, set-role`                                                              |      |        |           | x     |
+| `user: ban, market-ban, set-role`                                                  |      |        |           | x     |
 | `site: manage`, `audit: read`, `cosmo: history`                                    |      |        |           | x     |
 
 - A tester holds exactly what a user holds.
@@ -138,7 +139,7 @@ The server function check is the authoritative one. Route guards and UI checks o
 
   server fn ------->  authenticatedMiddleware   session + user row
                       staffMiddleware(perms)    parseRole + can(), else "forbidden"
-                      guardUserChange()         ban, unban, set role only
+                      guardUserChange()         bans, unbans, set role only
 
   /api/auth/* ----->  hooks.before              /admin/*, /api-key/* -> 404
                                                 mail routes -> rate limit
@@ -151,7 +152,7 @@ The server function check is the authoritative one. Route guards and UI checks o
 
 ## Staff changes to accounts
 
-Ban, unban and set role each run `guardUserChange()` (`lib/server/staff-users.server.ts`) before anything else. It loads the target (`user_not_found`) and applies `userChangeRefusal()` from `@apollo/auth/guard`:
+Both bans, lifting either one and set role each run `guardUserChange()` (`lib/server/staff-users.server.ts`) before anything else. It loads the target (`user_not_found`) and applies `userChangeRefusal()` from `@apollo/auth/guard`:
 
 | Refusal          | When                                                                            |
 | ---------------- | ------------------------------------------------------------------------------- |
@@ -166,7 +167,7 @@ A new staff action that changes an account's access runs `guardUserChange()` too
 - `PROTECTED_EMAIL_DOMAINS` is an optional comma-separated list of email domains. Matching is exact and case-insensitive: `team-reflex.com` matches neither `sub.team-reflex.com` nor `evil-team-reflex.com`.
 - An account is protected when its email is on a listed domain and `email_verified` is true. Only a verified email counts, because sign-up doesn't require verification and anyone could otherwise register a protected address.
 - Protection follows the account's current email, which a [social sign-in can overwrite](#social-sign-in-can-change-the-email).
-- `protectionFor()` returns null for roles without `user: ban`, so nobody without ban rights can map out which accounts are protected. The report detail's `protected` flag uses it.
+- `protectionFor()` returns null for roles that can place neither ban (`canBanUsers()`), so nobody without ban rights can map out which accounts are protected. The report detail's `protected` flag uses it.
 
 ### Ban
 
@@ -186,7 +187,7 @@ A new staff action that changes an account's access runs `guardUserChange()` too
     after commit
       deleteUserSessions -> session.delete.after per live session -> disconnect
       publish banned ----------------------------------------------> user-events
-      publish each disputed trade ---------------------------------> trade-events
+      publish each disputed trade and ended offer -----------------> trade-events
 
   next sign-in   ban active -> BANNED_USER
                  ban lapsed -> the plugin clears banned (no audit row, no event)
@@ -202,6 +203,34 @@ A new staff action that changes an account's access runs `guardUserChange()` too
 
 - `$unbanUser` calls the plugin's `auth.api.unbanUser` with the request headers.
 - Its audit row ([`moderation.md`](moderation.md)) and then the `unbanned` event follow the plugin call.
+
+### Market ban
+
+A market ban stops a user starting trades. They stay signed in, and the trades they already have carry on. It is independent of a full ban, and a user can be under both.
+
+```
+  $banFromMarket (user: market-ban)
+    guardUserChange: protected_user | self_ban
+    +-- one transaction (banFromMarket(), lib/server/market-ban.server.ts) ------+
+    | lock the user + every proposer to notify, as the full ban does             |
+    | user: market_banned_at, market_ban_expires (null = permanent)              |
+    | remove open listings, close pending offers (docs/trades/lifecycle.md)      |
+    | staff_audit user:market-ban; resolve open reports on the linked target     |
+    +----------------------------------------------------------------------------+
+    after commit
+      publish each ended offer ------------------------------------> trade-events
+
+  $liftMarketBan   clears the columns and writes user:market-unban in one transaction
+  a timed ban      lapses on its own; the columns stay until the next ban or a lift
+```
+
+- The `market-ban` plugin declares the columns and holds the rules on them. It has no endpoints, because Better Auth never shares its transaction and an endpoint called inside ours would wait on the user row we hold.
+- Its fields are `input: false`, so a user can't lift their own ban through `/update-user`.
+- The reason is stored only in the ban's audit row, because a market-banned user still reads their own user row through their session.
+- `tradingRefusal()` is the one rule for whether a user can start a trade: `forbidden` under a full ban, `market_banned` under a market ban. Judge a user with it wherever a trade can start or they can become a party to one, and with `isBanActive()` everywhere else.
+- The columns are on `user` rather than in a table of their own because a trade write that waited on the user's lock re-reads only that row, so a ban joined from another table would be the one from before the wait.
+- The user is told they're banned and until when (`CurrentUser.marketBan`, `MarketBanAlert`), never why.
+- Where staff read a user's past bans is in [`moderation.md`](moderation.md#the-report-page).
 
 ### Set role
 

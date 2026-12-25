@@ -9,6 +9,7 @@ import { formatError } from "@/lib/client/errors";
 import { reportOwed, reportTargetTypeLabel, reportTitle } from "@/lib/client/reports";
 import { env } from "@/lib/env/client";
 import { reportDetailQuery } from "@/lib/queries/reports";
+import { reportedUsers } from "@/lib/universal/reports";
 import { cn } from "@/lib/utils";
 import { IconEye, IconFlag, IconFlagOff } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import { Suspense, useEffect, useRef } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import ReportActions from "./report-actions";
 import ReportTarget from "./report-target";
+import UserBans from "./user-bans";
 
 type Props = {
   id: string | undefined;
@@ -128,6 +130,9 @@ function Detail({ id }: { id: string }) {
         </header>
 
         <ReportTarget report={report} />
+        {reportedUsers(report.target).map((user) => (
+          <UserBans key={user.id} user={user} named={report.target.type === "trade"} />
+        ))}
         <ReportActions report={report} />
       </article>
     </>

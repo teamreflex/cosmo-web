@@ -1,7 +1,7 @@
 import { env } from "@/lib/env/server";
 import { db } from "@/lib/server/db";
-import type { DbOrTx } from "@/lib/server/db";
-import { recordStaffAudit } from "@/lib/server/staff-audit.server";
+import type { DbOrTx, WebTx } from "@/lib/server/db";
+import { fetchBanHistory, recordStaffAudit } from "@/lib/server/staff-audit.server";
 import { fetchStaffUsers, staffUser, staffUserFields } from "@/lib/server/staff-users.server";
 import type { StaffUserRow } from "@/lib/server/staff-users.server";
 import { tradeParty } from "@/lib/server/trades.server";
@@ -17,8 +17,10 @@ import type {
   ReportTargetUser,
 } from "@/lib/universal/reports";
 import type { ReportCountsInput, ReportQueueInput } from "@/lib/universal/schema/reports";
+import type { BanUserInput } from "@/lib/universal/schema/staff-users";
 import type { Role } from "@apollo/auth";
-import { isBanActive, protectionFor } from "@apollo/auth/guard";
+import { canBanUsers, isBanActive, protectionFor } from "@apollo/auth/guard";
+import { activeMarketBan, tradingColumns, type TradingState } from "@apollo/auth/market-ban";
 import {
   cosmoAccounts,
   reportMessages,
@@ -475,32 +477,29 @@ async function fetchDetailTarget(
         user: await fetchTargetUser(viewerRole, targetId),
       };
     case "trade": {
-      const party = {
-        columns: { ...staffUserFields.columns, banned: true, banExpires: true },
-        with: staffUserFields.with,
-      } as const;
       const read = await readTradeView(targetId, { kind: "staff" });
       const trade =
         read &&
         (await db.query.tradeOffers.findFirst({
           where: { id: targetId, kind: "trade" },
           columns: {},
-          with: { fromUser: party, toUser: party },
+          with: { fromUser: targetUserFields, toUser: targetUserFields },
         }));
 
       if (!read || !trade) {
         return { type: "trade", trade: null };
       }
 
-      const named = (user: typeof trade.fromUser) =>
-        user === null ? null : { ...staffUser(user), banActive: isBanActive(user) };
-
+      const [from, to] = await Promise.all([
+        toTargetUser(viewerRole, trade.fromUser),
+        toTargetUser(viewerRole, trade.toUser),
+      ]);
       return {
         type: "trade",
         trade: {
           view: read.trade,
-          from: named(trade.fromUser),
-          to: named(trade.toUser),
+          from,
+          to,
           current: read.disputeReport?.id === id,
         },
       };
@@ -570,7 +569,7 @@ async function fetchDetailTarget(
           comment: row.comment,
           createdAt: row.createdAt,
           removed: row.removedAt !== null,
-          author: row.fromUser === null ? null : toTargetUser(viewerRole, row.fromUser),
+          author: await toTargetUser(viewerRole, row.fromUser),
           rated: staffUser(row.toUser),
         },
       };
@@ -580,7 +579,7 @@ async function fetchDetailTarget(
 
 /**
  * The relational fields toTargetUser reads, for a reported user, a reported
- * message's sender or a reported rating's author.
+ * message's sender, a reported rating's author or a disputed trade's party.
  */
 const targetUserFields = {
   columns: {
@@ -589,8 +588,7 @@ const targetUserFields = {
     email: true,
     emailVerified: true,
     role: true,
-    banned: true,
-    banExpires: true,
+    ...tradingColumns,
   },
   extras: {
     liveTradeCount: (t: typeof user) =>
@@ -615,22 +613,31 @@ async function fetchTargetUser(viewerRole: Role, userId: string): Promise<Report
     where: { id: userId },
     ...targetUserFields,
   });
-  return row ? toTargetUser(viewerRole, row) : null;
+  return toTargetUser(viewerRole, row);
 }
 
-function toTargetUser(
+// the user a targetUserFields row holds, or null when their account is deleted
+async function toTargetUser(
   viewerRole: Role,
-  row: StaffUserRow &
-    Pick<
-      typeof user.$inferSelect,
-      "id" | "email" | "emailVerified" | "role" | "banned" | "banExpires"
-    > & { liveTradeCount: number },
-): ReportTargetUser {
+  row:
+    | (StaffUserRow &
+        TradingState &
+        Pick<typeof user.$inferSelect, "id" | "email" | "emailVerified" | "role"> & {
+          liveTradeCount: number;
+        })
+    | null
+    | undefined,
+): Promise<ReportTargetUser | null> {
+  if (!row) {
+    return null;
+  }
   return {
     ...staffUser(row),
     id: row.id,
     role: row.role,
     ban: isBanActive(row) ? { until: row.banExpires } : null,
+    marketBan: activeMarketBan(row),
+    banHistory: canBanUsers(viewerRole) ? await fetchBanHistory(row.id) : null,
     liveTradeCount: row.liveTradeCount,
     protected: protectionFor(viewerRole, row, env.PROTECTED_EMAIL_DOMAINS),
   };
@@ -749,9 +756,66 @@ export async function transitionReport(staffId: string, id: string, action: Repo
 }
 
 /**
- * Resolves every open report on a target, auditing each one, as a ban
- * started from a report does for its user.
+ * Writes the audit row of a ban made in the same transaction, naming the report it was started from
+ * when that report is about the user.
+ * A ban from a report on the user, on a message they sent or on a rating they left also resolves
+ * every open report on that target.
+ * One from a dispute leaves it open, since a dispute closes only when its trade is settled.
  */
+export async function recordBan(
+  tx: WebTx,
+  staffId: string,
+  action: "user:ban" | "user:market-ban",
+  { userId, reason, expiresIn, reportId }: BanUserInput,
+) {
+  const report = reportId
+    ? await tx.query.reports.findFirst({
+        where: {
+          id: reportId,
+          OR: [
+            { targetType: "user", targetId: userId },
+            { targetType: "message", messageCopy: { senderId: userId } },
+            {
+              targetType: "feedback",
+              RAW: (t) =>
+                inArray(
+                  t.targetId,
+                  tx
+                    .select({ id: sql<string>`${tradeFeedback.id}::text` })
+                    .from(tradeFeedback)
+                    .where(eq(tradeFeedback.fromUserId, userId)),
+                ),
+            },
+            {
+              targetType: "trade",
+              RAW: (t) =>
+                inArray(
+                  t.targetId,
+                  tx
+                    .select({ id: sql<string>`${tradeOffers.id}::text` })
+                    .from(tradeOffers)
+                    .where(tradeParty(userId)),
+                ),
+            },
+          ],
+        },
+        columns: { id: true, targetType: true, targetId: true },
+      })
+    : undefined;
+
+  await recordStaffAudit(tx, {
+    staffId,
+    action,
+    userId,
+    reportId: report?.id ?? null,
+    detail: { kind: "ban", expiresIn, reason },
+  });
+  if (report && report.targetType !== "trade") {
+    await resolveTargetReports(tx, staffId, report.targetType, report.targetId);
+  }
+}
+
+// resolves every open report on a target, auditing each one
 export async function resolveTargetReports(
   tx: DbOrTx,
   staffId: string,

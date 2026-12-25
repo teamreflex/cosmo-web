@@ -1,5 +1,6 @@
 import FiltersContainer from "@/components/collection/filters-container";
 import { Error } from "@/components/error-boundary";
+import MarketBanAlert from "@/components/market/market-ban-alert";
 import MarketHeader from "@/components/market/market-header";
 import MarketNotice from "@/components/market/market-notice";
 import Overlay from "@/components/misc/overlay";
@@ -78,6 +79,7 @@ function RouteComponent() {
       </FiltersContainer>
 
       <div className="container flex flex-col py-2">
+        <MarketBanAlert className="my-2" />
         <ListingFeed
           options={options}
           filtered={filtered}

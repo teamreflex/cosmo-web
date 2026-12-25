@@ -668,13 +668,13 @@ export type TradeRatio = {
 export type PosterRefusal = Extract<AuthErrorCode, "cosmo_not_linked" | "cosmo_not_held">;
 
 /**
- * Why the claimer's own account stops them accepting: they're banned, or no
- * longer hold the address the offer pinned, while they hold another
+ * Why the claimer's own account stops them accepting: they're banned, from the app (`forbidden`) or
+ * the market, or no longer hold the address the offer pinned, while they hold another
  * (`cosmo_not_held`) or none.
  */
 export type ClaimerRefusal = Extract<
   AuthErrorCode,
-  "forbidden" | "cosmo_not_linked" | "cosmo_not_held"
+  "forbidden" | "market_banned" | "cosmo_not_linked" | "cosmo_not_held"
 >;
 
 /**
@@ -889,6 +889,7 @@ export function offerRefusalError(refusal: OfferRefusal): ExpectedError {
     case "cosmo_not_linked":
     case "cosmo_not_held":
     case "forbidden":
+    case "market_banned":
       return new ExpectedError(refusal.code);
     case "offer_unavailable":
       return refusal.tokenId === null

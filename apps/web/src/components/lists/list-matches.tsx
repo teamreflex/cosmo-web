@@ -1,3 +1,4 @@
+import { useMarketBan } from "@/hooks/use-market-ban";
 import { useSendOffer } from "@/hooks/use-send-offer";
 import { m } from "@/i18n/messages";
 import { $sendOffer } from "@/lib/functions/trade-offers";
@@ -11,6 +12,7 @@ import { IconHeartBroken, IconRefresh, IconUsers } from "@tabler/icons-react";
 import { QueryErrorResetBoundary, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
+import MarketBanAlert from "../market/market-ban-alert";
 import ResponsiveSheet from "../responsive-sheet";
 import AccountPicker from "../trade-listings/account-picker";
 import { OfferBar } from "../trades/offer-picker";
@@ -28,11 +30,13 @@ type Props = {
  * collections either side would give. Picking cards on both sides builds a
  * direct offer to that person, sent from the bar under them. A viewer with
  * several COSMO accounts picks the one the offer gives from, which starts
- * what they give over.
+ * what they give over. A market ban leaves the matches to browse but stops
+ * the offer.
  */
 export default function ListMatches({ list }: Props) {
   const { data: account } = useSuspenseQuery(currentAccountQuery);
   const accounts = account?.cosmoAccounts ?? [];
+  const marketBan = useMarketBan();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string>();
   // the account the viewer picked while they still link it, else their primary, which leads the list
@@ -104,7 +108,12 @@ export default function ListMatches({ list }: Props) {
               <Button
                 variant="cosmo"
                 className="max-md:h-11 max-md:flex-1"
-                disabled={offer.give.size === 0 || offer.get.size === 0 || send.isPending}
+                disabled={
+                  marketBan !== null ||
+                  offer.give.size === 0 ||
+                  offer.get.size === 0 ||
+                  send.isPending
+                }
                 onClick={() =>
                   send.send({
                     address,
@@ -125,6 +134,11 @@ export default function ListMatches({ list }: Props) {
           if (!next) setOffer(null);
         }}
       >
+        {marketBan !== null && (
+          <div className="border-b border-border p-4">
+            <MarketBanAlert />
+          </div>
+        )}
         {address !== undefined && (
           <AccountPicker
             accounts={accounts}

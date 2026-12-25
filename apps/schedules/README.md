@@ -50,9 +50,9 @@ Scheduled tasks and the workers for the web app's job queues, in one Effect proc
 
 ## Queues
 
-| Queue                 | Purpose                                                                                      |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| `trade-notifications` | Notifies users whose trade lists match collections just added to someone's trade-active list |
+| Queue                 | Purpose                                                                                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trade-notifications` | Notifies users whose trade lists match collections just added to someone's trade-active list, unless they're banned from the app or the market |
 
 ## Environment
 

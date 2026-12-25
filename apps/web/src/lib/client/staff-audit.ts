@@ -11,6 +11,8 @@ const actionLabels = {
   "report:escalate": m.admin_audit_action_report_escalate,
   "user:ban": m.admin_audit_action_user_ban,
   "user:unban": m.admin_audit_action_user_unban,
+  "user:market-ban": m.admin_audit_action_user_market_ban,
+  "user:market-unban": m.admin_audit_action_user_market_unban,
   "user:set-role": m.admin_audit_action_user_set_role,
   "api-key:create": m.admin_audit_action_api_key_create,
   "api-key:update": m.admin_audit_action_api_key_update,

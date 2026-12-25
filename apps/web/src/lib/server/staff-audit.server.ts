@@ -8,6 +8,7 @@ import type {
   AdminAuditRow,
   AdminAuditTarget,
   AuditStaffMember,
+  BanHistoryEntry,
 } from "@/lib/universal/staff-audit";
 import { parseRole } from "@apollo/auth";
 import { user } from "@apollo/database/auth";
@@ -31,7 +32,7 @@ type ReportAuditEntry = {
 
 type BanAuditEntry = {
   staffId: string;
-  action: "user:ban";
+  action: "user:ban" | "user:market-ban";
   userId: string;
   reportId: string | null;
   detail: Extract<StaffAuditDetail, { kind: "ban" }>;
@@ -39,7 +40,7 @@ type BanAuditEntry = {
 
 type UnbanAuditEntry = {
   staffId: string;
-  action: "user:unban";
+  action: "user:unban" | "user:market-unban";
   userId: string;
 };
 
@@ -117,6 +118,7 @@ function toAuditRow(entry: StaffAuditEntry): typeof staffAudit.$inferInsert {
         reportId: entry.reportId,
       };
     case "user:ban":
+    case "user:market-ban":
       return {
         staffId: entry.staffId,
         action: entry.action,
@@ -126,6 +128,7 @@ function toAuditRow(entry: StaffAuditEntry): typeof staffAudit.$inferInsert {
         detail: entry.detail,
       };
     case "user:unban":
+    case "user:market-unban":
       return {
         staffId: entry.staffId,
         action: entry.action,
@@ -280,6 +283,46 @@ export async function fetchStaffAudit(input: StaffAuditQueryInput) {
     nextCursor: rows.length === AUDIT_PAGE_SIZE && last ? last.id : undefined,
     total,
   };
+}
+
+/**
+ * Every ban staff placed on a user or lifted, from the app and from the market, newest first.
+ * A ban that ran out has no row of its own, since its length says when it did.
+ */
+export async function fetchBanHistory(userId: string): Promise<BanHistoryEntry[]> {
+  const rows = await db.query.staffAudit.findMany({
+    where: {
+      targetType: "user",
+      targetId: userId,
+      action: { in: ["user:ban", "user:unban", "user:market-ban", "user:market-unban"] },
+    },
+    columns: { id: true, createdAt: true, action: true, detail: true },
+    with: { staff: staffUserFields },
+    orderBy: { id: "desc" },
+  });
+
+  return rows.map((row): BanHistoryEntry => {
+    const entry = { id: row.id, createdAt: row.createdAt, staff: staffUser(row.staff) };
+    switch (row.action) {
+      case "user:ban":
+      case "user:market-ban":
+        // recordStaffAudit always stores the ban's detail with these rows
+        if (row.detail?.kind !== "ban") {
+          throw new Error(`Audit row ${row.id} bans with no detail`);
+        }
+        return {
+          ...entry,
+          action: row.action,
+          expiresIn: row.detail.expiresIn,
+          reason: row.detail.reason,
+        };
+      case "user:unban":
+      case "user:market-unban":
+        return { ...entry, action: row.action };
+      default:
+        throw new Error(`Audit row ${row.id} is not about a ban`);
+    }
+  });
 }
 
 function toAuditTarget(

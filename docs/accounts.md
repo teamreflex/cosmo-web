@@ -12,7 +12,7 @@ An Apollo account is a Better Auth user ([`auth.md`](auth.md)) that may link up 
 - `cosmo_account.user_id` has no foreign key to `user`. Deleting a user doesn't unlink their addresses; `purgeAccount()` does it explicitly.
 - `cosmo_account` doubles as a cache of COSMO profiles: `cacheAccounts()` upserts unlinked rows from profile lookups and search results.
 - A link never moves between users directly: its holder unlinks it or deletes their account, and then whoever proves control through the bio links it. Someone who lost access to the Apollo account holding their COSMO account asks staff to delete that account.
-- An address held by a banned account stays with it, because a banned user can neither unlink it nor delete their account.
+- An address held by an account banned from the app or the market stays with it, because a banned user can neither unlink it nor delete their account.
 - What becomes of an address's ratings when it is unlinked or relinked is in [`trades/feedback.md`](trades/feedback.md#ratings).
 
 ### Link history
@@ -84,8 +84,9 @@ The primary is the account that names the user wherever Apollo shows one name: t
 ```
   Unlink dialog            apps/web
   -------------            --------
-  $checkCosmoUnlink -----> checkCosmoUnlink(): not held -> cosmo_not_held | cosmo_not_linked
-   {address}                 the primary while others are linked -> cosmo_primary_unlink
+  $checkCosmoUnlink -----> an active market ban -> cosmo_unlink_banned
+   {address}               checkCosmoUnlink(): not held -> cosmo_not_held | cosmo_not_linked
+                             the primary while others are linked -> cosmo_primary_unlink
                              live trades or open listings at it  -> blocked, listed
   $unlinkCosmo ----------> rate limit; the caller's list and binder entries whose
    {address}               tokens the address owns, from the indexer
@@ -104,7 +105,7 @@ The primary is the account that names the user wherever Apollo shows one name: t
            accounts, publish the ended offers; the client calls router.invalidate()
 ```
 
-- An active ban refuses it for the reason it refuses deletion: unlinking frees the address for a fresh account.
+- An active ban, from the app or the market, refuses it for the reason it refuses deletion: unlinking frees the address for a fresh account.
 - The primary can be unlinked only as the user's last link, so a user with links always has a primary.
 - What an unlink does to the address's listings, offers and trades is in [`trades/lifecycle.md`](trades/lifecycle.md#bans-unlinking-and-account-deletion).
 - The user's list and binder entries for tokens the address owns leave with it, because an entry needs one of the user's accounts to own its objekt.
@@ -207,13 +208,14 @@ A user's picture is a square cropped from the front image of an objekt they own.
 ```
   Delete dialog                      apps/web
   -------------                      --------
-  $checkAccountDeletion -------->  blockers (live trades)  -> blocked, listed
+  $checkAccountDeletion -------->  market ban active       -> account_deletion_banned
+                                   blockers (live trades)  -> blocked, listed
                                    deliverable email       -> "send-email"
                                    session < 10 min old    -> "delete"
                                    otherwise               -> "sign-in-again"
 
   "send-email"
-  $requestAccountDeletion ------>  3 per hour; blockers again
+  $requestAccountDeletion ------>  3 per hour; market ban and blockers again
                                    new token (24 h), the user's older tokens deleted
                                    email /auth/delete-account?token=...
   page button POSTs the token --+  (opening the link alone deletes nothing)
@@ -238,7 +240,8 @@ A user's picture is a square cropped from the front image of an objekt they own.
 - A deletion proof (`DeletionProof`) is either the token from the emailed link or, only for an account without a deliverable email ([`auth.md`](auth.md#social-sign-in-can-change-the-email)), a session created less than 10 minutes ago.
 - Freshness counts from `session.created_at`, so refreshing a session doesn't renew it.
 - The emailed link opens a page that deletes only when its button POSTs the token, so mail link scanners and restored tabs can't delete an account.
-- An actively banned user can't delete their account, because deleting frees their COSMO addresses for a fresh account. The check runs under the row lock, which a ban waits on, so a ban that lands after the email went out still refuses.
+- A user banned from the app or the market can't delete their account, because deleting frees their COSMO addresses for a fresh account. The check that decides runs under the row lock, which a ban waits on, so a ban that lands after the email went out still refuses.
+- A market-banned user is refused as soon as they open the Delete or Unlink dialog, before their live trades are listed, because finishing those wouldn't let them through. A fully banned user has no session to open it with.
 - A live trade at any of the user's addresses blocks the deletion, since `liveTradesBlocker()` matches by user id. What a deletion does to listings, offers and trades is in [`trades/lifecycle.md`](trades/lifecycle.md#bans-unlinking-and-account-deletion).
 - Ratings outlive both parties, because `trade_feedback.from_user_id` and `to_user_id` are `SET NULL` ([`trades/feedback.md`](trades/feedback.md#ratings)).
 - `/api/og/profile/*` responses carry 24-hour cache headers, so a card showing the deleted user's pins can outlive the deletion until they expire.

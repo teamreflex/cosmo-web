@@ -1,6 +1,7 @@
 import ListingComposer from "@/components/trade-listings/listing-composer";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useMarketBan } from "@/hooks/use-market-ban";
 import { useProfileTarget } from "@/hooks/use-profile";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
@@ -27,7 +28,8 @@ type Props = {
 /**
  * Opens the listing composer on a draft that trades the edition's spare copies for the ones it is
  * missing to reach the target (gridListingTerms()), posting from the profile's account. The viewer
- * reviews and posts it like any new listing. Only the account's owner gets the button.
+ * reviews and posts it like any new listing. Only the account's owner gets the button, and not while
+ * they're banned from the market.
  */
 export default function ListMissingButton({ numbers, target }: Props) {
   const queryClient = useQueryClient();
@@ -36,6 +38,7 @@ export default function ListMissingButton({ numbers, target }: Props) {
     ...currentAccountQuery,
     select: (account) => account?.cosmoAccounts,
   });
+  const marketBan = useMarketBan();
   const linked = accounts?.find((account) => isEqual(account.address, address));
   const [draft, setDraft] = useState<ListingDraft | null>(null);
   const [open, setOpen] = useState(false);
@@ -81,7 +84,7 @@ export default function ListMissingButton({ numbers, target }: Props) {
     onError: (error) => toast.error(formatError(error)),
   });
 
-  if (accounts === undefined || linked === undefined) return null;
+  if (accounts === undefined || linked === undefined || marketBan !== null) return null;
 
   return (
     <>

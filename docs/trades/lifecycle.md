@@ -133,24 +133,26 @@ Staff act through `lib/functions/staff-trades.ts`: a cancel, complete or extend 
 - `$staffRemindTradeParty` (`remindTradeParty()`) tells one party of an accepted or disputed trade that it is waiting on them: a `party_reminded` event both parties read, and a `trade_reminder` notification to that party, which is [mailed whatever their settings](notification-emails.md#staff-reminders). The trade and its reports stay as they are.
 - A reminder is refused `trade_reminder_unreachable` for a party whose account is gone or banned, and `trade_reminder_recent` within `REMINDER_GAP_HOURS` of the last one to that party, read from the trade's `party_reminded` events.
 - `/admin/reports` offers complete and extend to `resolve-dispute` holders, cancel to `cancel` holders, and a reminder per party to `remind` holders.
-- Banning the poster is the only way staff remove a listing.
+- Banning the poster, from the app or the market, is the only way staff remove a listing.
 
 ## Bans, unlinking and account deletion
 
-A ban and an account deletion act on every address the user links; unlinking acts on one address and only on what is pinned to it on the user's side (`addressParty()`).
+Either ban and an account deletion act on every address the user links; unlinking acts on one address and only on what is pinned to it on the user's side (`addressParty()`).
 
-|                                 | Ban (`banAndSweep()` in `lib/server/staff-users.server.ts`)                      | Unlinking an address (`unlinkCosmo()`)                              | Account deletion                           |
-| ------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------ |
-| accepted trades                 | disputed under a `party_banned` report, both parties but the banned one notified | block the unlink (`liveTradesBlocker()` with the address)           | block the deletion (`liveTradesBlocker()`) |
-| disputed trades                 | left as they are                                                                 | block the unlink                                                    | block the deletion                         |
-| open listings                   | `removed`                                                                        | block the unlink; the poster withdraws them first                   | `withdrawn`                                |
-| pending offers they proposed    | `withdrawn` by staff                                                             | `withdrawn` by the user's side, nobody told                         | `withdrawn` by deletion                    |
-| pending offers proposed to them | `declined` by staff, the proposer told without saying why                        | `declined` by the user's side, the proposer told (`offer_declined`) | `declined` by deletion, nobody told        |
+|                                 | Ban (`banAndSweep()` in `lib/server/staff-users.server.ts`)                      | Market ban (`banFromMarket()` in `lib/server/market-ban.server.ts`) | Unlinking an address (`unlinkCosmo()`)                              | Account deletion                           |
+| ------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------ |
+| accepted trades                 | disputed under a `party_banned` report, both parties but the banned one notified | carry on                                                            | block the unlink (`liveTradesBlocker()` with the address)           | block the deletion (`liveTradesBlocker()`) |
+| disputed trades                 | left as they are                                                                 | left as they are                                                    | block the unlink                                                    | block the deletion                         |
+| open listings                   | `removed`                                                                        | `removed`                                                           | block the unlink; the poster withdraws them first                   | `withdrawn`                                |
+| pending offers they proposed    | `withdrawn` by staff                                                             | `withdrawn` by staff                                                | `withdrawn` by the user's side, nobody told                         | `withdrawn` by deletion                    |
+| pending offers proposed to them | `declined` by staff, the proposer told without saying why                        | `declined` by staff, the proposer told without saying why           | `declined` by the user's side, the proposer told (`offer_declined`) | `declined` by deletion, nobody told        |
 
-- All three run `closeOpenOffers()` inside their transaction, after the users are locked.
+- All four run `closeOpenOffers()` inside their transaction, after the users are locked.
+- `lockPartyTrade()` takes whether an action `starts` a trade (accept, counter) or `continues` one (everything else), and only the first refuses a market-banned caller. A market-banned party can therefore still send, pay, cancel, dispute, rate and chat, and staff can still extend and remind.
+- A claim or accept that commits before a market ban is a trade the user already has. One that waited on the ban's lock reads it and is refused.
 - An unlink ends offers as the user's own side, so their timelines carry the ordinary `withdrawn` and `declined` events.
 - A completed trade at an unlinked address stays the user's by user id, so it stays in My trades and both parties can still rate it.
-- How a ban works, and when it is refused `ban_trade_party`, is in [docs/auth.md](../auth.md#ban). How unlinking and deletion work is in [docs/accounts.md](../accounts.md#unlinking) and [its deletion section](../accounts.md#account-deletion).
+- How a ban works, and when it is refused `ban_trade_party`, is in [docs/auth.md](../auth.md#ban), and the market ban in [its own section](../auth.md#market-ban). How unlinking and deletion work is in [docs/accounts.md](../accounts.md#unlinking) and [its deletion section](../accounts.md#account-deletion).
 
 ## Item status and next steps
 

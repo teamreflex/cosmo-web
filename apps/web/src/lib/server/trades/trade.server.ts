@@ -1,4 +1,6 @@
 import { isBanActive } from "@apollo/auth/guard";
+import { tradingRefusal } from "@apollo/auth/market-ban";
+import type { TradingRefusal, TradingState } from "@apollo/auth/market-ban";
 import {
   cosmoAccounts,
   listDrainCursor,
@@ -75,31 +77,39 @@ export function refusePoster<T extends { banned: boolean; banExpires: Date | nul
   }
 }
 
+// refuses a user whose account is gone, or who can't start a trade (tradingRefusal())
+export function refuseTrader<T extends TradingState>(row: T | undefined): asserts row is T {
+  if (!row) {
+    throw new ExpectedError("not_signed_in" satisfies AuthErrorCode);
+  }
+  const refusal = tradingRefusal(row);
+  if (refusal !== null) {
+    throw new ExpectedError(refusal satisfies AuthErrorCode);
+  }
+}
+
 /**
- * A user row a trade write has locked, with what the ban check reads.
+ * A user row a trade write has locked, with what the ban checks read.
  */
-export type LockedUser = {
-  id: string;
-  banned: boolean;
-  banExpires: Date | null;
-};
+export type LockedUser = TradingState & { id: string };
 
 /**
  * The claimer's COSMO address as stored, as their locked row and the links
  * read under its lock have it, or why they can't take part: an active ban,
- * or no longer holding the address they're held to.
+ * from the app or the market, or no longer holding the address they're held to.
  */
 export function claimerLink(
-  claimer: Pick<LockedUser, "banned" | "banExpires">,
+  claimer: TradingState,
   links: readonly { address: string }[],
   address: string,
 ):
   | { kind: "linked"; address: string }
   | {
       kind: "refused";
-      refusal: "forbidden" | ReturnType<typeof unheldRefusal>;
+      refusal: TradingRefusal | ReturnType<typeof unheldRefusal>;
     } {
-  if (isBanActive(claimer)) return { kind: "refused", refusal: "forbidden" };
+  const banned = tradingRefusal(claimer);
+  if (banned !== null) return { kind: "refused", refusal: banned };
   const held = heldAddress(links, address);
   return held === undefined
     ? { kind: "refused", refusal: unheldRefusal(links) }
@@ -113,7 +123,7 @@ export function claimerLink(
  */
 export function claimerRefusal(
   claimer:
-    | (Pick<LockedUser, "banned" | "banExpires"> & {
+    | (TradingState & {
         cosmoAccounts: readonly { address: string }[];
       })
     | null,
@@ -136,7 +146,13 @@ export function lockParties(
   strength: "share" | "no key update" = "share",
 ): Promise<LockedUser[]> {
   return tx
-    .select({ id: user.id, banned: user.banned, banExpires: user.banExpires })
+    .select({
+      id: user.id,
+      banned: user.banned,
+      banExpires: user.banExpires,
+      marketBannedAt: user.marketBannedAt,
+      marketBanExpires: user.marketBanExpires,
+    })
     .from(user)
     .where(
       inArray(
@@ -272,19 +288,29 @@ export async function partyTrade(userId: string, tradeId: string) {
 }
 
 /**
- * Locks a party action's users, `FOR SHARE` unless the action starts a live
- * trade or creates one, then its trade, refusing a caller whose account is
- * gone or banned. The caller's side comes from the session.
+ * Locks a party action's users, then its trade, refusing a caller whose account is gone or banned.
+ * An action that `starts` a trade, by accepting or countering an offer, takes the stronger lock and
+ * refuses a market ban too; one that `continues` a trade already made does neither.
+ * The caller's side comes from the session.
  */
 export async function lockPartyTrade(
   tx: WebTx,
   userId: string,
   tradeId: string,
   parties: { fromUserId: string | null; toUserId: string | null },
-  strength: "share" | "no key update" = "share",
+  action: "starts" | "continues",
 ) {
-  const users = await lockParties(tx, [parties.fromUserId, parties.toUserId], strength);
-  refusePoster(users.find((row) => row.id === userId));
+  const users = await lockParties(
+    tx,
+    [parties.fromUserId, parties.toUserId],
+    action === "starts" ? "no key update" : "share",
+  );
+  const caller = users.find((row) => row.id === userId);
+  if (action === "starts") {
+    refuseTrader(caller);
+  } else {
+    refusePoster(caller);
+  }
   const trade = await lockTrade(tx, tradeId);
   const by: TradeSide = trade.fromUserId === userId ? "from" : "to";
   return { users, trade, by };

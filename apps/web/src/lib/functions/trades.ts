@@ -332,7 +332,13 @@ export const $cancelTrade = createServerFn({ method: "POST" })
     // read before the transaction, so it never holds a connection on the indexer
     const tokens = await readIndexerTokens(parties.tokenIds);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        data.tradeId,
+        parties,
+        "continues",
+      );
 
       const result = partyAction(
         trade.state,
@@ -382,7 +388,13 @@ export const $requestCancel = createServerFn({ method: "POST" })
     // read before the transaction, so it never holds a connection on the indexer
     const tokens = await readIndexerTokens(parties.tokenIds);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        data.tradeId,
+        parties,
+        "continues",
+      );
 
       const result = partyAction(
         trade.state,
@@ -442,7 +454,13 @@ export const $agreeCancel = createServerFn({ method: "POST" })
     // read before the transaction, so it never holds a connection on the indexer
     const tokens = await readIndexerTokens(parties.tokenIds);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        data.tradeId,
+        parties,
+        "continues",
+      );
 
       const result = partyAction(
         trade.state,
@@ -490,7 +508,13 @@ export const $openDispute = createServerFn({ method: "POST" })
 
     const parties = await partyTrade(userId, data.tradeId);
     const dispute = await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        data.tradeId,
+        parties,
+        "continues",
+      );
 
       const result = partyAction(
         trade.state,
@@ -543,7 +567,7 @@ export const $markPaid = createServerFn({ method: "POST" })
 
     const parties = await partyTrade(userId, data.tradeId);
     await db.transaction(async (tx) => {
-      const { trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
+      const { trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties, "continues");
 
       const result = partyAction(
         trade.state,
@@ -588,7 +612,13 @@ export const $confirmPayment = createServerFn({ method: "POST" })
 
     const parties = await partyTrade(userId, data.tradeId);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        data.tradeId,
+        parties,
+        "continues",
+      );
 
       const item = trade.items.findIndex(({ id }) => id === data.itemId);
       const result = partyAction(
@@ -663,7 +693,13 @@ export const $acceptSubstitute = createServerFn({ method: "POST" })
     const target = await readSubstituteTarget(userId, data.tradeId, data.itemId);
     const transfer = await readSubstituteTransfer(target, data.tokenId, data.hash);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, target);
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        data.tradeId,
+        target,
+        "continues",
+      );
 
       const item = trade.items.findIndex(({ id }) => id === data.itemId);
       const result = partyAction(

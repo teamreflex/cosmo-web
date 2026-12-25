@@ -1,5 +1,6 @@
 import { insertNotifications } from "@/notifications";
-import { objektListEntries, objektLists } from "@apollo/database/web/schema";
+import { tradingRefusal } from "@apollo/auth/market-ban";
+import { objektListEntries, objektLists, user } from "@apollo/database/web/schema";
 import { type TradeNotificationsJob, TradeNotificationsQueue } from "@apollo/queue";
 import { DatabaseWeb } from "@apollo/services/database-web";
 import { and, eq, exists, inArray, isNotNull, ne } from "drizzle-orm";
@@ -159,17 +160,25 @@ function tradeActive(db: DatabaseWeb["Service"], side: TradeNotificationsJob["si
 }
 
 /**
- * Whether the job's list still belongs to its user and is still trade-active.
- * A list or account deleted before the job ran would otherwise fail every
- * insert on a foreign key, retry and end up in the failed list.
+ * Whether the job's list still belongs to its user and is still trade-active, and its user can start
+ * trades.
+ * A list or account deleted before the job ran would otherwise fail every insert on a foreign key,
+ * retry and end up in the failed list.
+ * A user banned from the app or the market can't be offered a trade, so nobody is sent to their list.
  */
 const isSourceListTradeActive = Effect.fn("isSourceListTradeActive")(function* (
   job: TradeNotificationsJob,
 ) {
   const db = yield* DatabaseWeb;
-  const rows = yield* db
-    .select({ id: objektLists.id })
+  const [owner] = yield* db
+    .select({
+      banned: user.banned,
+      banExpires: user.banExpires,
+      marketBannedAt: user.marketBannedAt,
+      marketBanExpires: user.marketBanExpires,
+    })
     .from(objektLists)
+    .innerJoin(user, eq(user.id, objektLists.userId))
     .where(
       and(
         eq(objektLists.id, job.sourceListId),
@@ -177,7 +186,7 @@ const isSourceListTradeActive = Effect.fn("isSourceListTradeActive")(function* (
         tradeActive(db, job.side),
       ),
     );
-  return rows.length > 0;
+  return owner !== undefined && tradingRefusal(owner) === null;
 });
 
 /**
