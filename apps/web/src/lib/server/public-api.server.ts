@@ -3,6 +3,7 @@ import { $fetchTokenBalances } from "@/lib/functions/como";
 import { remember } from "@/lib/server/cache.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
+import { withMember } from "@/lib/server/objekts/filters.server";
 import { fetchCollectionEvent, fetchPriceStats } from "@/lib/server/objekts/metadata.server";
 import { countObtainable, NON_PROGRESS_CLASSES } from "@/lib/server/progress.server";
 import { Objekt } from "@/lib/universal/objekt-conversion";
@@ -427,7 +428,7 @@ export async function fetchUserObjekts(
       and(
         eq(collectionOwners.owner, address),
         eq(collections.artist, query.artist),
-        ...(query.member !== null ? [eq(collections.member, query.member)] : []),
+        ...withMember(query.member === null ? null : [query.member]),
       ),
     )
     .as("held");

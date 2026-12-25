@@ -322,6 +322,7 @@ type Response = {
 };
 ```
 
+- A Unit collection matches `member` for each member it names, so `member=Xinyu` includes objekts whose own `member` is the pairing label `S7 X S15`. The label itself matches too.
 - The list is ordered by member, season, collection number and serial.
 - `frontImage` points at Apollo's CDN once the image is mirrored, and at COSMO's until then.
 - It is not paged, so a very large account returns tens of megabytes.
@@ -345,11 +346,12 @@ type Response = {
 ```
 
 - `user1` lists every objekt; `user2` lists only transferable ones.
+- `member` matches Unit collections as it does in [`GET /user/objekts`](#get-userobjekts).
 - A user that doesn't resolve returns `404` with `user1 not found` or `user2 not found`.
 
 ### `GET /user/progress`
 
-The collections of one member that a user owns, beside that member's whole catalog.
+The collections of one member that a user owns, beside that member's catalog.
 
 | Parameter | In    | Required | Description                                                         |
 | --------- | ----- | -------- | ------------------------------------------------------------------- |
@@ -372,6 +374,8 @@ type Response = {
   }[];
 };
 ```
+
+- A Unit collection counts only under its pairing label, such as `S7 X S15`, and never under the members it names.
 
 ### `GET /user/profile`
 
