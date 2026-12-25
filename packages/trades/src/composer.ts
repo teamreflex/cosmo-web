@@ -124,9 +124,9 @@ function tradeSplits(totals: readonly CountedWant[]) {
 }
 
 /**
- * Splits rows holding their totals into trades of at most `perTrade` objekts, so raising a total
- * never makes each trade ask for more. Totals that don't split that far take as many trades as they
- * can.
+ * Splits rows holding their totals into trades of `perTrade` objekts, or the closest amount under
+ * it that splits every row evenly. Totals that don't split that far take as many trades as they
+ * can, which may ask for more.
  */
 export function splitTotals<TWant extends CountedWant>(
   totals: readonly TWant[],

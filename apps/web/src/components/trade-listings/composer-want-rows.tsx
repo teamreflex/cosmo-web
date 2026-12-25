@@ -200,11 +200,23 @@ function OptionRows({
   const paymentRow = wants.findIndex((want) => want.kind === "payment");
 
   /**
-   * New totals split into trades that ask for no more than before (splitTotals()). Without a ratio
-   * to hold, or a goal to reach, each trade asks for the whole of it.
+   * What each trade asks for as the poster last chose it (`chosen`): as the form opened, by stepping
+   * the ratio or by removing a row. Stepping a row only changes it to `split` while the new totals
+   * don't divide by it.
+   */
+  const perTrade = totalWanted(wants);
+  const [held, setHeld] = useState({ chosen: perTrade, split: perTrade });
+  if (held.split !== perTrade) setHeld({ chosen: perTrade, split: perTrade });
+
+  /**
+   * New totals split into trades of what the poster chose, or as near under it as they divide
+   * (splitTotals()). Without a ratio to hold, or a goal to reach, each trade asks for the whole of it.
    */
   function split(next: ListingFormWant[]) {
-    return splitTotals(next, closing === undefined ? Infinity : Math.max(totalWanted(wants), 1));
+    if (closing === undefined) return splitTotals(next, Infinity);
+    const divided = splitTotals(next, Math.max(held.chosen, 1));
+    setHeld({ ...held, split: totalWanted(divided.wants) });
+    return divided;
   }
 
   // objekt rows go above the payment row, which stays last
