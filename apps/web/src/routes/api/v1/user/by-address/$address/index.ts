@@ -4,7 +4,10 @@ import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import { db } from "@/lib/server/db";
 import { buildCalendar } from "@/lib/universal/como";
 import { calendarParamsSchema } from "@/lib/universal/schema/como";
+import { cosmoAddressSchema } from "@/lib/universal/schema/cosmo";
 import { createFileRoute } from "@tanstack/react-router";
+
+const schema = cosmoAddressSchema.and(calendarParamsSchema);
 
 export const Route = createFileRoute("/api/v1/user/by-address/$address/")({
   server: {
@@ -18,7 +21,8 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/")({
         }
 
         const { searchParams } = new URL(request.url);
-        const parsed = calendarParamsSchema.safeParse({
+        const parsed = schema.safeParse({
+          address: params.address,
           now: searchParams.get("now") || undefined,
           tz: searchParams.get("tz") || undefined,
         });
@@ -29,17 +33,17 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/")({
           );
         }
 
+        const { address, now, tz } = parsed.data;
+
         // one query per pool at a time: the web account beside the indexer calendar
         const [account, calendar] = await Promise.all([
-          getCosmoAccount(params.address),
-          getCalendar(params.address, parsed.data.now, parsed.data.tz),
+          getCosmoAccount(address),
+          getCalendar(address, now, tz),
         ]);
         return Response.json({
           account,
           calendar,
-          stats: await $fetchArtistStatsByAddress({
-            data: { address: params.address },
-          }),
+          stats: await $fetchArtistStatsByAddress({ data: { address } }),
         });
       },
     },

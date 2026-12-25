@@ -222,7 +222,7 @@ An address's account, COMO calendar and objekt counts in one response.
 
 | Parameter | In    | Required | Description                                                                                                          |
 | --------- | ----- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `address` | path  | yes      | a wallet address                                                                                                     |
+| `address` | path  | yes      | a wallet address, `0x` and 40 hex digits                                                                             |
 | `now`     | query | no       | the moment the calendar is built for, as a unix timestamp in seconds or milliseconds; the current time when left out |
 | `tz`      | query | no       | an IANA timezone such as `Asia/Seoul`; `UTC` when left out                                                           |
 
@@ -247,7 +247,7 @@ The COMO an address receives on each day of a month.
 
 | Parameter | In    | Required | Description                                                                                                   |
 | --------- | ----- | -------- | ------------------------------------------------------------------------------------------------------------- |
-| `address` | path  | yes      | a wallet address                                                                                              |
+| `address` | path  | yes      | a wallet address, `0x` and 40 hex digits                                                                      |
 | `now`     | query | no       | a moment in the month to show, as a unix timestamp in seconds or milliseconds; the current time when left out |
 | `tz`      | query | no       | an IANA timezone such as `Asia/Seoul`; `UTC` when left out                                                    |
 
@@ -273,9 +273,9 @@ type Calendar = {
 
 How many objekts an address owns, per artist and broken down three ways.
 
-| Parameter | In   | Required | Description      |
-| --------- | ---- | -------- | ---------------- |
-| `address` | path | yes      | a wallet address |
+| Parameter | In   | Required | Description                              |
+| --------- | ---- | -------- | ---------------------------------------- |
+| `address` | path | yes      | a wallet address, `0x` and 40 hex digits |
 
 ```ts
 type ArtistStats = {
