@@ -1,4 +1,4 @@
-import { isBanActive } from "@apollo/auth/guard";
+import { tradingColumns, tradingRefusal } from "@apollo/auth/market-ban";
 import { tradeOfferItems, tradeOffers } from "@apollo/database/web/schema";
 import { listingTakenUnits } from "@apollo/database/web/sql";
 import {
@@ -77,7 +77,8 @@ function refuseCheck(by: TradeSide, failed: FailedOfferCheck): never {
  */
 function refuseBlockedPoster(by: TradeSide, poster: Parameters<typeof posterBlocked>[0]): never {
   if (by === "to") refuse("listing_unavailable");
-  if (poster !== null && isBanActive(poster)) refuse("forbidden");
+  const banned = poster === null ? null : tradingRefusal(poster);
+  if (banned !== null) refuse(banned);
   refuse(unheldRefusal(poster?.cosmoAccounts ?? []));
 }
 
@@ -166,7 +167,7 @@ export async function preflightClaim(sender: ClaimSender, input: ClaimRequest): 
       items: { where: { leftAt: { isNull: true } }, orderBy: { id: "asc" } },
       wants: storedWants,
       fromUser: {
-        columns: { banned: true, banExpires: true },
+        columns: tradingColumns,
         with: { cosmoAccounts: partyLinksColumns },
       },
     },

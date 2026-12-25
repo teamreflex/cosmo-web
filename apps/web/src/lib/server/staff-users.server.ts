@@ -13,7 +13,7 @@ import type { UserChange, UserChangeRefusal } from "@apollo/auth/guard";
 import { tradeOffers, user } from "@apollo/database/web/schema";
 import { liveTradeStatuses } from "@apollo/database/web/types";
 import { transition } from "@apollo/trades/lifecycle";
-import { and, asc, eq, or } from "drizzle-orm";
+import { and, asc, eq, or, type SQL } from "drizzle-orm";
 
 export type NamedUser = {
   name: string;
@@ -126,6 +126,48 @@ export async function guardUserChange(
 }
 
 /**
+ * Locks a user being banned, in id order with both parties of the pending offers the ban declines,
+ * whose proposers hear of it, and of the trades `alsoSwept` matches.
+ * Returns those offers and trades, and the locked users.
+ */
+export async function lockForBan(tx: WebTx, userId: string, alsoSwept?: SQL) {
+  const read = () =>
+    tx
+      .select({
+        id: tradeOffers.id,
+        status: tradeOffers.status,
+        fromUserId: tradeOffers.fromUserId,
+        toUserId: tradeOffers.toUserId,
+      })
+      .from(tradeOffers)
+      .where(
+        and(
+          eq(tradeOffers.kind, "trade"),
+          or(alsoSwept, and(eq(tradeOffers.status, "pending"), offerParty(userId, "answerer"))),
+        ),
+      )
+      .orderBy(asc(tradeOffers.id));
+  const users = await lockParties(
+    tx,
+    [userId, ...(await read()).flatMap((trade) => [trade.fromUserId, trade.toUserId])],
+    "no key update",
+  );
+  /**
+   * Read again under the user's lock, which an accept or a send that finished while the ban waited
+   * took first, and which nothing new can get past until the ban commits.
+   * Their other parties are locked after the rest.
+   */
+  const trades = await read();
+  const late = trades
+    .flatMap((trade) => [trade.fromUserId, trade.toUserId])
+    .filter((id) => id !== null && !users.some((row) => row.id === id));
+  if (late.length > 0) {
+    users.push(...(await lockParties(tx, late, "no key update")));
+  }
+  return { users, trades };
+}
+
+/**
  * Bans a user and, in the same transaction, puts their accepted trades on
  * hold under a dispute the ban files for each, removes their open listings
  * and closes their pending offers, so a banned user never has a live trade
@@ -139,44 +181,11 @@ export async function banAndSweep(
   staffId: string,
   { userId, reason, expiresIn }: BanUserInput,
 ) {
-  // the accepted trades the ban disputes, and the offers it declines, whose other parties hear of it
-  const swept = () =>
-    tx
-      .select({
-        id: tradeOffers.id,
-        status: tradeOffers.status,
-        fromUserId: tradeOffers.fromUserId,
-        toUserId: tradeOffers.toUserId,
-      })
-      .from(tradeOffers)
-      .where(
-        and(
-          eq(tradeOffers.kind, "trade"),
-          or(
-            and(eq(tradeOffers.status, "accepted"), tradeParty(userId)),
-            and(eq(tradeOffers.status, "pending"), offerParty(userId, "answerer")),
-          ),
-        ),
-      )
-      .orderBy(asc(tradeOffers.id));
-  const users = await lockParties(
+  const { users, trades } = await lockForBan(
     tx,
-    [userId, ...(await swept()).flatMap((trade) => [trade.fromUserId, trade.toUserId])],
-    "no key update",
+    userId,
+    and(eq(tradeOffers.status, "accepted"), tradeParty(userId)),
   );
-  /**
-   * Read again under the user's lock, which an accept or a send that
-   * finished while the ban waited took first, and which nothing new can get
-   * past until the ban commits. Their other parties are locked after the
-   * rest.
-   */
-  const trades = await swept();
-  const late = trades
-    .flatMap((trade) => [trade.fromUserId, trade.toUserId])
-    .filter((id) => id !== null && !users.some((row) => row.id === id));
-  if (late.length > 0) {
-    users.push(...(await lockParties(tx, late, "no key update")));
-  }
 
   // a ban would put the admin's own trade on hold under a dispute they filed
   if (

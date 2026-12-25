@@ -1,4 +1,4 @@
-import { isBanActive } from "@apollo/auth/guard";
+import { tradingRefusal } from "@apollo/auth/market-ban";
 import {
   cosmoAccounts,
   objektListEntries,
@@ -140,7 +140,7 @@ export async function recheckOffer(
   // the counterparty as the preflight judged them
   const recipient = users.find((row) => row.id === preflight.toUserId);
   const toAddress = heldAddress(linksOf(preflight.toUserId), preflight.toAddress);
-  if (!recipient || isBanActive(recipient) || toAddress === undefined) {
+  if (!recipient || tradingRefusal(recipient) !== null || toAddress === undefined) {
     refuseTrade("offer_unavailable");
   }
 

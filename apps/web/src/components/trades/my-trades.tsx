@@ -18,6 +18,7 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { InfiniteQueryNext } from "../infinite-query-pending";
+import MarketBanAlert from "../market/market-ban-alert";
 import Countdown from "../misc/countdown";
 import {
   Slip,
@@ -60,7 +61,8 @@ export default function MyTrades({ tab }: { tab: MyTradesPageTab }) {
   return (
     <>
       <MyTradesHeader tab={tab} />
-      <div className="container py-4">
+      <div className="container flex flex-col gap-4 py-4">
+        <MarketBanAlert />
         <Suspense key={tab} fallback={<MyTradesSkeleton tab={tab} />}>
           {tab === "listings" ? <MyListings /> : <TradeList tab={tab} />}
         </Suspense>

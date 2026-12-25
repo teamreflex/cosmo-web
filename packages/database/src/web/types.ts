@@ -263,6 +263,8 @@ export const staffAuditActions = [
   "report:escalate",
   "user:ban",
   "user:unban",
+  "user:market-ban",
+  "user:market-unban",
   "user:set-role",
   "api-key:create",
   "api-key:update",

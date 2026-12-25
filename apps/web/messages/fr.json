@@ -139,6 +139,7 @@
   "auth_error_cosmo_required": "Veuillez associer votre compte COSMO pour continuer.",
   "auth_error_cosmo_not_held": "Ce compte COSMO n'est plus associé à votre compte {appName}.",
   "auth_error_forbidden": "Vous n'êtes pas autorisé à effectuer cette action.",
+  "auth_error_market_banned": "Vous êtes banni du marché et ne pouvez pas commencer de nouvel échange.",
   "auth_error_banned": "Ce compte a été banni.",
   "auth_error_ban_self": "Vous ne pouvez pas vous bannir vous-même.",
   "auth_error_demote_self": "Vous ne pouvez pas abaisser votre propre rôle.",
@@ -1719,6 +1720,8 @@
   "admin_reports_reported_by": "Signalé par",
   "admin_reports_banned_until": "Banni jusqu'au",
   "admin_reports_banned_permanently": "Banni définitivement",
+  "admin_reports_market_banned_until": "Banni du marché jusqu'au",
+  "admin_reports_market_banned_permanently": "Banni définitivement du marché",
   "admin_reports_other_open": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1731,6 +1734,8 @@
   ],
   "admin_reports_unban": "Débannir",
   "admin_reports_unbanned": "{username} débanni",
+  "admin_reports_lift_market_ban": "Lever le bannissement du marché",
+  "admin_reports_market_ban_lifted": "Bannissement du marché de {username} levé",
   "admin_reports_actions": "Actions",
   "admin_reports_actions_no_ban": "Actions · seuls les admins peuvent bannir",
   "admin_reports_actions_protected": "Actions · les comptes protégés ne peuvent pas être bannis",
@@ -1752,6 +1757,7 @@
   "admin_reports_trade_title": "Échange #{id}",
   "admin_reports_open_trade": "Ouvrir l'échange",
   "admin_reports_party_banned": "Banni",
+  "admin_reports_party_market_banned": "Banni du marché",
   "admin_dispute_settle": "Régler le litige",
   "admin_dispute_note": "Note aux deux parties",
   "admin_dispute_note_description": "Affichée aux deux parties dans l'historique de l'échange, avec l'action choisie.",
@@ -1777,6 +1783,7 @@
   "admin_dispute_reminded": "Rappel envoyé à {name}",
   "admin_dispute_reminded_no_email": "Rappel ajouté aux notifications de {name}. Aucune adresse email ne permet de le lui envoyer.",
   "admin_dispute_report_actions": "Signalement",
+  "admin_dispute_ban_party": "Bannir {username}",
   "admin_ban_title": "Bannir {#user}{username}{/user}",
   "admin_ban_from_report": "D'après le signalement « {reason} ».",
   "admin_ban_from_report_others": [
@@ -1789,8 +1796,14 @@
       }
     }
   ],
+  "admin_ban_scope": "Bannir de",
+  "admin_ban_scope_market": "Du marché",
+  "admin_ban_scope_market_hint": "Il reste connecté et garde ses échanges en cours, mais ne peut pas en commencer d'autres.",
+  "admin_ban_scope_full": "De tout {appName}",
+  "admin_ban_scope_full_hint": "Il est déconnecté et ne peut plus se reconnecter.",
   "admin_ban_reason": "Motif",
   "admin_ban_reason_hint": "Seul le staff voit ce motif. L'utilisateur voit seulement que son compte est banni.",
+  "admin_ban_reason_hint_market": "Seul le staff voit ce motif. L'utilisateur voit seulement qu'il est banni du marché, et jusqu'à quand.",
   "admin_ban_reason_required": "Indiquez le motif du bannissement.",
   "admin_ban_length": "Durée",
   "admin_ban_length_7d": "7 jours",
@@ -1798,6 +1811,7 @@
   "admin_ban_length_permanent": "Définitif",
   "admin_ban_effects": "Cela va",
   "admin_ban_effect_sign_out": "le déconnecter partout et bloquer sa connexion",
+  "admin_ban_effect_block_trades": "l'empêcher de publier des annonces, d'envoyer des offres et d'accepter des échanges",
   "admin_ban_effect_resolve": "résoudre ce signalement",
   "admin_ban_effect_resolve_others": [
     {
@@ -1809,6 +1823,7 @@
       }
     }
   ],
+  "admin_ban_effect_keep_dispute": "laisser ce litige ouvert jusqu'au règlement de l'échange",
   "admin_ban_effect_hold_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1819,9 +1834,25 @@
       }
     }
   ],
+  "admin_ban_effect_keep_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "laisser son échange en cours tel quel",
+        "countPlural=other": "laisser ses {count} échanges en cours tels quels"
+      }
+    }
+  ],
   "admin_ban_effect_close_offers": "retirer ses annonces ouvertes et clore ses offres en attente",
   "admin_ban_effect_audit": "consigner le bannissement dans le journal du staff",
   "admin_ban_banned": "{username} banni",
+  "admin_ban_banned_market": "{username} banni du marché",
+  "admin_ban_history": "Historique des bannissements",
+  "admin_ban_history_full": "Banni",
+  "admin_ban_history_full_lifted": "Débanni",
+  "admin_ban_history_market": "Banni du marché",
+  "admin_ban_history_market_lifted": "Bannissement du marché levé",
   "admin_market_nav": "Marché",
   "admin_market_title": "Activité du marché",
   "admin_market_view_label": "Type",
@@ -1902,6 +1933,8 @@
   "admin_audit_action_report_escalate": "A transmis un signalement",
   "admin_audit_action_user_ban": "A banni un utilisateur",
   "admin_audit_action_user_unban": "A débanni un utilisateur",
+  "admin_audit_action_user_market_ban": "A banni un utilisateur du marché",
+  "admin_audit_action_user_market_unban": "A levé le bannissement du marché d'un utilisateur",
   "admin_audit_action_user_set_role": "A changé le rôle d'un utilisateur",
   "admin_audit_action_api_key_create": "A créé une clé API",
   "admin_audit_action_api_key_update": "A modifié une clé API",
@@ -2001,6 +2034,9 @@
   "filter_sort_mints_asc_sub": "plus rares d'abord →",
   "filter_sort_mints_desc_sub": "plus mintés d'abord →",
   "market_header": "Marché",
+  "market_ban_title": "Vous êtes banni du marché",
+  "market_ban_title_until": "Vous êtes banni du marché jusqu'au {#time}{time}{/time}",
+  "market_ban_body": "Vous ne pouvez pas publier d'annonce, envoyer d'offre ni accepter d'échange. Vos échanges déjà en cours continuent normalement.",
   "market_from": "dès",
   "filter_sort_floor_asc": "Prix plancher : croissant",
   "filter_sort_floor_desc": "Prix plancher : décroissant",

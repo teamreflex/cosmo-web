@@ -1,5 +1,5 @@
 import { m } from "@/i18n/messages";
-import { banLengthOptions, reportTargetTypeFilters } from "@/lib/universal/reports";
+import { banLengthOptions, banScopes, reportTargetTypeFilters } from "@/lib/universal/reports";
 import { feedbackReportReasons, reportReasons, reportStatuses } from "@apollo/database/web/types";
 import * as z from "zod";
 
@@ -58,6 +58,7 @@ export type ReportQueueInput = z.infer<typeof reportQueueSchema>;
  * `banLengthOptions`.
  */
 export const banUserSchema = z.object({
+  scope: z.enum(banScopes),
   reason: z
     .string()
     .trim()

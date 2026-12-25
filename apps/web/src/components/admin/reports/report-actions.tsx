@@ -7,7 +7,14 @@ import { formatError } from "@/lib/client/errors";
 import { $dismissReport, $escalateReport, $resolveReport } from "@/lib/functions/reports";
 import { currentAccountQuery } from "@/lib/queries/core";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
-import { type AdminReportDetail, reportedUser } from "@/lib/universal/reports";
+import {
+  type AdminReportDetail,
+  banPermissions,
+  type BanScope,
+  banScopes,
+  reportedUsers,
+  type ReportTargetUser,
+} from "@/lib/universal/reports";
 import { staffUserText } from "@/lib/universal/staff-users";
 import { cn } from "@/lib/utils";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
@@ -122,7 +129,6 @@ export default function ReportActions({ report }: Props) {
 function OpenActions({ report }: Props) {
   const hasPermission = useHasPermission();
   const queryClient = useQueryClient();
-  const [banOpen, setBanOpen] = useState(false);
   const { data: account } = useSuspenseQuery(currentAccountQuery);
 
   const mutation = useMutation({
@@ -138,79 +144,126 @@ function OpenActions({ report }: Props) {
   });
 
   const { target } = report;
-  const user = reportedUser(target);
+  const users = reportedUsers(target);
   // a dispute closes when its trade is settled, never as a report
   const dispute = target.type === "trade";
-  const canBan = hasPermission({ user: ["ban"] });
-  const banTarget =
-    canBan &&
-    user !== null &&
-    user.id !== account?.user.id &&
-    user.ban === null &&
-    user.protected === false
-      ? user
-      : null;
+  const allowedScopes = banScopes.filter((scope) => hasPermission(banPermissions[scope]));
+  /**
+   * A full ban doesn't hide the market one, so staff can swap the first for the second without a gap
+   * the user could trade in.
+   */
+  const banTargets = users
+    .filter((user) => user.id !== account?.user.id && user.protected === false)
+    .map((user) => ({
+      user,
+      scopes: allowedScopes.filter(
+        (scope) => (scope === "market" ? user.marketBan : user.ban) === null,
+      ),
+    }))
+    .filter(({ scopes }) => scopes.length > 0);
   const showEscalate =
-    !canBan && hasPermission({ report: ["escalate"] }) && report.status === "open";
+    !allowedScopes.includes("full") &&
+    hasPermission({ report: ["escalate"] }) &&
+    report.status === "open";
   const canResolve = !dispute && hasPermission({ report: ["resolve"] });
   const actions = (["escalate", "dismiss", "resolve"] as const).filter((action) =>
     action === "escalate" ? showEscalate : canResolve,
   );
 
+  if (banTargets.length === 0 && actions.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5 border-t bg-muted/40 px-4 py-3">
+      <span className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
+        {dispute && banTargets.length === 0
+          ? m.admin_dispute_report_actions()
+          : actionsCaption(
+              allowedScopes.length > 0,
+              users.some((user) => user.protected === true),
+            )}
+      </span>
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2",
+          // a dispute's Ban buttons carry names, which wrap better than they share columns
+          !dispute && "max-md:grid",
+          banTargets.length === 0 ? "max-md:grid-cols-2" : "max-md:grid-cols-3",
+        )}
+      >
+        {banTargets.map(({ user, scopes }) => (
+          <BanButton
+            // the scopes left after a ban start the form over
+            key={`${user.id}:${scopes.join()}`}
+            report={report}
+            user={user}
+            scopes={scopes}
+            disabled={mutation.isPending}
+          />
+        ))}
+        {actions.map((action) => (
+          <Button
+            key={action}
+            variant={statusActions[action].variant}
+            size="sm"
+            className={cn("max-md:h-10", statusActions[action].className)}
+            onClick={() => mutation.mutate(action)}
+            disabled={mutation.isPending}
+          >
+            <span>{statusActions[action].label()}</span>
+            {mutation.isPending && mutation.variables === action && (
+              <IconLoader2 className="animate-spin" />
+            )}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BanButton({
+  report,
+  user,
+  scopes,
+  disabled,
+}: Props & { user: ReportTargetUser; scopes: readonly BanScope[]; disabled: boolean }) {
+  const [open, setOpen] = useState(false);
+
   return (
     <>
-      {(banTarget !== null || actions.length > 0) && (
-        <div className="flex flex-col gap-2.5 border-t bg-muted/40 px-4 py-3">
-          <span className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
-            {dispute
-              ? m.admin_dispute_report_actions()
-              : actionsCaption(canBan, user?.protected === true)}
-          </span>
-          <div
-            className={cn(
-              "flex flex-wrap items-center gap-2 max-md:grid",
-              banTarget === null ? "max-md:grid-cols-2" : "max-md:grid-cols-3",
-            )}
-          >
-            {banTarget !== null && (
-              <Button
-                variant="destructive"
-                size="sm"
-                className="max-md:h-10"
-                onClick={() => setBanOpen(true)}
-                disabled={mutation.isPending}
-              >
-                {target.type === "message"
-                  ? m.admin_reports_ban_sender()
-                  : target.type === "feedback"
-                    ? m.admin_reports_ban_author()
-                    : m.admin_reports_ban()}
-              </Button>
-            )}
-            {actions.map((action) => (
-              <Button
-                key={action}
-                variant={statusActions[action].variant}
-                size="sm"
-                className={cn("max-md:h-10", statusActions[action].className)}
-                onClick={() => mutation.mutate(action)}
-                disabled={mutation.isPending}
-              >
-                <span>{statusActions[action].label()}</span>
-                {mutation.isPending && mutation.variables === action && (
-                  <IconLoader2 className="animate-spin" />
-                )}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {banTarget !== null && (
-        <BanUserDialog open={banOpen} onOpenChange={setBanOpen} report={report} user={banTarget} />
-      )}
+      <Button
+        variant="destructive"
+        size="sm"
+        className="max-md:h-10"
+        onClick={() => setOpen(true)}
+        disabled={disabled}
+      >
+        {banLabel(report.target.type, user)}
+      </Button>
+      <BanUserDialog
+        open={open}
+        onOpenChange={setOpen}
+        report={report}
+        user={user}
+        scopes={scopes}
+      />
     </>
   );
+}
+
+function banLabel(targetType: AdminReportDetail["target"]["type"], user: ReportTargetUser) {
+  switch (targetType) {
+    case "user":
+      return m.admin_reports_ban();
+    case "message":
+      return m.admin_reports_ban_sender();
+    case "feedback":
+      return m.admin_reports_ban_author();
+    // a dispute has two parties, so each button says whose it is
+    case "trade":
+      return m.admin_dispute_ban_party({ username: staffUserText(user) });
+  }
 }
 
 /**

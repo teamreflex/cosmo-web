@@ -5,7 +5,6 @@ import {
   tradeMessages,
   tradeOfferItems,
   tradeOffers,
-  user,
 } from "@apollo/database/web/schema";
 import { bumpUpdatedAt, listingPoolState, listingTakenUnits } from "@apollo/database/web/sql";
 import type {
@@ -42,20 +41,19 @@ import {
   resolveWants,
   type TokenHoldings,
 } from "./holdings.server";
-import { type LockedUser, lockParties, notifyEach, refusePoster } from "./trade.server";
+import {
+  type LockedUser,
+  lockParties,
+  notifyEach,
+  refusePoster,
+  refuseTrader,
+} from "./trade.server";
 
 /**
  * The signed-in user acting on a listing, with the COSMO address of theirs
  * it acts as, checked with requireLinkedAddress().
  */
 export type ListingActor = { userId: string; address: string };
-
-export function posterRow(executor: DbOrTx, userId: string) {
-  return executor
-    .select({ banned: user.banned, banExpires: user.banExpires })
-    .from(user)
-    .where(eq(user.id, userId));
-}
 
 /**
  * Locks the poster's row `FOR SHARE`, with the claimers of the listing's
@@ -74,19 +72,20 @@ export async function lockPoster(
 }
 
 /**
- * Locks the poster, and any claimers, as lockPoster does, and returns the
- * actor's address as stored with the locked rows, refusing as
- * requireLinkedAddress() does once the poster no longer holds it:
- * `cosmo_not_held` while they link others, `cosmo_not_linked` while they link
- * none. The links are read after the lock, so
- * an unlink of the address waits for the write or refuses it.
+ * Locks the poster, and any claimers, as lockPoster does, for a write that offers a trade, so it
+ * refuses a market-banned poster too.
+ * Returns the actor's address as stored with the locked rows, refusing as requireLinkedAddress()
+ * does once the poster no longer holds it: `cosmo_not_held` while they link others,
+ * `cosmo_not_linked` while they link none.
+ * The links are read after the lock, so an unlink of the address waits for the write or refuses it.
  */
 export async function lockLinkedPoster(
   tx: WebTx,
   actor: ListingActor,
   claimerIds: readonly (string | null)[] = [],
 ) {
-  const users = await lockPoster(tx, actor.userId, claimerIds);
+  const users = await lockParties(tx, [actor.userId, ...claimerIds]);
+  refuseTrader(users.find((row) => row.id === actor.userId));
   return {
     address: await requireLinkedAddress(tx, actor.userId, actor.address),
     users,

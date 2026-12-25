@@ -1,4 +1,5 @@
 import { sum } from "@/lib/utils";
+import { tradingColumns } from "@apollo/auth/market-ban";
 import { cosmoAccounts, tradeOfferItems, tradeOffers } from "@apollo/database/web/schema";
 import { listingTakenUnits } from "@apollo/database/web/sql";
 import type { TradeOfferItem, TradeOfferStatus, TradeSide } from "@apollo/database/web/types";
@@ -324,7 +325,7 @@ function readClaimerTrade(listingId: string, claimerId: string) {
     with: {
       items: { orderBy: { id: "asc" } },
       toUser: {
-        columns: { banned: true, banExpires: true },
+        columns: tradingColumns,
         with: { cosmoAccounts: partyLinksColumns },
       },
     },

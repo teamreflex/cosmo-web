@@ -139,6 +139,7 @@
   "auth_error_cosmo_required": "请关联你的 COSMO 账号后继续。",
   "auth_error_cosmo_not_held": "该 COSMO 账号已不再关联你的 {appName} 账号。",
   "auth_error_forbidden": "你无权执行此操作。",
+  "auth_error_market_banned": "你已被禁止使用市场，无法发起新的交换。",
   "auth_error_banned": "此账号已被封禁。",
   "auth_error_ban_self": "你不能封禁自己。",
   "auth_error_demote_self": "你不能降低自己的角色。",
@@ -1681,6 +1682,8 @@
   "admin_reports_reported_by": "举报人",
   "admin_reports_banned_until": "封禁至",
   "admin_reports_banned_permanently": "已永久封禁",
+  "admin_reports_market_banned_until": "市场封禁至",
+  "admin_reports_market_banned_permanently": "已永久禁止使用市场",
   "admin_reports_other_open": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1692,6 +1695,8 @@
   ],
   "admin_reports_unban": "解除封禁",
   "admin_reports_unbanned": "已解除封禁 {username}",
+  "admin_reports_lift_market_ban": "解除市场封禁",
+  "admin_reports_market_ban_lifted": "已解除 {username} 的市场封禁",
   "admin_reports_actions": "操作",
   "admin_reports_actions_no_ban": "操作 · 仅管理员可封禁",
   "admin_reports_actions_protected": "操作 · 受保护的账号无法封禁",
@@ -1713,6 +1718,7 @@
   "admin_reports_trade_title": "交换 #{id}",
   "admin_reports_open_trade": "打开交换",
   "admin_reports_party_banned": "已封禁",
+  "admin_reports_party_market_banned": "已禁止使用市场",
   "admin_dispute_settle": "处理争议",
   "admin_dispute_note": "给双方的备注",
   "admin_dispute_note_description": "将与你采取的操作一起显示在交换时间线上，双方均可见。",
@@ -1738,6 +1744,7 @@
   "admin_dispute_reminded": "已向 {name} 发送提醒",
   "admin_dispute_reminded_no_email": "已将提醒添加到 {name} 的通知中。对方没有可接收邮件的邮箱地址。",
   "admin_dispute_report_actions": "举报",
+  "admin_dispute_ban_party": "封禁 {username}",
   "admin_ban_title": "封禁 {#user}{username}{/user}",
   "admin_ban_from_report": "来自举报“{reason}”。",
   "admin_ban_from_report_others": [
@@ -1749,8 +1756,14 @@
       }
     }
   ],
+  "admin_ban_scope": "封禁范围",
+  "admin_ban_scope_market": "市场",
+  "admin_ban_scope_market_hint": "保持登录状态并保留现有交换，但无法发起新的交换。",
+  "admin_ban_scope_full": "整个 {appName}",
+  "admin_ban_scope_full_hint": "将被退出登录，且无法再次登录。",
   "admin_ban_reason": "原因",
   "admin_ban_reason_hint": "只有工作人员能看到此原因。用户只会被告知其账号已被封禁。",
+  "admin_ban_reason_hint_market": "只有工作人员能看到此原因。用户只会被告知其已被禁止使用市场及截止时间。",
   "admin_ban_reason_required": "请填写封禁原因。",
   "admin_ban_length": "时长",
   "admin_ban_length_7d": "7 天",
@@ -1758,6 +1771,7 @@
   "admin_ban_length_permanent": "永久",
   "admin_ban_effects": "此操作将",
   "admin_ban_effect_sign_out": "使其在所有设备上退出登录并禁止登录",
+  "admin_ban_effect_block_trades": "禁止其发布挂单、发送报价和接受交换",
   "admin_ban_effect_resolve": "解决此举报",
   "admin_ban_effect_resolve_others": [
     {
@@ -1768,6 +1782,7 @@
       }
     }
   ],
+  "admin_ban_effect_keep_dispute": "在交换处理完毕前保持此争议开启",
   "admin_ban_effect_hold_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1777,9 +1792,24 @@
       }
     }
   ],
+  "admin_ban_effect_keep_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "保留其 {count} 笔进行中的交换"
+      }
+    }
+  ],
   "admin_ban_effect_close_offers": "移除其所有开放中的挂单，并关闭其待处理的报价",
   "admin_ban_effect_audit": "在工作人员审计中记录此次封禁",
   "admin_ban_banned": "已封禁 {username}",
+  "admin_ban_banned_market": "已禁止 {username} 使用市场",
+  "admin_ban_history": "封禁记录",
+  "admin_ban_history_full": "封禁",
+  "admin_ban_history_full_lifted": "解除封禁",
+  "admin_ban_history_market": "禁止使用市场",
+  "admin_ban_history_market_lifted": "解除市场封禁",
   "admin_market_nav": "市场",
   "admin_market_title": "市场动态",
   "admin_market_view_label": "类型",
@@ -1860,6 +1890,8 @@
   "admin_audit_action_report_escalate": "上报了举报",
   "admin_audit_action_user_ban": "封禁了用户",
   "admin_audit_action_user_unban": "解除了用户封禁",
+  "admin_audit_action_user_market_ban": "禁止了用户使用市场",
+  "admin_audit_action_user_market_unban": "解除了用户的市场封禁",
   "admin_audit_action_user_set_role": "更改了用户角色",
   "admin_audit_action_api_key_create": "创建了 API 密钥",
   "admin_audit_action_api_key_update": "编辑了 API 密钥",
@@ -1959,6 +1991,9 @@
   "filter_sort_mints_asc_sub": "最稀有优先 →",
   "filter_sort_mints_desc_sub": "铸造最多优先 →",
   "market_header": "市场",
+  "market_ban_title": "你已被禁止使用市场",
+  "market_ban_title_until": "你已被禁止使用市场，直至 {#time}{time}{/time}",
+  "market_ban_body": "你无法发布挂单、发送报价或接受交换。已有的交换会照常进行。",
   "market_from": "最低",
   "filter_sort_floor_asc": "地板价：从低到高",
   "filter_sort_floor_desc": "地板价：从高到低",

@@ -43,7 +43,7 @@ A writer skips the steps it doesn't touch. A claim, for example, locks users, th
 | Strength            | Blocks                            | Taken by                                                                                                                               | Why                                                                                                                              |
 | ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `FOR UPDATE`        | every other strength              | account deletion, deletion-link request                                                                                                | nothing may touch the user until the row is gone or the token replaced                                                           |
-| `FOR NO KEY UPDATE` | itself, `FOR SHARE`, `FOR UPDATE` | ban, set role, market invite, COSMO link, unlink, primary switch, claim, offer on a listing, direct offer, counter, accept             | serialises one user's parallel claims (one trade per listing, a token in one live trade) and link changes (the cap, one primary) |
+| `FOR NO KEY UPDATE` | itself, `FOR SHARE`, `FOR UPDATE` | ban, market ban, set role, COSMO link, unlink, primary switch, claim, offer on a listing, direct offer, counter, accept                | serialises one user's parallel claims (one trade per listing, a token in one live trade) and link changes (the cap, one primary) |
 | `FOR SHARE`         | `FOR NO KEY UPDATE`, `FOR UPDATE` | listing post, edit and withdraw, party actions on an existing trade (marking a payment paid or received included), staff trade actions | keeps a ban, deletion or link change from landing halfway, without serialising these writes against each other                   |
 | `FOR KEY SHARE`     | `FOR UPDATE`                      | drain-outbox, trade-timers, chat Send                                                                                                  | only needs the row to outlive the notifications' foreign keys, so it never waits on a party's own action                         |
 
@@ -63,12 +63,12 @@ A writer skips the steps it doesn't touch. A claim, for example, locks users, th
 
 ## The ban's two batches
 
-`banAndSweep()` (`apps/web/src/lib/server/staff-users.server.ts`) can't know every user to lock before it holds the banned user's row.
+`lockForBan()` (`apps/web/src/lib/server/staff-users.server.ts`), which the full and the market ban share, can't know every user to lock before it holds the banned user's row.
 
-1. Read the user's accepted trades and the pending offers sent to them, without a lock.
+1. Read the pending offers sent to the user and, for a full ban, their accepted trades, without a lock.
 2. Lock the user and every counterparty found, `FOR NO KEY UPDATE`, in one statement.
 3. Read them again. Counterparties of a trade or offer that committed while the ban waited are locked in a second statement.
-4. Lock the accepted trades one at a time in id order, then `closeOpenOffers()` locks the pending offers, then the open listings.
+4. A full ban locks the accepted trades one at a time in id order. Then `closeOpenOffers()` locks the pending offers, then the open listings.
 
 - Step 3 is the one place users are locked outside id order. Its users can only come from writes that committed while step 2 waited, because once the ban holds the user's row, no new write with that user can commit.
 - One of those users may start another write with the banned user before step 3 locks them. That write holds their row and waits on the banned user while step 3 waits on them, so Postgres aborts one of the two with `40P01`.
@@ -86,6 +86,8 @@ Web paths are under `apps/web/src/lib/`.
 | COSMO profile cache            | `cacheAccounts()`, same file                                                                 | none                                                      | `cosmo_account` upsert of the new and renamed accounts                                            |
 | Primary switch                 | `setPrimaryCosmo()`, same file                                                               | `FOR NO KEY UPDATE`, the caller                           | `cosmo_account`, the old primary then the new                                                     |
 | Ban                            | `banAndSweep()`, `server/staff-users.server.ts`                                              | `FOR NO KEY UPDATE`, two batches                          | accepted trades, pending offers, open listings                                                    |
+| Market ban                     | `banFromMarket()`, `server/market-ban.server.ts`                                             | `FOR NO KEY UPDATE`, two batches                          | pending offers, open listings                                                                     |
+| Lift a market ban              | `liftMarketBan()`, same file                                                                 | the user's own update                                     | nothing                                                                                           |
 | Set role                       | `$setRole`, `functions/staff-users.ts`                                                       | `FOR NO KEY UPDATE`                                       | nothing                                                                                           |
 | Post a listing                 | `$postListing`, `functions/trade-listings.ts`                                                | `FOR SHARE` (`lockLinkedPoster()`)                        | nothing                                                                                           |
 | Edit a listing                 | `$editListing`, same file                                                                    | `FOR SHARE`, poster and claimers                          | pending offers, then the listing `FOR UPDATE`                                                     |

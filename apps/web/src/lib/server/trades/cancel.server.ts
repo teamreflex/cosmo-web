@@ -36,7 +36,7 @@ export async function dropCancelRequest(
 
   const parties = await partyTrade(userId, tradeId);
   await db.transaction(async (tx) => {
-    const { trade, by } = await lockPartyTrade(tx, userId, tradeId, parties);
+    const { trade, by } = await lockPartyTrade(tx, userId, tradeId, parties, "continues");
 
     const result = partyAction(
       trade.state,

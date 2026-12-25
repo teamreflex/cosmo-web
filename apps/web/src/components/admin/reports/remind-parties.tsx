@@ -45,7 +45,7 @@ export default function RemindParties({ report, trade }: Props) {
     onSettled: () => queryClient.invalidateQueries(adminReportsQueryFilter),
   });
 
-  const sides = tradeSides.filter((side) => trade[side]?.banActive === false);
+  const sides = tradeSides.filter((side) => trade[side]?.ban === null);
   if (!hasPermission({ trade: ["remind"] }) || sides.length === 0) {
     return null;
   }

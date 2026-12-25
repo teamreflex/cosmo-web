@@ -3,6 +3,7 @@ import * as serverEnv from "@/lib/env/server";
 import { baseUrl } from "@/lib/utils";
 import { adminPluginOptions } from "@apollo/auth";
 import { hasDeliverableEmail } from "@apollo/auth/guard";
+import { activeMarketBan, marketBan } from "@apollo/auth/market-ban";
 import * as authSchema from "@apollo/database/auth";
 import { emailNotificationsSchema } from "@apollo/trades/notifications";
 import { collectionDataSources, GRID_COLUMNS } from "@apollo/util";
@@ -151,6 +152,7 @@ export const auth = betterAuth({
       startingCharactersConfig: { charactersLength: 13 },
     }),
     admin(adminPluginOptions),
+    marketBan(),
     /**
      * Issues the short-lived tokens apps/chat verifies against /api/auth/jwks.
      * They carry only the user (`sub`) and session (`sid`) ids; chat reads the
@@ -587,5 +589,9 @@ export function toCurrentUser(user: ServerUser): CurrentUser {
     ...toPublicUser(user),
     currency: user.currency ?? DEFAULT_CURRENCY,
     emailNotifications: user.emailNotifications ?? 0,
+    marketBan: activeMarketBan({
+      marketBannedAt: user.marketBannedAt ?? null,
+      marketBanExpires: user.marketBanExpires ?? null,
+    }),
   };
 }

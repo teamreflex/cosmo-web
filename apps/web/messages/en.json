@@ -139,6 +139,7 @@
   "auth_error_cosmo_required": "Please link your COSMO account to continue.",
   "auth_error_cosmo_not_held": "That COSMO account is no longer linked to your {appName} account.",
   "auth_error_forbidden": "You are not authorized to perform this action.",
+  "auth_error_market_banned": "You're banned from the market, so you can't start new trades.",
   "auth_error_banned": "This account has been banned.",
   "auth_error_ban_self": "You can't ban yourself.",
   "auth_error_demote_self": "You can't lower your own role.",
@@ -1710,6 +1711,8 @@
   "admin_reports_reported_by": "Reported by",
   "admin_reports_banned_until": "Banned until",
   "admin_reports_banned_permanently": "Banned permanently",
+  "admin_reports_market_banned_until": "Banned from the market until",
+  "admin_reports_market_banned_permanently": "Banned from the market permanently",
   "admin_reports_other_open": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1722,6 +1725,8 @@
   ],
   "admin_reports_unban": "Unban",
   "admin_reports_unbanned": "{username} unbanned",
+  "admin_reports_lift_market_ban": "Lift market ban",
+  "admin_reports_market_ban_lifted": "{username}'s market ban lifted",
   "admin_reports_actions": "Actions",
   "admin_reports_actions_no_ban": "Actions · banning is admin-only",
   "admin_reports_actions_protected": "Actions · protected accounts can't be banned",
@@ -1743,6 +1748,7 @@
   "admin_reports_trade_title": "Trade #{id}",
   "admin_reports_open_trade": "Open trade",
   "admin_reports_party_banned": "Banned",
+  "admin_reports_party_market_banned": "Banned from the market",
   "admin_dispute_settle": "Settle the dispute",
   "admin_dispute_note": "Note to both parties",
   "admin_dispute_note_description": "Shown to both parties on the trade's timeline, with the action you take.",
@@ -1768,6 +1774,7 @@
   "admin_dispute_reminded": "Reminder sent to {name}",
   "admin_dispute_reminded_no_email": "Reminder added to {name}'s notifications. They have no email address to send it to.",
   "admin_dispute_report_actions": "Report",
+  "admin_dispute_ban_party": "Ban {username}",
   "admin_ban_title": "Ban {#user}{username}{/user}",
   "admin_ban_from_report": "From report “{reason}”.",
   "admin_ban_from_report_others": [
@@ -1780,8 +1787,14 @@
       }
     }
   ],
+  "admin_ban_scope": "Ban from",
+  "admin_ban_scope_market": "The market",
+  "admin_ban_scope_market_hint": "They stay signed in and keep their current trades, but can't start new ones.",
+  "admin_ban_scope_full": "All of {appName}",
+  "admin_ban_scope_full_hint": "They're signed out and can't sign back in.",
   "admin_ban_reason": "Reason",
   "admin_ban_reason_hint": "Only staff see this reason. The user is only told their account is banned.",
+  "admin_ban_reason_hint_market": "Only staff see this reason. The user is only told they're banned from the market, and until when.",
   "admin_ban_reason_required": "Give a reason for the ban.",
   "admin_ban_length": "Length",
   "admin_ban_length_7d": "7 days",
@@ -1789,6 +1802,7 @@
   "admin_ban_length_permanent": "Permanent",
   "admin_ban_effects": "This will",
   "admin_ban_effect_sign_out": "sign them out everywhere and block sign-in",
+  "admin_ban_effect_block_trades": "stop them posting listings, sending offers and accepting trades",
   "admin_ban_effect_resolve": "resolve this report",
   "admin_ban_effect_resolve_others": [
     {
@@ -1800,6 +1814,7 @@
       }
     }
   ],
+  "admin_ban_effect_keep_dispute": "leave this dispute open until its trade is settled",
   "admin_ban_effect_hold_trades": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1810,9 +1825,25 @@
       }
     }
   ],
+  "admin_ban_effect_keep_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "leave their {count} current trade as it is",
+        "countPlural=other": "leave their {count} current trades as they are"
+      }
+    }
+  ],
   "admin_ban_effect_close_offers": "remove their open listings and close their pending offers",
   "admin_ban_effect_audit": "record the ban in the staff audit",
   "admin_ban_banned": "{username} banned",
+  "admin_ban_banned_market": "{username} banned from the market",
+  "admin_ban_history": "Ban history",
+  "admin_ban_history_full": "Banned",
+  "admin_ban_history_full_lifted": "Unbanned",
+  "admin_ban_history_market": "Banned from the market",
+  "admin_ban_history_market_lifted": "Market ban lifted",
   "admin_market_nav": "Market",
   "admin_market_title": "Market activity",
   "admin_market_view_label": "Kind",
@@ -1893,6 +1924,8 @@
   "admin_audit_action_report_escalate": "Escalated a report",
   "admin_audit_action_user_ban": "Banned a user",
   "admin_audit_action_user_unban": "Unbanned a user",
+  "admin_audit_action_user_market_ban": "Banned a user from the market",
+  "admin_audit_action_user_market_unban": "Lifted a user's market ban",
   "admin_audit_action_user_set_role": "Changed a user's role",
   "admin_audit_action_api_key_create": "Created an API key",
   "admin_audit_action_api_key_update": "Edited an API key",
@@ -1992,6 +2025,9 @@
   "filter_sort_mints_asc_sub": "rarest first →",
   "filter_sort_mints_desc_sub": "most minted first →",
   "market_header": "Market",
+  "market_ban_title": "You're banned from the market",
+  "market_ban_title_until": "You're banned from the market until {#time}{time}{/time}",
+  "market_ban_body": "You can't post listings, send offers or accept trades. Trades you already have carry on as normal.",
   "market_from": "from",
   "filter_sort_floor_asc": "Floor: low to high",
   "filter_sort_floor_desc": "Floor: high to low",

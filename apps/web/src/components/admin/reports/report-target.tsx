@@ -3,32 +3,22 @@ import StatusPill from "@/components/objekt/detail/status-pill";
 import UserAvatar from "@/components/profile/user-avatar";
 import { TradeStatus } from "@/components/trades/trade-header";
 import TransferRows from "@/components/trades/transfer-rows";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timestamp } from "@/components/ui/timestamp";
-import { useHasPermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
-import { formatError } from "@/lib/client/errors";
 import { roleLabel } from "@/lib/client/roles";
 import { partyRole, tradeTimeFormat } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
-import { $unbanUser } from "@/lib/functions/staff-users";
 import { lazyWithPreload } from "@/lib/lazy";
-import { adminReportsQueryFilter } from "@/lib/queries/reports";
 import type {
   AdminReportDetail,
   ReportTargetMessage,
   ReportTargetTrade,
   ReportTargetUser,
-  ReportTradeParty,
 } from "@/lib/universal/reports";
-import { staffUserText } from "@/lib/universal/staff-users";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import { IconLoader2 } from "@tabler/icons-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ComponentProps, Suspense, use } from "react";
 import { browser } from "react-dom";
-import { toast } from "sonner";
 import FeedbackReport from "./feedback-report";
 import { nameInput } from "./name-input";
 import { OpenTradeLink, TargetHeader } from "./target-header";
@@ -114,7 +104,7 @@ function MessageTarget({
 }
 
 /**
- * The reported user, with their role, ban state and other open reports.
+ * The reported user, with their role and other open reports.
  */
 function UserTarget({
   user,
@@ -139,9 +129,12 @@ function UserTarget({
             {roleLabel(user.role)}
           </StatusPill>
         </div>
-        <TargetMeta user={user} otherOpenReportCount={otherOpenReportCount} />
+        {otherOpenReportCount > 0 && (
+          <span className="text-xs text-muted-foreground">
+            {m.admin_reports_other_open({ count: otherOpenReportCount })}
+          </span>
+        )}
       </div>
-      {user.ban !== null && user.protected === false && <UnbanButton user={user} />}
     </div>
   );
 }
@@ -182,7 +175,7 @@ function TradeTarget({ trade }: { trade: ReportTargetTrade | null }) {
  * A party to the disputed trade: who they are, which side of the listing
  * or direct offer they're on, and whether they're banned.
  */
-function TradeParty({ party, role }: { party: ReportTradeParty | null; role: string }) {
+function TradeParty({ party, role }: { party: ReportTargetUser | null; role: string }) {
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-md border px-3 py-2.5">
       {party === null ? (
@@ -198,82 +191,20 @@ function TradeParty({ party, role }: { party: ReportTradeParty | null; role: str
         )}
         <span className="text-xs text-muted-foreground">
           {role}
-          {party?.banActive === true && (
+          {party?.ban != null && (
             <>
               {" · "}
               <span className="text-destructive">{m.admin_reports_party_banned()}</span>
             </>
           )}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function TargetMeta({
-  user,
-  otherOpenReportCount,
-}: {
-  user: ReportTargetUser;
-  otherOpenReportCount: number;
-}) {
-  if (user.ban === null && otherOpenReportCount === 0) {
-    return null;
-  }
-
-  return (
-    <div className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">
-      {user.ban !== null && (
-        <span className="text-destructive">
-          {user.ban.until === null ? (
-            m.admin_reports_banned_permanently()
-          ) : (
+          {party?.marketBan != null && (
             <>
-              {m.admin_reports_banned_until()}{" "}
-              <Timestamp date={user.ban.until} format={{ dateStyle: "medium" }} />
+              {" · "}
+              <span className="text-destructive">{m.admin_reports_party_market_banned()}</span>
             </>
           )}
         </span>
-      )}
-      {user.ban !== null && otherOpenReportCount > 0 && <span aria-hidden="true">·</span>}
-      {otherOpenReportCount > 0 && (
-        <span>{m.admin_reports_other_open({ count: otherOpenReportCount })}</span>
-      )}
+      </div>
     </div>
-  );
-}
-
-/**
- * Lifts a ban; only roles that can ban see it.
- */
-function UnbanButton({ user }: { user: ReportTargetUser }) {
-  const hasPermission = useHasPermission();
-  const queryClient = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: () => $unbanUser({ data: { userId: user.id } }),
-    onSuccess: async () => {
-      toast.success(m.admin_reports_unbanned({ username: staffUserText(user) }));
-      await queryClient.invalidateQueries(adminReportsQueryFilter);
-    },
-    onError: (error) => {
-      toast.error(formatError(error));
-    },
-  });
-
-  if (!hasPermission({ user: ["ban"] })) {
-    return null;
-  }
-
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="ml-auto shrink-0"
-      onClick={() => mutation.mutate()}
-      disabled={mutation.isPending}
-    >
-      <span>{m.admin_reports_unban()}</span>
-      {mutation.isPending && <IconLoader2 className="animate-spin" />}
-    </Button>
   );
 }

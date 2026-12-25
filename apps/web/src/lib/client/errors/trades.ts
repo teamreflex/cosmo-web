@@ -236,6 +236,8 @@ export function formatClaimerOfferRefusal(
       return m.trade_error_listing_unavailable();
     case "forbidden":
       return m.auth_error_forbidden();
+    case "market_banned":
+      return m.auth_error_market_banned();
     case "cosmo_not_linked":
       return m.auth_error_cosmo_required();
     case "cosmo_not_held":
