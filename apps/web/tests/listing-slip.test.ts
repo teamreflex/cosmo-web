@@ -160,6 +160,13 @@ describe("askingLines", () => {
     expect(kinds(lines[2]?.chips ?? [])).toEqual(["payment"]);
   });
 
+  test("a row counts what the poster still needs, or one trade's beside a payment", () => {
+    const wants = [{ ...exact(1, "Xinyu"), goal: { needed: 3, received: 0, taken: 0 } }];
+    expect(askingLines([{ wants, payment: null }])[0]?.count).toBe(3);
+    expect(askingLines([{ wants, payment }])[0]?.count).toBe(1);
+    expect(askingLines([{ wants, payment: { ...payment, side: "from" } }])[0]?.count).toBe(1);
+  });
+
   test("each option is numbered on its first line", () => {
     const lines = askingLines([
       { wants: [exact(1, "Xinyu"), exact(1, "Kaede")], payment: null },
