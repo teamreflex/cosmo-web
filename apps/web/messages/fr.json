@@ -1796,10 +1796,10 @@
       }
     }
   ],
-  "admin_ban_scope": "Bannir de",
-  "admin_ban_scope_market": "Du marché",
+  "admin_ban_scope": "Portée du bannissement",
+  "admin_ban_scope_market": "Le marché",
   "admin_ban_scope_market_hint": "Il reste connecté et garde ses échanges en cours, mais ne peut pas en commencer d'autres.",
-  "admin_ban_scope_full": "De tout {appName}",
+  "admin_ban_scope_full": "Tout {appName}",
   "admin_ban_scope_full_hint": "Il est déconnecté et ne peut plus se reconnecter.",
   "admin_ban_reason": "Motif",
   "admin_ban_reason_hint": "Seul le staff voit ce motif. L'utilisateur voit seulement que son compte est banni.",

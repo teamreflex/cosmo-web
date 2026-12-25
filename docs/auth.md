@@ -213,7 +213,7 @@ A market ban stops a user starting trades. They stay signed in, and the trades t
     guardUserChange: protected_user | self_ban
     +-- one transaction (banFromMarket(), lib/server/market-ban.server.ts) ------+
     | lock the user + every proposer to notify, as the full ban does             |
-    | user: market_banned_at, market_ban_reason, market_ban_expires              |
+    | user: market_banned_at, market_ban_expires (null = permanent)              |
     | remove open listings, close pending offers (docs/trades/lifecycle.md)      |
     | staff_audit user:market-ban; resolve open reports on the linked target     |
     +----------------------------------------------------------------------------+
@@ -225,7 +225,8 @@ A market ban stops a user starting trades. They stay signed in, and the trades t
 ```
 
 - The `market-ban` plugin declares the columns and holds the rules on them. It has no endpoints, because Better Auth never shares its transaction and an endpoint called inside ours would wait on the user row we hold.
-- Its fields are `input: false`, so a user can't lift their own ban through `/update-user`, and the reason is `returned: false`, because a market-banned user still reads their session.
+- Its fields are `input: false`, so a user can't lift their own ban through `/update-user`.
+- The reason is stored only in the ban's audit row, because a market-banned user still reads their own user row through their session.
 - `tradingRefusal()` is the one rule for whether a user can start a trade: `forbidden` under a full ban, `market_banned` under a market ban. Judge a user with it wherever a trade can start or they can become a party to one, and with `isBanActive()` everywhere else.
 - The columns are on `user` rather than in a table of their own because a trade write that waited on the user's lock re-reads only that row, so a ban joined from another table would be the one from before the wait.
 - The user is told they're banned and until when (`CurrentUser.marketBan`, `MarketBanAlert`), never why.

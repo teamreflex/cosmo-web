@@ -34,12 +34,12 @@ describe("tradingRefusal", () => {
 });
 
 test("a ban's length is counted in seconds from now", () => {
-  expect(marketBanValues({ reason: "scam", expiresIn: 1 }, now).marketBanExpires).toEqual(later);
+  expect(marketBanValues(1, now).marketBanExpires).toEqual(later);
 });
 
 /**
- * The fields' `input` and `returned` flags, checked through a real instance, since a flag dropped
- * from the schema would let a user lift their own ban or read why they were banned.
+ * The fields' `input` flag, checked through a real instance, since dropping it from one would let a
+ * user lift their own ban.
  */
 describe("a market-banned user", () => {
   const baseURL = "http://localhost:3000";
@@ -58,25 +58,13 @@ describe("a market-banned user", () => {
       returnHeaders: true,
     });
     const { internalAdapter } = await auth.$context;
-    await internalAdapter.updateUser(
-      response.user.id,
-      marketBanValues({ reason: "scam", expiresIn: null }, now),
-    );
+    await internalAdapter.updateUser(response.user.id, marketBanValues(null, now));
     return {
       auth,
       cookie: headers.get("set-cookie")?.split(";")[0] ?? "",
       stored: () => internalAdapter.findUserById(response.user.id),
     };
   }
-
-  test("reads their ban without its reason", async () => {
-    const { auth, cookie, stored } = await signUpBanned();
-    const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
-
-    expect(await stored()).toMatchObject({ marketBanReason: "scam" });
-    expect(session?.user).toMatchObject({ marketBannedAt: now, marketBanExpires: null });
-    expect(session?.user).not.toHaveProperty("marketBanReason");
-  });
 
   test.each([{ marketBannedAt: null }, { marketBanExpires: "2020-01-01T00:00:00Z" }])(
     "can't lift it with %p",

@@ -19,4 +19,4 @@ Staff roles, the account guards, the market ban and the user-events contract, sh
 
 - `tests/roles.test.ts` checks every role against every action through both `can()` and a real admin-plugin instance. Its table is written by hand, so a change to a role's grants has to change the test too.
 - `tests/guard.test.ts` covers the guards.
-- `tests/market-ban.test.ts` covers the ban rules, and through a real instance that a user can neither lift their ban nor read its reason.
+- `tests/market-ban.test.ts` covers the ban rules, and through a real instance that a user can't lift their own ban.

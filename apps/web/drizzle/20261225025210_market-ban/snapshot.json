@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "11aba00a-b4c6-439f-9f1d-24fd90441513",
+  "id": "868855d4-15a3-411f-a661-07e3aff6b0e2",
   "prevIds": [
     "98b89cb6-c44a-4da9-a670-0c2f40d35abe"
   ],
@@ -42,24 +42,6 @@
         "n|tbl|public.user",
         "n|sch|public"
       ]
-    },
-    {
-      "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "user",
-        "market_ban_reason"
-      ],
-      "writes": [
-        "s|col|public.user.market_ban_reason",
-        "n|col|public.user.market_ban_reason",
-        "e|col|public.user.market_ban_reason"
-      ],
-      "reads": [
-        "n|tbl|public.user",
-        "n|sch|public"
-      ]
     }
   ],
   "deltas": [
@@ -86,22 +68,6 @@
         "table": "user",
         "name": "market_ban_expires",
         "type": "timestamp with time zone",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "user",
-        "name": "market_ban_reason",
-        "type": "text",
         "typeSchema": null,
         "notNull": false,
         "dimensions": 0,

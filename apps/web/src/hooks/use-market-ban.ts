@@ -9,7 +9,11 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 export function useMarketBan(): MarketBan | null {
   const { data } = useSuspenseQuery({
     ...currentAccountQuery,
-    select: (account) => account?.user.marketBan ?? null,
+    select: (account) => {
+      const ban = account?.user.marketBan ?? null;
+      // the account isn't refetched, so a timed ban can run out while the tab stays open
+      return ban !== null && ban.until !== null && ban.until <= new Date() ? null : ban;
+    },
   });
   return data;
 }

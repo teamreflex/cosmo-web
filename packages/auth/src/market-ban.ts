@@ -5,7 +5,8 @@ import type { BanState } from "./guard";
 /**
  * Stores a market ban on the user, which stops them starting trades and leaves the rest of the app
  * and the trades they already have alone.
- * Clients can't write the fields, and the reason never leaves the server.
+ * Clients can't write the fields. Why a user was banned is only in the staff audit log, so nothing a
+ * banned user reads can hold it.
  * The web app writes them itself, in the transaction that closes the user's listings and offers,
  * because Better Auth never shares its own transaction.
  */
@@ -18,7 +19,6 @@ export function marketBan() {
           marketBannedAt: { type: "date", required: false, input: false },
           // null while banned means the ban never ends
           marketBanExpires: { type: "date", required: false, input: false },
-          marketBanReason: { type: "string", required: false, input: false, returned: false },
         },
       },
     },
@@ -76,14 +76,10 @@ export function tradingRefusal(user: TradingState, now: Date = new Date()): Trad
  * The user columns a new market ban writes. `expiresIn` is its length in seconds, null for a
  * permanent one.
  */
-export function marketBanValues(
-  { reason, expiresIn }: { reason: string; expiresIn: number | null },
-  now: Date = new Date(),
-) {
+export function marketBanValues(expiresIn: number | null, now: Date = new Date()) {
   return {
     marketBannedAt: now,
     marketBanExpires: expiresIn === null ? null : new Date(now.getTime() + expiresIn * 1000),
-    marketBanReason: reason,
   };
 }
 
@@ -93,5 +89,4 @@ export function marketBanValues(
 export const liftedMarketBan = {
   marketBannedAt: null,
   marketBanExpires: null,
-  marketBanReason: null,
 } as const;

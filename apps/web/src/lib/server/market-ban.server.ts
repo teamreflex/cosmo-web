@@ -14,11 +14,11 @@ import { and, eq, isNotNull } from "drizzle-orm";
  * refused.
  * Returns the ids of the offers it ended.
  */
-export async function banFromMarket(tx: WebTx, { userId, reason, expiresIn }: BanUserInput) {
+export async function banFromMarket(tx: WebTx, { userId, expiresIn }: BanUserInput) {
   const { users } = await lockForBan(tx, userId);
   await tx
     .update(user)
-    .set({ ...marketBanValues({ reason, expiresIn }), updatedAt: new Date() })
+    .set({ ...marketBanValues(expiresIn), updatedAt: new Date() })
     .where(eq(user.id, userId));
   return closeOpenOffers(tx, userId, { by: "staff", notify: users });
 }
