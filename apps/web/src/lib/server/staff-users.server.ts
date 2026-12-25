@@ -173,8 +173,8 @@ export async function lockForBan(tx: WebTx, userId: string, alsoSwept?: SQL) {
  * and closes their pending offers, so a banned user never has a live trade
  * that isn't with staff. The user and every counterparty to tell are locked
  * first, in id order. Refuses with `ban_trade_party` while the acting admin
- * has a live trade with the user. Returns when the ban ends and the disputed
- * trades' ids.
+ * has a live trade with the user. Returns when the ban ends and the ids of the
+ * trades it disputed and the offers it ended.
  */
 export async function banAndSweep(
   tx: WebTx,
@@ -240,6 +240,6 @@ export async function banAndSweep(
     disputedIds.push(trade.id);
   }
 
-  await closeOpenOffers(tx, userId, { by: "staff", notify: users });
-  return { banExpires, disputedIds };
+  const endedIds = await closeOpenOffers(tx, userId, { by: "staff", notify: users });
+  return { banExpires, changedIds: [...disputedIds, ...endedIds] };
 }

@@ -187,7 +187,7 @@ A new staff action that changes an account's access runs `guardUserChange()` too
     after commit
       deleteUserSessions -> session.delete.after per live session -> disconnect
       publish banned ----------------------------------------------> user-events
-      publish each disputed trade ---------------------------------> trade-events
+      publish each disputed trade and ended offer -----------------> trade-events
 
   next sign-in   ban active -> BANNED_USER
                  ban lapsed -> the plugin clears banned (no audit row, no event)

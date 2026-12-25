@@ -23,8 +23,8 @@ import { eq } from "drizzle-orm";
  * Ban a user from the whole app and sign them out.
  * One transaction bans them, sweeps their trades and listings (banAndSweep) and records the ban
  * (recordBan).
- * Once that commits, their sessions are deleted and the user event and the disputed trades are
- * published.
+ * Once that commits, their sessions are deleted and the user event, the disputed trades and the
+ * ended offers are published.
  */
 export const $banUser = createServerFn({ method: "POST" })
   .middleware([staffMiddleware({ user: ["ban"] })])
@@ -35,7 +35,7 @@ export const $banUser = createServerFn({ method: "POST" })
       kind: "ban",
     });
 
-    const { banExpires, disputedIds } = await db.transaction(async (tx) => {
+    const { banExpires, changedIds } = await db.transaction(async (tx) => {
       const banned = await banAndSweep(tx, staffId, data);
       await recordBan(tx, staffId, "user:ban", data);
       return banned;
@@ -49,7 +49,7 @@ export const $banUser = createServerFn({ method: "POST" })
         userId: data.userId,
         expiresAt: banExpires?.toISOString() ?? null,
       }),
-      publishTradeUpdates(disputedIds),
+      publishTradeUpdates(changedIds),
     ]);
   });
 
