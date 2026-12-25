@@ -254,6 +254,7 @@
   "list_add_to_sale_list": "판매 리스트에 추가",
   "list_sale_quantity": "수량",
   "list_sale_price": "가격",
+  "list_sale_price_invalid": "{min}에서 {max} 사이의 가격을 입력하세요.",
   "list_sale_add_price": "가격 추가",
   "list_sale_no_price": "가격 미정",
   "list_sale_ask_seller": "판매자 문의",

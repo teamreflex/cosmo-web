@@ -254,6 +254,7 @@
   "list_add_to_sale_list": "Add to Sale List",
   "list_sale_quantity": "Quantity",
   "list_sale_price": "Price",
+  "list_sale_price_invalid": "Enter a price between {min} and {max}.",
   "list_sale_add_price": "Add price",
   "list_sale_no_price": "No price set",
   "list_sale_ask_seller": "Ask seller",

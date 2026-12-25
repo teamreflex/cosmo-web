@@ -254,6 +254,7 @@
   "list_add_to_sale_list": "添加到出售清单",
   "list_sale_quantity": "数量",
   "list_sale_price": "价格",
+  "list_sale_price_invalid": "请输入 {min} 到 {max} 之间的价格。",
   "list_sale_add_price": "添加价格",
   "list_sale_no_price": "未设置价格",
   "list_sale_ask_seller": "询问卖家",
