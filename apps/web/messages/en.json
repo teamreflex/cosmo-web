@@ -1481,7 +1481,7 @@
   "delete_account_check_failed": "We couldn't check whether your account can be deleted. Try again in a moment.",
   "cosmo_unlink_title": "Unlink {name}?",
   "cosmo_unlink_description": "{appName} stops treating this COSMO account as yours. You can link it again later.",
-  "cosmo_unlink_removes_pins": "Its pins and locked objekts are removed.",
+  "cosmo_unlink_removes_pins": "Its pins and objekt locks are removed.",
   "cosmo_unlink_removes_entries": "Objekts it holds leave your lists and binders.",
   "cosmo_unlink_closes_offers": "Pending offers made from it or sent to it are closed.",
   "cosmo_unlink_ratings": "Its ratings stay with the COSMO account and leave your total.",

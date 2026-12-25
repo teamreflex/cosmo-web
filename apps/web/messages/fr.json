@@ -126,7 +126,7 @@
   "_comment_auth_messages": "Auth success/error messages",
   "auth_verification_email_sent": "Un email de vérification vous a été envoyé.",
   "auth_password_reset_email_sent": "Un email de réinitialisation vous a été envoyé.",
-  "auth_password_reset_success": "Mot de passe réinitialisé. Veuillez-vous reconnecter.",
+  "auth_password_reset_success": "Mot de passe réinitialisé. Veuillez vous reconnecter.",
   "auth_email_verification_sent": "Un email vous a été envoyé pour vérifier votre nouvelle adresse.",
   "auth_email_change_confirmation_sent": "Un email a été envoyé à votre adresse actuelle pour confirmer le changement.",
   "auth_username_updated": "Votre nom d'utilisateur a été mis à jour.",
@@ -159,7 +159,7 @@
   "_comment_link_cosmo": "Link COSMO account strings",
   "link_cosmo_title": "Associer COSMO",
   "link_cosmo_description": "Associer votre compte COSMO à votre compte {appName}.",
-  "link_cosmo_features": "Ceci vous permet d'épingler et de verrouiller des objekts. Toutes listes d'objekts précédemment créées seront importées lors de l'association du compte.",
+  "link_cosmo_features": "Ceci vous permet d'épingler et de verrouiller des objekts. Toutes les listes d'objekts précédemment créées seront importées lors de l'association du compte.",
   "link_cosmo_privacy": "{appName} ne stocke aucune donnée hormis votre ID et adresse de wallet, qui sont utilisées pour afficher les profils.",
   "link_cosmo_permanent": "Une fois associé, votre profil aura un badge \"COSMO vérifié\". Vous pourrez le désassocier plus tard depuis les paramètres de votre compte.",
   "link_cosmo_rate_limit": "Il semble y avoir trop d'essais simultanés. Veuillez réessayer plus tard.",
@@ -181,7 +181,7 @@
   "link_cosmo_error_expired": "Le code de vérification a expiré. Veuillez réessayer.",
   "link_cosmo_error_invalid": "Code de vérification invalide.",
   "link_cosmo_error_not_found": "Le code de vérification n'a pas été trouvé dans votre bio.",
-  "link_cosmo_how_it_works": "Pour vérifier votre compte, vous devez ajouter un code temporaire dans votre bio COSMO",
+  "link_cosmo_how_it_works": "Pour vérifier votre compte, vous devez ajouter un code temporaire dans votre bio COSMO.",
   "link_cosmo_remove_code": "Vous pouvez supprimer le code de votre bio.",
   "link_cosmo_another": "Associer un autre compte",
   "_comment_toast": "Toast notification messages",
@@ -195,9 +195,9 @@
   "toast_pinned": "{collectionId} épinglé",
   "toast_unpinned": "{collectionId} désépinglé",
   "toast_pin_reorder_error": "Échec de la réorganisation des épingles",
-  "toast_metadata_updated": "Metadonnées actualisées.",
+  "toast_metadata_updated": "Métadonnées actualisées.",
   "toast_select_both_lists": "Veuillez sélectionner les deux listes.",
-  "toast_max_selections": "Seulement {count} objekt(s) peux(vent) être choisis",
+  "toast_max_selections": "Vous pouvez choisir {count} objekts au maximum",
   "toast_objekt_url_copied": "URL de l'objekt copiée dans le presse-papier",
   "_comment_settings": "Settings dialog strings",
   "settings_theme": "Apparence",
@@ -207,8 +207,8 @@
   "settings_columns_count": "{count} colonne(s)",
   "settings_collection_mode": "Mode de collection",
   "settings_currency": "Devise d'affichage",
-  "settings_show_socials": "Afficher réseaux sociaux",
-  "settings_show_socials_description": "Si activé, tous les comptes avec lesquels vous vous connectez seront affiché sur votre profil.",
+  "settings_show_socials": "Afficher les réseaux sociaux",
+  "settings_show_socials_description": "Si activé, tous les comptes avec lesquels vous vous connectez seront affichés sur votre profil.",
   "settings_username_description": "Tant qu'un compte COSMO est lié, son nom d'utilisateur est prioritaire et s'affiche sur votre profil à la place.",
   "settings_email_change_description": "Si vous changez d'email, il vous sera envoyé un email de vérification.",
   "settings_language": "Langue",
@@ -230,9 +230,9 @@
   "list_name_placeholder_sale": "En vente",
   "list_name_placeholder_have": "À échanger",
   "list_name_placeholder_want": "Recherche",
-  "list_zero_lists": "0 listes",
-  "list_zero_lists_available": "0 listes disponibles",
-  "list_create_new": "Créer nouvelle",
+  "list_zero_lists": "0 liste",
+  "list_zero_lists_available": "0 liste disponible",
+  "list_create_new": "Créer une liste",
   "list_new": "Nouvelle liste",
   "list_shelf_empty": "{username} n'a pas encore créé de liste.",
   "list_shelf_error": "Impossible de charger les listes",
@@ -268,7 +268,7 @@
   "list_type_sale": "Vente",
   "list_type_regular_description": "Une liste polyvalente pour regrouper et partager des objekts.",
   "list_type_sale_description": "Affichez le prix des objekts que vous vendez dans la devise de votre choix.",
-  "list_type_have_description": "Suivez les sérigraphies que vous possédez — les entrées sont retirées automatiquement lors d'un transfert.",
+  "list_type_have_description": "Suivez les numéros de série précis que vous possédez — les entrées sont retirées automatiquement lors d'un transfert.",
   "list_type_want_description": "Suivez les collections que vous recherchez. Associez à une liste Have pour être notifié·e quand d'autres traders correspondent.",
   "list_picker_select_serials": "Sélectionner des séries",
   "list_picker_description": "Choisissez les copies à ajouter à {listName}.",
@@ -491,7 +491,7 @@
   "feedback_entry_account_title": "Le compte COSMO concerné par cette évaluation",
   "feedback_report": "Signaler",
   "feedback_report_title": "Signaler l'évaluation",
-  "feedback_report_description": "Les modérateurs de {appName} voient l'évaluation et l'échange. {name} ne saura pas qui l'a signalée.",
+  "feedback_report_description": "Les modérateurs d'{appName} voient l'évaluation et l'échange. {name} ne saura pas qui l'a signalée.",
   "trade_token_refusal_not_owned": "{objekt} #{serial} n'est pas dans le compte COSMO depuis lequel vous échangez.",
   "trade_token_refusal_untransferable": "{objekt} #{serial} n'est pas transférable.",
   "trade_token_refusal_locked": "{objekt} #{serial} est verrouillé sur {appName}.",
@@ -506,7 +506,7 @@
   "trade_page_parties_from": "{#user}{name}{/user} ⇄ vous",
   "trade_page_time_left": "il reste {#time}{left}{/time} pour terminer",
   "trade_page_due": "Échéance : {#time}{when}{/time}",
-  "trade_page_paused": "{#time}{left}{/time} en pause",
+  "trade_page_paused": "En pause · reste {#time}{left}{/time}",
   "trade_page_status_completed": "Terminé",
   "trade_page_status_cancelled": "Annulé",
   "trade_page_status_timed_out": "Expiré",
@@ -547,8 +547,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Envoyez votre objekt à {name} dans l'app COSMO et payez-lui {amount} hors de {appName}, puis appuyez sur « Marquer comme payé ».",
-        "countPlural=other": "Envoyez vos {count} objekts à {name} dans l'app COSMO et payez-lui {amount} hors de {appName}, puis appuyez sur « Marquer comme payé »."
+        "countPlural=one": "Envoyez votre objekt à {name} dans l'app COSMO et payez-lui {amount} hors d'{appName}, puis appuyez sur « Marquer comme payé ».",
+        "countPlural=other": "Envoyez vos {count} objekts à {name} dans l'app COSMO et payez-lui {amount} hors d'{appName}, puis appuyez sur « Marquer comme payé »."
       }
     }
   ],
@@ -557,8 +557,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{appName} ne connaît pas l'identifiant COSMO de {name} : demandez-le-lui, puis envoyez votre objekt dans l'app COSMO.",
-        "countPlural=other": "{appName} ne connaît pas l'identifiant COSMO de {name} : demandez-le-lui, puis envoyez vos {count} objekts dans l'app COSMO."
+        "countPlural=one": "{appName} ne connaît pas l'ID COSMO de {name} : demandez-le-lui, puis envoyez votre objekt dans l'app COSMO.",
+        "countPlural=other": "{appName} ne connaît pas l'ID COSMO de {name} : demandez-le-lui, puis envoyez vos {count} objekts dans l'app COSMO."
       }
     }
   ],
@@ -793,20 +793,20 @@
   "trade_page_offer_countered_them": "{name} a fait une contre-offre",
   "trade_page_offer_countered_again_you": "Vous avez envoyé une nouvelle contre-offre",
   "trade_page_offer_countered_again_them": "{name} a envoyé une nouvelle contre-offre",
-  "trade_page_offer_countered_note_you": "Votre offre est close ; la contre-offre attend que vous l'acceptiez, la refusiez ou la contriez.",
-  "trade_page_offer_countered_note_them": "Cette offre est close ; votre contre-offre attend que {name} l'accepte, la refuse ou la contre.",
+  "trade_page_offer_countered_note_you": "Votre offre est close ; la contre-offre attend que vous l'acceptiez, la refusiez ou fassiez une contre-offre.",
+  "trade_page_offer_countered_note_them": "Cette offre est close ; votre contre-offre attend que {name} l'accepte, la refuse ou fasse une contre-offre.",
   "trade_page_offer_countered_note_staff": "Cette offre est close ; la contre-offre la remplace.",
   "trade_page_offer_countered_note_answered": "Cette offre est close, et sa contre-offre n'attend plus de réponse.",
-  "trade_page_offer_countered_note_you_counter": "Votre contre-offre est close ; la nouvelle contre-offre attend que vous l'acceptiez, la refusiez ou la contriez.",
-  "trade_page_offer_countered_note_them_counter": "Cette contre-offre est close ; votre nouvelle contre-offre attend que {name} l'accepte, la refuse ou la contre.",
+  "trade_page_offer_countered_note_you_counter": "Votre contre-offre est close ; la nouvelle contre-offre attend que vous l'acceptiez, la refusiez ou fassiez une contre-offre.",
+  "trade_page_offer_countered_note_them_counter": "Cette contre-offre est close ; votre nouvelle contre-offre attend que {name} l'accepte, la refuse ou fasse une contre-offre.",
   "trade_page_offer_countered_note_staff_counter": "Cette contre-offre est close ; la nouvelle contre-offre la remplace.",
   "trade_page_offer_countered_note_answered_counter": "Cette contre-offre est close, et la nouvelle contre-offre n'attend plus de réponse.",
   "trade_page_offer_view_counter": "Voir la contre-offre",
-  "trade_page_offer_counter": "Contrer",
+  "trade_page_offer_counter": "Contre-offre",
   "trade_page_counter_title": "Contre-offre",
   "trade_page_counter_badge": "à {name}",
-  "trade_page_counter_help": "L'envoi clôt l'offre de {name} comme contrée.",
-  "trade_page_counter_help_counter": "L'envoi clôt la contre-offre de {name} comme contrée.",
+  "trade_page_counter_help": "L'envoi ferme l'offre de {name} : votre contre-offre la remplace.",
+  "trade_page_counter_help_counter": "L'envoi ferme la contre-offre de {name} : la vôtre la remplace.",
   "trade_page_counter_back": "Retour à l'offre",
   "trade_page_counter_back_counter": "Retour à la contre-offre",
   "trade_page_counter_send": "Envoyer la contre-offre",
@@ -816,8 +816,8 @@
   "trade_page_counter_removed": "Retiré : {removed}",
   "trade_page_counter_units": "Échanges : {before} → {after}",
   "trade_page_counter_amount": "Montant : {before} → {after}",
-  "trade_page_listing_counter_help": "L'envoi clôt l'offre de {name} comme contrée. {name} a {hours} h pour répondre à votre contre-offre.",
-  "trade_page_listing_counter_help_counter": "L'envoi clôt la contre-offre de {name} comme contrée. {name} a {hours} h pour répondre à votre nouvelle contre-offre.",
+  "trade_page_listing_counter_help": "L'envoi ferme l'offre de {name} : votre contre-offre la remplace. {name} a {hours} h pour répondre à votre contre-offre.",
+  "trade_page_listing_counter_help_counter": "L'envoi ferme la contre-offre de {name} : la vôtre la remplace. {name} a {hours} h pour répondre à votre nouvelle contre-offre.",
   "trade_page_listing_counter_incomplete": "Choisissez autant d'objekts que chaque ligne en demande pour envoyer la contre-offre.",
   "trade_page_listing_counter_amount_needed": "Saisissez un montant pour envoyer la contre-offre.",
   "trade_page_listing_counter_updated": "Cette annonce a été modifiée. Vérifiez les nouvelles conditions avant de faire une contre-offre.",
@@ -877,7 +877,7 @@
   "trade_page_dispute_reason": "Quel est le problème ?",
   "trade_page_dispute_details": "Détails",
   "trade_page_dispute_details_description": "Seuls les modérateurs le voient.",
-  "trade_page_dispute_pause": "Le minuteur se met en pause à {#time}{left}{/time}. Tant que le litige est ouvert, seul le staff peut y mettre fin, sauf si vous acceptez tous les deux d'annuler ; les transferts comptent toujours.",
+  "trade_page_dispute_pause": "Le minuteur se met en pause : il restera {#time}{left}{/time}. Tant que le litige est ouvert, seule l'équipe peut mettre fin à l'échange, sauf si vous acceptez tous les deux de l'annuler ; les transferts comptent toujours.",
   "trade_page_dispute_opened": "Litige ouvert",
   "trade_page_staff_title": "Consultation en tant que staff.",
   "trade_page_staff_back": "Retour au signalement",
@@ -1195,7 +1195,16 @@
   "binder_add_already": "{collectionId} est déjà dans {name}, page {page}",
   "binder_add_open": "Ouvrir",
   "notification_bell_label": "Notifications",
-  "notification_bell_label_unread": "Notifications, {count} non lues",
+  "notification_bell_label_unread": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Notifications, {count} non lue",
+        "countPlural=other": "Notifications, {count} non lues"
+      }
+    }
+  ],
   "notification_mark_all_read": "Tout marquer comme lu",
   "notification_empty": "Aucune notification pour le moment.",
   "notification_error": "Impossible de charger les notifications.",
@@ -1266,8 +1275,8 @@
   "help_como_title": "Calendrier de COMO",
   "help_como_description": "Aide pour le calendrier de COMO",
   "help_como_timezone": "Les dates et heures des ajouts de COMO peuvent ne pas être exactement similaire à COSMO à cause des fuseaux horaires et des groupements.",
-  "help_como_sparkles": "Un icone étoilé marque qu'un ajout est prévu pour un jour qui n'existe pas ce mois-ci. Il(s) est(sont) donc avancé(s) au dernier jour du mois.",
-  "help_como_example": "Par exemple, les ajouts de COMO prévu le 29, 30 et 31, seront ajoutés le 28, en Février (le 29 lors d'années bissextiles).",
+  "help_como_sparkles": "Une icône étoilée marque qu'un ajout est prévu pour un jour qui n'existe pas ce mois-ci. Il(s) est(sont) donc avancé(s) au dernier jour du mois.",
+  "help_como_example": "Par exemple, les ajouts de COMO prévus le 29, 30 et 31, seront ajoutés le 28, en Février (le 29 lors d'années bissextiles).",
   "help_profile_title": "Aide: Profil",
   "help_profile_description": "Aide pour les profils",
   "_comment_data_source": "Data source selector strings",
@@ -1303,7 +1312,7 @@
   "profile_help_not_transferable": "L'objekt n'est pas transférable",
   "profile_help_locking_title": "Verrouillage d'objekts",
   "profile_help_locking_desc_1": "Verrouiller un objekt cache son bouton d'envoi, ce qui vous permet d'empêcher un envoi accidentel et d'indiquer qu'il n'est pas échangeable.",
-  "profile_help_locking_desc_2": "Cette fonctionnalité de {appName}",
+  "profile_help_locking_desc_2": "Cette fonctionnalité d'{appName}",
   "profile_help_locking_desc_emphasis": "n'empêche pas l'envoi depuis COSMO",
   "profile_cosmo_accounts": [
     {
@@ -1328,7 +1337,7 @@
   "profile_badge_modhaus": "Compte officiel de Modhaus",
   "_comment_report": "Report strings",
   "report_user": "Signaler @{username}",
-  "report_dialog_description": "Les modérateurs de {appName} examinent chaque signalement. @{username} ne saura pas qui l'a envoyé.",
+  "report_dialog_description": "Les modérateurs d'{appName} examinent chaque signalement. @{username} ne saura pas qui l'a envoyé.",
   "report_reason": "Motif",
   "report_reason_scam": "Arnaque ou fraude",
   "report_reason_harassment": "Harcèlement",
@@ -1377,15 +1386,15 @@
   "terms_section_account": "Votre compte",
   "terms_email_usage": "Les adresses email sont utilisées uniquement pour la connexion, la récupération de compte, la connexion par réseaux sociaux et les emails concernant vos échanges.",
   "terms_email_receive": "Nous vous envoyons un email lorsque vous demandez une récupération de compte, et au sujet de vos échanges et offres une fois votre adresse email vérifiée. Vous pouvez désactiver chaque type d'email d'échange dans les paramètres de notification de votre compte.",
-  "terms_cosmo_linking": "Lors de l'association d'un compte COSMO, la connexion est utilisée seulement pour obtenir le pseudo et l'adresse de wallet de votre profil.",
+  "terms_cosmo_linking": "Lors de l'association d'un compte COSMO, la connexion sert uniquement à lire le pseudo et l'adresse de wallet du compte, qui sont ensuite stockés pour afficher les profils.",
   "terms_delete_account": "Vous pouvez supprimer votre compte à tout moment, sauf lorsque vous avez un échange en cours. La suppression efface votre profil, vos listes et vos épingles, et ferme vos annonces et offres ouvertes. Certains enregistrements sont conservés parce que d'autres personnes en dépendent : les échanges auxquels vous avez participé (avec les adresses COSMO concernées), les évaluations que vous avez laissées à d'autres, les signalements et les enregistrements des actions de l'équipe. Aucun d'eux ne conserve votre adresse email ni votre nom d'utilisateur.",
   "terms_feedback_address": "Les évaluations que vous recevez appartiennent à votre adresse COSMO, et non à votre compte {appName} ; elles restent donc liées à cette adresse si le compte est supprimé.",
   "terms_section_trading": "Échanges",
   "terms_trading_matching": "{appName} se contente de mettre en relation les personnes qui échangent et d'enregistrer leurs échanges. Chaque partie envoie elle-même ses objekts dans l'app COSMO ; {appName} ne les détient, ne les envoie ni ne les garantit jamais, et vous échangez à vos propres risques.",
   "terms_trading_modhaus": "{appName} n'est pas affilié à MODHAUS. L'équipe peut bannir des comptes utilisateurs et signalera les comportements frauduleux à MODHAUS.",
-  "terms_trading_public": "Vos annonces, ainsi que les évaluations que vous donnez et recevez (notes et commentaires), sont publiques. La page d'un échange n'est visible que par ses deux parties et par l'équipe {appName}. Sa discussion n'est visible que par ses deux parties, par les modérateurs de {appName} tant que l'échange ou l'un de ses messages fait l'objet d'un signalement ou d'un litige en cours, et par les administrateurs de {appName}.",
+  "terms_trading_public": "Vos annonces, ainsi que les évaluations que vous donnez et recevez (notes et commentaires), sont publiques. La page d'un échange n'est visible que par ses deux parties et par l'équipe {appName}. Sa discussion n'est visible que par ses deux parties, par les modérateurs d'{appName} tant que l'échange ou l'un de ses messages fait l'objet d'un signalement ou d'un litige en cours, et par les administrateurs d'{appName}.",
   "terms_section_payments": "Achat et vente",
-  "terms_payments_between": "Les paiements se font directement entre les deux parties d'un échange, en dehors de {appName}. {appName} ne détient, n'envoie, ne rembourse ni ne garantit jamais un paiement, et ne peut pas le récupérer pour vous.",
+  "terms_payments_between": "Les paiements se font directement entre les deux parties d'un échange, en dehors d'{appName}. {appName} ne détient, n'envoie, ne rembourse ni ne garantit jamais un paiement, et ne peut pas le récupérer pour vous.",
   "terms_payments_record": "{appName} enregistre seulement ce qui a été convenu : le montant, la devise, les moyens de paiement acceptés par une annonce, et le moment où un paiement est marqué comme payé ou confirmé comme reçu. Aucune coordonnée de paiement n'est conservée.",
   "terms_payments_responsibility": "Il vous appartient de payer la bonne personne, de régler les frais et taxes éventuels et de respecter les conditions de votre prestataire de paiement.",
   "terms_payments_disputes": "L'équipe peut examiner un échange en litige et bannir des comptes, mais ne peut pas restituer un paiement.",
@@ -1460,7 +1469,7 @@
     }
   ],
   "delete_account_send_email": "Envoyer l'email de confirmation",
-  "delete_account_success_title": "Cliquez le lien dans le mail pour confirmer la suppression de votre compte.",
+  "delete_account_success_title": "Cliquez sur le lien dans l'email pour confirmer la suppression de votre compte.",
   "delete_account_success_description": "Votre compte ne sera pas supprimé tant que le lien de l'email de vérification n'aura pas été cliqué. Seul le lien du dernier email fonctionne.",
   "delete_account_blocked_title": "Terminez d'abord vos échanges",
   "delete_account_blocked_description": [
@@ -1490,7 +1499,7 @@
   "delete_account_check_failed": "Impossible de vérifier si votre compte peut être supprimé. Réessayez dans un instant.",
   "cosmo_unlink_title": "Désassocier {name} ?",
   "cosmo_unlink_description": "{appName} ne considère plus ce compte COSMO comme le vôtre. Vous pourrez l'associer à nouveau plus tard.",
-  "cosmo_unlink_removes_pins": "Ses épingles et ses objekts verrouillés sont supprimés.",
+  "cosmo_unlink_removes_pins": "Ses épingles et ses verrouillages sont retirés.",
   "cosmo_unlink_removes_entries": "Les objekts qu'il détient quittent vos listes et classeurs.",
   "cosmo_unlink_closes_offers": "Les offres en attente faites depuis ce compte ou envoyées à celui-ci sont fermées.",
   "cosmo_unlink_ratings": "Ses évaluations restent liées au compte COSMO et ne comptent plus dans votre total.",
@@ -1655,7 +1664,16 @@
   "admin_collection_section_appearance": "Apparence",
   "admin_collection_section_attributes": "Attributs",
   "admin_collection_section_media": "Médias",
-  "admin_collection_unsaved_changes": "{count} modifications non enregistrées",
+  "admin_collection_unsaved_changes": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} modification non enregistrée",
+        "countPlural=other": "{count} modifications non enregistrées"
+      }
+    }
+  ],
   "admin_collection_no_changes": "Aucune modification non enregistrée",
   "common_reset": "Réinitialiser",
   "admin_collection_error_not_found": "Collection not found.",
@@ -1860,7 +1878,7 @@
   "admin_market_updated": "Mis à jour à {#time}{time}{/time}",
   "admin_market_summary_label": "Dernières 24 heures",
   "admin_market_summary_offers": "Offres envoyées",
-  "admin_market_summary_claims": "Annonces réclamées",
+  "admin_market_summary_claims": "Annonces acceptées",
   "admin_market_summary_accepted": "Offres acceptées",
   "admin_market_summary_completed": "Terminés",
   "admin_market_summary_ended": "Annulés ou expirés",
@@ -1871,9 +1889,9 @@
   "admin_market_column_origin": "Origine",
   "admin_market_column_when": "Quand",
   "admin_market_badge_accepted": "Accepté",
-  "admin_market_badge_claimed": "Réclamé",
+  "admin_market_badge_claimed": "Annonce acceptée",
   "admin_market_new": "Nouveau",
-  "admin_market_origin_claim": "Réclamation d'annonce",
+  "admin_market_origin_claim": "Acceptation directe",
   "admin_market_origin_listing_offer": "Offre sur une annonce",
   "admin_market_origin_counter": "Contre-offre",
   "admin_market_listing_link": "annonce {id}",
@@ -2042,7 +2060,16 @@
   "filter_listed_7d": "7 derniers jours",
   "filter_listed_30d": "30 derniers jours",
   "listings_title": "Annonces",
-  "listings_available": "{count} disponibles",
+  "listings_available": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} disponible",
+        "countPlural=other": "{count} disponibles"
+      }
+    }
+  ],
   "listings_seller": "Vendeur",
   "listings_listed": "Publié",
   "listings_you": "Vous",
@@ -2089,11 +2116,11 @@
   "progress_overview": "Aperçu",
   "progress_title_with_username": "{username} - Progrès",
   "progress_help_progress_desc_1": "Voir le détail de la progression des collections par saisons jusqu'au 100%.",
-  "progress_help_progress_desc_2": "Chaque membre peut être subdivisée en collections physiques (A) ou digitales (Z) uniquement, plutôt que combinées.",
+  "progress_help_progress_desc_2": "Chaque membre peut être subdivisé en collections physiques (A) ou digitales (Z) uniquement, plutôt que combinées.",
   "progress_help_progress_desc_3": "Les objekts inobtenables, tels ceux d'events en temps limité, ne sont pas comptés dans les 100%. En posséder un s'affiche comme un bonus à côté de sa classe.",
-  "progress_help_progress_desc_4": "Les progression sont mises à jour toutes les heures.",
-  "progress_help_leaderboard_desc_1": "Les classements affichent le top 25 des comptes pour le membre choisi, qui est basé sur le nombre total de collections que l'utilisateur a, et pas le nombre total d'objekt qu'il possède.",
-  "progress_help_leaderboard_desc_2": "Les pourcentages des classements excluent les objekts inobtenable; votre progression peut donc être différente de votre pourcentage dans le classement.",
+  "progress_help_progress_desc_4": "Les progressions sont mises à jour toutes les heures.",
+  "progress_help_leaderboard_desc_1": "Les classements affichent le top 25 des comptes pour le membre choisi, qui est basé sur le nombre total de collections uniques que l'utilisateur a, et pas le nombre total d'objekts qu'il possède.",
+  "progress_help_leaderboard_desc_2": "Les pourcentages des classements excluent les objekts inobtenables ; votre progression peut donc être différente de votre pourcentage dans le classement.",
   "progress_help_leaderboard_desc_3": "Les classements se mettent à jour à chaque transfert d'objekt.",
   "progress_help_leaderboard_desc_4": "Les collectionneurs à égalité partagent le même rang et sont listés par adresse de portefeuille.",
   "progress_error_fetching_stats": "Erreur de récupération des statistiques d'objekts",
@@ -2117,8 +2144,26 @@
   "progress_seasons_complete": "Saisons complétées",
   "progress_of_total": "{count} sur {total}",
   "progress_collected_summary": "{count} sur {total} collectionnés",
-  "progress_missing_count": "{count} manquants",
-  "progress_unobtainable_count": "{count} inobtenables",
+  "progress_missing_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} manquant",
+        "countPlural=other": "{count} manquants"
+      }
+    }
+  ],
+  "progress_unobtainable_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} inobtenable",
+        "countPlural=other": "{count} inobtenables"
+      }
+    }
+  ],
   "progress_rank_collectors": "sur {count} collectionneurs de {member}",
   "progress_unranked": "Pas encore classé",
   "progress_view_leaderboard": "Voir le classement",
@@ -2215,8 +2260,26 @@
       }
     }
   ],
-  "transfer_tally_success": "{count} réussi",
-  "transfer_tally_fail": "{count} échec",
+  "transfer_tally_success": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} réussi",
+        "countPlural=other": "{count} réussis"
+      }
+    }
+  ],
+  "transfer_tally_fail": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} échec",
+        "countPlural=other": "{count} échecs"
+      }
+    }
+  ],
   "transfer_tally_pending": "{count} en attente",
   "transfer_tally_trades": [
     {
@@ -2228,8 +2291,26 @@
       }
     }
   ],
-  "transfer_tally_sent": "{count} envoyé",
-  "transfer_tally_received": "{count} reçu",
+  "transfer_tally_sent": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} envoyé",
+        "countPlural=other": "{count} envoyés"
+      }
+    }
+  ],
+  "transfer_tally_received": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} reçu",
+        "countPlural=other": "{count} reçus"
+      }
+    }
+  ],
   "transfer_tally_mints": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2240,7 +2321,16 @@
       }
     }
   ],
-  "transfer_tally_scanned": "{count} scanné",
+  "transfer_tally_scanned": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} scanné",
+        "countPlural=other": "{count} scannés"
+      }
+    }
+  ],
   "transfer_group_meta": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2331,7 +2421,7 @@
   "objekt_overlay_remove_from_list": "Supprimer de la liste",
   "objekt_overlay_select": "Sélectionner",
   "objekt_overlay_deselect": "Désélectionner",
-  "objekt_overlay_unlock": "Dévérr.",
+  "objekt_overlay_unlock": "Déverr.",
   "objekt_overlay_lock": "Verr.",
   "objekt_overlay_unpin": "Désépingler",
   "objekt_overlay_pin": "Épingler",
@@ -2456,7 +2546,7 @@
   "aria_edit_list": "Modifier la liste",
   "aria_delete_list": "Supprimer la liste",
   "aria_next_serial": "Serial suivant",
-  "aria_previous_serial": "Serial précédant",
+  "aria_previous_serial": "Serial précédent",
   "aria_copy_code": "Copier le code",
   "aria_link_account": "Lier le compte",
   "aria_unlink_account": "Désassocier le compte",
@@ -2775,7 +2865,7 @@
   "listing_composer_range_confirm_description": "Une plage correspond à de nombreux objekts, donc personne ne peut échanger sur cette annonce tout de suite.",
   "listing_composer_range_confirm_description_mixed": "Une plage correspond à de nombreux objekts, donc les options qui en ont une prennent des offres.",
   "listing_composer_range_confirm_choose_title": "C'est vous qui choisissez",
-  "listing_composer_range_confirm_choose": "Chaque personne choisit les objekts qu'elle enverra et vous fait une offre. Vous acceptez, refusez ou contrez chacune.",
+  "listing_composer_range_confirm_choose": "Chaque personne choisit les objekts qu'elle enverra et vous fait une offre. Vous acceptez ou refusez chacune, ou faites une contre-offre.",
   "listing_composer_range_confirm_overlap_title": "Les offres peuvent se chevaucher",
   "listing_composer_range_confirm_overlap": "Rien n'est réservé : plusieurs offres peuvent viser les mêmes objekts parmi les vôtres. Dès que vous en acceptez une, celles qui ont besoin de ces objekts ne peuvent plus être acceptées. Les offres expirent après {hours} heures.",
   "listing_composer_range_confirm_edit_title": "Modifier ferme les offres",
@@ -2804,7 +2894,7 @@
     }
   ],
   "listing_composer_ratio_bundle": "Les gens échangent les {offered} d'un coup. Baissez-le pour qu'ils en échangent quelques-uns à la fois, en choisissant lesquels des vôtres ils reçoivent.",
-  "listing_composer_ratio_held": "Chaque échange prend les {offered} pour l'instant. Augmentez-le encore une fois pour qu'il les prenne toutes à mesure que vous en ajoutez.",
+  "listing_composer_ratio_held": "Chaque échange prend les {offered} pour l'instant. Augmentez-le encore une fois pour qu'il les prenne tous à mesure que vous en ajoutez.",
   "listing_detail_you_give_total": "Vous donnez · {count}",
   "listing_detail_poster_blocked_title": "Personne ne peut accepter cette annonce pour le moment.",
   "listing_detail_poster_blocked_body": "L'un des objekts que vous proposez est verrouillé, n'est pas transférable ou a quitté votre compte.",
@@ -2872,7 +2962,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "pour chaque {count} des vôtres",
+        "countPlural=one": "pour chacun des vôtres",
         "countPlural=other": "pour chaque lot de {count} des vôtres"
       }
     }
@@ -2927,7 +3017,7 @@
   "listing_poster_offer_they_send": "Ils envoient",
   "listing_poster_offer_you_send": "Vous envoyez",
   "listing_poster_offers_empty": "Aucune offre pour l'instant",
-  "listing_poster_offers_empty_body": "Quand quelqu'un envoie une offre sur cette annonce, elle apparaît ici pour que vous l'acceptiez, la refusiez ou la contriez.",
+  "listing_poster_offers_empty_body": "Quand quelqu'un envoie une offre sur cette annonce, elle apparaît ici pour que vous l'acceptiez, la refusiez ou fassiez une contre-offre.",
   "listing_poster_trades_empty": "Aucun échange pour l'instant",
   "listing_poster_trades_empty_body": "Les échanges issus de cette annonce apparaissent ici, de leur début jusqu'à leur fin.",
   "my_trades_title": "Mes échanges",
@@ -3130,10 +3220,10 @@
       }
     }
   ],
-  "listing_poster_refusal_pick_live": "L'un de vos objekts dans cette offre est maintenant dans un autre échange, vous ne pouvez donc que la refuser ou la contrer.",
-  "listing_poster_refusal_pick_elsewhere": "{objekt} #{serial} est maintenant dans un autre échange, vous ne pouvez donc que refuser ou contrer cette offre.",
-  "listing_poster_refusal_pick_with": "{objekt} #{serial} est maintenant dans votre échange avec {name}, vous ne pouvez donc que refuser ou contrer cette offre.",
-  "listing_poster_refusal_pick_unavailable": "L'un de vos objekts dans cette offre ne peut pas être échangé pour le moment, vous ne pouvez donc que la refuser ou la contrer.",
+  "listing_poster_refusal_pick_live": "L'un de vos objekts dans cette offre est maintenant dans un autre échange, vous ne pouvez donc que la refuser ou faire une contre-offre.",
+  "listing_poster_refusal_pick_elsewhere": "{objekt} #{serial} est maintenant dans un autre échange, vous ne pouvez donc que refuser cette offre ou faire une contre-offre.",
+  "listing_poster_refusal_pick_with": "{objekt} #{serial} est maintenant dans votre échange avec {name}, vous ne pouvez donc que refuser cette offre ou faire une contre-offre.",
+  "listing_poster_refusal_pick_unavailable": "L'un de vos objekts dans cette offre ne peut pas être échangé pour le moment, vous ne pouvez donc que la refuser ou faire une contre-offre.",
   "listing_poster_refusal_pick_live_counter": "L'un de vos objekts dans cette contre-offre est maintenant dans un autre échange, vous ne pouvez donc que la refuser ou envoyer une nouvelle contre-offre.",
   "listing_poster_refusal_pick_elsewhere_counter": "{objekt} #{serial} est maintenant dans un autre échange, vous ne pouvez donc que refuser cette contre-offre ou en envoyer une nouvelle.",
   "listing_poster_refusal_pick_with_counter": "{objekt} #{serial} est maintenant dans votre échange avec {name}, vous ne pouvez donc que refuser cette contre-offre ou en envoyer une nouvelle.",
@@ -3149,14 +3239,23 @@
   "listing_detail_counter_stale_title": "La contre-offre de {poster} ne peut pas aboutir",
   "listing_poster_offers_waiting": "En attente de votre réponse · {count}",
   "listing_poster_offers_sent": "Vos contre-offres · {count}",
-  "listing_poster_counter_waiting": "En attente de la réponse de {name} : accepter, refuser ou contrer.",
+  "listing_poster_counter_waiting": "En attente de la réponse de {name} : accepter, refuser ou faire une contre-offre.",
   "listing_poster_yours": "Votre annonce",
   "listing_detail_updated_at": "mise à jour {#time}{when}{/time}",
   "trade_error_payment_method_unaccepted": "Cette annonce n'accepte pas ce moyen de paiement.",
   "market_listings_sell": "Vente",
   "market_listings_buy": "Achat",
   "market_listings_buying_up_to": "Jusqu'à {count}",
-  "market_listings_buying_left": "{left} sur {max} restants",
+  "market_listings_buying_left": [
+    {
+      "declarations": ["input left", "input max", "local countPlural = left: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{left} sur {max} restant",
+        "countPlural=other": "{left} sur {max} restants"
+      }
+    }
+  ],
   "market_listings_buying_all_bought": "Tout acheté",
   "payment_method_paypal_ff": "PayPal F&F",
   "payment_method_paypal_gs": "PayPal G&S",
@@ -3219,7 +3318,7 @@
   "my_trades_payment_paid": "+ paiement de {amount} · payé",
   "my_trades_payment_only_paid": "paiement de {amount} · payé",
   "my_trades_next_mark_paid": "Marquer le paiement payé",
-  "trade_page_payment_pay": "Payez {amount} à {name} hors de {appName}, puis appuyez sur « Marquer comme payé ».",
+  "trade_page_payment_pay": "Payez {amount} à {name} hors d'{appName}, puis appuyez sur « Marquer comme payé ».",
   "listing_composer_payment_remove": "Retirer le paiement",
   "listing_composer_payment_and": "Et",
   "listing_composer_payment_on_top": "en plus, par échange",
@@ -3250,7 +3349,7 @@
   "listing_detail_units_pay": "vous payez {amount}",
   "trade_error_trade_cancel_payment_due": "Un paiement vous est dû dans cet échange, vous ne pouvez donc pas l'annuler seul. Demandez plutôt à l'autre partie d'accepter l'annulation.",
   "trade_error_trade_transfer_pending": "Un transfert de cet échange est encore en cours d'enregistrement. Réessayez dans une minute.",
-  "listing_detail_claimer_pay": "Payez {amount} à {poster} hors de {appName} ; {appName} marque l'échange comme terminé une fois la réception confirmée.",
+  "listing_detail_claimer_pay": "Payez {amount} à {poster} hors d'{appName} ; {appName} marque l'échange comme terminé une fois la réception confirmée.",
   "listing_detail_claimer_body_pay": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -3261,11 +3360,11 @@
       }
     }
   ],
-  "listing_confirm_deadline_pay": "Vous aurez tous les deux {#hours}48 heures{/hours}, jusqu'au {#time}{date}{/time} : {#user}{poster}{/user} envoie dans l'app COSMO et vous le payez hors de {appName}. Si rien n'est fait d'ici là, l'échange est fermé.",
-  "listing_confirm_deadline_paid": "Vous aurez tous les deux {#hours}48 heures{/hours}, jusqu'au {#time}{date}{/time} : vous envoyez à {#user}{poster}{/user} dans l'app COSMO et il vous paie hors de {appName}. Si rien n'est fait d'ici là, l'échange est fermé.",
-  "listing_confirm_deadline_send_pay": "Vous aurez tous les deux {#hours}48 heures{/hours}, jusqu'au {#time}{date}{/time}, pour envoyer dans l'app COSMO. Envoyez votre part à {#user}{poster}{/user} et payez-le hors de {appName} ; si rien n'est fait d'ici là, l'échange est fermé.",
-  "listing_confirm_deadline_send_paid": "Vous aurez tous les deux {#hours}48 heures{/hours}, jusqu'au {#time}{date}{/time}, pour envoyer dans l'app COSMO. Envoyez votre part à {#user}{poster}{/user}, qui vous paie aussi hors de {appName} ; si rien n'est fait d'ici là, l'échange est fermé.",
-  "listing_detail_accepted_pay": "Échange accepté. Payez {poster} hors de {appName}.",
+  "listing_confirm_deadline_pay": "Vous aurez tous les deux {#hours}48 heures{/hours}, jusqu'au {#time}{date}{/time} : {#user}{poster}{/user} envoie dans l'app COSMO et vous le payez hors d'{appName}. Si rien n'est fait d'ici là, l'échange est fermé.",
+  "listing_confirm_deadline_paid": "Vous aurez tous les deux {#hours}48 heures{/hours}, jusqu'au {#time}{date}{/time} : vous envoyez à {#user}{poster}{/user} dans l'app COSMO et il vous paie hors d'{appName}. Si rien n'est fait d'ici là, l'échange est fermé.",
+  "listing_confirm_deadline_send_pay": "Vous aurez tous les deux {#hours}48 heures{/hours}, jusqu'au {#time}{date}{/time}, pour envoyer dans l'app COSMO. Envoyez votre part à {#user}{poster}{/user} et payez-le hors d'{appName} ; si rien n'est fait d'ici là, l'échange est fermé.",
+  "listing_confirm_deadline_send_paid": "Vous aurez tous les deux {#hours}48 heures{/hours}, jusqu'au {#time}{date}{/time}, pour envoyer dans l'app COSMO. Envoyez votre part à {#user}{poster}{/user}, qui vous paie aussi hors d'{appName} ; si rien n'est fait d'ici là, l'échange est fermé.",
+  "listing_detail_accepted_pay": "Échange accepté. Payez {poster} hors d'{appName}.",
   "trade_page_step_send_payment": "Envoi et paiement · {seen} sur {count} faits",
   "trade_page_disputed_deadline_payment": "Le délai est passé avec un paiement dont la réception n'est pas confirmée : l'équipe {appName} va examiner cet échange.",
   "trade_page_disputed_deadline_both": "Le délai est passé avec des objekts encore dus et un paiement dont la réception n'est pas confirmée : l'équipe {appName} va examiner cet échange.",
@@ -3290,10 +3389,10 @@
   "listing_composer_block_option_repeat": "Deux options demandent la même chose.",
   "listing_detail_pick_option": "Choisissez ce que vous donnez",
   "listing_detail_option_either": "Accepter ou faire une offre",
-  "trade_page_offer_accept_description_paid_only": "Vous aurez ensuite 48 heures pour envoyer dans l'app COSMO ; {name} paie hors de {appName}.",
+  "trade_page_offer_accept_description_paid_only": "Vous aurez ensuite 48 heures pour envoyer dans l'app COSMO ; {name} paie hors d'{appName}.",
   "trade_page_offer_accept_description_paid": "Vous et {name} aurez ensuite 48 heures pour envoyer dans l'app COSMO ; {name} paie aussi.",
   "trade_page_offer_accept_description_paying": "Vous et {name} aurez ensuite 48 heures pour envoyer dans l'app COSMO ; vous payez aussi.",
-  "trade_page_offer_accept_description_paying_only": "{name} aura ensuite 48 heures pour envoyer dans l'app COSMO ; vous payez hors de {appName}.",
+  "trade_page_offer_accept_description_paying_only": "{name} aura ensuite 48 heures pour envoyer dans l'app COSMO ; vous payez hors d'{appName}.",
   "trade_page_step_offer_then_pay": "puis {hours} h pour envoyer et payer",
   "listing_offer_step_answer_amount": "{#user}{poster}{/user} voit votre offre et accepte, refuse ou fait une contre-offre. Rien n'est réservé entre-temps.",
   "listing_offer_step_window_pay": "Une fois l'offre acceptée, {poster} envoie dans l'app COSMO et vous payez, sous {hours} heures.",
