@@ -133,9 +133,23 @@ export function listingToFormValues(
     unitSize,
     maxUnits: units.kind === "buy" ? units.maxUnits : undefined,
     trades: closes || unitSize === undefined ? options.map(({ trades }) => trades) : undefined,
-    ...paymentFormFields(options, listingPaymentTerms(options), ({ wants }) => wants.map(formWant)),
+    ...paymentFormFields(options, listingPaymentTerms(options), ({ wants }) => formWants(wants)),
     note: listing.note ?? "",
   };
+}
+
+/**
+ * An option's stored want rows as the form edits them. An "any of" row with one collection left may
+ * ask for the same one as another row, and the schema takes one exact row for a collection, so they
+ * become one.
+ */
+function formWants(wants: readonly ListingFeedWant[]) {
+  const rows = Map.groupBy(wants.map(formWant), (row) => (row.kind === "exact" ? row.slug : row));
+  return [...rows.values()].flatMap((same): ListingFormWant[] => {
+    const [row] = same;
+    if (row === undefined) return [];
+    return [row.kind === "exact" ? { ...row, count: totalWanted(same) } : row];
+  });
 }
 
 // a stored want row as the form edits it, an "any of" row with one collection left as an exact one

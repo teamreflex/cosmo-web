@@ -480,6 +480,22 @@ describe("a listing that closes once it has everything", () => {
     expect(values.trades).toEqual([2, 1]);
   });
 
+  test("rows left asking for the same collection become one", () => {
+    const jinsoul = { ...heejin, objekt: attributes("atom02-jinsoul-201z", "JinSoul") };
+    const values = listingToFormValues(
+      closing([
+        {
+          wants: [
+            { ...jinsoul, goal: goal(2, 1) },
+            { ...anyOf, goal: goal(2, 1) },
+          ],
+          payment: null,
+        },
+      ]),
+    );
+    expect(values.options).toEqual([[{ kind: "exact", slug: "atom02-jinsoul-201z", count: 2 }]]);
+  });
+
   test("one that has all of an option starts from an empty one", () => {
     const values = listingToFormValues(
       closing([
