@@ -547,8 +547,18 @@ export const tradeTokenStatesInputSchema = z.strictObject({
 export const listingInputSchema = withListingRules(withPaymentRules(z.strictObject(listingFields)));
 export type ListingInput = z.output<typeof listingInputSchema>;
 
+/**
+ * An edit's terms, which ask for what the poster still needed when `received` of their objekts had
+ * arrived.
+ */
 export const editListingInputSchema = withListingRules(
-  withPaymentRules(z.strictObject({ listingId: listingIdSchema, ...listingFields })),
+  withPaymentRules(
+    z.strictObject({
+      listingId: listingIdSchema,
+      received: z.int().min(0),
+      ...listingFields,
+    }),
+  ),
 );
 export type EditListingInput = z.output<typeof editListingInputSchema>;
 

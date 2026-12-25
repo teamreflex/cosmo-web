@@ -108,11 +108,11 @@ function expectIssue<T>(result: z.ZodSafeParseResult<T>, issue: string) {
 }
 
 /**
- * Both listing schemas take the same terms; edit adds the listing's id.
+ * Both listing schemas take the same terms; edit adds the listing's id and what it had received.
  */
 const termSchemas = [
   ["listingInputSchema", listingInputSchema, {}],
-  ["editListingInputSchema", editListingInputSchema, { listingId: LISTING_ID }],
+  ["editListingInputSchema", editListingInputSchema, { listingId: LISTING_ID, received: 0 }],
 ] as const;
 
 // each schema wraps its own fields in the listing rules

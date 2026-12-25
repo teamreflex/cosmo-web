@@ -1,3 +1,4 @@
+import { sum } from "@/lib/utils";
 import {
   tradeListingWantOptions,
   tradeListingWantRanges,
@@ -7,7 +8,12 @@ import {
   tradeOffers,
   user,
 } from "@apollo/database/web/schema";
-import { bumpUpdatedAt, listingPoolState, listingTakenUnits } from "@apollo/database/web/sql";
+import {
+  bumpUpdatedAt,
+  listingPoolState,
+  listingTakenUnits,
+  wantGiven,
+} from "@apollo/database/web/sql";
 import type {
   NewTradeListingWant,
   NewTradeListingWantRange,
@@ -430,6 +436,18 @@ export async function refuseUnitsChange(
     case null:
       return;
   }
+}
+
+/**
+ * How many objekts the listing's completed trades gave toward what it needs, as receivedTotal()
+ * counts them, read once the edit holds the listing, since a trade may complete while it waits.
+ */
+export async function readReceived(tx: WebTx, listingId: string) {
+  const wants = await tx
+    .select({ received: wantGiven(tradeListingWants, ["completed"]) })
+    .from(tradeListingWants)
+    .where(eq(tradeListingWants.listingId, listingId));
+  return sum(wants, (want) => want.received);
 }
 
 /**

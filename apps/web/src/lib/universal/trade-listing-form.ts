@@ -46,6 +46,7 @@ import {
   type ListingTrade,
   poolItems,
   type RangeMatchCounts,
+  receivedTotal,
   stillWanted,
   type TradeListing,
   wantMet,
@@ -366,7 +367,14 @@ export function formValuesToInput(
   };
   return mode.kind === "create"
     ? { kind: "create", data: terms }
-    : { kind: "edit", data: { ...terms, listingId: mode.listing.id } };
+    : {
+        kind: "edit",
+        data: {
+          ...terms,
+          listingId: mode.listing.id,
+          received: receivedTotal(mode.listing.options),
+        },
+      };
 }
 
 /**

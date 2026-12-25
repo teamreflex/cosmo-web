@@ -372,6 +372,16 @@ export function wantMet({ count, goal }: Pick<ObjektWant, "count" | "goal">) {
 }
 
 /**
+ * How many objekts a listing's completed trades gave toward what it needs. A completion leaves the
+ * listing's `updated_at` alone, so an edit is held to this total too.
+ */
+export function receivedTotal(options: readonly { wants: readonly Pick<ObjektWant, "goal">[] }[]) {
+  return options
+    .flatMap(({ wants }) => wants)
+    .reduce((total, { goal }) => total + (goal?.received ?? 0), 0);
+}
+
+/**
  * The collections an "any of" row still takes: all of them, but the ones its trades gave already on
  * a row that takes each once.
  */

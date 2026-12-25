@@ -34,6 +34,7 @@ import {
   ownListing,
   paymentColumns,
   posterRow,
+  readReceived,
   recheckTokens,
   refuseEdit,
   refuseUnitsChange,
@@ -145,7 +146,8 @@ export const $postListing = createServerFn({ method: "POST" })
  * poster's own counters. What its live trades bring counts toward the new
  * wants (creditLiveTrades()). Both are locked before the listing
  * (docs/locking.md), so an offer sent or a trade started after they were
- * read refuses the edit with `listing_updated`.
+ * read refuses the edit with `listing_updated`, as does a trade completed
+ * since the form started from what the poster still needed (`received`).
  * `bumped_at` never changes, so the listing keeps its place in the feed.
  */
 export const $editListing = createServerFn({ method: "POST" })
@@ -187,7 +189,10 @@ export const $editListing = createServerFn({ method: "POST" })
         await refuseUnitsChange(tx, listing, data.units);
         const locked = new Set([...trades, ...offers].map(({ id }) => id));
         const now = await listingTrades(tx, userId, data.listingId, openTradeStatuses);
-        if (now.some(({ id }) => !locked.has(id))) {
+        if (
+          now.some(({ id }) => !locked.has(id)) ||
+          (await readReceived(tx, data.listingId)) !== data.received
+        ) {
           throw new ExpectedError("listing_updated");
         }
         const refusal = await recheckTokens(tx, address, terms);

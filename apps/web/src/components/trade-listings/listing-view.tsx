@@ -18,6 +18,7 @@ import {
   type ListingAt,
   listingAt,
   type ListingViewer,
+  receivedTotal,
   takesOffers,
   toTradeWant,
   type TradeListing,
@@ -233,8 +234,8 @@ export default function ListingView({
       {role.role === "poster" && (
         <>
           <ListingComposer
-            // new terms from a save or another tab start the form over
-            key={listing.updatedAt.toISOString()}
+            // new terms from a save or another tab, or a trade completing, start the form over
+            key={`${listing.updatedAt.toISOString()} ${receivedTotal(listing.options)}`}
             mode={{ kind: "edit", listing, trades: role.trades }}
             accounts={accounts}
             address={role.address}

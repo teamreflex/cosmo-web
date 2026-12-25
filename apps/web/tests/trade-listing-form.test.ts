@@ -161,6 +161,7 @@ describe("composer prefill (CMP-04)", () => {
       kind: "edit",
       data: {
         listingId: listing.id,
+        received: 0,
         offered: [{ tokenId: 4021 }],
         unitSize: 1,
         options: [
