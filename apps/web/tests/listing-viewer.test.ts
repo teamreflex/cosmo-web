@@ -5,6 +5,7 @@ import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes } from "@apollo/trades/range";
 import { describe, expect, test } from "bun:test";
 import {
+  busyHold,
   type Candidate,
   candidatePanel,
   type ChoiceGiven,
@@ -621,6 +622,12 @@ describe("what stops every claim", () => {
     const all = needing({ needed: 2, received: 1, taken: 2 });
     expect(listingStop(pool(free), unit(1), [part, ...endless], false)).toBeNull();
     expect(listingStop(pool(free), unit(1), [part, all], false)).toBe("busy");
+  });
+
+  test("a listing that has all of an option waits to close, not to open up", () => {
+    const hold = (goal: WantGoal) => busyHold({ units: unit(1), options: [needing(goal)] });
+    expect(hold({ needed: 1, received: 0, taken: 1 })).toBe("wants");
+    expect(hold({ needed: 1, received: 1, taken: 1 })).toBe("complete");
   });
 
   // a buy listing has no pool, so only the units its trades hold count

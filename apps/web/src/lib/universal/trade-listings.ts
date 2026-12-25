@@ -687,12 +687,20 @@ function optionTaken(options: readonly { wants: readonly ObjektWant[] }[]) {
 
 /**
  * What trades hold all of on a `busy` listing (listingStop()): its free pool, a buy listing's
- * units, or all of one of its options.
+ * units, or all of one of its options. `complete` when the poster already has all of an option, so
+ * the listing closes with its last live trade and never opens up again.
  */
-export type BusyHold = "pool" | "units" | "wants";
+export type BusyHold = "pool" | "units" | "wants" | "complete";
 
-export function busyHold({ units, options }: Pick<TradeListing, "units" | "options">): BusyHold {
+export function busyHold({
+  units,
+  options,
+}: {
+  units: ListingSize;
+  options: readonly { wants: readonly ObjektWant[] }[];
+}): BusyHold {
   if (units.kind === "buy") return "units";
+  if (options.some(({ wants }) => wants.some(wantMet))) return "complete";
   return optionTaken(options) ? "wants" : "pool";
 }
 

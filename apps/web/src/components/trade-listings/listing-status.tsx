@@ -773,13 +773,18 @@ const busyTitles = {
     poster: m.listing_poster_busy_title_wants,
     viewer: m.listing_detail_busy_title_wants,
   },
+  complete: {
+    poster: m.listing_poster_busy_title_complete,
+    viewer: m.listing_detail_busy_title_complete,
+  },
 } satisfies Record<BusyHold, Record<"poster" | "viewer", () => string>>;
 
 /**
  * The strip saying trades hold so much of the listing (`held`) that nobody
  * can take it until one of them ends: to its poster, nothing they need to
- * fix, and to anyone else, when to come back. `reasonId` and `detailId`
- * describe a refused Accept.
+ * fix, and to anyone else, when to come back. A listing that already has all
+ * it needs tells both that it closes once they end. `reasonId` and
+ * `detailId` describe a refused Accept.
  */
 export function BusyAlert({
   poster = false,
@@ -798,7 +803,11 @@ export function BusyAlert({
       <IconHourglassEmpty />
       <AlertTitle id={reasonId}>{title}</AlertTitle>
       <AlertDescription id={detailId}>
-        {poster ? m.listing_poster_busy_body() : m.listing_detail_busy_body()}
+        {held === "complete"
+          ? m.listing_busy_body_complete()
+          : poster
+            ? m.listing_poster_busy_body()
+            : m.listing_detail_busy_body()}
       </AlertDescription>
     </Alert>
   );
