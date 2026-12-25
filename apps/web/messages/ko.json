@@ -2765,6 +2765,8 @@
   "listing_detail_incomplete_offered": "올라온 오브젝트 중 {count}개를 고르세요.",
   "listing_detail_claimer_trading": "{poster}님과 교환 중입니다",
   "listing_detail_claimer_size": "이 교환 글에서 {#ratio}{ratio}{/ratio}.",
+  "listing_detail_claimer_waiting": "내가 더 할 일은 없습니다. {poster}님을 기다리고 있습니다.",
+  "listing_detail_claimer_confirm": "{poster}님의 결제가 들어오면 교환 페이지에서 수령을 확인하세요.",
   "listing_detail_claimer_more": "이 교환이 끝나면 이 교환 글에서 더 가져갈 수 있습니다.",
   "listing_detail_offerer_waiting": "{poster}님의 답을 기다리는 중",
   "listing_detail_offerer_wait": "이 제안에 답이 오거나 철회하기 전까지는 이 교환 글에 다른 제안을 보낼 수 없습니다.",

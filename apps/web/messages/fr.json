@@ -2834,6 +2834,8 @@
   "listing_detail_incomplete_offered": "Choisissez {count} des objekts proposés.",
   "listing_detail_claimer_trading": "Vous échangez avec {poster}",
   "listing_detail_claimer_size": "{#ratio}{ratio}{/ratio} via cette annonce.",
+  "listing_detail_claimer_waiting": "Vous n'avez plus rien à faire ; l'échange attend une action de {poster}.",
+  "listing_detail_claimer_confirm": "Une fois le paiement de {poster} arrivé, confirmez-en la réception sur la page de l'échange.",
   "listing_detail_claimer_more": "Vous pourrez en prendre davantage sur cette annonce une fois cet échange terminé.",
   "listing_detail_offerer_waiting": "En attente de {poster}",
   "listing_detail_offerer_wait": "Vous ne pouvez pas envoyer d'autre offre sur cette annonce tant que celle-ci n'a pas reçu de réponse ou n'a pas été retirée.",

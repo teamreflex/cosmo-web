@@ -2767,6 +2767,8 @@
   "listing_detail_incomplete_offered": "請從刊登的 Objekt 中選擇 {count} 張。",
   "listing_detail_claimer_trading": "你正在與 {poster} 交換",
   "listing_detail_claimer_size": "來自這則刊登的 {#ratio}{ratio}{/ratio}。",
+  "listing_detail_claimer_waiting": "你已無需再操作，正在等待 {poster} 完成。",
+  "listing_detail_claimer_confirm": "收到 {poster} 的付款後，請在交換頁面確認收到。",
   "listing_detail_claimer_more": "這次交換結束後，你可以從這則刊登再換。",
   "listing_detail_offerer_waiting": "等待 {poster} 回覆",
   "listing_detail_offerer_wait": "在這份報價得到回覆或被撤回之前，你不能對這則刊登再送出報價。",

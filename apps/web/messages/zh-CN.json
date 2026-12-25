@@ -2767,6 +2767,8 @@
   "listing_detail_incomplete_offered": "请从挂单的 Objekt 中选择 {count} 张。",
   "listing_detail_claimer_trading": "你正在与 {poster} 交换",
   "listing_detail_claimer_size": "来自此挂单的 {#ratio}{ratio}{/ratio}。",
+  "listing_detail_claimer_waiting": "你已无需再操作，正在等待 {poster} 完成。",
+  "listing_detail_claimer_confirm": "收到 {poster} 的付款后，请在交换页面确认收到。",
   "listing_detail_claimer_more": "这次交换结束后，你可以从此挂单再换。",
   "listing_detail_offerer_waiting": "等待 {poster} 回复",
   "listing_detail_offerer_wait": "在这份报价得到回复或被撤回之前，你不能对此挂单再发出报价。",

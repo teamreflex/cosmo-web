@@ -2825,6 +2825,8 @@
   "listing_detail_incomplete_offered": "Pick {count} of the objekts on offer.",
   "listing_detail_claimer_trading": "You're trading with {poster}",
   "listing_detail_claimer_size": "{#ratio}{ratio}{/ratio} from this listing.",
+  "listing_detail_claimer_waiting": "There's nothing left for you to do; the trade is waiting on {poster}.",
+  "listing_detail_claimer_confirm": "Once {poster}'s payment arrives, confirm it on the trade page.",
   "listing_detail_claimer_more": "You can take more from this listing once this trade ends.",
   "listing_detail_offerer_waiting": "Waiting for {poster}",
   "listing_detail_offerer_wait": "You can't send another offer on this listing until this one is answered or withdrawn.",

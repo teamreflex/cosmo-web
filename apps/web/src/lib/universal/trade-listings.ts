@@ -1207,9 +1207,10 @@ export type ListingOfferer = {
 
 /**
  * What the listing page shows the signed-in viewer in place of Accept: the poster's offers and
- * trades, the viewer's own live trade (`claimer`, its deadline null while disputed) or the pending
- * offer between them and the poster (`offerer`), or for anyone else (`candidate`) what they can
- * give for each of the listing's options from the account `address` and what limits them.
+ * trades, the viewer's own live trade (`claimer`, its deadline null while disputed, with their
+ * nextStep() and the payment they still have to mark paid) or the pending offer between them and
+ * the poster (`offerer`), or for anyone else (`candidate`) what they can give for each of the
+ * listing's options from the account `address` and what limits them.
  * The poster's `address` is the one the listing is posted from, which an edit keeps.
  */
 export type ListingViewer =
@@ -1227,6 +1228,8 @@ export type ListingViewer =
       tradeId: string;
       deadlineAt: Date | null;
       size: TradeRatio;
+      nextStep: NextStep | null;
+      unpaid: TradePayment | null;
     }
   | ({ role: "offerer" } & ListingOfferer)
   | {

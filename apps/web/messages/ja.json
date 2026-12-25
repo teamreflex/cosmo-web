@@ -2765,6 +2765,8 @@
   "listing_detail_incomplete_offered": "出品されているオブジェクトから{count}個選んでください。",
   "listing_detail_claimer_trading": "{poster}とトレード中です",
   "listing_detail_claimer_size": "この出品から{#ratio}{ratio}{/ratio}。",
+  "listing_detail_claimer_waiting": "あなたがすることはもうありません。{poster}の対応を待っています。",
+  "listing_detail_claimer_confirm": "{poster}からの支払いが届いたら、取引ページで受け取り済みにしてください。",
   "listing_detail_claimer_more": "このトレードが終わると、この出品からさらにトレードできます。",
   "listing_detail_offerer_waiting": "{poster}の返事を待っています",
   "listing_detail_offerer_wait": "このオファーに返事があるか取り下げるまで、この出品に別のオファーは送れません。",
