@@ -2,7 +2,7 @@ import { env } from "@/lib/env/server";
 import { RedisClient } from "bun";
 import { Exit, Schema } from "effect";
 
-export const redis = new RedisClient(env.REDIS_URL);
+export const redis = new RedisClient(env.REDIS_URL, { maxRetries: 100 });
 
 class Uncached<T> {
   constructor(readonly value: T) {}
