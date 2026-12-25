@@ -7,7 +7,13 @@ import {
   type TradeSide,
 } from "@apollo/database/web/types";
 import type { SerialPick } from "@apollo/trades/holdings";
-import type { NextStep, TradePart, TradeParts, TradeState } from "@apollo/trades/lifecycle";
+import {
+  type NextStep,
+  owedAtDeadline,
+  type TradePart,
+  type TradeParts,
+  type TradeState,
+} from "@apollo/trades/lifecycle";
 import type { PaymentItem } from "@apollo/trades/payment";
 import type { PaymentStatus, TradeItemStatus } from "@apollo/trades/transfers";
 import { addr } from "@apollo/util";
@@ -190,6 +196,24 @@ export type TradeView = TradeStage & {
   events: { id: number; createdAt: Date; event: TradeEvent }[];
   feedback: TradeFeedbackView;
 };
+
+// what a trade still owed when its deadline disputed it (owedAtDeadline())
+export function tradeOwedAtDeadline({ items, payment }: TradeView, disputedAt: Date) {
+  return owedAtDeadline(
+    [
+      ...items.map((item) => ({ kind: "objekt" as const, doneAt: item.transferredAt })),
+      ...(payment === null
+        ? []
+        : [
+            {
+              kind: "payment" as const,
+              doneAt: payment.progress.stage === "confirmed" ? payment.progress.at : null,
+            },
+          ]),
+    ],
+    disputedAt,
+  );
+}
 
 /**
  * Who is looking at a trade: one of its parties, or staff reading it, with
