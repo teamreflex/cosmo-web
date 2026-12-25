@@ -148,7 +148,8 @@ export const $getObjektListWithUser = createServerFn({ method: "GET" })
   });
 
 /**
- * Create a new regular or sale objekt list. Have/want lists go through $createLiveList instead.
+ * Create a new regular or sale objekt list. A sale list takes serials its owner holds, so it
+ * requires a linked COSMO account. Have/want lists go through $createLiveList instead.
  */
 export const $createObjektList = createServerFn({ method: "POST" })
   .validator(createObjektListSchema)
@@ -158,6 +159,10 @@ export const $createObjektList = createServerFn({ method: "POST" })
       throw new Error("Use $createLiveList for have/want lists.");
     }
     if (data.type === "sale") {
+      const link = await getCosmoAddress(db, context.session.session.userId);
+      if (link.kind === "none") {
+        throw new ExpectedError("cosmo_not_linked");
+      }
       await assertSupportedCurrency(data.currency);
     }
 

@@ -300,7 +300,7 @@
   "list_description_public_notice": "이 설명은 다른 사용자에게 공개됩니다.",
   "list_discoverable": "교환 매칭에 노출",
   "list_discoverable_description": "다른 사용자가 교환 파트너를 찾을 때 이 리스트를 볼 수 있도록 허용합니다.",
-  "list_link_cosmo_required": "have/want 리스트를 사용하려면 COSMO 계정을 연결하세요.",
+  "list_link_cosmo_required": "판매/have/want 리스트를 사용하려면 COSMO 계정을 연결하세요.",
   "list_pair_with": "페어 대상",
   "list_pair_unpair": "(페어 해제됨)",
   "list_pair_required_for_matching": "페어로 연결하면 두 리스트 모두에서 교환 파트너 매칭이 활성화됩니다. have 리스트에는 본인이 소유한 오브젝트만 추가할 수 있으며, 다른 사용자에게 전송하면 항목이 자동으로 제거됩니다.",

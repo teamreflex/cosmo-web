@@ -11,9 +11,11 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAddToList } from "@/hooks/use-add-to-list";
 import { m } from "@/i18n/messages";
+import { formatError } from "@/lib/client/errors";
 import { getObjektFrontImageUrl, reasonLabel } from "@/lib/client/objekt-util";
 import { $addObjektsToHaveList, $addObjektsToSaleList } from "@/lib/functions/list-entries";
 import { $fetchOwnedSerials, type OwnedSerial } from "@/lib/functions/objekts/owned-serials";
+import { isExpectedError } from "@/lib/universal/errors/expected";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import {
   type addObjektsToSaleListSchema,
@@ -25,9 +27,10 @@ import { cn } from "@/lib/utils";
 import type { ObjektList } from "@apollo/database/web/types";
 import { formatSerial } from "@apollo/util";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { IconCheck, IconLoader2 } from "@tabler/icons-react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { IconCheck, IconLoader2, IconRefresh } from "@tabler/icons-react";
+import { QueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 import { type Control, useController, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 
@@ -56,7 +59,8 @@ type Props = {
 /**
  * Serial picker for adding collections to a have/sale list. The list takes
  * serials, so this prompts the user to pick which of the copies they own of
- * each collection to add.
+ * each collection to add. A failed read says so inside the dialog: a list's
+ * owner may have unlinked every COSMO account since making it.
  */
 export default function BatchSerialPickerDialog({ open, onOpenChange, title, ...body }: Props) {
   return (
@@ -69,15 +73,33 @@ export default function BatchSerialPickerDialog({ open, onOpenChange, title, ...
           </DialogDescription>
         </DialogHeader>
 
-        <Suspense
-          fallback={
-            <div className="flex justify-center py-6">
-              <IconLoader2 className="h-5 w-5 animate-spin" />
-            </div>
-          }
-        >
-          <PickerBody {...body} onClose={() => onOpenChange(false)} />
-        </Suspense>
+        <QueryErrorResetBoundary>
+          {({ reset }) => (
+            <ErrorBoundary
+              onReset={reset}
+              fallbackRender={({ error, resetErrorBoundary }) => (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    {isExpectedError(error) ? formatError(error) : m.error_unknown()}
+                  </p>
+                  <Button variant="outline" size="sm" onClick={resetErrorBoundary}>
+                    <IconRefresh /> {m.common_retry()}
+                  </Button>
+                </div>
+              )}
+            >
+              <Suspense
+                fallback={
+                  <div className="flex justify-center py-6">
+                    <IconLoader2 className="h-5 w-5 animate-spin" />
+                  </div>
+                }
+              >
+                <PickerBody {...body} onClose={() => onOpenChange(false)} />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+        </QueryErrorResetBoundary>
       </DialogContent>
     </Dialog>
   );

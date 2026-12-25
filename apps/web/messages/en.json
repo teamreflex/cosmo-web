@@ -301,7 +301,7 @@
   "list_description_public_notice": "This description is visible to other users.",
   "list_discoverable": "Discoverable",
   "list_discoverable_description": "Allow other users to find this list when looking for trade partners.",
-  "list_link_cosmo_required": "Link a COSMO account to use have/want lists.",
+  "list_link_cosmo_required": "Link a COSMO account to use sale, have and want lists.",
   "list_pair_with": "Pair with",
   "list_pair_unpair": "(unpaired)",
   "list_pair_required_for_matching": "Linking activates trade-partner matching for both lists. The have list will only accept objekts you own, and entries are automatically removed when you send them to another user.",

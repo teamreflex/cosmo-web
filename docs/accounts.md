@@ -132,6 +132,7 @@ Each linked account has its own profile at `/@{username}`, and every one of them
 - A viewer owns every profile of an account they link (`useOwnsAccount()`), so owner controls show on each.
 - Pins and locks belong to an address. The controls on a profile act on that profile's address, which the input names and the server checks as above.
 - A lock needs that account to own the objekt (`objekt_not_owned`); an unlock doesn't, so a lock a transfer left behind can always be removed.
+- Creating a have, want or sale list needs a linked account, while a regular list doesn't. Unlinking keeps the lists, so any list's owner may link no account.
 - Binder placement and have and sale list entries take an objekt any of the user's accounts owns, because lists and binders belong to the user, as does the [profile picture](#profile-pictures).
 - A change to a binder clears the pin cache of every account its owner links (`clearOwnerPinCaches()`), since any of their profiles may pin it.
 

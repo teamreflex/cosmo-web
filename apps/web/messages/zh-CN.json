@@ -300,7 +300,7 @@
   "list_description_public_notice": "此描述对其他用户可见。",
   "list_discoverable": "可被发现",
   "list_discoverable_description": "允许其他用户在寻找交换对象时找到此清单。",
-  "list_link_cosmo_required": "关联 COSMO 账号后即可使用出卡/求卡清单。",
+  "list_link_cosmo_required": "关联 COSMO 账号后即可使用出售/出卡/求卡清单。",
   "list_pair_with": "配对清单",
   "list_pair_unpair": "（未配对）",
   "list_pair_required_for_matching": "关联后，两个清单都会启用交换对象匹配。出卡清单只接受你拥有的 Objekt，当你将条目发送给其他用户后，该条目会被自动移除。",
