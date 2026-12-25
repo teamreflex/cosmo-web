@@ -1744,6 +1744,7 @@
   "admin_dispute_complete_title": "이 교환을 완료할까요?",
   "admin_dispute_complete_hint": "교환을 완료로 종료하고, 교환에 든 작성자의 오브젝트는 등록글에서 빠집니다. 보내지 않은 오브젝트는 보내지 않은 상태로 남습니다.",
   "admin_dispute_cancel": "교환 취소",
+  "admin_dispute_cancel_title": "이 교환을 취소할까요?",
   "admin_dispute_cancel_hint": "교환을 종료합니다. 등록글이 아직 진행 중이면 교환에 든 작성자의 오브젝트 중 보내지 않은 것은 다시 등록글에서 교환할 수 있고, 이미 보낸 것은 등록글에서 빠집니다. 더 이상 교환을 만들 수 없는 등록글은 마감됩니다. 정지된 작성자의 등록글은 삭제됩니다.",
   "admin_dispute_complete_hint_offer": "교환을 완료로 종료합니다. 보내지 않은 오브젝트는 보내지 않은 상태로 남습니다.",
   "admin_dispute_cancel_hint_offer": "교환을 종료합니다.",

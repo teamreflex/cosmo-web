@@ -1746,6 +1746,7 @@
   "admin_dispute_complete_title": "完成此交换？",
   "admin_dispute_complete_hint": "交换将以“已完成”状态结束，其中发布者的 Objekt 会离开挂单。未发送的 Objekt 保持未发送。",
   "admin_dispute_cancel": "取消交换",
+  "admin_dispute_cancel_title": "取消此交换？",
   "admin_dispute_cancel_hint": "结束交换。如果挂单仍在开放中，其中发布者尚未发送的 Objekt 会重新在挂单中可用，已发送的则已离开挂单。再也凑不出一次交换的挂单会关闭。被封禁的发布者的挂单将被移除。",
   "admin_dispute_complete_hint_offer": "交换将以“已完成”状态结束。未发送的 Objekt 保持未发送。",
   "admin_dispute_cancel_hint_offer": "结束交换。",

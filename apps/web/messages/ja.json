@@ -1744,6 +1744,7 @@
   "admin_dispute_complete_title": "この取引を完了しますか？",
   "admin_dispute_complete_hint": "取引を完了として終了し、取引に含まれる出品者のオブジェクトは出品から外れます。送られていないオブジェクトは未送信のままです。",
   "admin_dispute_cancel": "取引をキャンセル",
+  "admin_dispute_cancel_title": "この取引をキャンセルしますか？",
   "admin_dispute_cancel_hint": "取引を終了します。出品がまだ受付中なら、取引に含まれる出品者のオブジェクトのうち未送付のものは再び出品で使えるようになり、送付済みのものは出品から外れたままです。トレードを1回分も作れなくなった出品は終了します。利用停止中の出品者の出品は削除されます。",
   "admin_dispute_complete_hint_offer": "取引を完了として終了します。送られていないオブジェクトは未送信のままです。",
   "admin_dispute_cancel_hint_offer": "取引を終了します。",

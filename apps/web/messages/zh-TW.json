@@ -1746,6 +1746,7 @@
   "admin_dispute_complete_title": "要完成這筆交換嗎？",
   "admin_dispute_complete_hint": "交換會以「已完成」狀態結束，其中刊登者的 Objekt 會離開刊登。未傳送的 Objekt 維持未傳送。",
   "admin_dispute_cancel": "取消交換",
+  "admin_dispute_cancel_title": "要取消這筆交換嗎？",
   "admin_dispute_cancel_hint": "結束交換。如果刊登仍在開放中，其中刊登者尚未送出的 Objekt 會重新在刊登中可用，已送出的則已離開刊登。再也湊不出一次交換的刊登會關閉。遭停權刊登者的刊登會被移除。",
   "admin_dispute_complete_hint_offer": "交換會以「已完成」狀態結束。未傳送的 Objekt 維持未傳送。",
   "admin_dispute_cancel_hint_offer": "結束交換。",

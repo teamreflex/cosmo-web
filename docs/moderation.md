@@ -97,7 +97,7 @@ Message reports are created only through chat. The flow is drawn in [`apps/chat/
 
 - Status tabs show open and escalated counts, and the Type filter narrows both the queue and the counts.
 - The sidebar badge counts `open` reports only. Escalated reports show on their own tab.
-- Opening a report writes a `report:read` audit row. `reportDetailQuery()` never refetches on focus, so a visit logs once.
+- Opening a report writes a `report:read` audit row, so `reportDetailQuery()` never refetches by itself. A dispute's Complete and Cancel dialogs refetch it as they open, because the page can be hours old and neither can be undone.
 - The detail shows how many other open reports share the target, since each reporter files their own.
 - A reported user shows their role, ban state, live trade count and `protected` flag. Only viewers who can ban see `protected` ([`auth.md`](auth.md#protected-accounts)).
 

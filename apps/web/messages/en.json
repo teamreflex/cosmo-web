@@ -1777,6 +1777,7 @@
   "admin_dispute_complete_title": "Complete this trade?",
   "admin_dispute_complete_hint": "Ends the trade as completed, and the poster's objekts in it leave the listing. Objekts that weren't sent stay unsent.",
   "admin_dispute_cancel": "Cancel trade",
+  "admin_dispute_cancel_title": "Cancel this trade?",
   "admin_dispute_cancel_hint": "Ends the trade. If the listing is still open, the poster's objekts in it that weren't sent are free on it again; ones already sent have left it. A listing that can no longer make a trade closes. A banned poster's listing is removed.",
   "admin_dispute_complete_hint_offer": "Ends the trade as completed. Objekts that weren't sent stay unsent.",
   "admin_dispute_cancel_hint_offer": "Ends the trade.",

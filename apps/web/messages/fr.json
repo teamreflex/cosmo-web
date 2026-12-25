@@ -1804,6 +1804,7 @@
   "admin_dispute_complete_title": "Terminer cet échange ?",
   "admin_dispute_complete_hint": "Termine l'échange comme réussi, et les objekts de l'auteur qu'il contient quittent l'annonce. Les objekts non envoyés restent non envoyés.",
   "admin_dispute_cancel": "Annuler l'échange",
+  "admin_dispute_cancel_title": "Annuler cet échange ?",
   "admin_dispute_cancel_hint": "Met fin à l'échange. Si l'annonce est toujours ouverte, les objekts de l'auteur qu'il contient et qui n'ont pas été envoyés y redeviennent disponibles ; ceux déjà envoyés l'ont quittée. Une annonce qui ne peut plus faire d'échange est fermée. L'annonce d'un auteur banni est retirée.",
   "admin_dispute_complete_hint_offer": "Termine l'échange comme réussi. Les objekts non envoyés restent non envoyés.",
   "admin_dispute_cancel_hint_offer": "Met fin à l'échange.",
