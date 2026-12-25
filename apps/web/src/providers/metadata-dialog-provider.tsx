@@ -1,6 +1,7 @@
 import MetadataSheet from "@/components/objekt/metadata-sheet";
 import { MetadataDialogContext, type MetadataDialogTarget } from "@/hooks/use-metadata-dialog";
 import { useObjektSerial } from "@/hooks/use-objekt-serial";
+import { useLocation } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -21,6 +22,13 @@ type Props = {
 export function MetadataDialogProvider({ children }: Props) {
   const [state, setState] = useState<DialogState | null>(null);
   const { setSerial, reset } = useObjektSerial();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  // a link inside the sheet, such as an owner's profile, closes it
+  const [openedOn, setOpenedOn] = useState(pathname);
+  if (pathname !== openedOn) {
+    setOpenedOn(pathname);
+    setState(null);
+  }
   // the sheet has no trigger for Radix to refocus, so remember what opened it
   const opener = useRef<HTMLElement | null>(null);
 

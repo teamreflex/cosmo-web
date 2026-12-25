@@ -40,6 +40,8 @@ curl -H "x-api-key: $APOLLO_KEY" "https://apollo.cafe/api/v1/collection/atom01-s
 | ------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `401`  | `{ "error": "invalid authorization" }`                                             | the key is missing or invalid                                     |
 | `404`  | `{ "error": "collection not found" }`, or the same with `user`, `user1` or `user2` | nothing matches                                                   |
+| `404`  | `{ "error": "not found" }`                                                         | no endpoint has this path                                         |
+| `405`  | `{ "error": "method not allowed" }`                                                | the endpoint takes another method, which the `Allow` header names |
 | `422`  | `{ "error": "validation error", "details": [...] }`                                | a parameter is missing or malformed; `details` lists each problem |
 
 ## Collections
@@ -127,7 +129,7 @@ type Response = {
 
 - `images` URLs point at Apollo's CDN once an image is mirrored, and at COSMO's until then.
 - `copies.total` is every copy minted, `inSpin` the ones the spin account holds, and `transferable` the transferable ones outside it.
-- `lastTransferAt` is the latest transfer of any copy, mints and spins included.
+- `lastTransferAt` is the latest transfer of any copy, mints and spins included. It is cached for 15 minutes, so it can miss a transfer newer than that.
 - `data` is absent when Apollo has no description or event for the collection.
 - `priceStats` comes from Apollo's marketplace listings and is recomputed every four hours. It is `null` when nobody lists the collection.
 
@@ -191,6 +193,10 @@ type Response = {
 ```
 
 - Only the first page of matches is returned; `hasNext` says whether COSMO has more.
+- While COSMO's search is unavailable, the results are up to 100 accounts Apollo already knows whose nickname starts with `query`, and a `query` of one character finds nothing. They have the same fields with less in them:
+  - `id` is `0` for an account whose COSMO id Apollo doesn't know, which is most of them, so identify an account by its `address`.
+  - `profileImageUrl` is `""` and `userProfiles` is empty.
+  - `hasNext` is always `false`, even when more accounts match.
 
 ### `POST /user/by-addresses`
 
@@ -220,11 +226,11 @@ type Response = {
 
 An address's account, COMO calendar and objekt counts in one response.
 
-| Parameter | In    | Required | Description                                                                                                          |
-| --------- | ----- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| `address` | path  | yes      | a wallet address                                                                                                     |
-| `now`     | query | no       | the moment the calendar is built for, as a unix timestamp in seconds or milliseconds; the current time when left out |
-| `tz`      | query | no       | an IANA timezone such as `Asia/Seoul`; `UTC` when left out                                                           |
+| Parameter | In    | Required | Description                                                                                                                               |
+| --------- | ----- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `address` | path  | yes      | a wallet address, `0x` and 40 hex digits                                                                                                  |
+| `now`     | query | no       | the moment the calendar is built for, as a unix timestamp in seconds or milliseconds, up to the year 9999; the current time when left out |
+| `tz`      | query | no       | an IANA timezone such as `Asia/Seoul`; `UTC` when left out                                                                                |
 
 ```ts
 type Response = {
@@ -245,11 +251,11 @@ type Response = {
 
 The COMO an address receives on each day of a month.
 
-| Parameter | In    | Required | Description                                                                                                   |
-| --------- | ----- | -------- | ------------------------------------------------------------------------------------------------------------- |
-| `address` | path  | yes      | a wallet address                                                                                              |
-| `now`     | query | no       | a moment in the month to show, as a unix timestamp in seconds or milliseconds; the current time when left out |
-| `tz`      | query | no       | an IANA timezone such as `Asia/Seoul`; `UTC` when left out                                                    |
+| Parameter | In    | Required | Description                                                                                                                        |
+| --------- | ----- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `address` | path  | yes      | a wallet address, `0x` and 40 hex digits                                                                                           |
+| `now`     | query | no       | a moment in the month to show, as a unix timestamp in seconds or milliseconds, up to the year 9999; the current time when left out |
+| `tz`      | query | no       | an IANA timezone such as `Asia/Seoul`; `UTC` when left out                                                                         |
 
 ```ts
 type Calendar = {
@@ -273,9 +279,9 @@ type Calendar = {
 
 How many objekts an address owns, per artist and broken down three ways.
 
-| Parameter | In   | Required | Description      |
-| --------- | ---- | -------- | ---------------- |
-| `address` | path | yes      | a wallet address |
+| Parameter | In   | Required | Description                              |
+| --------- | ---- | -------- | ---------------------------------------- |
+| `address` | path | yes      | a wallet address, `0x` and 40 hex digits |
 
 ```ts
 type ArtistStats = {
@@ -322,6 +328,7 @@ type Response = {
 };
 ```
 
+- A Unit collection matches `member` for each member it names, so `member=Xinyu` includes objekts whose own `member` is the pairing label `S7 X S15`. The label itself matches too.
 - The list is ordered by member, season, collection number and serial.
 - `frontImage` points at Apollo's CDN once the image is mirrored, and at COSMO's until then.
 - It is not paged, so a very large account returns tens of megabytes.
@@ -345,11 +352,12 @@ type Response = {
 ```
 
 - `user1` lists every objekt; `user2` lists only transferable ones.
+- `member` matches Unit collections as it does in [`GET /user/objekts`](#get-userobjekts).
 - A user that doesn't resolve returns `404` with `user1 not found` or `user2 not found`.
 
 ### `GET /user/progress`
 
-The collections of one member that a user owns, beside that member's whole catalog.
+The collections of one member that a user owns, beside that member's catalog.
 
 | Parameter | In    | Required | Description                                                         |
 | --------- | ----- | -------- | ------------------------------------------------------------------- |
@@ -372,6 +380,8 @@ type Response = {
   }[];
 };
 ```
+
+- A Unit collection counts only under its pairing label, such as `S7 X S15`, and never under the members it names.
 
 ### `GET /user/profile`
 

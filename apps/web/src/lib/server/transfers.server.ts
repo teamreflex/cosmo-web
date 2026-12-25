@@ -142,12 +142,7 @@ export async function fetchTransferRows(address: string, params: Payload): Promi
     ...chains,
     ...batchMints(inStream.filter((t) => !context.rewardIds.has(t.transfer.id))),
   ]);
-  const listed = rowTransfers(
-    kept,
-    groups,
-    context.rewardIds,
-    new Set(inStream.map((t) => t.transfer.id)),
-  );
+  const listed = rowTransfers(kept, groups, pairs, new Set(inStream.map((t) => t.transfer.id)));
 
   // only what the page displays needs its objekt
   const grouped = groupedIds(listed, groups);

@@ -1,5 +1,6 @@
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
+import { track } from "@/lib/utils";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -65,8 +66,14 @@ export function useUnlinkAccount(account: LinkedAccount) {
   });
 }
 
+/**
+ * Sends the user to a provider to link its account.
+ * This and `useSocialSignIn()` leave the page, so while offline they fail at once. By default a
+ * mutation waits for the connection, which would leave the page whenever it came back.
+ */
 export function useLinkAccount(provider: Provider) {
   return useMutation({
+    networkMode: "always",
     mutationFn: async () => {
       const result = await authClient.linkSocial({
         provider: provider,
@@ -76,6 +83,37 @@ export function useLinkAccount(provider: Provider) {
         throw new LocalizedError(getAuthErrorMessage(result.error));
       }
       return result.data;
+    },
+    onError: (error) => {
+      toast.error(formatError(error));
+    },
+  });
+}
+
+/**
+ * Sends the visitor to a provider to sign in, and back to `callbackURL` after.
+ */
+export function useSocialSignIn(provider: Provider, callbackURL: string | undefined) {
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async () => {
+      const result = await authClient.signIn.social({
+        provider,
+        callbackURL,
+        errorCallbackURL: "/auth/error",
+        fetchOptions: {
+          onSuccess: () => {
+            track("sign-in");
+          },
+        },
+      });
+      if (result.error) {
+        throw new LocalizedError(getAuthErrorMessage(result.error));
+      }
+      return result.data;
+    },
+    onError: (error) => {
+      toast.error(formatError(error));
     },
   });
 }

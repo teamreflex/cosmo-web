@@ -9,15 +9,11 @@ const route = getRouteApi("/market/collections");
 type ListedValue = "any" | MarketListedWindow;
 
 const labelMap = {
-  any: m.filter_listed_any(),
-  "24h": m.filter_listed_24h(),
-  "7d": m.filter_listed_7d(),
-  "30d": m.filter_listed_30d(),
-} satisfies Record<ListedValue, string>;
-
-const options: SingleSelectOption<ListedValue>[] = (
-  ["any", ...marketListedWindows] satisfies ListedValue[]
-).map((value) => ({ value, label: labelMap[value] }));
+  any: m.filter_listed_any,
+  "24h": m.filter_listed_24h,
+  "7d": m.filter_listed_7d,
+  "30d": m.filter_listed_30d,
+} satisfies Record<ListedValue, () => string>;
 
 /**
  * Keeps collections whose most recent listing falls inside the window.
@@ -26,6 +22,10 @@ export default function MarketListedFilter() {
   const listed = route.useSearch({ select: (search) => search.listed });
   const navigate = route.useNavigate();
   const value = listed ?? "any";
+
+  const options: SingleSelectOption<ListedValue>[] = (
+    ["any", ...marketListedWindows] satisfies ListedValue[]
+  ).map((option) => ({ value: option, label: labelMap[option]() }));
 
   function handleChange(next: ListedValue) {
     void navigate({
@@ -40,7 +40,7 @@ export default function MarketListedFilter() {
   return (
     <FilterChip
       label={m.filter_listed()}
-      valueLabel={value === "any" ? m.filter_value_all() : labelMap[value].toLowerCase()}
+      valueLabel={value === "any" ? m.filter_value_all() : labelMap[value]().toLowerCase()}
       active={value !== "any"}
       width={200}
     >

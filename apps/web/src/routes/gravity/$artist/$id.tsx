@@ -11,7 +11,7 @@ import { gravityCardPath } from "@/lib/universal/gravity-card";
 import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { IconAlertTriangle, IconHeartBroken } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { type ComponentProps, Suspense, use } from "react";
 import { browser } from "react-dom";
 import { ErrorBoundary } from "react-error-boundary";
@@ -43,9 +43,12 @@ export const Route = createFileRoute("/gravity/$artist/$id")({
   validateSearch: gravitySearchSchema,
   loaderDeps: ({ search }) => ({ poll: search.poll }),
   loader: async ({ context, params, deps }) => {
+    const id = Number(params.id);
+    if (Number.isNaN(id)) throw notFound();
+
     // fetch everything in one round trip
     const { artist, gravity, polls, defaultPollId } = await context.queryClient.query({
-      ...gravityDetailsQuery(params.artist, Number(params.id)),
+      ...gravityDetailsQuery(params.artist, id),
       staleTime: "static",
     });
 

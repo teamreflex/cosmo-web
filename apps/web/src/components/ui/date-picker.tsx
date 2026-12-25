@@ -6,8 +6,8 @@ import { IconCalendar } from "@tabler/icons-react";
 import { format } from "date-fns";
 
 type DatePickerProps = {
-  value?: Date;
-  onChange?: (date: Date | undefined) => void;
+  value?: Date | null;
+  onChange?: (date: Date | null) => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
@@ -41,7 +41,12 @@ export function DatePicker({
         {value ? format(value, "PPP") : <span>{placeholder}</span>}
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" side={side}>
-        <Calendar mode="single" selected={value} defaultMonth={value} onSelect={onChange} />
+        <Calendar
+          mode="single"
+          selected={value ?? undefined}
+          defaultMonth={value ?? undefined}
+          onSelect={(date) => onChange?.(date ?? null)}
+        />
       </PopoverContent>
     </Popover>
   );

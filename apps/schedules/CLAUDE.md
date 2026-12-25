@@ -128,6 +128,7 @@ A run is skipped when nothing was written to `objekt_list_entries`, `objekt_list
 ### Lists, pins and binders
 
 - `planBatch()` in `src/outbox.ts` is pure and tested. It collects every transferred token, and `applyPlan()` deletes their list entries, pins and binder entries and clears binder covers on them.
+- `applyPlan()` keeps what belongs to the token's current owner, because a new owner can add an objekt as soon as it is indexed, up to a minute before the drain reaches its transfer. A list entry, binder slot or cover is theirs when they link the account holding the token, so one moved between their own accounts stays; a pin is theirs only on that account's own address.
 - Pin caches are busted under both the address and the username `pinCacheKey()`, because the web app reads pins under either. Owners of pinned binders whose first page or cover changed are busted too.
 
 ### Trades

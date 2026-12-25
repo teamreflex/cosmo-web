@@ -3,6 +3,7 @@ import { $fetchTokenBalances } from "@/lib/functions/como";
 import { remember } from "@/lib/server/cache.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
+import { withMember } from "@/lib/server/objekts/filters.server";
 import { fetchCollectionEvent, fetchPriceStats } from "@/lib/server/objekts/metadata.server";
 import { countObtainable, NON_PROGRESS_CLASSES } from "@/lib/server/progress.server";
 import { Objekt } from "@/lib/universal/objekt-conversion";
@@ -24,23 +25,10 @@ import {
   userAvatarUrl,
 } from "@apollo/image";
 import { addr, Addresses, isAddress, isEqual } from "@apollo/util";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  max,
-  min,
-  ne,
-  notInArray,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, max, min, notInArray, type SQL, sql } from "drizzle-orm";
 import * as z from "zod";
 
-const PROFILE_CACHE_TTL = 60 * 15; // 15 minutes
+const CACHE_TTL = 60 * 15; // 15 minutes
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const FEED_PAGE_SIZE = 1000;
 
@@ -245,6 +233,15 @@ const countWhere = (condition: SQL) =>
   sql<number>`count(*) filter (where ${condition})::int`.mapWith(Number);
 
 /**
+ * The handler for the methods a route doesn't take. Without one, Start answers them with the
+ * website's HTML.
+ */
+export function methodNotAllowed(allow: "GET, HEAD" | "POST") {
+  return () =>
+    Response.json({ error: "method not allowed" }, { status: 405, headers: { Allow: allow } });
+}
+
+/**
  * Resolve a COSMO username or address into its account.
  */
 export async function resolveUser(input: string): Promise<ResolvedUser | undefined> {
@@ -273,34 +270,18 @@ export async function resolveUser(input: string): Promise<ResolvedUser | undefin
  * listing prices.
  */
 export async function getCollection(slug: string): Promise<ApiCollection | undefined> {
-  const [row] = await indexer
-    .select()
+  const [result] = await indexer
+    .select({ row: collections, stats: collectionStats })
     .from(collections)
+    .leftJoin(collectionStats, eq(collectionStats.collectionId, collections.id))
     .where(eq(collections.slug, slug))
     .comment({ fn: "api.getCollection" });
 
-  if (!row) {
+  if (!result) {
     return undefined;
   }
 
-  /**
-   * One read of the collection's objekts gives its copy counts and its last transfer.
-   * A transfer stamps its objekt's received_at, so the newest is the collection's last transfer.
-   * No index covers received_at, so the read visits every objekt row of the collection.
-   */
-  const [held] = await indexer
-    .select({
-      total: count(),
-      inSpin: countWhere(eq(objekts.owner, Addresses.SPIN)),
-      transferable: countWhere(
-        sql`${objekts.transferable} and ${ne(objekts.owner, Addresses.SPIN)}`,
-      ),
-      last: max(objekts.receivedAt),
-    })
-    .from(objekts)
-    .where(eq(objekts.collectionId, row.id))
-    .comment({ fn: "api.getCollection" });
-
+  const { row, stats } = result;
   const collection = Objekt.fromIndexer(row);
   // a collection whose metadata never carried a back image stores an empty URL
   const back = objektBackImageUrl(env.VITE_CDN_URL, collection);
@@ -321,14 +302,31 @@ export async function getCollection(slug: string): Promise<ApiCollection | undef
       back: back === "" ? null : back,
     },
     copies: {
-      total: held?.total ?? 0,
-      inSpin: held?.inSpin ?? 0,
-      transferable: held?.transferable ?? 0,
+      // a collection without objekts has no counts
+      total: stats?.objektCount ?? 0,
+      inSpin: stats?.spunCount ?? 0,
+      transferable: stats?.transferableCount ?? 0,
     },
-    lastTransferAt: held?.last?.toISOString() ?? null,
+    lastTransferAt: await fetchLastTransferAt(row.id),
     data: await fetchCollectionEvent(collection.slug),
     priceStats: await fetchPriceStats(collection.slug),
   };
+}
+
+/**
+ * Find when a collection's last transfer was. Cached for 15 minutes.
+ * A transfer stamps its objekt's received_at, so the newest is the collection's last transfer.
+ * No index covers received_at, so the read visits every objekt row of the collection.
+ */
+async function fetchLastTransferAt(collectionId: string): Promise<string | null> {
+  return remember(`api-last-transfer:${collectionId}`, CACHE_TTL, async () => {
+    const [objekt] = await indexer
+      .select({ last: max(objekts.receivedAt) })
+      .from(objekts)
+      .where(eq(objekts.collectionId, collectionId))
+      .comment({ fn: "api.fetchLastTransferAt" });
+    return objekt?.last?.toISOString() ?? null;
+  });
 }
 
 type CopiesQuery = {
@@ -427,7 +425,7 @@ export async function fetchUserObjekts(
       and(
         eq(collectionOwners.owner, address),
         eq(collections.artist, query.artist),
-        ...(query.member !== null ? [eq(collections.member, query.member)] : []),
+        ...withMember(query.member === null ? null : [query.member]),
       ),
     )
     .as("held");
@@ -597,7 +595,7 @@ export async function fetchTransferFeed({
  * Build the aggregated profile stats for a resolved user. Cached for 15 minutes.
  */
 export async function getProfile(user: ResolvedUser, artist: string): Promise<ApiProfile> {
-  return remember(`api-profile:${user.address}:${artist}`, PROFILE_CACHE_TTL, () =>
+  return remember(`api-profile:${user.address}:${artist}`, CACHE_TTL, () =>
     buildProfile(user, artist),
   );
 }

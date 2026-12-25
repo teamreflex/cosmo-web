@@ -16,7 +16,8 @@ Scheduled tasks and the workers for the web app's job queues, in one Effect proc
   | 1. lock list_drain_cursor 'outbox-drain' FOR UPDATE -> seq                 |
   | 2. read outbox id > seq, limit 1000   <--------------- indexer DB          |
   |    left join transfer.hash (null = rolled back)                            |
-  | 3. clear list entries, pins, binder slots of the transferred tokens        |
+  | 3. clear list entries, pins, binder slots of the transferred tokens,       |
+  |    except their current owner's   <------- objekt.owner, indexer DB        |
   | 4. applyTrades: users -> live trades -> pending offers -> listings         |
   |    (decisions: docs/trades/drain.md)                                       |
   | 5. seq = last id, chain_time = greatest(chain_time, newest timestamp)      |

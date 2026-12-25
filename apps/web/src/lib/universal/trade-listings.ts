@@ -513,7 +513,7 @@ export type ListingItem = ListingFeedItem & { availability: PoolAvailability };
  *   is free or in a trade, the rest locked, moved or untransferable.
  * - `busy`: nothing is wrong, but trades hold so much of the pool, or of a
  *   buy listing's units, that no trade's worth is free until one of them
- *   ends.
+ *   ends. Objekts the poster already sent in one have left the pool.
  */
 export type ListingStop = "blocked" | "busy";
 
@@ -533,6 +533,8 @@ export function listingStop(
   }
   const count = (kinds: readonly PoolAvailability["kind"][]) =>
     pool.filter(({ availability }) => kinds.includes(availability.kind)).length;
+  // a pool too small for a trade stays open only while one of its trades is live (listingClosing())
+  if (count(["free", "in_trade", "blocked"]) < units.unitSize) return "busy";
   if (count(["free", "in_trade"]) < units.unitSize) return "blocked";
   return count(["free"]) < units.unitSize ? "busy" : null;
 }
@@ -1207,9 +1209,10 @@ export type ListingOfferer = {
 
 /**
  * What the listing page shows the signed-in viewer in place of Accept: the poster's offers and
- * trades, the viewer's own live trade (`claimer`, its deadline null while disputed) or the pending
- * offer between them and the poster (`offerer`), or for anyone else (`candidate`) what they can
- * give for each of the listing's options from the account `address` and what limits them.
+ * trades, the viewer's own live trade (`claimer`, its deadline null while disputed, with their
+ * nextStep() and the payment they still have to mark paid) or the pending offer between them and
+ * the poster (`offerer`), or for anyone else (`candidate`) what they can give for each of the
+ * listing's options from the account `address` and what limits them.
  * The poster's `address` is the one the listing is posted from, which an edit keeps.
  */
 export type ListingViewer =
@@ -1227,6 +1230,8 @@ export type ListingViewer =
       tradeId: string;
       deadlineAt: Date | null;
       size: TradeRatio;
+      nextStep: NextStep | null;
+      unpaid: TradePayment | null;
     }
   | ({ role: "offerer" } & ListingOfferer)
   | {

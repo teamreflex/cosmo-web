@@ -22,7 +22,7 @@ import {
   $staffCompleteTrade,
   $staffExtendTradeDeadline,
 } from "@/lib/functions/staff-trades";
-import { adminReportsQueryFilter } from "@/lib/queries/reports";
+import { adminReportsQueryFilter, reportDetailQuery } from "@/lib/queries/reports";
 import { tradesKey } from "@/lib/queries/trades";
 import type { AdminReportDetail, ReportTargetTrade } from "@/lib/universal/reports";
 import { staffExtendTradeInputSchema } from "@/lib/universal/schema/trades";
@@ -54,13 +54,16 @@ type Props = {
  * Settles a disputed trade, which also resolves its report: extend its
  * deadline (not while a party is banned), complete it once confirmed, or
  * cancel it, with an optional note both parties read on its timeline. Each
- * action names this report, so it is refused if the trade has moved on since
- * the detail loaded.
+ * action names this report, so it is refused once the trade is no longer under
+ * it. Complete and cancel can't be undone, so they ask first, and refetch the
+ * report for whatever arrived since the page loaded.
  */
 export default function DisputeActions({ report, trade }: Props) {
   const hasPermission = useHasPermission();
   const queryClient = useQueryClient();
   const hoursLabelId = useId();
+  // kept while its dialog closes, so the text doesn't change on the way out
+  const [settling, setSettling] = useState<"complete" | "cancel">("complete");
   const [confirming, setConfirming] = useState(false);
 
   const form = useForm({
@@ -117,9 +120,17 @@ export default function DisputeActions({ report, trade }: Props) {
   const partyBanned = trade.from?.banActive === true || trade.to?.banActive === true;
   const completeHint =
     listingId === null ? m.admin_dispute_complete_hint_offer() : m.admin_dispute_complete_hint();
+  const cancelHint =
+    listingId === null ? m.admin_dispute_cancel_hint_offer() : m.admin_dispute_cancel_hint();
 
   function run(action: DisputeAction) {
     return form.handleSubmit((input) => mutation.mutate({ action, input }));
+  }
+
+  function askToSettle(action: typeof settling) {
+    setSettling(action);
+    setConfirming(true);
+    void queryClient.invalidateQueries({ queryKey: reportDetailQuery(report.id).queryKey });
   }
 
   function spinner(action: DisputeAction) {
@@ -230,50 +241,12 @@ export default function DisputeActions({ report, trade }: Props) {
               variant="outline"
               size="sm"
               className="max-md:h-10"
-              onClick={() => setConfirming(true)}
+              onClick={() => askToSettle("complete")}
               disabled={mutation.isPending}
             >
               {m.admin_dispute_complete()}
             </Button>
             <p className="text-xs text-muted-foreground">{completeHint}</p>
-            <Dialog
-              open={confirming}
-              // a completion can't be called back, so the dialog waits for its answer
-              onOpenChange={(next) => {
-                if (!mutation.isPending) setConfirming(next);
-              }}
-            >
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{m.admin_dispute_complete_title()}</DialogTitle>
-                  <DialogDescription>
-                    {completeHint} {m.trade_page_staff_cancel_notify()}
-                  </DialogDescription>
-                </DialogHeader>
-                <form onSubmit={run("complete")} className="flex min-w-0 flex-col gap-4">
-                  {/* the same note as above, so it can be checked before completing */}
-                  <Controller
-                    control={form.control}
-                    name="note"
-                    render={({ field, fieldState }) => (
-                      <StaffNoteField field={field} fieldState={fieldState} optional />
-                    )}
-                  />
-                  <DialogFooter className="mt-2">
-                    <DialogClose
-                      disabled={mutation.isPending}
-                      render={<Button type="button" variant="outline" className="max-sm:h-11" />}
-                    >
-                      {m.common_back()}
-                    </DialogClose>
-                    <Button type="submit" className="max-sm:h-11" disabled={mutation.isPending}>
-                      <span>{m.admin_dispute_complete()}</span>
-                      {spinner("complete")}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
           </div>
         )}
         {canCancel && (
@@ -282,20 +255,66 @@ export default function DisputeActions({ report, trade }: Props) {
               variant="destructive"
               size="sm"
               className="max-md:h-10"
-              onClick={run("cancel")}
+              onClick={() => askToSettle("cancel")}
               disabled={mutation.isPending}
             >
-              <span>{m.admin_dispute_cancel()}</span>
-              {spinner("cancel")}
+              {m.admin_dispute_cancel()}
             </Button>
-            <p className="text-xs text-muted-foreground">
-              {listingId === null
-                ? m.admin_dispute_cancel_hint_offer()
-                : m.admin_dispute_cancel_hint()}
-            </p>
+            <p className="text-xs text-muted-foreground">{cancelHint}</p>
           </div>
         )}
       </div>
+
+      <Dialog
+        open={confirming}
+        // a settled trade can't be reopened, so the dialog waits for its answer
+        onOpenChange={(next) => {
+          if (!mutation.isPending) setConfirming(next);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {settling === "complete"
+                ? m.admin_dispute_complete_title()
+                : m.admin_dispute_cancel_title()}
+            </DialogTitle>
+            <DialogDescription>
+              {settling === "complete" ? completeHint : cancelHint}{" "}
+              {m.trade_page_staff_cancel_notify()}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={run(settling)} className="flex min-w-0 flex-col gap-4">
+            {/* the same note as above, so it can be checked before it's sent */}
+            <Controller
+              control={form.control}
+              name="note"
+              render={({ field, fieldState }) => (
+                <StaffNoteField field={field} fieldState={fieldState} optional />
+              )}
+            />
+            <DialogFooter className="mt-2">
+              <DialogClose
+                disabled={mutation.isPending}
+                render={<Button type="button" variant="outline" className="max-sm:h-11" />}
+              >
+                {m.common_back()}
+              </DialogClose>
+              <Button
+                type="submit"
+                variant={settling === "complete" ? "default" : "destructive"}
+                className="max-sm:h-11"
+                disabled={mutation.isPending}
+              >
+                <span>
+                  {settling === "complete" ? m.admin_dispute_complete() : m.admin_dispute_cancel()}
+                </span>
+                {spinner(settling)}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

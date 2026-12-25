@@ -156,6 +156,8 @@
   "auth_link_error_linked_elsewhere": "The account you tried to link already belongs to another {appName} account. Sign in to {appName} with it to reach that account, then unlink it there or delete that account. After that, you can link it here.",
   "auth_link_error_unable": "That account couldn't be linked. Make sure its email address is verified and that you're still signed in to {appName}, then try again.",
   "auth_link_error_unknown": "Something went wrong while linking the account. Please try again.",
+  "auth_verify_link_invalid_description": "It has expired, was already used or belongs to another account. When you're signed in, open Account from your avatar menu to see your current email address and whether it's verified. You can send a new link from there.",
+  "auth_reset_link_invalid_description": "It has expired or was already used. To get a new one, choose {signIn}, then {forgotPassword}.",
   "_comment_link_cosmo": "Link COSMO account strings",
   "link_cosmo_title": "Link COSMO",
   "link_cosmo_description": "Link your COSMO account to your {appName} account.",
@@ -254,6 +256,7 @@
   "list_add_to_sale_list": "Add to Sale List",
   "list_sale_quantity": "Quantity",
   "list_sale_price": "Price",
+  "list_sale_price_invalid": "Enter a price between {min} and {max}.",
   "list_sale_add_price": "Add price",
   "list_sale_no_price": "No price set",
   "list_sale_ask_seller": "Ask seller",
@@ -301,7 +304,7 @@
   "list_description_public_notice": "This description is visible to other users.",
   "list_discoverable": "Discoverable",
   "list_discoverable_description": "Allow other users to find this list when looking for trade partners.",
-  "list_link_cosmo_required": "Link a COSMO account to use have/want lists.",
+  "list_link_cosmo_required": "Link a COSMO account to use sale, have and want lists.",
   "list_pair_with": "Pair with",
   "list_pair_unpair": "(unpaired)",
   "list_pair_required_for_matching": "Linking activates trade-partner matching for both lists. The have list will only accept objekts you own, and entries are automatically removed when you send them to another user.",
@@ -546,8 +549,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Send your objekt to {name} in the COSMO app and pay them {amount} outside {appName}.",
-        "countPlural=other": "Send your {count} objekts to {name} in the COSMO app and pay them {amount} outside {appName}."
+        "countPlural=one": "Send your objekt to {name} in the COSMO app and pay them {amount} outside {appName}, then press “Mark paid”.",
+        "countPlural=other": "Send your {count} objekts to {name} in the COSMO app and pay them {amount} outside {appName}, then press “Mark paid”."
       }
     }
   ],
@@ -1480,7 +1483,7 @@
   "delete_account_check_failed": "We couldn't check whether your account can be deleted. Try again in a moment.",
   "cosmo_unlink_title": "Unlink {name}?",
   "cosmo_unlink_description": "{appName} stops treating this COSMO account as yours. You can link it again later.",
-  "cosmo_unlink_removes_pins": "Its pins and locked objekts are removed.",
+  "cosmo_unlink_removes_pins": "Its pins and objekt locks are removed.",
   "cosmo_unlink_removes_entries": "Objekts it holds leave your lists and binders.",
   "cosmo_unlink_closes_offers": "Pending offers made from it or sent to it are closed.",
   "cosmo_unlink_ratings": "Its ratings stay with the COSMO account and leave your total.",
@@ -1572,6 +1575,16 @@
   "admin_era_deleted": "Era deleted successfully",
   "admin_era_delete_confirm_title": "Delete Era",
   "admin_era_delete_confirm_description": "Are you sure you want to delete this era? This action cannot be undone.",
+  "admin_era_delete_confirm_events": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Are you sure you want to delete this era? The {count} event in it will be deleted too. This action cannot be undone.",
+        "countPlural=other": "Are you sure you want to delete this era? The {count} events in it will be deleted too. This action cannot be undone."
+      }
+    }
+  ],
   "admin_era_edit": "Edit Era",
   "admin_era_edit_description": "Update the details of this era.",
   "admin_era_name_placeholder": "Enter era name",
@@ -1774,6 +1787,7 @@
   "admin_dispute_complete_title": "Complete this trade?",
   "admin_dispute_complete_hint": "Ends the trade as completed, and the poster's objekts in it leave the listing. Objekts that weren't sent stay unsent.",
   "admin_dispute_cancel": "Cancel trade",
+  "admin_dispute_cancel_title": "Cancel this trade?",
   "admin_dispute_cancel_hint": "Ends the trade. If the listing is still open, the poster's objekts in it that weren't sent are free on it again; ones already sent have left it. A listing that can no longer make a trade closes. A banned poster's listing is removed.",
   "admin_dispute_complete_hint_offer": "Ends the trade as completed. Objekts that weren't sent stay unsent.",
   "admin_dispute_cancel_hint_offer": "Ends the trade.",
@@ -2825,6 +2839,8 @@
   "listing_detail_incomplete_offered": "Pick {count} of the objekts on offer.",
   "listing_detail_claimer_trading": "You're trading with {poster}",
   "listing_detail_claimer_size": "{#ratio}{ratio}{/ratio} from this listing.",
+  "listing_detail_claimer_waiting": "There's nothing left for you to do; the trade is waiting on {poster}.",
+  "listing_detail_claimer_confirm": "Once {poster}'s payment arrives, confirm it on the trade page.",
   "listing_detail_claimer_more": "You can take more from this listing once this trade ends.",
   "listing_detail_offerer_waiting": "Waiting for {poster}",
   "listing_detail_offerer_wait": "You can't send another offer on this listing until this one is answered or withdrawn.",
@@ -3198,7 +3214,7 @@
   "my_trades_payment_paid": "+ {amount} payment · paid",
   "my_trades_payment_only_paid": "{amount} payment · paid",
   "my_trades_next_mark_paid": "Mark payment paid",
-  "trade_page_payment_pay": "Pay {name} {amount} outside {appName}.",
+  "trade_page_payment_pay": "Pay {name} {amount} outside {appName}, then press “Mark paid”.",
   "listing_composer_payment_remove": "Remove payment",
   "listing_composer_payment_and": "And",
   "listing_composer_payment_on_top": "on top, each trade",

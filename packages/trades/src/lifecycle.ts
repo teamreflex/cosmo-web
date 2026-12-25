@@ -458,17 +458,26 @@ export function isDelivered(item: TradeItemState) {
 }
 
 /**
- * What a trade still owes, as a deadline dispute words it: objekts that
- * haven't arrived, a payment its recipient hasn't confirmed (a paid mark
- * owes it still), or both. A trade without a payment reads as owing
- * objekts.
+ * What a trade still owed when its deadline disputed it, as the dispute
+ * words it: objekts that hadn't arrived, a payment its recipient hadn't
+ * confirmed (a paid mark owed it still), or both. A trade without a payment
+ * reads as owing objekts.
  */
 export type DeadlineOwed = "objekts" | "payment" | "both";
 
-export function owedAtDeadline(items: readonly TradeItemState[]): DeadlineOwed {
-  const owes = (kind: TradeItemKind) => items.some((item) => item.kind === kind && !isDone(item));
-  const objekts = owes("objekt");
-  const payment = owes("payment");
+/**
+ * What the items owed at `disputedAt`. `doneAt` is when a token arrived or a
+ * payment was confirmed, so the reason stays the same when that happens
+ * during the dispute.
+ */
+export function owedAtDeadline(
+  items: readonly { kind: TradeItemKind; doneAt: Date | null }[],
+  disputedAt: Date,
+): DeadlineOwed {
+  const owed = (kind: TradeItemKind) =>
+    items.some((item) => item.kind === kind && (item.doneAt === null || item.doneAt > disputedAt));
+  const objekts = owed("objekt");
+  const payment = owed("payment");
   if (objekts && payment) return "both";
   return payment ? "payment" : "objekts";
 }

@@ -2,7 +2,7 @@ import ConfirmActionDialog from "@/components/confirm-action-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "@/i18n/messages";
-import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
+import { authClient, getAuthErrorMessage, VERIFY_EMAIL_CALLBACK_URL } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
 import { IconAlertCircle, IconCircleCheck, IconMail, IconMailCheck } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
@@ -34,7 +34,10 @@ export function SendVerificationEmail({
 }: SendVerificationEmailProps) {
   const mutation = useMutation({
     mutationFn: async () => {
-      const result = await authClient.sendVerificationEmail({ email });
+      const result = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: VERIFY_EMAIL_CALLBACK_URL,
+      });
       if (result.error) {
         throw new LocalizedError(getAuthErrorMessage(result.error));
       }

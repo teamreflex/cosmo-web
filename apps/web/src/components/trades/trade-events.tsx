@@ -3,9 +3,9 @@ import { reportReasonLabel } from "@/lib/client/reports";
 import { formatAmount, partyName, paymentMethodLabel } from "@/lib/client/trade-listings";
 import { itemName, offerRoles, pinnedLabel, tradeTimeFormat, txUrl } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
-import { isOfferCloser, type TradeView } from "@/lib/universal/trades";
+import { isOfferCloser, tradeOwedAtDeadline, type TradeView } from "@/lib/universal/trades";
 import type { OfferCloser, OfferEvent, TradeEvent, TradeSide } from "@apollo/database/web/types";
-import { otherSide, owedAtDeadline } from "@apollo/trades/lifecycle";
+import { otherSide } from "@apollo/trades/lifecycle";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconCheck, IconExternalLink } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
@@ -82,7 +82,7 @@ export function describeEvent(
     case "cancel_request_cleared":
       return describeCancelRequest(side, nameOf, event);
     case "disputed":
-      return describeDispute(trade, side, event);
+      return describeDispute(trade, side, event, at);
     case "deadline_extended":
       return (
         <ParaglideMessage
@@ -513,6 +513,7 @@ function describeDispute(
   trade: TradeView,
   side: TradeSide | null,
   event: Extract<TradeEvent, { type: "disputed" }>,
+  at: Date,
 ) {
   const appName = env.VITE_APP_NAME;
   switch (event.by) {
@@ -523,7 +524,7 @@ function describeDispute(
         objekts: m.trade_page_event_disputed_deadline,
         payment: m.trade_page_event_disputed_deadline_payment,
         both: m.trade_page_event_disputed_deadline_both,
-      }[owedAtDeadline(trade.state.items)]({ appName });
+      }[tradeOwedAtDeadline(trade, at)]({ appName });
     default:
       return event.by === side ? (
         m.trade_page_event_disputed_you({

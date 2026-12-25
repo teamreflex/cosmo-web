@@ -97,7 +97,7 @@ Message reports are created only through chat. The flow is drawn in [`apps/chat/
 
 - Status tabs show open and escalated counts, and the Type filter narrows both the queue and the counts.
 - The sidebar badge counts `open` reports only. Escalated reports show on their own tab.
-- Opening a report writes a `report:read` audit row. `reportDetailQuery()` never refetches on focus, so a visit logs once.
+- Opening a report writes a `report:read` audit row, so `reportDetailQuery()` never refetches by itself. A dispute's Complete and Cancel dialogs refetch it as they open, because the page can be hours old and neither can be undone.
 - The detail shows how many other open reports share the target, since each reporter files their own.
 - A reported user shows their role, ban state, live trade count and `protected` flag. Only viewers who can ban see `protected` ([`auth.md`](auth.md#protected-accounts)).
 
@@ -139,6 +139,7 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
   - Re-mirror rewrites every image file in R2, so it also repairs a partial mirror ([`packages/image/README.md`](../packages/image/README.md)).
 - **Serials**: a confirmation writes only `serial_confirmation`. apps/schedules applies it within five minutes, and deleting a confirmation leaves the objekt's serial as it is until the next recompute ([`cosmo.md`](cosmo.md)).
 - **Events**: adding collections to an event needs a COSMO link on the staff account, because `collection_data.contributor` stores their primary account's address. Editing a collection's description from the objekt page (`$updateCollectionMetadata`) needs one too.
+- **Eras**: deleting an era deletes its events with it, through the cascade on `events.era_id`.
 - **Cache**: the COSMO key is the key COSMO's token refresh and profile reads need. A key set here overrides `COSMO_KEY` for apps/web and apps/schedules, with no expiry ([`packages/cosmo/README.md`](../packages/cosmo/README.md#credentials)).
 - **Notice**: the notice is the Redis key `notice`, read by anyone through `$getNotice`. Saving an empty message deletes it.
 - **API keys**: the owner is picked from linked COSMO accounts. The full key is shown once, on create.

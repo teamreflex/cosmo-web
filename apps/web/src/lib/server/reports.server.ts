@@ -33,8 +33,9 @@ import {
   liveTradeStatuses,
   type ReportStatus,
   type ReportTargetType,
+  type TradeOfferItem,
 } from "@apollo/database/web/types";
-import { owedAtDeadline, tradeItemState } from "@apollo/trades/lifecycle";
+import { owedAtDeadline } from "@apollo/trades/lifecycle";
 import { and, count, desc, EmptyFilter, eq, exists, inArray, ne, not, or, sql } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 
@@ -302,9 +303,7 @@ export async function fetchReportQueue(staffId: string, input: ReportQueueInput)
             items: {
               columns: {
                 kind: true,
-                sender: true,
                 transferredAt: true,
-                markedPaidAt: true,
                 confirmedAt: true,
               },
             },
@@ -334,7 +333,12 @@ export async function fetchReportQueue(staffId: string, input: ReportQueueInput)
 }
 
 function toRowTarget(
-  { id, targetType, targetId }: { id: string; targetType: ReportTargetType; targetId: string },
+  {
+    id,
+    createdAt,
+    targetType,
+    targetId,
+  }: { id: string; createdAt: Date; targetType: ReportTargetType; targetId: string },
   users: Map<string, StaffUserRow>,
   trades: Map<
     string,
@@ -342,7 +346,7 @@ function toRowTarget(
       id: string;
       fromUser: StaffUserRow | null;
       toUser: StaffUserRow | null;
-      items: Parameters<typeof tradeItemState>[0][];
+      items: Pick<TradeOfferItem, "kind" | "transferredAt" | "confirmedAt">[];
     }
   >,
   copies: Map<string, { tradeId: string; senderId: string | null }>,
@@ -369,7 +373,13 @@ function toRowTarget(
                 id: trade.id,
                 from: staffUser(trade.fromUser),
                 to: staffUser(trade.toUser),
-                owed: owedAtDeadline(trade.items.map(tradeItemState)),
+                owed: owedAtDeadline(
+                  trade.items.map(({ kind, transferredAt, confirmedAt }) => ({
+                    kind,
+                    doneAt: transferredAt ?? confirmedAt,
+                  })),
+                  createdAt,
+                ),
               },
       };
     }

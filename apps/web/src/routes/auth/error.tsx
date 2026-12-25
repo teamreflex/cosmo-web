@@ -11,22 +11,29 @@ import { m } from "@/i18n/messages";
 import { env } from "@/lib/env/client";
 import { defineHead } from "@/lib/meta";
 import { EMAIL_REQUIRED_ERROR } from "@/lib/universal/auth";
-import { IconUserExclamation } from "@tabler/icons-react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { IconLinkOff, IconUserExclamation } from "@tabler/icons-react";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import * as z from "zod";
 
-const flowSchema = z.enum(["sign-in", "link"]);
+const flowSchema = z.enum(["sign-in", "link", "verify-email", "reset-password"]);
 type Flow = z.infer<typeof flowSchema>;
 
 /**
- * Where Better Auth sends an OAuth sign-in or account link that it refused,
- * with the reason in `error`. Account linking adds `flow=link`.
+ * Where Better Auth sends an OAuth sign-in or account link that it refused, with the reason in
+ * `error`. Account linking adds `flow=link`.
+ * Emailed links that can't be used end here too. A verification or email change link comes with
+ * `flow=verify-email` whether it worked or not, so one without an `error` goes on to the home page.
  */
 export const Route = createFileRoute("/auth/error")({
   validateSearch: z.object({
     error: z.string().optional(),
     flow: flowSchema.default("sign-in").catch("sign-in"),
   }),
+  beforeLoad: ({ search }) => {
+    if (search.flow === "verify-email" && search.error === undefined) {
+      throw redirect({ to: "/" });
+    }
+  },
   head: ({ match }) =>
     defineHead({
       title: errorTitle(match.search.flow),
@@ -44,7 +51,7 @@ function RouteComponent() {
       <Empty className="mx-auto w-full max-w-md p-8">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <IconUserExclamation />
+            {isEmailedLink(flow) ? <IconLinkOff /> : <IconUserExclamation />}
           </EmptyMedia>
           <EmptyTitle className="text-base">{errorTitle(flow)}</EmptyTitle>
           <EmptyDescription>{describeError(error, flow)}</EmptyDescription>
@@ -59,7 +66,14 @@ function RouteComponent() {
   );
 }
 
+function isEmailedLink(flow: Flow) {
+  return flow === "verify-email" || flow === "reset-password";
+}
+
 function errorTitle(flow: Flow) {
+  if (isEmailedLink(flow)) {
+    return m.delete_account_link_invalid_title();
+  }
   return flow === "link" ? m.auth_link_error_title() : m.auth_sign_in_error_title();
 }
 
@@ -68,6 +82,16 @@ function errorTitle(flow: Flow) {
  * Every other case is a code Better Auth's OAuth callback redirects with.
  */
 function describeError(error: string | undefined, flow: Flow) {
+  if (flow === "verify-email") {
+    return m.auth_verify_link_invalid_description();
+  }
+  if (flow === "reset-password") {
+    return m.auth_reset_link_invalid_description({
+      signIn: m.auth_sign_in(),
+      forgotPassword: m.auth_forgot_password(),
+    });
+  }
+
   const appName = env.VITE_APP_NAME;
   switch (error) {
     case EMAIL_REQUIRED_ERROR:

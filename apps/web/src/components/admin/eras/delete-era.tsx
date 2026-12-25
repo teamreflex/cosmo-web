@@ -2,9 +2,9 @@ import ConfirmActionDialog from "@/components/confirm-action-dialog";
 import { Button } from "@/components/ui/button";
 import { m } from "@/i18n/messages";
 import { $deleteEra } from "@/lib/functions/events";
-import { adminErasQuery } from "@/lib/queries/events";
+import { adminErasQuery, adminEventsQuery, eraEventCountQuery } from "@/lib/queries/events";
 import { IconTrash } from "@tabler/icons-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 type Props = {
@@ -14,13 +14,15 @@ type Props = {
 
 export default function DeleteEra({ eraId, onSuccess }: Props) {
   const queryClient = useQueryClient();
+  const { data: eventCount } = useSuspenseQuery(eraEventCountQuery(eraId));
   const mutation = useMutation({
     mutationFn: () => $deleteEra({ data: { id: eraId } }),
     onSuccess: async () => {
       toast.success(m.admin_era_deleted());
-      await queryClient.invalidateQueries({
-        queryKey: adminErasQuery().queryKey,
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminErasQuery().queryKey }),
+        queryClient.invalidateQueries({ queryKey: adminEventsQuery().queryKey }),
+      ]);
       onSuccess();
     },
     onError: () => {
@@ -42,7 +44,11 @@ export default function DeleteEra({ eraId, onSuccess }: Props) {
       }
       size="sm"
       title={m.admin_era_delete_confirm_title()}
-      description={m.admin_era_delete_confirm_description()}
+      description={
+        eventCount > 0
+          ? m.admin_era_delete_confirm_events({ count: eventCount })
+          : m.admin_era_delete_confirm_description()
+      }
       confirmLabel={m.common_delete()}
       variant="destructive"
       mutation={mutation}

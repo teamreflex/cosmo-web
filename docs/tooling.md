@@ -163,6 +163,8 @@ Keys and channels that more than one app touches, or that have a rule attached:
 - `remember()` lowercases its key and `clearTag()` doesn't, so a key you clear must already be lowercase.
 - When a cached value's type changes, bump the version in its key (`pins:v4`, `grid-catalog:v3`) or pass `remember()` a schema, so old entries are treated as misses.
 - A `remember()` callback returns `uncached(value)` to hand back a result without writing it. The pin cache does so for a username or address with no account, and the profile card for an address with no account and no objekts, because anonymous callers could otherwise fill Redis with one key per made-up input. An empty result for something real, such as an account with no pins, is still cached.
+- Every client passes `maxRetries: 100`, which lasts an outage of about three minutes, where Bun's default of 20 lasts about 30 seconds. Past its retries a client rejects every command until the app restarts, even once Redis is back.
+- While Redis is away, commands wait in the client's queue and run once it is back, so whatever awaits one waits too: a `remember()` read, a rate limit, a publish. A wait is not a miss, because every page load would then fetch the artist list from COSMO and rerun the queries the caches spare the databases.
 
 ## Rate limits
 

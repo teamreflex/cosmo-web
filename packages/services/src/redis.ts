@@ -7,4 +7,5 @@ import { Config } from "effect";
  */
 export const redisLayer = BunRedis.layerConfig({
   url: Config.String("REDIS_URL"),
+  maxRetries: Config.succeed(100),
 });
