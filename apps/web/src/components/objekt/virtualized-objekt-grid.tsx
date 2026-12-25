@@ -146,6 +146,10 @@ function ObjektGrid<
 }: Props<TResponse, TItem, TItemProps, TError, TQueryKey, TPageParam>) {
   const { query, total, items } = useObjektResponse(options);
   const cells = useMemo<ObjektRowItem<TItem>[]>(() => {
+    // pages are read by offset, so an objekt arriving between two repeats the first one's last item
+    const unique = new Map(
+      items.filter(shouldRender).map((item) => [getObjektId(item), item] as const),
+    );
     return [
       ...(hidePins
         ? []
@@ -153,12 +157,12 @@ function ObjektGrid<
             type: "pin" as const,
             item: pin,
           }))),
-      ...items.filter(shouldRender).map((item) => ({
+      ...[...unique.values()].map((item) => ({
         type: "item" as const,
         item,
       })),
     ];
-  }, [items, pins, shouldRender, hidePins]);
+  }, [items, pins, shouldRender, hidePins, getObjektId]);
   // shouldRender can hide every objekt of a page with more pages to come
   const empty = cells.length === 0 && !query.hasNextPage;
 
