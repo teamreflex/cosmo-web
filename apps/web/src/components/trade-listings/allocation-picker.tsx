@@ -9,6 +9,7 @@ import {
   openChoices,
 } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
+import { takesEachOnce } from "@apollo/trades/allocate";
 import type { ListingAcceptance, TradeParts } from "@apollo/trades/lifecycle";
 import type { ListingPayment } from "@apollo/trades/payment";
 import { IconCircleCheck, IconPlus, IconX } from "@tabler/icons-react";
@@ -170,13 +171,16 @@ export function WantRows({
 // a slot, as wide as the composer's offered objekts
 const slotClass = "@container flex w-[84px] flex-col gap-1.5 md:w-30";
 
-// a want row as the picker heads it, at the claim's count
-function RowLabel({ row, count }: { row: PickerRow; count: number }) {
-  return row.want.kind === "range" ? (
-    <RangeBadges count={count} ranges={row.want.ranges} matches={false} />
-  ) : (
-    <WantLabel want={{ ...row.want, count }} />
-  );
+// a want row as the picker heads it, at the claim's count, an "any of" row by the collections it still takes
+function RowLabel({ row: { want }, count }: { row: PickerRow; count: number }) {
+  switch (want.kind) {
+    case "range":
+      return <RangeBadges count={count} ranges={want.ranges} matches={false} />;
+    case "choice":
+      return <WantLabel want={{ ...want, count, options: openChoices(want) }} />;
+    case "exact":
+      return <WantLabel want={{ ...want, count }} />;
+  }
 }
 
 function RowFrame({
@@ -251,9 +255,14 @@ function WantRow({ row, count, side, picked, unusable, onPick, onRemove }: WantR
         </>
       }
       footer={
-        <span className="ml-auto tabular-nums">
-          {m.listing_detail_picked({ picked: picked.length, count })}
-        </span>
+        <>
+          {count > 1 && takesEachOnce(row.trade) && (
+            <span>{m.listing_composer_choice_help_each()}</span>
+          )}
+          <span className="ml-auto tabular-nums">
+            {m.listing_detail_picked({ picked: picked.length, count })}
+          </span>
+        </>
       }
     >
       {picked.map((pick) => {
