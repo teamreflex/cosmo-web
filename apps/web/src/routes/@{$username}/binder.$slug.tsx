@@ -44,10 +44,8 @@ export const Route = createFileRoute("/@{$username}/binder/$slug")({
       });
     }
 
-    const binder = await context.queryClient.query({
-      ...binderQuery(target.user.id, params.slug),
-      staleTime: "static",
-    });
+    // adding to the binder elsewhere marks it stale, and the editor picks its first empty pocket once
+    const binder = await context.queryClient.query(binderQuery(target.user.id, params.slug));
     if (binder === null) {
       throw notFound();
     }
