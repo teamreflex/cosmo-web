@@ -1,5 +1,9 @@
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
-import { artistSchema, getCollectionCopies } from "@/lib/server/public-api.server";
+import {
+  artistSchema,
+  getCollectionCopies,
+  methodNotAllowed,
+} from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
@@ -35,6 +39,7 @@ export const Route = createFileRoute("/api/v1/collection-copies")({
 
         return Response.json(copies);
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

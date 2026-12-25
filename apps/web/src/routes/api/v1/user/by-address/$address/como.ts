@@ -1,5 +1,6 @@
 import { $fetchComoDrops } from "@/lib/functions/como";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+import { methodNotAllowed } from "@/lib/server/public-api.server";
 import { buildCalendar } from "@/lib/universal/como";
 import { calendarParamsSchema } from "@/lib/universal/schema/como";
 import { cosmoAddressSchema } from "@/lib/universal/schema/cosmo";
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/como")({
         const drops = await $fetchComoDrops({ data: { address } });
         return Response.json(buildCalendar(now, drops, tz));
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

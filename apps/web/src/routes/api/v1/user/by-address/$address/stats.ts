@@ -1,5 +1,6 @@
 import { $fetchArtistStatsByAddress } from "@/lib/functions/progress";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+import { methodNotAllowed } from "@/lib/server/public-api.server";
 import { cosmoAddressSchema } from "@/lib/universal/schema/cosmo";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/stats")({
 
         return Response.json(stats);
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

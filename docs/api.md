@@ -40,6 +40,8 @@ curl -H "x-api-key: $APOLLO_KEY" "https://apollo.cafe/api/v1/collection/atom01-s
 | ------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `401`  | `{ "error": "invalid authorization" }`                                             | the key is missing or invalid                                     |
 | `404`  | `{ "error": "collection not found" }`, or the same with `user`, `user1` or `user2` | nothing matches                                                   |
+| `404`  | `{ "error": "not found" }`                                                         | no endpoint has this path                                         |
+| `405`  | `{ "error": "method not allowed" }`                                                | the endpoint takes another method, which the `Allow` header names |
 | `422`  | `{ "error": "validation error", "details": [...] }`                                | a parameter is missing or malformed; `details` lists each problem |
 
 ## Collections

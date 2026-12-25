@@ -2,6 +2,7 @@ import { $fetchComoDrops } from "@/lib/functions/como";
 import { $fetchArtistStatsByAddress } from "@/lib/functions/progress";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import { db } from "@/lib/server/db";
+import { methodNotAllowed } from "@/lib/server/public-api.server";
 import { buildCalendar } from "@/lib/universal/como";
 import { calendarParamsSchema } from "@/lib/universal/schema/como";
 import { cosmoAddressSchema } from "@/lib/universal/schema/cosmo";
@@ -46,6 +47,7 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/")({
           stats: await $fetchArtistStatsByAddress({ data: { address } }),
         });
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

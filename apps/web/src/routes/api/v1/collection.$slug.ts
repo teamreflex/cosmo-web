@@ -1,5 +1,5 @@
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
-import { getCollection } from "@/lib/server/public-api.server";
+import { getCollection, methodNotAllowed } from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/v1/collection/$slug")({
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/api/v1/collection/$slug")({
 
         return Response.json(collection);
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

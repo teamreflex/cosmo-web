@@ -246,6 +246,15 @@ const countWhere = (condition: SQL) =>
   sql<number>`count(*) filter (where ${condition})::int`.mapWith(Number);
 
 /**
+ * The handler for the methods a route doesn't take. Without one, Start answers them with the
+ * website's HTML.
+ */
+export function methodNotAllowed(allow: "GET, HEAD" | "POST") {
+  return () =>
+    Response.json({ error: "method not allowed" }, { status: 405, headers: { Allow: allow } });
+}
+
+/**
  * Resolve a COSMO username or address into its account.
  */
 export async function resolveUser(input: string): Promise<ResolvedUser | undefined> {
