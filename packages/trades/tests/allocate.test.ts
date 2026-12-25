@@ -141,6 +141,17 @@ describe("rows of a listing that closes", () => {
     ).toEqual([0, 0, 0]);
   });
 
+  test("no chain of moves leaves two copies in a choice row", () => {
+    const held = copies();
+    const tokens = [held.kimlip, objekt("Atom01", "HaSeul", "101Z"), held.heejin, held.again];
+    // both rows need a HeeJin, so each takes one of the others beside it
+    const row = { ...choice(2, [heejin, kimlip, haseul]), left: { count: 2, given: [] } };
+    const slugs = allocate([row, row], tokens).map(({ tokenIds }) =>
+      tokens.flatMap((token) => (tokenIds.includes(token.tokenId) ? [token.slug] : [])),
+    );
+    expect(slugs.map((given) => new Set(given).size)).toEqual([2, 2]);
+  });
+
   test("a claim takes no more units than the row with the least left covers", () => {
     const inventory = Array.from({ length: 6 }, () => objekt("Atom01", "HeeJin", "101Z"));
     const left = { count: 5, given: [] };

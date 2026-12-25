@@ -110,12 +110,10 @@ export function allocate(
   type Row = (typeof rows)[number];
   const owners = new Map<number, Row>();
 
-  // whether the row holds a copy of the candidate's collection, but for the token it is giving up
-  const holdsCopy = (row: Row, candidate: number, releasing?: number) =>
+  // whether a row that takes each collection once holds the candidate's
+  const holdsCopy = (row: Row, candidate: number) =>
     takesEachOnce(row.want) &&
-    [...row.picks].some(
-      (pick) => pick !== releasing && inventory[pick]?.slug === inventory[candidate]?.slug,
-    );
+    [...row.picks].some((pick) => inventory[pick]?.slug === inventory[candidate]?.slug);
 
   const isExact = (row: Row) => row.want.kind === "exact";
   const order = rows.toSorted((a, b) => {
@@ -134,27 +132,26 @@ export function allocate(
 
   /**
    * Find another token for `row`: a free candidate, or one held by another
-   * row that can take a different token in its place. `releasing` is the
-   * token the row gives up for it.
+   * row that can take a different token in its place. The candidate moves
+   * before its holder looks for that token, so every row in the chain is
+   * judged on what it will hold, and moves back when the holder finds none.
    */
-  function augment(row: Row, visited: Set<number>, releasing?: number): boolean {
+  function augment(row: Row, visited: Set<number>): boolean {
     for (const candidate of row.candidates) {
-      if (
-        visited.has(candidate) ||
-        row.picks.has(candidate) ||
-        holdsCopy(row, candidate, releasing)
-      ) {
+      if (visited.has(candidate) || row.picks.has(candidate) || holdsCopy(row, candidate)) {
         continue;
       }
       visited.add(candidate);
 
       const holder = owners.get(candidate);
-      if (holder === undefined || augment(holder, visited, candidate)) {
-        holder?.picks.delete(candidate);
-        owners.set(candidate, row);
-        row.picks.add(candidate);
-        return true;
-      }
+      holder?.picks.delete(candidate);
+      owners.set(candidate, row);
+      row.picks.add(candidate);
+      if (holder === undefined || augment(holder, visited)) return true;
+
+      row.picks.delete(candidate);
+      owners.set(candidate, holder);
+      holder.picks.add(candidate);
     }
     return false;
   }
