@@ -127,6 +127,7 @@ Prices:
 Paraglide JS, with six locales (`en ko ja fr zh-CN zh-TW`) and `en` as the base.
 
 - Every user-visible string is an `m.key()` from `@/i18n/messages`, with the key added to all six `apps/web/messages/*.json` files.
+- Call `m.key()` while rendering, never at the top level of a module, which the server runs once, in English, for every visitor. A lookup table there holds the functions (`sortLabels` in `lib/client/objekt-util.ts`).
 - Paraglide falls back to English at run time for a missing key, so only `tests/messages.test.ts` catches it. That test also fails a plural that uses categories the locale lacks, and a key no file under `src` names literally as `m.key`.
 - Plurals use a `countPlural` selector; copy the shape of an existing plural message.
 - A count is formatted with `formatCount()` (`lib/client/number.ts`), because a bare `toLocaleString()` uses the server's locale in the HTML and the browser's after it, not the app's.
