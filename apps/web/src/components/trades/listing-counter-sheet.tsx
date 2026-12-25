@@ -23,6 +23,7 @@ import {
 } from "@/lib/universal/trade-listings";
 import { track } from "@/lib/utils";
 import type { TradeSide } from "@apollo/database/web/types";
+import { optionUnitsLeft, unitsLeft } from "@apollo/trades/allocate";
 import { claimTerms } from "@apollo/trades/lifecycle";
 import { amountSchema, toNumeric } from "@apollo/trades/payment";
 import type { ObjektAttributes } from "@apollo/trades/range";
@@ -310,6 +311,12 @@ function CounterForm({
   const unusable = new Set(claimer.unusable);
   const waiting = counterHelp(
     picks,
+    listing.stop === "busy" ||
+      picks.units >
+        Math.min(
+          optionUnitsLeft(rows.map((row) => row.trade)),
+          listing.units.kind === "buy" ? unitsLeft(listing.units) : Infinity,
+        ),
     picks.picked.some((row) => row.some((pick) => unusable.has(pick.tokenId))),
     terms.ready,
     diff,
@@ -445,8 +452,18 @@ function useCounterAmount(listing: ListingAt, viewer: TradeSide, seeded: number 
   };
 }
 
-// why Send waits, which the bar says under the counts, or null once the counter can go
-function counterHelp(picks: Picks, blocked: boolean, ready: boolean, diff: CounterDiff | null) {
+/**
+ * Why Send waits, which the bar says under the counts, or null once the counter can go. `full` when
+ * it takes more units than the listing has left, as an offer sent before other trades started may.
+ */
+function counterHelp(
+  picks: Picks,
+  full: boolean,
+  blocked: boolean,
+  ready: boolean,
+  diff: CounterDiff | null,
+) {
+  if (full) return m.trade_error_listing_full();
   if (picks.offered.length < picks.offeredCount) {
     return m.listing_detail_incomplete_offered({ count: picks.offeredCount });
   }
