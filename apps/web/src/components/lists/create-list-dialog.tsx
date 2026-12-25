@@ -55,6 +55,8 @@ export default function CreateListDialog(props: Props) {
       if (!old) return old;
       return { ...old, objektLists: [...old.objektLists, result] };
     });
+    // the pair is stored on the have list, so a want list created with one changes that list too
+    void queryClient.invalidateQueries({ queryKey: currentAccountQuery.queryKey });
 
     void queryClient.invalidateQueries({
       queryKey: listShelfQuery(result.userId).queryKey,

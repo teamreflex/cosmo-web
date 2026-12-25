@@ -40,8 +40,11 @@ export default function DeleteList({ objektList }: Props) {
 
       queryClient.setQueryData(shelfKey, (old) => old?.filter((list) => list.id !== objektList.id));
     },
-    // going back to the deleted list's page reloads it instead of showing the one the router kept
     onSuccess: () => {
+      // deleting a want list unpairs the have list that held it
+      void queryClient.invalidateQueries({ queryKey: currentAccountQuery.queryKey });
+      void queryClient.invalidateQueries({ queryKey: shelfKey });
+      // going back to the deleted list's page reloads it instead of showing the one the router kept
       void router.invalidate();
     },
     onError: (error) => {
