@@ -491,6 +491,40 @@ describe("a listing that closes once it has everything", () => {
     expect(values.trades).toEqual([1]);
   });
 
+  test("starting empty drops the claimer's payment, not the poster's", () => {
+    const done = { ...heejin, goal: goal(1, 1) };
+    const price: ListingPayment = {
+      side: "to",
+      currency: "USD",
+      methods: ["wise"],
+      mode: "price_only",
+      amount: 300,
+    };
+    // the price may sit in the option that is done or in another
+    for (const options of [
+      [
+        { wants: [], payment: price },
+        { wants: [done], payment: null },
+      ],
+      [
+        { wants: [done], payment: null },
+        { wants: [], payment: price },
+      ],
+    ]) {
+      expect(listingToFormValues(closing(options))).toMatchObject({
+        options: [[]],
+        payment: undefined,
+      });
+    }
+    expect(
+      listingToFormValues(closing([{ wants: [done], payment: { ...price, side: "from" } }])),
+    ).toMatchObject({
+      options: [[]],
+      offeredPayment: { amount: "3.00" },
+      payment: { currency: "USD" },
+    });
+  });
+
   test("only a ratio that never closed starts unticked", () => {
     const { units, ...rest } = listing;
     expect(listingToFormValues(listing).trades).toBeUndefined();

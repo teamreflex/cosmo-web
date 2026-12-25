@@ -133,9 +133,7 @@ export function listingToFormValues(
     unitSize,
     maxUnits: units.kind === "buy" ? units.maxUnits : undefined,
     trades: closes || unitSize === undefined ? options.map(({ trades }) => trades) : undefined,
-    ...paymentFormFields(options, listingPaymentTerms(listing.options), ({ wants }) =>
-      wants.map(formWant),
-    ),
+    ...paymentFormFields(options, listingPaymentTerms(options), ({ wants }) => wants.map(formWant)),
     note: listing.note ?? "",
   };
 }
@@ -161,12 +159,12 @@ function formWant(want: ListingFeedWant): ListingFormWant {
  * What a listing still needs, as an edit starts from: its options (stillWanted()), each with how
  * many more trades fill it, or one each on a listing that takes them for as long as its pool lasts.
  * A listing that has all of an option only waits for its last trades, so its edit starts from an
- * empty option.
+ * empty option, with only what the poster pays on top.
  */
 function stillToGet(options: readonly ListingOption<ListingFeedWant>[]) {
-  const [first] = options;
   if (options.some(({ wants }) => wants.some(wantMet))) {
-    return [{ wants: [], payment: first?.payment ?? null, trades: 1 }];
+    const payment = options[0]?.payment ?? null;
+    return [{ wants: [], payment: payment?.side === "from" ? payment : null, trades: 1 }];
   }
   return stillWanted(options).map((option) => ({
     ...option,
