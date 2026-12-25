@@ -538,7 +538,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "COSMOアプリで{name}に{count}個のオブジェクトを送り、{appName} の外で{amount}を支払ってください。"
+        "countPlural=other": "COSMOアプリで{name}に{count}個のオブジェクトを送り、{appName} の外で{amount}を支払ってから、「支払い済みにする」を押してください。"
       }
     }
   ],
@@ -3127,7 +3127,7 @@
   "my_trades_payment_paid": "+ {amount}の支払い・支払い済み",
   "my_trades_payment_only_paid": "{amount}の支払い・支払い済み",
   "my_trades_next_mark_paid": "支払いを支払い済みに",
-  "trade_page_payment_pay": "{appName} の外で{name}に{amount}を支払ってください。",
+  "trade_page_payment_pay": "{appName} の外で{name}に{amount}を支払ってから、「支払い済みにする」を押してください。",
   "listing_composer_payment_remove": "支払いを削除",
   "listing_composer_payment_and": "＋",
   "listing_composer_payment_on_top": "上乗せ、1回の取引ごと",

@@ -538,7 +538,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "COSMO 앱에서 {name}님에게 오브젝트 {count}개를 보내고 {appName} 밖에서 {amount}을(를) 결제하세요."
+        "countPlural=other": "COSMO 앱에서 {name}님에게 오브젝트 {count}개를 보내고 {appName} 밖에서 {amount}을(를) 결제한 뒤 “결제함으로 표시”를 누르세요."
       }
     }
   ],
@@ -3127,7 +3127,7 @@
   "my_trades_payment_paid": "+ {amount} 결제 · 결제함",
   "my_trades_payment_only_paid": "{amount} 결제 · 결제함",
   "my_trades_next_mark_paid": "결제함 표시",
-  "trade_page_payment_pay": "{appName} 밖에서 {name}님에게 {amount}을(를) 결제하세요.",
+  "trade_page_payment_pay": "{appName} 밖에서 {name}님에게 {amount}을(를) 결제한 뒤 “결제함으로 표시”를 누르세요.",
   "listing_composer_payment_remove": "결제 삭제",
   "listing_composer_payment_and": "추가",
   "listing_composer_payment_on_top": "추가로, 교환마다",

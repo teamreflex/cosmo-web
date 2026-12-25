@@ -538,7 +538,7 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "请在 COSMO App 中将你的 {count} 张 Objekt 发送给 {name}，并在 {appName} 之外向对方支付 {amount}。"
+        "countPlural=other": "请在 COSMO App 中将你的 {count} 张 Objekt 发送给 {name}，并在 {appName} 之外向对方支付 {amount}，然后点击“标记为已付款”。"
       }
     }
   ],
@@ -3129,7 +3129,7 @@
   "my_trades_payment_paid": "+ {amount} 付款 · 已付款",
   "my_trades_payment_only_paid": "{amount} 付款 · 已付款",
   "my_trades_next_mark_paid": "标记付款已付",
-  "trade_page_payment_pay": "请在 {appName} 之外向 {name} 支付 {amount}。",
+  "trade_page_payment_pay": "请在 {appName} 之外向 {name} 支付 {amount}，然后点击“标记为已付款”。",
   "listing_composer_payment_remove": "移除付款",
   "listing_composer_payment_and": "另加",
   "listing_composer_payment_on_top": "额外支付，每次交换",

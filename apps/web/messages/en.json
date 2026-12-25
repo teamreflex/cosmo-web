@@ -546,8 +546,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Send your objekt to {name} in the COSMO app and pay them {amount} outside {appName}.",
-        "countPlural=other": "Send your {count} objekts to {name} in the COSMO app and pay them {amount} outside {appName}."
+        "countPlural=one": "Send your objekt to {name} in the COSMO app and pay them {amount} outside {appName}, then press “Mark paid”.",
+        "countPlural=other": "Send your {count} objekts to {name} in the COSMO app and pay them {amount} outside {appName}, then press “Mark paid”."
       }
     }
   ],
@@ -3198,7 +3198,7 @@
   "my_trades_payment_paid": "+ {amount} payment · paid",
   "my_trades_payment_only_paid": "{amount} payment · paid",
   "my_trades_next_mark_paid": "Mark payment paid",
-  "trade_page_payment_pay": "Pay {name} {amount} outside {appName}.",
+  "trade_page_payment_pay": "Pay {name} {amount} outside {appName}, then press “Mark paid”.",
   "listing_composer_payment_remove": "Remove payment",
   "listing_composer_payment_and": "And",
   "listing_composer_payment_on_top": "on top, each trade",
