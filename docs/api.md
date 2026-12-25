@@ -193,6 +193,10 @@ type Response = {
 ```
 
 - Only the first page of matches is returned; `hasNext` says whether COSMO has more.
+- While COSMO's search is unavailable, the results are up to 100 accounts Apollo already knows whose nickname starts with `query`, and a `query` of one character finds nothing. They have the same fields with less in them:
+  - `id` is `0` for an account whose COSMO id Apollo doesn't know, which is most of them, so identify an account by its `address`.
+  - `profileImageUrl` is `""` and `userProfiles` is empty.
+  - `hasNext` is always `false`, even when more accounts match.
 
 ### `POST /user/by-addresses`
 
