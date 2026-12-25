@@ -156,6 +156,8 @@
   "auth_link_error_linked_elsewhere": "你嘗試連結的帳號已連結到另一個 {appName} 帳號。請用它登入 {appName} 進入那個帳號，然後在那裡取消連結或刪除那個帳號。之後即可在這裡連結。",
   "auth_link_error_unable": "無法連結此帳號。請確認其電子郵件地址已驗證，且你仍處於 {appName} 的登入狀態，然後再試一次。",
   "auth_link_error_unknown": "連結帳號時發生問題，請再試一次。",
+  "auth_verify_link_invalid_description": "此連結已過期、已使用過，或屬於其他帳號。登入後，從大頭貼選單開啟「帳號」，即可查看目前的電子郵件地址與驗證狀態，也可以從那裡寄送新的連結。",
+  "auth_reset_link_invalid_description": "此連結已過期或已使用過。若要取得新連結，請點選「{signIn}」，再選擇「{forgotPassword}」。",
   "_comment_link_cosmo": "Link COSMO account strings",
   "link_cosmo_title": "連結 COSMO",
   "link_cosmo_description": "將你的 COSMO 帳號連結到你的 {appName} 帳號。",

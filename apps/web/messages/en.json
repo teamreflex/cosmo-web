@@ -156,6 +156,8 @@
   "auth_link_error_linked_elsewhere": "The account you tried to link already belongs to another {appName} account. Sign in to {appName} with it to reach that account, then unlink it there or delete that account. After that, you can link it here.",
   "auth_link_error_unable": "That account couldn't be linked. Make sure its email address is verified and that you're still signed in to {appName}, then try again.",
   "auth_link_error_unknown": "Something went wrong while linking the account. Please try again.",
+  "auth_verify_link_invalid_description": "It has expired, was already used or belongs to another account. When you're signed in, open Account from your avatar menu to see your current email address and whether it's verified. You can send a new link from there.",
+  "auth_reset_link_invalid_description": "It has expired or was already used. To get a new one, choose {signIn}, then {forgotPassword}.",
   "_comment_link_cosmo": "Link COSMO account strings",
   "link_cosmo_title": "Link COSMO",
   "link_cosmo_description": "Link your COSMO account to your {appName} account.",

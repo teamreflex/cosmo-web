@@ -156,6 +156,8 @@
   "auth_link_error_linked_elsewhere": "你尝试关联的账号已关联到另一个 {appName} 账号。请用它登录 {appName} 进入那个账号，然后在那里取消关联或删除那个账号。之后即可在这里关联。",
   "auth_link_error_unable": "无法关联此账号。请确认其邮箱地址已验证，并且你仍处于 {appName} 的登录状态，然后重试。",
   "auth_link_error_unknown": "关联账号时出现问题，请重试。",
+  "auth_verify_link_invalid_description": "该链接已过期、已被使用，或属于其他账号。登录后，从头像菜单中打开“账号”，即可查看当前的邮箱地址及其验证状态，也可以从那里发送新的链接。",
+  "auth_reset_link_invalid_description": "该链接已过期或已被使用。要获取新链接，请点击“{signIn}”，然后选择“{forgotPassword}”。",
   "_comment_link_cosmo": "Link COSMO account strings",
   "link_cosmo_title": "关联 COSMO",
   "link_cosmo_description": "将你的 COSMO 账号关联到你的 {appName} 账号。",

@@ -1,6 +1,6 @@
 import { useFinishSignIn } from "@/hooks/use-finish-sign-in";
 import { m } from "@/i18n/messages";
-import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
+import { authClient, getAuthErrorMessage, VERIFY_EMAIL_CALLBACK_URL } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
 import { signUpSchema } from "@/lib/universal/schema/auth";
 import { randomHandle, track } from "@/lib/utils";
@@ -31,6 +31,7 @@ export default function SignUp({ callbackURL, onCancel, onSuccess }: Props) {
         password: data.password,
         username: data.username,
         name: data.username,
+        callbackURL: VERIFY_EMAIL_CALLBACK_URL,
       });
 
       if (result.error) {

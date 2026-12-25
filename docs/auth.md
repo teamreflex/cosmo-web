@@ -63,14 +63,16 @@ Better Auth runs inside apps/web at `/api/auth/*`, configured in `apps/web/src/l
 - Discord and Twitter run with `overrideUserInfoOnSignIn`, and account linking runs with `allowDifferentEmails`. A sign-in can overwrite `email` and `email_verified`, which decide [account protection](#protected-accounts). This is deliberate.
 - Better Auth's Twitter provider gives an account with no confirmed email a placeholder, `<id>@twitter.placeholder.invalid`, which passes `z.email()`. `hasDeliverableEmail()` refuses the `.invalid` TLD, and the `user` create and update `databaseHooks` refuse any email it rejects, so that sign-up fails, and so does a sign-in that would write the placeholder over an existing account.
 - An account whose `email` holds a bare Twitter username has no deliverable email. It can sign in with Twitter again once its Twitter email is confirmed, which the sign-in then writes.
-- Both refusals reach the [OAuth error page](#oauth-error-page): the hook's `APIError` code (`EMAIL_REQUIRED_ERROR`), and Better Auth's own `email_not_found` when Discord returns no email.
+- Both refusals reach the [auth error page](#auth-error-page): the hook's `APIError` code (`EMAIL_REQUIRED_ERROR`), and Better Auth's own `email_not_found` when Discord returns no email.
 
-### OAuth error page
+### Auth error page
 
-A refused OAuth sign-in or account link redirects to `/auth/error` with a code as `error`, which `describeError()` (`routes/auth/error.tsx`) turns into a message.
+A refused OAuth sign-in or account link, and an emailed link that can't be used, end at `/auth/error` with a code as `error`, which `describeError()` (`routes/auth/error.tsx`) turns into a message.
 
 - The code is a hook's `APIError` code or one of Better Auth's own, such as `state_mismatch` or `account_already_linked_to_different_user`. A code without a case gets a generic message.
 - Sign-in passes `errorCallbackURL: "/auth/error"` and linking passes `"/auth/error?flow=link"`. `flow` picks the page's title and its generic message.
+- Better Auth has one `callbackURL` for a verification or email change link, whether it worked or not, so every form that sends one passes `VERIFY_EMAIL_CALLBACK_URL` (`lib/client/auth.ts`). The page redirects to `/` when that link comes back without an `error`, as a used sign-up link does.
+- An expired or used password reset link opens `/auth/reset-password` with an `error` instead of a `token`, and its loader redirects here with `flow=reset-password`.
 - Better Auth keeps that URL in the OAuth state. A callback that can't read its state, because it expired or an earlier load of the same callback URL used it, redirects to `onAPIError.errorURL`: the same page, never with `flow`.
 - Better Auth logs nothing when it refuses a link because another user owns the provider account, so that refusal shows only on the page.
 

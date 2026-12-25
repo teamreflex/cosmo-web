@@ -156,6 +156,8 @@
   "auth_link_error_linked_elsewhere": "Le compte que vous avez essayé d'associer appartient déjà à un autre compte {appName}. Connectez-vous à {appName} avec lui pour accéder à cet autre compte, puis désassociez-le ou supprimez cet autre compte. Vous pourrez ensuite l'associer ici.",
   "auth_link_error_unable": "Ce compte n'a pas pu être associé. Vérifiez que son adresse email est confirmée et que vous êtes toujours connecté à {appName}, puis réessayez.",
   "auth_link_error_unknown": "Une erreur est survenue lors de l'association du compte. Veuillez réessayer.",
+  "auth_verify_link_invalid_description": "Il a expiré, a déjà été utilisé ou appartient à un autre compte. Connectez-vous, puis ouvrez Compte depuis le menu de votre avatar pour voir votre adresse email actuelle et si elle est vérifiée. Vous pouvez y envoyer un nouveau lien.",
+  "auth_reset_link_invalid_description": "Il a expiré ou a déjà été utilisé. Pour en recevoir un nouveau, choisissez {signIn}, puis {forgotPassword}.",
   "_comment_link_cosmo": "Link COSMO account strings",
   "link_cosmo_title": "Associer COSMO",
   "link_cosmo_description": "Associer votre compte COSMO à votre compte {appName}.",

@@ -1,7 +1,7 @@
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { InputGroup, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { m } from "@/i18n/messages";
-import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
+import { authClient, getAuthErrorMessage, VERIFY_EMAIL_CALLBACK_URL } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
 import { updateEmailSchema } from "@/lib/universal/schema/auth";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
@@ -24,6 +24,7 @@ export default function UpdateEmail({ email, verified }: Props) {
     mutationFn: async (data: z.infer<typeof updateEmailSchema>) => {
       const result = await authClient.changeEmail({
         newEmail: data.email,
+        callbackURL: VERIFY_EMAIL_CALLBACK_URL,
       });
       if (result.error) {
         throw new LocalizedError(getAuthErrorMessage(result.error));

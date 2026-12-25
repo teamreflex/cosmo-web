@@ -7,9 +7,17 @@ import * as z from "zod";
 export const Route = createFileRoute("/auth/reset-password")({
   validateSearch: z.object({
     token: z.string().optional(),
+    error: z.string().optional(),
   }),
   loaderDeps: ({ search }) => ({ search }),
   loader: ({ deps: { search } }) => {
+    // Better Auth sends an expired or used link here with an error in place of the token
+    if (search.error) {
+      throw redirect({
+        to: "/auth/error",
+        search: { error: search.error, flow: "reset-password" },
+      });
+    }
     if (!search.token) {
       throw redirect({ to: "/" });
     }
