@@ -139,6 +139,7 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
   - Re-mirror rewrites every image file in R2, so it also repairs a partial mirror ([`packages/image/README.md`](../packages/image/README.md)).
 - **Serials**: a confirmation writes only `serial_confirmation`. apps/schedules applies it within five minutes, and deleting a confirmation leaves the objekt's serial as it is until the next recompute ([`cosmo.md`](cosmo.md)).
 - **Events**: adding collections to an event needs a COSMO link on the staff account, because `collection_data.contributor` stores their primary account's address. Editing a collection's description from the objekt page (`$updateCollectionMetadata`) needs one too.
+- **Eras**: deleting an era deletes its events with it, through the cascade on `events.era_id`.
 - **Cache**: the COSMO key is the key COSMO's token refresh and profile reads need. A key set here overrides `COSMO_KEY` for apps/web and apps/schedules, with no expiry ([`packages/cosmo/README.md`](../packages/cosmo/README.md#credentials)).
 - **Notice**: the notice is the Redis key `notice`, read by anyone through `$getNotice`. Saving an empty message deletes it.
 - **API keys**: the owner is picked from linked COSMO accounts. The full key is shown once, on create.

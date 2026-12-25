@@ -4,6 +4,7 @@ import {
   $fetchAdminEras,
   $fetchAdminEvents,
   $fetchCollectionsForEvent,
+  $fetchEraEventCount,
   $fetchEras,
   $fetchErasForFilter,
   $fetchEventBySlug,
@@ -27,6 +28,18 @@ export function adminErasInfiniteQuery() {
     queryFn: ({ pageParam }) => $fetchAdminEras({ data: { cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
+  });
+}
+
+/**
+ * How many events deleting an era takes with it, read again each time its
+ * dialog opens.
+ */
+export function eraEventCountQuery(eraId: string) {
+  return queryOptions({
+    queryKey: ["admin", "era-event-count", eraId],
+    queryFn: () => $fetchEraEventCount({ data: { eraId } }),
+    staleTime: 0,
   });
 }
 

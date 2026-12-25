@@ -1544,6 +1544,15 @@
   "admin_era_deleted": "시대가 성공적으로 삭제되었습니다",
   "admin_era_delete_confirm_title": "시대 삭제",
   "admin_era_delete_confirm_description": "이 시대를 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
+  "admin_era_delete_confirm_events": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "이 시대를 삭제하시겠습니까? 이 시대에 속한 이벤트 {count}개도 함께 삭제됩니다. 이 작업은 취소할 수 없습니다."
+      }
+    }
+  ],
   "admin_era_edit": "시대 편집",
   "admin_era_edit_description": "이 시대의 세부 정보를 업데이트하세요.",
   "admin_era_name_placeholder": "시대 이름 입력",

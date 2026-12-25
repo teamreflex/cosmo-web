@@ -108,6 +108,14 @@ export const $deleteEra = createServerFn({ method: "POST" })
   });
 
 /**
+ * Counts an era's events, which are deleted with it.
+ */
+export const $fetchEraEventCount = createServerFn({ method: "GET" })
+  .middleware([staffMiddleware({ site: ["manage"] })])
+  .validator(z.object({ eraId: z.uuid() }))
+  .handler(({ data }) => db.$count(events, eq(events.eraId, data.eraId)));
+
+/**
  * Creates a new event.
  */
 export const $createEvent = createServerFn({ method: "POST" })

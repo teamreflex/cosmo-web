@@ -1546,6 +1546,15 @@
   "admin_era_deleted": "时期删除成功",
   "admin_era_delete_confirm_title": "删除时期",
   "admin_era_delete_confirm_description": "确定要删除这个时期吗？此操作无法撤销。",
+  "admin_era_delete_confirm_events": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "确定要删除这个时期吗？其中的 {count} 个活动也会一并删除。此操作无法撤销。"
+      }
+    }
+  ],
   "admin_era_edit": "编辑时期",
   "admin_era_edit_description": "更新这个时期的详细信息。",
   "admin_era_name_placeholder": "输入时期名称",

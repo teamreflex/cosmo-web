@@ -1546,6 +1546,15 @@
   "admin_era_deleted": "時期刪除成功",
   "admin_era_delete_confirm_title": "刪除時期",
   "admin_era_delete_confirm_description": "確定要刪除這個時期嗎？此操作無法復原。",
+  "admin_era_delete_confirm_events": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "確定要刪除這個時期嗎？其中的 {count} 個活動也會一併刪除。此操作無法復原。"
+      }
+    }
+  ],
   "admin_era_edit": "編輯時期",
   "admin_era_edit_description": "更新這個時期的詳細資訊。",
   "admin_era_name_placeholder": "輸入時期名稱",
