@@ -44,16 +44,16 @@ function group(
     related = page,
     inStream = new Set(related.map((t) => t.transfer.id)),
     rewards = new Map<string, TransferObjekt>(),
-    rewardIds = new Set<string>(),
     now = BASE + 60 * 60_000,
   }: {
     related?: TransferObjekt[];
     inStream?: Set<string>;
     rewards?: Map<string, TransferObjekt>;
-    rewardIds?: Set<string>;
     now?: number;
   } = {},
 ): TransferRow[] {
+  const pairs = new Map([...rewards].map(([spinId, reward]) => [spinId, reward.transfer.id]));
+  const rewardIds = new Set(pairs.values());
   return groupTransfers({
     address: OWNER,
     page: rowTransfers(
@@ -62,7 +62,7 @@ function group(
         ...chainTransfers(OWNER, related),
         ...batchMints(related.filter((t) => !rewardIds.has(t.transfer.id))),
       ]),
-      rewardIds,
+      pairs,
       inStream,
     ),
     rewards,
@@ -123,7 +123,6 @@ describe("groupTransfers", () => {
     const purchase = transfer("buy", 30, Addresses.NULL, OWNER);
     const rows = group([purchase, reward, spin], {
       rewards: new Map([["spin", reward]]),
-      rewardIds: new Set(["reward"]),
     });
 
     expect(kinds(rows)).toEqual(["mint:buy", "spin:spin"]);
@@ -161,12 +160,22 @@ describe("groupTransfers", () => {
     const rows = group([purchase, reward, spin], {
       related: [purchase, spin],
       rewards: new Map([["spin", reward]]),
-      rewardIds: new Set(["reward"]),
     });
 
     expect(kinds(rows)).toEqual(["mint:buy", "spin:spin"]);
     const mint = rows[0];
     expect(mint?.kind === "mint" && mint.objekts.length).toBe(1);
+  });
+
+  it("lists a reward on its own when the filters leave its spin out", () => {
+    const spin = transfer("spin", 0, OWNER, Addresses.SPIN);
+    const reward = transfer("reward", 0.25, Addresses.NULL, OWNER);
+    const rows = group([reward], {
+      related: [spin, reward],
+      inStream: new Set(["reward"]),
+      rewards: new Map([["spin", reward]]),
+    });
+    expect(kinds(rows)).toEqual(["mint:reward"]);
   });
 
   it("marks a spin without a reward pending, then failed", () => {
