@@ -130,6 +130,12 @@ describe("allocateUnits", () => {
     );
   });
 
+  test("stops at the total cap when a payment is all a unit asks for", () => {
+    expect(
+      allocateUnits([], [], { kind: "pool", free: MAX_TOTAL_WANTED + 1, unitSize: 1 }).units,
+    ).toBe(MAX_TOTAL_WANTED);
+  });
+
   test("is 0 with one unit's shortfall when nothing fills", () => {
     const heejin = objekt("Atom01", "HeeJin", "101Z");
     expect(
