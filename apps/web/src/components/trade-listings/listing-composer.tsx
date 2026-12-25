@@ -252,7 +252,10 @@ export default function ListingComposer({
         return;
       }
 
-      toast.error(formatError(error));
+      // the listing's trades or offers moved while the poster was editing, not its terms
+      toast.error(
+        error.message === "listing_updated" ? m.listing_composer_changed() : formatError(error),
+      );
       // the listing moved on while the dialog was open: its terms are gone, or the form may start over
       const gone = error.message === "listing_closed" || error.message === "listing_not_found";
       if (mode.kind === "edit" && (gone || error.message === "listing_updated")) {

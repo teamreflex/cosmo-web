@@ -2657,6 +2657,7 @@
   "listing_composer_save": "保存",
   "listing_composer_posted": "出品しました",
   "listing_composer_saved": "出品を更新しました",
+  "listing_composer_changed": "編集中にこの出品の状況が変わったため、保存されませんでした。フォームの内容を確認して、もう一度「保存」を押してください。",
   "listing_composer_view": "見る",
   "listing_composer_rate_limited_title": "出品の変更が多すぎます",
   "listing_composer_rate_limited_description": "数分待ってからもう一度お試しください。",

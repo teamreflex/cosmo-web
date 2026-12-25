@@ -2722,6 +2722,7 @@
   "listing_composer_save": "Enregistrer",
   "listing_composer_posted": "Annonce publiée",
   "listing_composer_saved": "Annonce mise à jour",
+  "listing_composer_changed": "Il y a eu du nouveau sur cette annonce pendant que vous la modifiiez : rien n'a été enregistré. Vérifiez le formulaire, puis appuyez de nouveau sur Enregistrer.",
   "listing_composer_view": "Voir",
   "listing_composer_rate_limited_title": "Vous modifiez des annonces trop rapidement",
   "listing_composer_rate_limited_description": "Patientez quelques minutes, puis réessayez.",

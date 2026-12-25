@@ -2657,6 +2657,7 @@
   "listing_composer_save": "저장",
   "listing_composer_posted": "교환 글을 등록했어요",
   "listing_composer_saved": "교환 글을 수정했어요",
+  "listing_composer_changed": "수정하는 동안 이 교환 글의 상황이 바뀌어 저장되지 않았습니다. 입력 내용을 확인한 뒤 다시 저장을 눌러 주세요.",
   "listing_composer_view": "보기",
   "listing_composer_rate_limited_title": "교환 글을 너무 자주 바꾸고 있어요",
   "listing_composer_rate_limited_description": "몇 분 기다린 뒤 다시 시도하세요.",

@@ -2713,6 +2713,7 @@
   "listing_composer_save": "Save",
   "listing_composer_posted": "Listing posted",
   "listing_composer_saved": "Listing updated",
+  "listing_composer_changed": "Something changed on this listing while you were editing, so nothing was saved. Check the form, then press Save again.",
   "listing_composer_view": "View",
   "listing_composer_rate_limited_title": "You're changing listings too quickly",
   "listing_composer_rate_limited_description": "Wait a few minutes, then try again.",

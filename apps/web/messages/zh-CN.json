@@ -2659,6 +2659,7 @@
   "listing_composer_save": "保存",
   "listing_composer_posted": "挂单已发布",
   "listing_composer_saved": "挂单已更新",
+  "listing_composer_changed": "在你编辑期间，此挂单的情况有了变化，因此没有保存。请检查表单内容，然后再点一次“保存”。",
   "listing_composer_view": "查看",
   "listing_composer_rate_limited_title": "你更改挂单的速度太快了",
   "listing_composer_rate_limited_description": "请等待几分钟后再试。",

@@ -2659,6 +2659,7 @@
   "listing_composer_save": "儲存",
   "listing_composer_posted": "已刊登",
   "listing_composer_saved": "刊登已更新",
+  "listing_composer_changed": "在你編輯期間，這則刊登的情況有了變化，因此沒有儲存。請檢查表單內容，然後再按一次「儲存」。",
   "listing_composer_view": "查看",
   "listing_composer_rate_limited_title": "你變更刊登的速度太快了",
   "listing_composer_rate_limited_description": "請等候幾分鐘後再試一次。",
