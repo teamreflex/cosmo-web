@@ -71,8 +71,8 @@ export function parseOutboxRow(row: RawOutboxRow): OutboxRow | undefined {
 
 /**
  * What one row does to the web DB. A transfer proves the token left the
- * sender, so its list entries, pins and binder slot go. A transferability
- * change leaves them alone.
+ * sender, so its list entries, pins and binder slots go, except its current
+ * owner's. A transferability change leaves them alone.
  */
 type RowDecision = { type: "clear"; tokenId: string } | { type: "none" };
 
