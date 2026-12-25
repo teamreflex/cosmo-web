@@ -1780,6 +1780,15 @@
       }
     }
   ],
+  "admin_ban_effect_resolve_open": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "このユーザーに関する他の対応待ちの報告{count}件を解決する"
+      }
+    }
+  ],
   "admin_ban_effect_keep_dispute": "この異議はトレードが解決するまで未解決のままにする",
   "admin_ban_effect_hold_trades": [
     {

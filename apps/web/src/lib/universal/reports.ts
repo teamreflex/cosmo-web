@@ -155,6 +155,10 @@ export type ReportOutcome =
       resolver: StaffUser | null;
     };
 
+export function isReportOpen({ status }: ReportOutcome) {
+  return status === "open" || status === "escalated";
+}
+
 /**
  * Whom staff can ban from this report: the reported user, a reported message's
  * sender, a reported rating's author, or both parties to a disputed trade.

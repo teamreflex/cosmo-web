@@ -5,6 +5,7 @@ import { useHasPermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { ChatClient, reportedMessageAtom } from "@/lib/client/chat";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
+import { isReportOpen } from "@/lib/universal/reports";
 import type { AdminReportDetail, ReportTargetMessage } from "@/lib/universal/reports";
 import { chatReaders } from "@apollo/chat/policy";
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
@@ -29,7 +30,7 @@ type Props = {
 export default function MessageReport({ report, message }: Props) {
   const result = useAtomValue(reportedMessageAtom(report.id));
   const retry = useAtomRefresh(reportedMessageAtom(report.id));
-  const open = report.status === "open" || report.status === "escalated";
+  const open = isReportOpen(report);
   const hasPermission = useHasPermission();
   const readsChat = chatReaders.some(hasPermission);
 

@@ -8,6 +8,7 @@ import { m } from "@/i18n/messages";
 import { roleLabels } from "@/lib/client/feedback";
 import { tradeTimeFormat } from "@/lib/client/trades";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
+import { isReportOpen } from "@/lib/universal/reports";
 import type { AdminReportDetail, ReportTargetFeedback } from "@/lib/universal/reports";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ export default function FeedbackReport({ report, feedback }: Props) {
     );
   }
 
-  const open = report.status === "open" || report.status === "escalated";
+  const open = isReportOpen(report);
   const author = nameInput(feedback.author, "detail");
   const rated = nameInput(feedback.rated, "detail");
   return (

@@ -1823,6 +1823,16 @@
       }
     }
   ],
+  "admin_ban_effect_resolve_open": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "résoudre {count} autre signalement ouvert le concernant",
+        "countPlural=other": "résoudre les {count} autres signalements ouverts le concernant"
+      }
+    }
+  ],
   "admin_ban_effect_keep_dispute": "laisser ce litige ouvert jusqu'au règlement de l'échange",
   "admin_ban_effect_hold_trades": [
     {

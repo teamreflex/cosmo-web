@@ -1814,6 +1814,16 @@
       }
     }
   ],
+  "admin_ban_effect_resolve_open": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "resolve the {count} other open report about them",
+        "countPlural=other": "resolve the {count} other open reports about them"
+      }
+    }
+  ],
   "admin_ban_effect_keep_dispute": "leave this dispute open until its trade is settled",
   "admin_ban_effect_hold_trades": [
     {

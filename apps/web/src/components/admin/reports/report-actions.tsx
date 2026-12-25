@@ -12,6 +12,7 @@ import {
   banPermissions,
   type BanScope,
   banScopes,
+  isReportOpen,
   reportedUsers,
   type ReportTargetUser,
 } from "@/lib/universal/reports";
@@ -61,27 +62,37 @@ type Props = {
 };
 
 /**
- * What the viewer's role can do with a report. Admins ban; moderators, who
- * can't, escalate to the admins instead. A dispute still under its trade is
- * settled through the trade, never resolved or dismissed as a report.
+ * What the viewer's role can do with a report. Admins ban, whether or not the report is still open;
+ * moderators, who can't, escalate an open one to the admins instead.
+ * A dispute still under its trade is settled through the trade, never resolved or dismissed as a
+ * report.
  */
 export default function ReportActions({ report }: Props) {
+  return (
+    <>
+      <Settlement report={report} />
+      <ActionBar report={report} />
+    </>
+  );
+}
+
+/**
+ * The controls that settle a dispute still under its trade, or who closed the report and when.
+ */
+function Settlement({ report }: Props) {
   switch (report.status) {
     case "open":
     case "escalated": {
       const { target } = report;
       return (
-        <>
-          {target.type === "trade" &&
-            target.trade?.current === true &&
-            target.trade.view.state.status === "disputed" && (
-              <>
-                <RemindParties report={report} trade={target.trade} />
-                <DisputeActions report={report} trade={target.trade} />
-              </>
-            )}
-          <OpenActions report={report} />
-        </>
+        target.type === "trade" &&
+        target.trade?.current === true &&
+        target.trade.view.state.status === "disputed" && (
+          <>
+            <RemindParties report={report} trade={target.trade} />
+            <DisputeActions report={report} trade={target.trade} />
+          </>
+        )
       );
     }
     case "resolved":
@@ -126,7 +137,7 @@ export default function ReportActions({ report }: Props) {
   }
 }
 
-function OpenActions({ report }: Props) {
+function ActionBar({ report }: Props) {
   const hasPermission = useHasPermission();
   const queryClient = useQueryClient();
   const { data: account } = useSuspenseQuery(currentAccountQuery);
@@ -149,6 +160,8 @@ function OpenActions({ report }: Props) {
   const dispute = target.type === "trade";
   const allowedScopes = banScopes.filter((scope) => hasPermission(banPermissions[scope]));
   /**
+   * The bans not in force on each user, on a closed report too, since a ban resolves the report it
+   * was placed from.
    * A full ban doesn't hide the market one, so staff can swap the first for the second without a gap
    * the user could trade in.
    */
@@ -165,7 +178,7 @@ function OpenActions({ report }: Props) {
     !allowedScopes.includes("full") &&
     hasPermission({ report: ["escalate"] }) &&
     report.status === "open";
-  const canResolve = !dispute && hasPermission({ report: ["resolve"] });
+  const canResolve = !dispute && isReportOpen(report) && hasPermission({ report: ["resolve"] });
   const actions = (["escalate", "dismiss", "resolve"] as const).filter((action) =>
     action === "escalate" ? showEscalate : canResolve,
   );

@@ -1780,6 +1780,15 @@
       }
     }
   ],
+  "admin_ban_effect_resolve_open": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "이 사용자에 대해 처리 대기 중인 다른 신고 {count}건을 해결합니다"
+      }
+    }
+  ],
   "admin_ban_effect_keep_dispute": "이 분쟁은 교환이 정리될 때까지 열어 둡니다",
   "admin_ban_effect_hold_trades": [
     {

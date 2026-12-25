@@ -1782,6 +1782,15 @@
       }
     }
   ],
+  "admin_ban_effect_resolve_open": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "將其他 {count} 則關於對方的待處理檢舉標為已處理"
+      }
+    }
+  ],
   "admin_ban_effect_keep_dispute": "在交換處理完畢前保持此爭議開啟",
   "admin_ban_effect_hold_trades": [
     {

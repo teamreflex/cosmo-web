@@ -26,7 +26,7 @@ import { env } from "@/lib/env/client";
 import { $banFromMarket } from "@/lib/functions/market-ban";
 import { $banUser } from "@/lib/functions/staff-users";
 import { adminReportsQueryFilter } from "@/lib/queries/reports";
-import { banLengthOptions } from "@/lib/universal/reports";
+import { banLengthOptions, isReportOpen } from "@/lib/universal/reports";
 import type { AdminReportDetail, BanScope, ReportTargetUser } from "@/lib/universal/reports";
 import { type BanUser, banUserSchema } from "@/lib/universal/schema/reports";
 import { staffUserText } from "@/lib/universal/staff-users";
@@ -70,8 +70,8 @@ const scopeOptions = {
 
 /**
  * Bans a reported user, or a party to a dispute, from the market or the whole app.
- * The ban carries the report's id, so the server links it to this report and, unless it is a
- * dispute, resolves every open report on its target.
+ * The ban carries the report's id, so the server links it to this report, open or closed, and,
+ * unless it is a dispute, resolves every open report on its target.
  */
 export default function BanUserDialog({ open, onOpenChange, report, user, scopes }: Props) {
   const scopeId = useId();
@@ -127,13 +127,7 @@ export default function BanUserDialog({ open, onOpenChange, report, user, scopes
   const dispute = report.target.type === "trade";
   const effects = [
     scopeOptions[scope].effect(),
-    dispute
-      ? m.admin_ban_effect_keep_dispute()
-      : report.otherOpenReportCount === 0
-        ? m.admin_ban_effect_resolve()
-        : m.admin_ban_effect_resolve_others({
-            count: report.otherOpenReportCount,
-          }),
+    ...reportEffects(report),
     ...(user.liveTradeCount > 0
       ? [scopeOptions[scope].liveTradesEffect({ count: user.liveTradeCount })]
       : []),
@@ -273,4 +267,24 @@ export default function BanUserDialog({ open, onOpenChange, report, user, scopes
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * What the ban does to the open reports: a dispute waits for its trade, and every other kind closes
+ * with the rest on its target.
+ */
+function reportEffects(report: AdminReportDetail) {
+  const open = isReportOpen(report);
+  if (report.target.type === "trade") {
+    return open ? [m.admin_ban_effect_keep_dispute()] : [];
+  }
+  const count = report.otherOpenReportCount;
+  if (count === 0) {
+    return open ? [m.admin_ban_effect_resolve()] : [];
+  }
+  return [
+    open
+      ? m.admin_ban_effect_resolve_others({ count })
+      : m.admin_ban_effect_resolve_open({ count }),
+  ];
 }

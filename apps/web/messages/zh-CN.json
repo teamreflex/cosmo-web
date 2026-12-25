@@ -1782,6 +1782,15 @@
       }
     }
   ],
+  "admin_ban_effect_resolve_open": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "解决另外 {count} 条针对该用户的待处理举报"
+      }
+    }
+  ],
   "admin_ban_effect_keep_dispute": "在交换处理完毕前保持此争议开启",
   "admin_ban_effect_hold_trades": [
     {

@@ -101,17 +101,18 @@ Message reports are created only through chat. The flow is drawn in [`apps/chat/
 - The detail shows how many other open reports share the target, since each reporter files their own.
 - A reported user, or either party to a dispute, carries their role, live trade count, the bans in force and, for viewers who can ban, their `protected` flag ([`auth.md`](auth.md#protected-accounts)) and ban history.
 - Bans show and are lifted under the reported user, message or rating, and under a dispute for each party (`user-bans.tsx`). The history is that user's ban rows in the audit log (`fetchBanHistory()`), so it covers full and market bans alike.
+- A closed report keeps its Ban buttons, because a ban closes the report it is placed from and staff would otherwise need another report on the user to swap it for the other kind.
 
 What each role sees in the action bar (`components/admin/reports/report-actions.tsx`):
 
-| Action                                     | Shown when                                                                                                              |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| Ban (user, sender, author or either party) | `user: market-ban` or `user: ban`, for the scopes not in force on them; the target isn't the viewer and isn't protected |
-| Escalate                                   | `report: escalate` without `user: ban`, on an open report; admins ban instead                                           |
-| Resolve, Dismiss                           | `report: resolve`, on an open or escalated report that isn't a trade report                                             |
-| Complete, Cancel, Extend                   | a current dispute; see [`trades/lifecycle.md`](trades/lifecycle.md)                                                     |
-| Remove message                             | `trade: remove-message`, on an open or escalated message report whose message is still there                            |
-| Remove rating                              | `feedback: remove`, on an open or escalated feedback report whose rating is still there                                 |
+| Action                                     | Shown when                                                                                                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ban (user, sender, author or either party) | `user: market-ban` or `user: ban`, on an open or closed report, for the scopes not in force on them; the target isn't the viewer and isn't protected |
+| Escalate                                   | `report: escalate` without `user: ban`, on an open report; admins ban instead                                                                        |
+| Resolve, Dismiss                           | `report: resolve`, on an open or escalated report that isn't a trade report                                                                          |
+| Complete, Cancel, Extend                   | a current dispute; see [`trades/lifecycle.md`](trades/lifecycle.md)                                                                                  |
+| Remove message                             | `trade: remove-message`, on an open or escalated message report whose message is still there                                                         |
+| Remove rating                              | `feedback: remove`, on an open or escalated feedback report whose rating is still there                                                              |
 
 ## Admin tools
 
