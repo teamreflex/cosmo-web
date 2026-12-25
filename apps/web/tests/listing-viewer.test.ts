@@ -709,7 +709,8 @@ const trade = (
     acceptedAt: new Date(acceptedAt),
     tokenIds,
     units: null,
-    givenCount: tokenIds.length,
+    option: 0,
+    given: [],
     payment: null,
   };
   switch (status) {

@@ -93,6 +93,7 @@ import { Textarea } from "../ui/textarea";
 import AccountPicker from "./account-picker";
 import ComposerBuyUnits from "./composer-buy-units";
 import ComposerCheckbox from "./composer-checkbox";
+import ComposerLiveTrades from "./composer-live-trades";
 import ComposerOffered from "./composer-offered";
 import {
   ComposerOfferedPayment,
@@ -540,6 +541,7 @@ export default function ListingComposer({
             </div>
             <PaymentStrip form={form} onOffers={(open) => setPaymentPricing(open)} />
             <RatioStrip form={form} currency={currency} />
+            {mode.kind === "edit" && <ComposerLiveTrades form={form} trades={mode.trades} />}
             <BuyStrip form={form} />
             <NoteStrip form={form} />
           </div>

@@ -9,6 +9,7 @@ import {
   type TradeWantKind,
 } from "@apollo/database/web/types";
 import {
+  type InventoryObjekt,
   listingOfferRefusal,
   type OfferedToken,
   offerUnits,
@@ -1222,8 +1223,9 @@ export function posterOffers(offers: readonly ListingOfferSummary[]) {
 /**
  * A trade a claim or an accepted offer started from the poster's listing:
  * the pool objekts it took, with any copy the claimer accepted in place of
- * one, how many the claimer gives, and where it stands
- * as My trades says it (the poster's nextStep() on an accepted one).
+ * one, the objekts the claimer gives (`given`) and the option they were
+ * for, and where it stands as My trades says it (the poster's nextStep() on
+ * an accepted one).
  */
 export type ListingTrade = {
   tradeId: string;
@@ -1232,7 +1234,8 @@ export type ListingTrade = {
   tokenIds: number[];
   // the units a trade from a buy listing fills, null on a pool listing's
   units: number | null;
-  givenCount: number;
+  option: number | null;
+  given: InventoryObjekt[];
   payment: TradePayment | null;
 } & (
   | {

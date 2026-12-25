@@ -235,7 +235,7 @@ export default function ListingView({
           <ListingComposer
             // new terms from a save or another tab start the form over
             key={listing.updatedAt.toISOString()}
-            mode={{ kind: "edit", listing }}
+            mode={{ kind: "edit", listing, trades: role.trades }}
             accounts={accounts}
             address={role.address}
             {...dialogProps("edit")}

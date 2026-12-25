@@ -208,6 +208,31 @@ describe("creditTokens", () => {
     ).toEqual([{ tokenId: first.tokenId, option: 0, row: 0 }]);
   });
 
+  test("credits only the whole units a trade fills, every row of them", () => {
+    const kimlip = () => objekt("Atom01", "KimLip", "101Z");
+    const [first, second, other, another] = [heejin(), heejin(), kimlip(), kimlip()];
+    const both = (heejins: number) => [
+      [exact(heejins, "atom01-heejin-101z"), exact(1, "atom01-kimlip-101z")],
+    ];
+    const credited = (options: TradeWant[][], tokens: InventoryObjekt[]) =>
+      creditTokens(options, [{ option: 0, tokens }]).map(({ tokenId, row }) => [tokenId, row]);
+
+    // a row was added, or a row takes more in each trade
+    expect(credited(both(1), [first])).toEqual([]);
+    expect(credited(both(2), [first, other])).toEqual([]);
+    // the second HeeJin has no KimLip beside it
+    expect(credited(both(1), [first, second, other])).toEqual([
+      [first.tokenId, 0],
+      [other.tokenId, 1],
+    ]);
+    expect(credited(both(1), [first, second, other, another])).toEqual([
+      [first.tokenId, 0],
+      [second.tokenId, 0],
+      [other.tokenId, 1],
+      [another.tokenId, 1],
+    ]);
+  });
+
   test("credits nothing once an edit dropped what the trade brings", () => {
     expect(
       creditTokens([[exact(1, "atom01-kimlip-101z")], []], [{ option: 0, tokens: [heejin()] }]),

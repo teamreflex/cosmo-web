@@ -2773,6 +2773,7 @@
       }
     }
   ],
+  "listing_composer_live_trade_left_out": "進行中のトレードに、変更後の1回分に必要なものが揃わないものがあります。その分は数に入らないため、必要より多く受け取ることがあります。",
   "listing_composer_choice_help_each": "それぞれ1つずつ、先に届いたものから",
   "listing_composer_reason_choice_need": "「いずれか」の行で必要にできるのは、各コレクションにつき1つまでです。",
   "listing_composer_ratio_each": "1回のトレードは、出品するオブジェクト{#b}{give}{/b}個と、探しているもの{#b}{get}{/b}個の交換です。",

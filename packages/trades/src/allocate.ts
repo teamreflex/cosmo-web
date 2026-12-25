@@ -1,5 +1,4 @@
 import { MAX_PER_ROW, MAX_TOTAL_WANTED } from "./caps";
-import { totalWanted } from "./composer";
 import type { ListingUnits } from "./lifecycle";
 import type { ListingPayment, TradePayment } from "./payment";
 import { matchesRanges, type ObjektAttributes, type RangeFilter } from "./range";
@@ -281,11 +280,24 @@ export function fillsExactly(wants: readonly TradeWant[], tokens: readonly Inven
 }
 
 /**
+ * An edited option's rows with all of them still to give, `trades` times over, which its listing's
+ * live trades are fitted to (creditTokens()). An option the listing takes for as long as its pool
+ * lasts (`trades` null) counts nothing, so it has no rows.
+ */
+export function neededWants(wants: readonly TradeWant[], trades: number | null): TradeWant[] {
+  return trades === null
+    ? []
+    : wants.map((want) => ({ ...want, left: { count: want.count * trades, given: [] } }));
+}
+
+/**
  * Which row of a listing's new terms each of its live trades' tokens counts toward, by option and
- * row index, once an edit replaced the rows they were claimed for. A trade goes to the option its
- * tokens fill most of, its own (`option`) before another that takes as many. A token no row of that
- * option takes counts toward none, and neither does one whose collection an earlier trade already
- * brings to a row that takes each once.
+ * row index, once an edit replaced the rows they were claimed for. A trade counts for the whole
+ * units its tokens fill, since a listing closes once one row has all it needs, taking every trade
+ * to bring every row: one that no longer brings a full unit counts toward nothing, nor do tokens
+ * past the units it fills. It goes to the option its tokens fill most of, its own (`option`) before
+ * another that takes as many. A row that takes each collection once isn't filled by one an earlier
+ * trade already brings.
  */
 export function creditTokens(
   options: readonly (readonly TradeWant[])[],
@@ -298,8 +310,6 @@ export function creditTokens(
   const given = options.map((wants) => wants.map((): string[] => []));
   return trades.flatMap((trade) => {
     const fits = options.map((wants, option) => {
-      const total = totalWanted(wants);
-      if (total === 0) return [];
       const open = wants.map((want, row) =>
         want.left === undefined
           ? want
@@ -308,10 +318,17 @@ export function creditTokens(
               left: { ...want.left, given: given[option]?.[row] ?? [] },
             },
       );
-      return allocate(
-        scaleWants(open, Math.ceil(trade.tokens.length / total)),
-        trade.tokens,
-      ).flatMap(({ tokenIds }, row) => tokenIds.map((tokenId) => ({ tokenId, option, row })));
+      // a unit takes one token at least, so the trade fills no more units than it brings tokens
+      const { units, allocation } = allocateUnits(open, trade.tokens, {
+        kind: "pool",
+        unitSize: 1,
+        free: trade.tokens.length,
+      });
+      return units === 0
+        ? []
+        : allocation.flatMap(({ tokenIds }, row) =>
+            tokenIds.map((tokenId) => ({ tokenId, option, row })),
+          );
     });
     const own = trade.option === null ? undefined : fits[trade.option];
     const best = fits.reduce(

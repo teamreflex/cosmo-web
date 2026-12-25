@@ -1,5 +1,6 @@
 import { toUiArtist, type ValidArtist } from "@apollo/cosmo/types/common";
 import type { ListingOfferMode } from "@apollo/database/web/types";
+import { creditTokens, neededWants } from "@apollo/trades/allocate";
 import { MAX_NOTE_LENGTH } from "@apollo/trades/caps";
 import {
   type ArtistValues,
@@ -13,7 +14,7 @@ import {
   closingTrades,
   type editListingInputSchema,
   type ListingInput,
-  type listingInputSchema,
+  listingInputSchema,
   optionKey,
   type OptionWant,
   rangesDistinct,
@@ -38,9 +39,11 @@ import type { Objekt } from "./objekt-conversion";
 import type { cosmoSchema } from "./parsers";
 import {
   hasRatio,
+  isLiveTrade,
   type ListingFeedWant,
   type ListingOption,
   listingPaymentTerms,
+  type ListingTrade,
   poolItems,
   type RangeMatchCounts,
   stillWanted,
@@ -79,10 +82,11 @@ export type ListingDraft = {
 
 /**
  * Whether the composer posts a new listing, from an empty form or a draft, or replaces an open
- * one's terms.
+ * one's terms, whose live `trades` count toward the new ones.
  */
 export type ComposerMode =
-  { kind: "create"; draft?: ListingDraft } | { kind: "edit"; listing: TradeListing };
+  | { kind: "create"; draft?: ListingDraft }
+  | { kind: "edit"; listing: TradeListing; trades: readonly ListingTrade[] };
 
 /**
  * What the composer sends: the schema's input, which the server parses
@@ -363,6 +367,27 @@ export function formValuesToInput(
   return mode.kind === "create"
     ? { kind: "create", data: terms }
     : { kind: "edit", data: { ...terms, listingId: mode.listing.id } };
+}
+
+/**
+ * Whether saving `values` leaves one of the listing's live trades out of what the poster still
+ * needs (creditTokens()): it brings objekts, but not everything one trade now has to.
+ */
+export function leavesTradeOut(values: ListingFormValues, trades: readonly ListingTrade[]) {
+  const terms = listingInputSchema.safeParse(values);
+  if (!terms.success || terms.data.options.every((option) => option.trades === null)) return false;
+  const live = trades.flatMap((trade) =>
+    isLiveTrade(trade) && trade.given.length > 0
+      ? [{ option: trade.option, tokens: trade.given }]
+      : [],
+  );
+  const credited = new Set(
+    creditTokens(
+      terms.data.options.map((option) => neededWants(option.wants, option.trades)),
+      live,
+    ).map(({ tokenId }) => tokenId),
+  );
+  return !live.every(({ tokens }) => tokens.some(({ tokenId }) => credited.has(tokenId)));
 }
 
 type ChipColumns = Pick<

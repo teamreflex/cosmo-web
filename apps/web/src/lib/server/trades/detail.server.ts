@@ -585,7 +585,8 @@ async function readPosterSide(listing: {
             : [],
         ),
         units: row.units,
-        givenCount: to.length,
+        option: row.listingOption,
+        given: to.map(({ tokenId, attributes }) => ({ tokenId, ...attributes })),
         payment: tradePayment(row.items),
       };
       switch (row.status) {

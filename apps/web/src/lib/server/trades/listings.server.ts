@@ -18,7 +18,7 @@ import type {
   TradeSide,
   TradeStatus,
 } from "@apollo/database/web/types";
-import { creditTokens, type InventoryObjekt } from "@apollo/trades/allocate";
+import { creditTokens, type InventoryObjekt, neededWants } from "@apollo/trades/allocate";
 import { firstRefusal } from "@apollo/trades/holdings";
 import {
   editUnitsRefusal,
@@ -606,17 +606,8 @@ export async function creditLiveTrades(
     },
     orderBy: { id: "asc" },
   });
-  // an option it takes for as long as its pool lasts counts nothing
-  const options = terms.options.map(({ wants, trades: fills }) =>
-    fills === null
-      ? []
-      : wants.map((want) => ({
-          ...wantTerms(want),
-          left: { count: want.count * fills, given: [] },
-        })),
-  );
   const credited = creditTokens(
-    options,
+    terms.options.map((option) => neededWants(option.wants.map(wantTerms), option.trades)),
     trades.map(({ id, option }) => ({
       option,
       tokens: items.flatMap((item) => {
