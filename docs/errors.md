@@ -46,6 +46,7 @@ How `apps/web` throws, shows and reports errors.
 - Only server functions are masked. A throw from a loader's own code or from request middleware keeps its message, so work that can fail belongs in a server function.
 - The Sentry filters test the `expected` and `masked` markers through `isExpectedError()` and `isMaskedError()`, never `instanceof`. `instrument.ts` is preloaded as raw TS while server functions run bundled, so there are two copies of each class.
 - `instrument.ts` and its imports run as source, outside the bundle. Keep `expected.ts` and `masked.ts` free of imports so nothing beyond `lib/universal/errors/` is needed at run time.
+- When a visitor leaves before their response is ready, Bun aborts the request's signal and Start stops the work by throwing its `AbortError` through Sentry's middleware, so `instrument.ts` ignores that message. A time limit (`AbortSignal.timeout()`) throws a `TimeoutError`, which is still reported.
 - `lib/universal/errors/sentry-noise.ts` holds the client's `ignoreErrors` and `denyUrls`: webview bridges, extensions, aborts and chunk errors from a client older than the running build.
 
 ## Codes and display
