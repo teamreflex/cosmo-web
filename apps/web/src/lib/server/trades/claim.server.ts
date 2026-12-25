@@ -8,7 +8,9 @@ import {
   type TradeSide,
 } from "@apollo/database/web/types";
 import {
+  allocate,
   listingUnitsLeft,
+  offerUnits,
   postedWants,
   scaleWants,
   type TradeWant,
@@ -141,7 +143,7 @@ type Preflight = {
   terms: ListingOption<TradeWant>;
   // every option's objekt rows, since trades that bring all of one leave no room in the others
   options: TradeWant[][];
-  // each of the option's objekt rows: its id while it has needs, and the claimer's tokens for it
+  // each of the option's objekt rows: its id (wantIdsOf()), and the claimer's tokens for it
   wantIds: (number | null)[];
   rows: ClaimRequest["rows"];
   units: number;
@@ -153,6 +155,11 @@ type Preflight = {
   // a claim or an offer, and the payment per unit it records
   claim: ClaimTerms;
 };
+
+// each objekt row's id while it has needs, which a trade's items name to count toward them
+function wantIdsOf(wants: ListingOption["wants"]) {
+  return wants.map(({ id, goal }) => (goal === null ? null : id));
+}
 
 // the indexer values of the tokens it knows, by id
 function foundAttributes(states: ReadonlyMap<number, TokenState>) {
@@ -295,7 +302,7 @@ export async function preflightClaim(sender: ClaimSender, input: ClaimRequest): 
     option: input.option,
     terms,
     options: options.map((each) => tradeOption(each).wants),
-    wantIds: chosen.wants.map(({ id, goal }) => (goal === null ? null : id)),
+    wantIds: wantIdsOf(chosen.wants),
     rows: input.rows,
     units: input.units,
     seen: input.seen,
@@ -657,10 +664,11 @@ export function refuseUnchangedCounter(
 /**
  * What accepting an offer on a listing judges it against, read before the
  * transaction: the listing's units and options, each with its want
- * rows and payment. Only an edit changes them, and an edit turns the
- * listing's pending offers stale after locking them, so these still hold
- * once the accept has locked the offer and found it pending. What the rows
- * still need is read again under the lock (readNeeds()).
+ * rows, their ids (wantIdsOf()) and payment. Only an edit changes them, and
+ * an edit turns the listing's pending offers stale after locking them, so
+ * these still hold once the accept has locked the offer and found it
+ * pending. What the rows still need is read again under the lock
+ * (readNeeds()).
  */
 export async function readListingTerms(listingId: string) {
   const row = await db.query.tradeOffers.findFirst({
@@ -676,9 +684,11 @@ export async function readListingTerms(listingId: string) {
     with: { wants: storedWants },
   });
   if (!row) refuse("listing_closed");
+  const options = listingOptions(row, row.wants);
   return {
     units: listingUnits(row),
-    options: listingOptions(row, row.wants).map(tradeOption),
+    options: options.map(tradeOption),
+    wantIds: options.map(({ wants }) => wantIdsOf(wants)),
   };
 }
 
@@ -688,6 +698,8 @@ export async function readListingTerms(listingId: string) {
  * open, after the offer (docs/locking.md), then refuses as offerRefusal() decides for the accepter,
  * the order the listing page shows.
  * The indexer states of both sides' tokens come from before the transaction.
+ * Returns the claimer's tokens by the want row they fill now, for the rows with needs, since a trade
+ * accepted meanwhile may have given an "any of" row the collection it was sent for.
  */
 export async function recheckListingOffer(
   tx: WebTx,
@@ -790,4 +802,19 @@ export async function recheckListingOffer(
     trade.now,
   );
   if (refusal) throw offerRefusalError(refusal);
+
+  const units = offerUnits({ picks, units: trade.units }, terms.units);
+  if (units === null) {
+    throw new Error(`offer ${trade.id} takes no whole number of units`);
+  }
+  const wantIds = terms.wantIds[trade.listingOption] ?? [];
+  return allocate(
+    scaleWants(options[trade.listingOption]?.wants ?? [], units),
+    [...foundAttributes(tokens)].flatMap(([tokenId, attributes]) =>
+      given.includes(tokenId) ? [{ tokenId, ...attributes }] : [],
+    ),
+  ).flatMap(({ tokenIds }, row) => {
+    const wantId = wantIds[row] ?? null;
+    return wantId === null ? [] : [{ wantId, tokenIds }];
+  });
 }

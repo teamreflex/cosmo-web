@@ -37,7 +37,7 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 | poster's payment on a trade                       | the trade   | the listing it came from | never         | no                |
 | claimer's token, or either side of a direct offer | the trade   | null                     | yes           | no                |
 
-- A claimer's token on a trade from a listing with [needs](#needs) names the want row it fills in `want_id`; every other item leaves it null (`trade_offer_items_want_chk`).
+- A claimer's token on a trade from a listing with [needs](#needs) names the want row it fills in `want_id`, for an offer the row it fills once accepted (`recheckListingOffer()`); every other item leaves it null (`trade_offer_items_want_chk`).
 - A trade's items are copies, so editing the listing never changes a trade. `tradeListings()` and `tradeListingId()` find a trade's listing through `listing_id` on any of its items; a trade from a buy listing has only the poster's payment to carry it, so `tradeListings()` gives that listing no tokens.
 - Every item copies its collection's indexer values (slug, artist, member, members, collection_no, season, class, on_offline), so the feed filters without crossing databases. `members` holds every member the collection names ([cosmo.md](../cosmo.md#members)), and the member filters match on it.
 - `live` is true only on an accepted or disputed trade's items, and is set in the same statement as the status change.

@@ -602,6 +602,28 @@ export async function insertTerms(tx: WebTx, listingId: string, terms: CheckedTe
 }
 
 /**
+ * Points the claimers' tokens on the trades at the want row they count toward. The caller holds the
+ * trades' locks, and a token is in at most one of them, so its id names one item of theirs.
+ */
+export async function linkTokens(
+  tx: WebTx,
+  tradeIds: readonly string[],
+  tokenIds: readonly number[],
+  wantId: number,
+) {
+  await tx
+    .update(tradeOfferItems)
+    .set({ wantId })
+    .where(
+      and(
+        inArray(tradeOfferItems.offerId, [...tradeIds]),
+        inArray(tradeOfferItems.tokenId, [...tokenIds]),
+        eq(tradeOfferItems.sender, "to"),
+      ),
+    );
+}
+
+/**
  * Points the claimers' tokens on the listing's live trades at the want rows an edit just inserted
  * (`wantIds`, from insertTerms()), as creditTokens() fits them, so a listing that closes once it
  * has everything it asks for still counts what those trades bring. The caller holds the trades'
@@ -640,22 +662,11 @@ export async function creditLiveTrades(
     ({ option, row }) => wantIds[option]?.[row],
   )) {
     if (wantId === undefined) continue;
-    // a token is in at most one live trade, so its id names one item of theirs
-    await tx
-      .update(tradeOfferItems)
-      .set({ wantId })
-      .where(
-        and(
-          inArray(
-            tradeOfferItems.offerId,
-            trades.map(({ id }) => id),
-          ),
-          inArray(
-            tradeOfferItems.tokenId,
-            tokens.map(({ tokenId }) => tokenId),
-          ),
-          eq(tradeOfferItems.sender, "to"),
-        ),
-      );
+    await linkTokens(
+      tx,
+      trades.map(({ id }) => id),
+      tokens.map(({ tokenId }) => tokenId),
+      wantId,
+    );
   }
 }

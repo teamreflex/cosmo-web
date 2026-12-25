@@ -4,6 +4,7 @@ import { authenticatedMiddleware, cosmoMiddleware } from "@/lib/server/middlewar
 import { publishTradeUpdates } from "@/lib/server/trade-events.server";
 import { readListingTerms, recheckListingOffer } from "@/lib/server/trades/claim.server";
 import { readIndexerTokens } from "@/lib/server/trades/holdings.server";
+import { linkTokens } from "@/lib/server/trades/listings.server";
 import { insertOffer, preflightOffer, recheckOffer } from "@/lib/server/trades/offer.server";
 import {
   answerOffer,
@@ -185,7 +186,11 @@ export const $acceptOffer = createServerFn({ method: "POST" })
           tokens,
         });
       } else {
-        await recheckListingOffer(tx, by, trade, users, terms, tokens);
+        const filled = await recheckListingOffer(tx, by, trade, users, terms, tokens);
+        // the listing counts what each row was given, so the tokens name the rows they fill now
+        for (const { wantId, tokenIds } of filled) {
+          await linkTokens(tx, [trade.id], tokenIds, wantId);
+        }
       }
 
       // the trade starts now, and the live-token index backs up the checks
