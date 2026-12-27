@@ -195,13 +195,15 @@ The Reprint Series (RS) is MODHAUS' re-release of the digital objekts of tripleS
 
 | COMO | Class                | `decided_by` | RS when                                                  |
 | ---- | -------------------- | ------------ | -------------------------------------------------------- |
-| some | any, in a coupon set | `unknown`    | never                                                    |
-| some | First, Double        | `bought`     | always                                                   |
+| some | First                | `bought`     | always                                                   |
+| some | Double in the lineup | `bought`     | always                                                   |
 | some | Special              | `grid`       | any First locked for the grid is; `unknown` with no lock |
 | some | any other            | `unknown`    | never                                                    |
-| none | any                  | `spun`       | the spun objekt is; `unknown` with no spin               |
+| none | Double               | `unknown`    | never, because spins never mint one                      |
+| none | any other            | `spun`       | the spun objekt is; `unknown` with no spin               |
 
-- The table's first matching row applies. The RS lineup has no [coupon set](#serials), so a mint with COMO in one is someone redeeming a printed coupon, not a purchase.
+- A Double outside the lineup reaches people some other way, such as a [printed QR coupon](#serials) being redeemed.
+- MODHAUS can add a Double to the lineup. Until `hasReprint()` has it, its copies are stored as `unknown` with COMO, so look for those.
 - The rule assumes that RS objekts are minted into the original collections and that buying one grants COMO as any purchase does. If a sale grants none, its mints pile up as `unknown` with 0 `como`.
 - About 1 to 2% of the mints without COMO have no spin before them. Some look like giveaways.
 - An objekt without a row isn't RS: it is physical, of another season, minted before the sale, or minted in the last few minutes.

@@ -1,6 +1,6 @@
+import { hasReprint } from "@apollo/cosmo/reprints";
 import type { reprintDecisions } from "@apollo/database/indexer/schema";
 import type { Collection } from "@apollo/database/indexer/types";
-import { collectionKind } from "@apollo/serial-estimation";
 
 /**
  * When the Reprint Series (RS) went on sale: 2026-12-28 00:00 KST.
@@ -27,7 +27,7 @@ export const GRID_WINDOW_MS = 10 * 1000;
 /**
  * A mint of a digital objekt in an RS season, after REPRINT_START.
  */
-export type Mint = Pick<Collection, "slug" | "artist" | "season" | "member" | "class"> & {
+export type Mint = Pick<Collection, "artist" | "season" | "member" | "class" | "collectionNo"> & {
   tokenId: string;
   to: string;
   timestamp: Date;
@@ -138,20 +138,12 @@ export function decideMints(
 
   const decide = (mint: Mint): Decision => {
     // spin rewards are minted without COMO, purchases and grid rewards with it
-    if (mint.como === 0) return decideSpin(mint);
+    if (mint.como === 0) return mint.class === "Double" ? UNKNOWN : decideSpin(mint);
 
-    // a digital objekt with reserved serials is a printed QR coupon being redeemed, never RS
-    if (collectionKind(mint.slug, "online") === "reserved") return UNKNOWN;
+    // not sold again, such as a Double redeemed from a printed QR coupon
+    if (!hasReprint({ ...mint, onOffline: "online" })) return UNKNOWN;
 
-    switch (mint.class) {
-      case "First":
-      case "Double":
-        return { decidedBy: "bought", isReprint: true };
-      case "Special":
-        return decideGrid(mint);
-      default:
-        return UNKNOWN;
-    }
+    return mint.class === "Special" ? decideGrid(mint) : { decidedBy: "bought", isReprint: true };
   };
 
   return mints.map((mint) => {

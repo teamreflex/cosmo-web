@@ -15,11 +15,11 @@ function mint(tokenId: string, seconds: number, overrides: Partial<Mint> = {}): 
     to: ALICE,
     timestamp: at(seconds),
     como: 1,
-    slug: "atom01-seoyeon-101z",
     artist: "triples",
     season: "Atom01",
     member: "SeoYeon",
     class: "First",
+    collectionNo: "101Z",
     ...overrides,
   };
 }
@@ -74,9 +74,18 @@ function outcomes(
 
 describe("mints that paid COMO", () => {
   it("takes a First or a Double as bought", () => {
-    expect(outcomes([mint("1", 0), mint("2", 0, { class: "Double", como: 2 })], {})).toEqual({
-      "1": "bought RS",
-      "2": "bought RS",
+    expect(
+      outcomes(
+        [mint("1", 0), mint("2", 0, { class: "Double", collectionNo: "331Z", como: 2 })],
+        {},
+      ),
+    ).toEqual({ "1": "bought RS", "2": "bought RS" });
+  });
+
+  it("doesn't take a Double outside the lineup as bought, such as a redeemed QR coupon", () => {
+    const coupon = { artist: "artms", season: "Binary01", member: "HeeJin", collectionNo: "312Z" };
+    expect(outcomes([mint("1", 0, { ...coupon, class: "Double", como: 2 })], {})).toEqual({
+      "1": "unknown original",
     });
   });
 
@@ -84,41 +93,6 @@ describe("mints that paid COMO", () => {
     expect(outcomes([mint("1", 0, { class: "Premier", como: 2 })], {})).toEqual({
       "1": "unknown original",
     });
-  });
-});
-
-describe("redeemed QR coupons", () => {
-  const coupon = {
-    slug: "binary01-heejin-312z",
-    artist: "artms",
-    season: "Binary01",
-    member: "HeeJin",
-    class: "Double",
-  };
-
-  it("doesn't take one as bought, unlike an ordinary Double with the same number", () => {
-    expect(
-      outcomes(
-        [
-          mint("1", 0, { ...coupon, como: 2 }),
-          mint("2", 0, {
-            slug: "binary01-seoyeon-312z",
-            season: "Binary01",
-            class: "Double",
-            como: 2,
-          }),
-        ],
-        {},
-      ),
-    ).toEqual({ "1": "unknown original", "2": "bought RS" });
-  });
-
-  it("still pairs one without COMO with its spin", () => {
-    expect(
-      outcomes([reward("2", 10, coupon)], {
-        spins: [spin("1", 0, { artist: "artms", season: "Binary01", isReprint: true })],
-      }),
-    ).toEqual({ "2": "spun RS" });
   });
 });
 
@@ -148,6 +122,14 @@ describe("spin rewards", () => {
         spins: [spin("physical", 0), spin("minted-before-the-sale", 50)],
       }),
     ).toEqual({ "3": "spun original", "4": "spun original" });
+  });
+
+  it("never pairs a Double, leaving the spin to its real reward", () => {
+    expect(
+      outcomes([reward("2", 10, { class: "Double", collectionNo: "331Z" }), reward("3", 12)], {
+        spins: [spin("1", 0, { isReprint: true })],
+      }),
+    ).toEqual({ "2": "unknown original", "3": "spun RS" });
   });
 
   it("follows a chain that starts in the same batch", () => {
