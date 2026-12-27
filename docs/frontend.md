@@ -28,7 +28,7 @@ COSMO's own card effect for the Reprint Series, the star lift, drawn with WebGL 
 - A card opened from a reprint is shown as one: the reprint effect and the RS tag. `FlippableObjekt` takes it as `isReprint`, which comes from the copy the card was opened from, through `useMetadataDialog().open()`.
 - Any other card whose collection `hasReprint()` (`@apollo/cosmo/reprints`) allows has a sparkles button in its bottom left that switches to that version. It starts off, and isn't labelled RS, because people took that as saying their own copy was a reprint.
 - Only a profile's objekts, stacks and pins show which copies are reprints ([where it comes from](database.md#listing-an-owners-objekts)). A copy whose `isReprint` is undefined was never looked up, so it can still be one.
-- `ObjektReprintFrame` puts a still border on a reprint's card in a grid, over everything the card prints. The RS tag goes in the top-left corner, under the chip when there is one.
+- `ObjektReprintFrame` puts a still border on a reprint's card in a grid, over everything the card prints, which fades out while the effect draws its own. The effect's glow reaches past the card, so a hovered reprint stops clipping, and anything in a card's corner rounds its own outer corner. The RS tag goes in the top-left corner, under the chip when there is one.
 - One reprint marks its whole stack, as in COSMO, and the stack's serial list says which copies are reprints.
 - The audio button sits to the right of the reprint one, so the reprint button never moves.
 - An effect is for one card at a time. Each card needs a WebGL context, and browsers allow a page only a handful, so a grid plays the reprint effect only on the card under the mouse, and one pooled renderer moves between cards.

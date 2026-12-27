@@ -7,7 +7,10 @@ type Props = {
   collection: Objekt.Collection;
 };
 
-/** The reprint effect over the front of a card that doesn't turn. */
+/**
+ * The reprint effect over the front of a card that doesn't turn. Its canvas appears once it is ready
+ * to draw, which is when the card's still border gives way to the effect's own.
+ */
 export default function ObjektReprintEffect({ collection }: Props) {
   const rotation = useMotionValue(0);
   const tilt = useMotionValue(0);
@@ -19,5 +22,5 @@ export default function ObjektReprintEffect({ collection }: Props) {
     tilt,
   });
 
-  return <div ref={frontEffectRef} className="pointer-events-none absolute inset-0" />;
+  return <div ref={frontEffectRef} className="peer/effect pointer-events-none absolute inset-0" />;
 }

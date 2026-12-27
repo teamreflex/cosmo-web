@@ -14,8 +14,9 @@ type Props = PropsWithChildren<{
 
 /**
  * Frames a Reprint Series copy's card in a grid with the rainbow border, and plays the reprint
- * effect while the pointer is over it. Its children are what the card prints over its photo,
- * which go over the effect and under the border.
+ * effect while the pointer is over it. The effect has a border and glow of its own, which reach
+ * past the card, so the still border fades out for it. Its children are what the card prints over
+ * its photo, which go over the effect and under the border.
  */
 export default function ObjektReprintFrame({ children, collection, isHovered }: Props) {
   return (
@@ -28,7 +29,7 @@ export default function ObjektReprintFrame({ children, collection, isHovered }: 
         </ErrorBoundary>
       )}
       {children}
-      <div className="pointer-events-none absolute inset-0 z-10 rounded-photocard rs-rim" />
+      <div className="pointer-events-none absolute inset-0 z-10 rounded-photocard rs-rim transition-opacity duration-300 peer-has-[canvas]/effect:opacity-0" />
     </>
   );
 }

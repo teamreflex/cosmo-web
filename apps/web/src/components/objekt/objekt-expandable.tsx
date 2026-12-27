@@ -56,6 +56,8 @@ export default function ExpandableObjekt({
         }}
         className={cn(
           "group/objekt relative aspect-photocard touch-manipulation overflow-hidden rounded-photocard bg-secondary outline outline-transparent transition-[transform,translate,box-shadow,outline-color] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:outline-(--objekt-background-color)",
+          // the reprint effect draws past the card, with an outline of its own
+          isHovered && "overflow-visible hover:outline-transparent",
           isSelected && "outline-2 outline-foreground hover:outline-foreground",
           className,
         )}
@@ -134,7 +136,10 @@ function FrontImage(props: FrontImageProps) {
       onMouseOver={prefetch}
       onLoad={onLoad}
       onClick={handleClick}
-      className={cn("w-full transition-opacity", isLoaded === false && "opacity-0")}
+      className={cn(
+        "w-full rounded-photocard transition-opacity",
+        isLoaded === false && "opacity-0",
+      )}
       {...imageProps}
       width={291}
       height={450}
