@@ -2438,6 +2438,7 @@
   "aria_add_sale_price": "{collection} 가격 추가",
   "aria_play_audio": "오디오 재생",
   "aria_pause_audio": "오디오 일시정지",
+  "aria_show_reprint": "Reprint Series 버전 보기",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

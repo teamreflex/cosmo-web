@@ -2440,6 +2440,7 @@
   "aria_add_sale_price": "为 {collection} 添加价格",
   "aria_play_audio": "播放音频",
   "aria_pause_audio": "暂停音频",
+  "aria_show_reprint": "显示 Reprint Series 版本",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

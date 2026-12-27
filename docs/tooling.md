@@ -45,7 +45,7 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 | `floci`             | 9000      | always                           | stands in for R2 and SES; bucket `apollo`, public at `localhost:9000/apollo`, CORS open               |
 | `mailpit`           | 8025      | always                           | browser inbox for every email floci captures                                                          |
 | `browserless`       | 5000      | always                           | Chromium over CDP for the share-data reCAPTCHA (`CDP_ENDPOINT`)                                       |
-| `typesense`         | 8108      | `DEV_TYPESENSE`, `DEV_SCHEDULES` | CORS allows only `http://localhost:3000`; the `schedules` service depends on it                       |
+| `typesense`         | 8108      | `DEV_TYPESENSE`, `DEV_SCHEDULES` | CORS allows only `http://<VITE_BASE_URL>`; the `schedules` service depends on it                      |
 | `erpc`              | 8545      | `DEV_PROCESSOR`, `DEV_SCHEDULES` | `apps/erpc`; Base mainnet at `localhost:8545/main/evm/8453`; `processor` and `schedules` depend on it |
 | `processor`         | none      | `DEV_PROCESSOR`                  | `apps/indexer`; applies the indexer migrations on boot, connects to Postgres directly                 |
 | `schedules`         | none      | `DEV_SCHEDULES`                  | `apps/schedules`                                                                                      |
@@ -78,6 +78,22 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 - `VITE_CHAT_URL` unset turns chat off in the web app.
 - `VITE_UMAMI_SCRIPT_INTEGRITY` is the SRI hash of the script at `VITE_UMAMI_SCRIPT_URL`. Each umami release ships a different script, so recompute the hash and rebuild web whenever umami is upgraded. If the hash is stale, browsers refuse to run the script and analytics stop with no visible error. Get the new value with `curl -s <script url> | openssl dgst -sha384 -binary | openssl base64 -A` and prefix it with `sha384-`.
 - `.env.example` names the processor's variables `INDEXER_*` (`INDEXER_RPC_RATE_LIMIT`, `INDEXER_ENABLE_OBJEKTS`, …) and eRPC's provider keys `ERPC_*`, and Compose passes each to its container without the prefix.
+
+### Opening the app from another device
+
+The address is part of the build, so to open the app from a phone or a second computer, set these in `.env` to a hostname every device resolves, then rebuild web and restart the services.
+
+| Variable                                           | Value for a host named `<host>` |
+| -------------------------------------------------- | ------------------------------- |
+| `VITE_BASE_URL`                                    | `<host>:3000`                   |
+| `VITE_TYPESENSE_URL`                               | `http://<host>:8108`            |
+| `VITE_CDN_URL`                                     | `http://<host>:9000/apollo`     |
+| `R2_ENDPOINT`, for the browser's presigned uploads | `http://<host>:9000`            |
+| `VITE_CHAT_URL`, `AUTH_AUDIENCE`                   | `ws://<host>:3001`              |
+| `AUTH_ISSUER`, `ALLOWED_ORIGINS`                   | `http://<host>:3000`            |
+
+- Everything else keeps `localhost`, because only processes on the same machine read it.
+- Discord and Twitter sign-in need `http://<host>:3000/api/auth/callback/<provider>` registered as a redirect URI with each provider.
 
 ## Lint
 

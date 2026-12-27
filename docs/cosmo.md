@@ -74,6 +74,7 @@ An `objekt` is one NFT on the Base chain. Every objekt in a collection has its o
 
 - Spun objekts are transferred to `Addresses.SPIN`, a sink with no outgoing transfers. They stay real rows owned by that address, not deletions.
 - An objekt of any class can be spun.
+- A reward is minted without the COMO its class grants. Purchases and grid rewards are minted with it, which `transfer.como` records.
 - The reward is an ordinary mint to the spinner. Nothing on-chain links it to its spin, so the transfers page pairs the two by time, artist, season and class (`pairSpins()` in `lib/universal/transfer-grouping.ts`).
 - The classes a spin can mint are established from on-chain data and held by `isSpinReward()` in `lib/universal/spin.ts`. Every other class, such as Double, reaches a spinner some other way.
 
@@ -176,10 +177,36 @@ A `grid` is collecting all 8 (or 4) First class objekts of a member, per season 
 - 2nd edition: First class 109-116 and Special class 203 and 204.
 - 3rd edition: First class 117-120 and Special class 205 and 206.
 - Completing a grid locks the chosen First class objekts to the account and grants one of the two matching Special class objekts at random.
+- The lock and the grant are separate transactions, up to 4 seconds apart in either order, and one lock call covers the whole grid. An account can complete its next grid 4 seconds later.
 - A grid completed with physical (A) objekts grants a Z Special class, never an A one.
 - Untransferable or unsendable objekts can't complete a grid.
 - Exceptions: tripleS Atom01 2nd edition Specials are 216 and 217, and 3rd edition Specials are 218 and 219.
 - idntt grids take Basic class objekts instead of First, have only a 1st edition, and grant 301 or 302. idntt also has a unit tier at collection number 401, which the grid page tracks separately.
+
+## Reprint Series
+
+The Reprint Series (RS) is MODHAUS' re-release of the digital objekts of tripleS' and ARTMS' 01 seasons, Atom01 to Ever01, on sale from 2026-12-28 00:00 KST.
+
+- COSMO marks RS objekts only inside its app: neither the metadata nor the contract tells one from an original. Apollo infers it from how each objekt was obtained, which the COMO minted with it shows.
+- Every digital First of those seasons is reprinted, but only some Doubles. MODHAUS lists them at `reprint.mod-haus.com/artms` and `/triples`, and `hasReprint()` in `@apollo/cosmo/reprints` holds a copy.
+- MODHAUS lists only the Specials a grid grants. `hasReprint()` takes every digital one.
+- Spinning an RS objekt gives an RS objekt, and a grid with any RS First in it grants an RS Special.
+- `decide-reprints` in apps/schedules decides each mint, oldest first, and stores it in `reprint_decision` ([`apps/schedules/CLAUDE.md`](../apps/schedules/CLAUDE.md#decide-reprints)).
+
+| COMO | Class                | `decided_by` | RS when                                                  |
+| ---- | -------------------- | ------------ | -------------------------------------------------------- |
+| some | First                | `bought`     | always                                                   |
+| some | Double in the lineup | `bought`     | always                                                   |
+| some | Special              | `grid`       | any First locked for the grid is; `unknown` with no lock |
+| some | any other            | `unknown`    | never                                                    |
+| none | Double               | `unknown`    | never, because spins never mint one                      |
+| none | any other            | `spun`       | the spun objekt is; `unknown` with no spin               |
+
+- A Double outside the lineup reaches people some other way, such as a [printed QR coupon](#serials) being redeemed.
+- MODHAUS can add a Double to the lineup. Until `hasReprint()` has it, its copies are stored as `unknown` with COMO, so look for those.
+- The rule assumes that RS objekts are minted into the original collections and that buying one grants COMO as any purchase does. If a sale grants none, its mints pile up as `unknown` with 0 `como`.
+- About 1 to 2% of the mints without COMO have no spin before them. Some look like giveaways.
+- An objekt without a row isn't RS: it is physical, of another season, minted before the sale, or minted in the last few minutes.
 
 ## COMO
 

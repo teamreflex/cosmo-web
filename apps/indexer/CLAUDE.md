@@ -6,15 +6,15 @@ A Subsquid `EvmBatchProcessor` that follows MODHAUS' objekt, COMO and gravity co
 
 Every source is subscribed from `COSMO_START_BLOCK` in `src/processor.ts`, decoded in `src/parser.ts` and handled in `src/main.ts`.
 
-| Source                                                             | Kind                             | Becomes                                                   |
-| ------------------------------------------------------------------ | -------------------------------- | --------------------------------------------------------- |
-| `Addresses.OBJEKT` `Transfer`                                      | log                              | `transfer`, `objekt`, `collection`, outbox `transfer` row |
-| `Addresses.OBJEKT` `isObjektTransferable`                          | contract read                    | `objekt.transferable` of a minted objekt                  |
-| `Addresses.OBJEKT` `batchUpdateObjektTransferability`              | [operator call](#operator-calls) | `objekt.transferable`, outbox `transferability` row       |
-| `Addresses.COMO` `TransferSingle` / `TransferBatch`                | log                              | `como_balance`                                            |
-| `Addresses.GRAVITY` `Voted`                                        | log                              | `vote` with `candidate_id` null                           |
-| `Addresses.GRAVITY` `Revealed`                                     | log, then its transaction        | `vote.candidate_id` ([Reveals](#reveals))                 |
-| objekt `RoleGranted(OPERATOR_ROLE)`; all three proxies' `Upgraded` | log                              | nothing; an unreviewed one stops the indexer              |
+| Source                                                             | Kind                             | Becomes                                                             |
+| ------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------- |
+| `Addresses.OBJEKT` `Transfer`                                      | log                              | `transfer`, `objekt`, `collection`, outbox `transfer` row           |
+| `Addresses.OBJEKT` `isObjektTransferable`                          | contract read                    | `objekt.transferable` of a minted objekt                            |
+| `Addresses.OBJEKT` `batchUpdateObjektTransferability`              | [operator call](#operator-calls) | `objekt.transferable`, outbox `transferability` row                 |
+| `Addresses.COMO` `TransferSingle` / `TransferBatch`                | log                              | `como_balance`, `transfer.como` of a mint ([Mint COMO](#mint-como)) |
+| `Addresses.GRAVITY` `Voted`                                        | log                              | `vote` with `candidate_id` null                                     |
+| `Addresses.GRAVITY` `Revealed`                                     | log, then its transaction        | `vote.candidate_id` ([Reveals](#reveals))                           |
+| objekt `RoleGranted(OPERATOR_ROLE)`; all three proxies' `Upgraded` | log                              | nothing; an unreviewed one stops the indexer                        |
 
 - A log that can't be decoded stops the indexer (`parseOrStop` in `src/logs.ts`, fingerprint `indexer-log-decoding-failed`), and so does a reveal or operator call that can't be read. The restart fetches the batch again, which fixes a damaged RPC answer; a log that keeps failing means `src/abi` doesn't match the contract.
 - Pick an event's logs with `isEvent()`, never `event.is()`, because `.is()` also compares the number of topics and drops the logs of a contract that changed which fields are indexed.
@@ -96,6 +96,13 @@ The objekt contract sets `isObjektTransferable` at mint and changes it through `
 - `handleObjekt` throws on a token the store doesn't know whose transfer isn't a mint, because a token's first transfer is its mint and nothing else was read.
 - A stored objekt is never re-read, because one locked after its mint doesn't transfer again and so never reaches a chunk: only an operator call reports a lock.
 - A failed read throws under the [error rules](#errors), with the Sentry fingerprint `indexer-transferability-read-failed`. It is not retried here, because the processor's RPC client already retries connection errors and rate limits.
+
+## Mint COMO
+
+`readMintComo` (`src/mint-como.ts`) sets `transfer.como` on every mint from the COMO logs of its transaction. What the amount says about a mint is in [`docs/cosmo.md`](../../docs/cosmo.md#reprint-series).
+
+- 0 means no COMO was minted with the objekt. Null means the transfer isn't a mint, or that it was stored before the column existed.
+- A COMO log only counts in the objekt's own transaction, because about four in ten COMO payouts, such as the monthly grants, come without an objekt.
 
 ## Operator calls
 
@@ -230,7 +237,7 @@ The drain spots a rolled-back transfer by its missing `transfer` row (see [`docs
 
 ## Outbox
 
-`list_event_outbox` feeds apps/schedules' `drain-outbox` (see [`apps/schedules/CLAUDE.md`](../schedules/CLAUDE.md)).
+`list_event_outbox` feeds apps/schedules' `drain-outbox`, and its `transferability` rows also tell `decide-reprints` which objekts a grid locked (see [`apps/schedules/CLAUDE.md`](../schedules/CLAUDE.md)).
 
 - The processor only appends: a `transfer` row for every transfer except mints, and a `transferability` row for every known token a transferability call updated.
 - `collection_id` holds the collection slug, not its UUID. The drain doesn't read it: it clears list entries and pins by token id.
@@ -249,7 +256,7 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 - The leaderboard tables exclude the `Welcome` and `Zero` classes, unobtainable collections and `Addresses.SPIN`.
 - A change to a collection's member, season, `on_offline`, class or `unobtainable` moves its owners' counts.
 - For a full reindex from the start block: disable the leaderboard triggers, reindex, truncate the three tables, then re-run the backfill in migration `1792234623962`.
-- `collection_market_stats` and `member` belong to apps/schedules (`sync-market-stats`, `sync-members`).
+- `collection_market_stats`, `member` and `reprint_decision` belong to apps/schedules (`sync-market-stats`, `sync-members`, `decide-reprints`).
 
 ## Schema changes
 

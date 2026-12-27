@@ -2491,6 +2491,7 @@
   "aria_add_sale_price": "Ajouter un prix pour {collection}",
   "aria_play_audio": "Lire l'audio",
   "aria_pause_audio": "Mettre l'audio en pause",
+  "aria_show_reprint": "Afficher la version Reprint Series",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

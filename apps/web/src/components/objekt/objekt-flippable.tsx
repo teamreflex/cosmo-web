@@ -1,19 +1,28 @@
 import { CARD_EDGE_COLOR, useCardFlip } from "@/hooks/use-card-flip";
+import { useObjektEffect } from "@/hooks/use-objekt-effect";
 import { m } from "@/i18n/messages";
 import { getObjektBackImageUrl, getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import { lazyWithPreload } from "@/lib/lazy";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import { Fragment, Suspense, useState } from "react";
+import { hasReprint } from "@apollo/cosmo/reprints";
+import { Suspense, useState } from "react";
 import type { PropsWithChildren } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import ObjektAudio from "./objekt-audio";
 import ObjektBack from "./objekt-back";
+import ObjektReprintToggle from "./objekt-reprint-toggle";
 
 const ObjektVideo = lazyWithPreload(() => import("./objekt-video"));
 
 type Props = PropsWithChildren<{
   collection: Objekt.Collection;
+  /** whether the card starts out as its Reprint Series version, for a copy that is one */
+  isReprint?: boolean;
 }>;
+
+/** Clips a face's contents to the card, leaving the face free for an effect that draws past it. */
+const FACE_CLIP =
+  "absolute inset-0 rounded-photocard [clip-path:inset(0_round_--theme(--radius-photocard))]";
 
 /**
  * Drag to turn and tilt, flick to flip, tap to turn over.
@@ -22,23 +31,28 @@ type Props = PropsWithChildren<{
  * - Upon grid reward
  * - When scanning an objekt
  */
-export default function FlippableObjekt({ children, collection }: Props) {
+export default function FlippableObjekt({ children, collection, isReprint = false }: Props) {
   const [audioPlaying, setAudioPlaying] = useState(false);
-  const { sceneRef, frontRef, backRef, svgRef, edgeRef, handlers } = useCardFlip();
+  const [reprintOn, setReprintOn] = useState(isReprint);
+  const canReprint = hasReprint(collection);
+  // the Reprint Series version has a tag and an effect of its own
+  const showsReprint = canReprint && reprintOn;
+  const hasPlayer = collection.hasAudio && collection.frontMedia !== null;
+  const { sceneRef, frontRef, backRef, svgRef, edgeRef, rotation, tilt, handlers } = useCardFlip();
 
-  const hasBackImage = collection.backImage !== "";
   const frontImage = getObjektFrontImageUrl(collection, "grid");
+  const backImage = collection.backImage === "" ? null : getObjektBackImageUrl(collection);
+  const video = !collection.hasAudio || audioPlaying ? collection.frontMedia : null;
 
-  const Image = (
-    <ObjektImage src={frontImage} alt={collection.collectionId}>
-      {children}
-    </ObjektImage>
-  );
+  const { frontEffectRef, backEffectRef } = useObjektEffect({
+    name: showsReprint ? "reprint" : null,
+    frontImage: video ? null : frontImage,
+    backImage,
+    rotation,
+    tilt,
+  });
 
-  const audioButton =
-    collection.hasAudio && collection.frontMedia ? (
-      <ObjektAudio playing={audioPlaying} onToggle={() => setAudioPlaying((p) => !p)} />
-    ) : null;
+  const image = <img className="absolute" src={frontImage} alt={collection.collectionId} />;
 
   return (
     <div className="@container">
@@ -71,77 +85,63 @@ export default function FlippableObjekt({ children, collection }: Props) {
         </svg>
 
         {/* front */}
-        <div
-          ref={frontRef}
-          className="absolute inset-0 rounded-photocard will-change-transform [clip-path:inset(0_round_--theme(--radius-photocard))]"
-        >
-          {collection.frontMedia && !collection.hasAudio ? (
-            <ErrorBoundary fallback={Image}>
-              <Suspense fallback={Image}>
-                <ObjektVideo
-                  imageSrc={frontImage}
-                  videoSrc={collection.frontMedia}
-                  alt={collection.collectionId}
-                >
-                  {children}
-                </ObjektVideo>
-              </Suspense>
-            </ErrorBoundary>
-          ) : collection.frontMedia && collection.hasAudio && audioPlaying ? (
-            <ErrorBoundary fallback={Image}>
-              <Suspense fallback={Image}>
-                <ObjektVideo
-                  imageSrc={frontImage}
-                  videoSrc={collection.frontMedia}
-                  alt={collection.collectionId}
-                  muted={false}
-                >
-                  {audioButton}
-                  {children}
-                </ObjektVideo>
-              </Suspense>
-            </ErrorBoundary>
-          ) : (
-            <ObjektImage src={frontImage} alt={collection.collectionId}>
-              {audioButton}
-              {children}
-            </ObjektImage>
-          )}
+        <div ref={frontRef} className="absolute inset-0 rounded-photocard will-change-transform">
+          <div className={FACE_CLIP}>
+            {video ? (
+              <ErrorBoundary fallback={image}>
+                <Suspense fallback={image}>
+                  <ObjektVideo videoSrc={video} muted={!collection.hasAudio} />
+                </Suspense>
+              </ErrorBoundary>
+            ) : (
+              image
+            )}
+          </div>
+
+          {/* over the photo, which it redraws, and under everything printed on the card */}
+          <div ref={frontEffectRef} className="pointer-events-none absolute inset-0" />
+
+          <div className={FACE_CLIP}>
+            {(canReprint || hasPlayer) && (
+              <div className="absolute bottom-0 left-0 isolate flex h-7 items-center gap-1.5 rounded-tr-photocard bg-(--objekt-background-color) p-1 text-(--objekt-text-color) sm:h-9 sm:gap-2 sm:p-2">
+                {canReprint && (
+                  <ObjektReprintToggle
+                    isOn={reprintOn}
+                    onToggle={() => setReprintOn((isOn) => !isOn)}
+                  />
+                )}
+                {hasPlayer && (
+                  <ObjektAudio playing={audioPlaying} onToggle={() => setAudioPlaying((p) => !p)} />
+                )}
+              </div>
+            )}
+            {showsReprint && (
+              <img
+                src="/reprint-tag.png"
+                alt="RS"
+                className="pointer-events-none absolute top-[3.3%] left-[5%] w-[12%]"
+              />
+            )}
+            {children}
+          </div>
         </div>
 
         {/* back — hidden until the card turns past edge-on */}
         <div
           ref={backRef}
-          className="invisible absolute inset-0 overflow-hidden rounded-photocard will-change-transform"
+          className="invisible absolute inset-0 rounded-photocard will-change-transform"
         >
-          {hasBackImage ? (
-            <img
-              className="absolute"
-              src={getObjektBackImageUrl(collection)}
-              alt={collection.collectionId}
-            />
-          ) : (
-            <ObjektBack collection={collection} />
-          )}
+          <div className={FACE_CLIP}>
+            {backImage === null ? (
+              <ObjektBack collection={collection} />
+            ) : (
+              <img className="absolute" src={backImage} alt={collection.collectionId} />
+            )}
+          </div>
+
+          <div ref={backEffectRef} className="pointer-events-none absolute inset-0" />
         </div>
       </div>
     </div>
-  );
-}
-
-type ObjektImageProps = PropsWithChildren<{
-  src: string;
-  alt: string;
-}>;
-
-/**
- * Every objekt except Motion class.
- */
-function ObjektImage(props: ObjektImageProps) {
-  return (
-    <Fragment>
-      <img className="absolute" src={props.src} alt={props.alt} />
-      {props.children}
-    </Fragment>
   );
 }

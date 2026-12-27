@@ -32,6 +32,10 @@ export class Transfer {
   @Column("text", { nullable: false })
   hash!: string;
 
+  // COMO minted with the objekt, null when the transfer isn't a mint
+  @Column("integer", { nullable: true })
+  como!: number | null;
+
   @Index()
   @ManyToOne(() => Objekt, { nullable: true })
   objekt!: Relation<Objekt>;
