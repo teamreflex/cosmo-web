@@ -74,7 +74,7 @@ An `objekt` is one NFT on the Base chain. Every objekt in a collection has its o
 
 - Spun objekts are transferred to `Addresses.SPIN`, a sink with no outgoing transfers. They stay real rows owned by that address, not deletions.
 - An objekt of any class can be spun.
-- A reward is minted without the COMO its class grants. Purchases and grid rewards are minted with it.
+- A reward is minted without the COMO its class grants. Purchases and grid rewards are minted with it, which `transfer.como` records.
 - The reward is an ordinary mint to the spinner. Nothing on-chain links it to its spin, so the transfers page pairs the two by time, artist, season and class (`pairSpins()` in `lib/universal/transfer-grouping.ts`).
 - The classes a spin can mint are established from on-chain data and held by `isSpinReward()` in `lib/universal/spin.ts`. Every other class, such as Double, reaches a spinner some other way.
 

@@ -102,6 +102,8 @@ export const transfers = pgTable("transfer", {
   collectionId: uuid("collection_id")
     .notNull()
     .references(() => collections.id),
+  // COMO minted with the objekt, null when the transfer isn't a mint or predates the column
+  como: integer("como"),
 });
 
 export const comoBalances = pgTable("como_balance", {

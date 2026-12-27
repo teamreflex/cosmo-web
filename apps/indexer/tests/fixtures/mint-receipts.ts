@@ -1,15 +1,19 @@
-import type { Receipt } from "../../src/receipts";
-
 /**
- * Logs of real mints on Base mainnet, as eth_getTransactionReceipt answers them.
+ * Logs of real transactions on Base mainnet, in order, as eth_getTransactionReceipt answers them.
  */
+function receipt(
+  transactionHash: string,
+  logs: { address: string; topics: string[]; data: string }[],
+) {
+  return logs.map((log, logIndex) => ({ ...log, transactionHash, logIndex }));
+}
 
 /**
- * 0x55652fc7984a6a3b8d160d777d9d6a79f9172dfb860b65adeb22f08a738ac681
  * Two spin rewards, neither with a COMO log.
  */
-export const spinRewards = {
-  logs: [
+export const spinRewards = receipt(
+  "0x55652fc7984a6a3b8d160d777d9d6a79f9172dfb860b65adeb22f08a738ac681",
+  [
     {
       address: "0x4337084d9e255ff0702461cf8895ce9e3b5ff108",
       topics: ["0xbb47ee3e183a558b1a2ff0874b079f3fc5478b7454eacf2bfc5af2ff5878f972"],
@@ -46,15 +50,15 @@ export const spinRewards = {
       data: "0x00000000000000000000000000000000000000000000000000000000000162d60000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000001599254d4300000000000000000000000000000000000000000000000000000000000039fa3",
     },
   ],
-} satisfies typeof Receipt.Type;
+);
 
 /**
- * 0xe3ec76e5f1ca6dfc53cc1f5a6272cc3bfe41ab541d965639f2ed57ae97312ad1
  * Four mints that each log COMO, three of them 0. Each amount is logged again for the community
  * pool.
  */
-export const mixedMints = {
-  logs: [
+export const mixedMints = receipt(
+  "0xe3ec76e5f1ca6dfc53cc1f5a6272cc3bfe41ab541d965639f2ed57ae97312ad1",
+  [
     {
       address: "0x4337084d9e255ff0702461cf8895ce9e3b5ff108",
       topics: ["0xbb47ee3e183a558b1a2ff0874b079f3fc5478b7454eacf2bfc5af2ff5878f972"],
@@ -191,14 +195,14 @@ export const mixedMints = {
       data: "0x0000000000000000000000000000000000000000000000000000000000041c0e0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000002bdccb15c100000000000000000000000000000000000000000000000000000000000075be1",
     },
   ],
-} satisfies typeof Receipt.Type;
+);
 
 /**
- * 0xbad85b295a48414112bb98006330d29d37c87e08b40a005b52d03154e417f3e3
  * A Special granted for completing a grid.
  */
-export const gridReward = {
-  logs: [
+export const gridReward = receipt(
+  "0xbad85b295a48414112bb98006330d29d37c87e08b40a005b52d03154e417f3e3",
+  [
     {
       address: "0x4337084d9e255ff0702461cf8895ce9e3b5ff108",
       topics: ["0xbb47ee3e183a558b1a2ff0874b079f3fc5478b7454eacf2bfc5af2ff5878f972"],
@@ -245,4 +249,4 @@ export const gridReward = {
       data: "0x00000000000000000000000000000000000000000000000000000000000304b9000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000153f3ff2ce0000000000000000000000000000000000000000000000000000000000003908e",
     },
   ],
-} satisfies typeof Receipt.Type;
+);
