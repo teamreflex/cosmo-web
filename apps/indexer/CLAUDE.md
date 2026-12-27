@@ -230,7 +230,7 @@ The drain spots a rolled-back transfer by its missing `transfer` row (see [`docs
 
 ## Outbox
 
-`list_event_outbox` feeds apps/schedules' `drain-outbox` (see [`apps/schedules/CLAUDE.md`](../schedules/CLAUDE.md)).
+`list_event_outbox` feeds apps/schedules' `drain-outbox`, and its `transferability` rows also tell `decide-reprints` which objekts a grid locked (see [`apps/schedules/CLAUDE.md`](../schedules/CLAUDE.md)).
 
 - The processor only appends: a `transfer` row for every transfer except mints, and a `transferability` row for every known token a transferability call updated.
 - `collection_id` holds the collection slug, not its UUID. The drain doesn't read it: it clears list entries and pins by token id.
@@ -249,7 +249,7 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 - The leaderboard tables exclude the `Welcome` and `Zero` classes, unobtainable collections and `Addresses.SPIN`.
 - A change to a collection's member, season, `on_offline`, class or `unobtainable` moves its owners' counts.
 - For a full reindex from the start block: disable the leaderboard triggers, reindex, truncate the three tables, then re-run the backfill in migration `1792234623962`.
-- `collection_market_stats` and `member` belong to apps/schedules (`sync-market-stats`, `sync-members`).
+- `collection_market_stats`, `member` and `reprint_decision` belong to apps/schedules (`sync-market-stats`, `sync-members`, `decide-reprints`).
 
 ## Schema changes
 

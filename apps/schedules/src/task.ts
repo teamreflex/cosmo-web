@@ -9,6 +9,7 @@ import type { Exchangerate } from "./exchangerate";
 import { applySerialConfirmationsTask } from "./functions/apply-serial-confirmations";
 import { chatRetentionTask } from "./functions/chat-retention";
 import { clearObjektStatsTask } from "./functions/clear-objekt-stats";
+import { decideReprintsTask } from "./functions/decide-reprints";
 import { drainOutboxTask } from "./functions/drain-outbox";
 import { recomputeSerialsTask } from "./functions/recompute-serials";
 import { sendNotificationEmailsTask } from "./functions/send-notification-emails";
@@ -62,6 +63,7 @@ export const SCHEDULED_TASKS: ScheduledTask[] = [
   chatRetentionTask,
   syncProcessorHeadTask,
   syncTypesenseTask,
+  decideReprintsTask,
 ];
 
 /**

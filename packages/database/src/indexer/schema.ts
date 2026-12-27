@@ -290,3 +290,28 @@ export const serialConfirmations = pgTable("serial_confirmation", {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * how apps/schedules' decide-reprints judged each digital 01-season objekt minted since the
+ * Reprint Series went on sale. an objekt without a row is not a reprint.
+ */
+export const reprintDecisions = pgTable(
+  "reprint_decision",
+  {
+    // joins to objekt.id
+    tokenId: varchar("token_id").primaryKey(),
+    mintedAt: timestamp("minted_at", {
+      mode: "date",
+      withTimezone: true,
+    }).notNull(),
+    isReprint: boolean("is_reprint").notNull(),
+    decidedBy: varchar("decided_by", { length: 8 })
+      .notNull()
+      .$type<"bought" | "spun" | "grid" | "unknown">(),
+    // COMO paid out with the mint
+    como: integer("como").notNull(),
+    // the objekt whose spin this one is the reward of, set only when decided by spun
+    spunTokenId: varchar("spun_token_id").unique(),
+  },
+  (t) => [index("idx_reprint_decision_minted_at").on(t.mintedAt)],
+);
