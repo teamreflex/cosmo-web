@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "effect": "catalog:",
-    "puppeteer-core": "^25.19.0"
+    "puppeteer-core": "^26.3.0"
   },
   "devDependencies": {
     "@apollo/lint": "workspace:*",

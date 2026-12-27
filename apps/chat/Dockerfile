@@ -3,7 +3,7 @@ FROM oven/bun:1.5.0-slim AS base
 FROM base AS pruner
 WORKDIR /app
 COPY . .
-RUN bun install -g turbo@2.11.15
+RUN bun install -g turbo@2.11.17
 RUN turbo prune chat --docker
 
 FROM base AS builder

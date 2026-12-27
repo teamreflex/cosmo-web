@@ -143,7 +143,8 @@ The processor reads Base only through eRPC ([`apps/erpc/README.md`](../erpc/READ
 - Calls from the batch handler go through `ctx._chain.client.call`, so they share the rate limit and the retries.
 - The processor trails the chain by about 10 seconds: Subsquid polls the head every 5, and eRPC reports a head a few seconds old.
 - apps/web's transfer feed serves only transfers older than `FEED_DELAY_SECONDS` (`apps/web/src/lib/server/public-api.server.ts`), which has to stay longer than the time `RPC_FINALITY` covers.
-- The root `patches/@subsquid%2Fevm-processor@1.30.2.patch` makes ingestion send the subscribed addresses and topic0s with `eth_getLogs`, because stock Subsquid downloads every log on the chain and filters locally.
+- The root `patches/@subsquid%2Fevm-processor@1.31.0.patch` makes ingestion send the subscribed addresses and topic0s with `eth_getLogs`, because stock Subsquid downloads every log on the chain and filters locally.
+- Subsquid's own `filterLogsOnNode` setting can't replace the patch, because it skips hot blocks and any processor that calls `addTransaction`.
 - The patch skips Subsquid's logs-bloom check on a filtered answer, which is legitimately empty for most blocks; [Empty log answers](#empty-log-answers) catches an endpoint that answers before it has the block.
 - It falls back to an unfiltered request whenever a subscription could need other logs: a log request without an address, `transactionLogs`, or `logs` on a transaction or trace request. Don't add one.
 - Don't select a receipt field (`status`, `gasUsed`, …) on transactions, which fetches every block's receipts, or set `transaction: true` on a log request, which needs full-transaction blocks.
@@ -267,7 +268,7 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 
 ## Runtime quirks
 
-- The root `patches/@subsquid%2Fhttp-client@1.9.0.patch` removes `compress: true`, which Bun's fetch reads as "gzip the request body" and RPC nodes reject with `-32700`. Re-create it when bumping the package.
+- The root `patches/@subsquid%2Fhttp-client@1.10.1.patch` removes `compress: true`, which Bun's fetch reads as "gzip the request body" and RPC nodes reject with `-32700`. Re-create it when bumping the package.
 - `@subsquid/evm-processor` is pinned to an exact version because its `eth_getLogs` patch ([RPC](#rpc)) is keyed by it. Re-cut the patch against `lib/ds-rpc/rpc.js` when bumping.
 - `squid_processor_base` is the processor's state schema. `squid_processor` holds the height Abstract stopped at and is never read.
 - `glob`, `lru-cache` and `path-scurry` are direct dependencies only to pin Bun-compatible versions; nothing imports them, so keep them when pruning.
