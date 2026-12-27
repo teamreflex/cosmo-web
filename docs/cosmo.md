@@ -188,6 +188,8 @@ A `grid` is collecting all 8 (or 4) First class objekts of a member, per season 
 The Reprint Series (RS) is MODHAUS' re-release of the digital objekts of tripleS' and ARTMS' 01 seasons, Atom01 to Ever01, on sale from 2026-12-28 00:00 KST.
 
 - COSMO marks RS objekts only inside its app: neither the metadata nor the contract tells one from an original. Apollo infers it from how each objekt was obtained, which the COMO minted with it shows.
+- Every digital First of those seasons is reprinted, but only some Doubles. MODHAUS lists them at `reprint.mod-haus.com/artms` and `/triples`, and `hasReprint()` in `@apollo/cosmo/reprints` holds a copy.
+- MODHAUS lists only the Specials a grid grants. `hasReprint()` takes every digital one.
 - Spinning an RS objekt gives an RS objekt, and a grid with any RS First in it grants an RS Special.
 - `decide-reprints` in apps/schedules decides each mint, oldest first, and stores it in `reprint_decision` ([`apps/schedules/CLAUDE.md`](../apps/schedules/CLAUDE.md#decide-reprints)).
 

@@ -4,17 +4,19 @@ import { m } from "@/i18n/messages";
 import { getObjektBackImageUrl, getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import { lazyWithPreload } from "@/lib/lazy";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
+import { hasReprint } from "@apollo/cosmo/reprints";
 import { Suspense, useState } from "react";
 import type { PropsWithChildren } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import ObjektAudio from "./objekt-audio";
 import ObjektBack from "./objekt-back";
+import ObjektReprintToggle from "./objekt-reprint-toggle";
 
 const ObjektVideo = lazyWithPreload(() => import("./objekt-video"));
 
 type Props = PropsWithChildren<{
   collection: Objekt.Collection;
-  /** a Reprint Series copy, which has a tag and an effect of its own */
+  /** whether the card starts out as its Reprint Series version, for a copy that is one */
   isReprint?: boolean;
 }>;
 
@@ -31,6 +33,11 @@ const FACE_CLIP =
  */
 export default function FlippableObjekt({ children, collection, isReprint = false }: Props) {
   const [audioPlaying, setAudioPlaying] = useState(false);
+  const [reprintOn, setReprintOn] = useState(isReprint);
+  const canReprint = hasReprint(collection);
+  // the Reprint Series version has a tag and an effect of its own
+  const showsReprint = canReprint && reprintOn;
+  const hasPlayer = collection.hasAudio && collection.frontMedia !== null;
   const { sceneRef, frontRef, backRef, svgRef, edgeRef, rotation, tilt, handlers } = useCardFlip();
 
   const frontImage = getObjektFrontImageUrl(collection, "grid");
@@ -38,7 +45,7 @@ export default function FlippableObjekt({ children, collection, isReprint = fals
   const video = !collection.hasAudio || audioPlaying ? collection.frontMedia : null;
 
   const { frontEffectRef, backEffectRef } = useObjektEffect({
-    name: isReprint ? "reprint" : null,
+    name: showsReprint ? "reprint" : null,
     frontImage: video ? null : frontImage,
     backImage,
     rotation,
@@ -95,10 +102,20 @@ export default function FlippableObjekt({ children, collection, isReprint = fals
           <div ref={frontEffectRef} className="pointer-events-none absolute inset-0" />
 
           <div className={FACE_CLIP}>
-            {collection.hasAudio && collection.frontMedia && (
-              <ObjektAudio playing={audioPlaying} onToggle={() => setAudioPlaying((p) => !p)} />
+            {(canReprint || hasPlayer) && (
+              <div className="absolute bottom-0 left-0 isolate flex h-7 items-center gap-1.5 rounded-tr-photocard bg-(--objekt-background-color) p-1 text-(--objekt-text-color) sm:h-9 sm:gap-2 sm:p-2">
+                {canReprint && (
+                  <ObjektReprintToggle
+                    isOn={reprintOn}
+                    onToggle={() => setReprintOn((isOn) => !isOn)}
+                  />
+                )}
+                {hasPlayer && (
+                  <ObjektAudio playing={audioPlaying} onToggle={() => setAudioPlaying((p) => !p)} />
+                )}
+              </div>
             )}
-            {isReprint && (
+            {showsReprint && (
               <img
                 src="/reprint-tag.png"
                 alt="RS"
