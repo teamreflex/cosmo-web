@@ -1,4 +1,3 @@
-import { Chain } from "@/chain";
 import { DatabaseIndexer } from "@/db-indexer";
 import {
   decideMints,
@@ -18,21 +17,10 @@ import {
 import { Addresses } from "@apollo/util";
 import { and, asc, between, eq, gte, inArray, max, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Data, Effect, Schedule } from "effect";
+import { Data, Effect } from "effect";
 import type { ScheduledTask } from "../task";
 
-const BATCH_SIZE = 100;
-
-/**
- * Batches per run. Each mint can need a receipt of its own, so a full run takes about half a
- * minute and leaves eRPC to the indexer for the rest.
- */
-const MAX_BATCHES = 5;
-
-/**
- * Receipts read at a time.
- */
-const RECEIPT_CONCURRENCY = 4;
+const BATCH_SIZE = 500;
 
 /**
  * How far behind the newest indexed transfer a mint has to be. By then its block can't be
@@ -45,12 +33,11 @@ const SETTLE_MS = 2 * 60 * 1000;
  * Decide the oldest undecided mints. Returns how many there were, so the caller can keep going
  * while batches are full.
  *
- * A failed receipt fails the whole batch before anything is stored, and the next run reads the
- * same mints again: skipping one would leave every later reward spun from it wrong.
+ * A mint without its COMO fails the batch before anything is stored: guessing or skipping it would
+ * leave every later reward spun from it wrong.
  */
 const decideBatch = Effect.gen(function* () {
   const db = yield* DatabaseIndexer;
-  const chain = yield* Chain;
 
   const [newest] = yield* db.select({ transfer: max(transfers.timestamp) }).from(transfers);
   const [decided] = yield* db
@@ -64,7 +51,7 @@ const decideBatch = Effect.gen(function* () {
       tokenId: transfers.tokenId,
       to: transfers.to,
       timestamp: transfers.timestamp,
-      hash: transfers.hash,
+      como: transfers.como,
       artist: collections.artist,
       season: collections.season,
       member: collections.member,
@@ -100,20 +87,11 @@ const decideBatch = Effect.gen(function* () {
   const last = mints.at(-1);
   if (first === undefined || last === undefined) return 0;
 
-  const receipts = yield* Effect.forEach(
-    new Set(mints.map((mint) => mint.hash)),
-    (hash) => chain.comoByMint(hash),
-    { concurrency: RECEIPT_CONCURRENCY },
+  const paidMints = yield* Effect.forEach(mints, ({ como, ...mint }) =>
+    como === null
+      ? Effect.fail(new MintWithoutComoError({ message: `objekt ${mint.tokenId}` }))
+      : Effect.succeed({ ...mint, como }),
   );
-  const como = new Map(receipts.flatMap((receipt) => [...receipt]));
-  const paidMints = yield* Effect.forEach(mints, (mint) => {
-    const paid = como.get(mint.tokenId);
-    return paid === undefined
-      ? Effect.fail(
-          new MintNotInReceiptError({ message: `objekt ${mint.tokenId} in ${mint.hash}` }),
-        )
-      : Effect.succeed({ ...mint, como: paid });
-  });
 
   const accounts = [...new Set(mints.map((mint) => mint.to))];
   const isReprint = sql<boolean>`coalesce(${reprintDecisions.isReprint}, false)`;
@@ -197,21 +175,19 @@ const decideBatch = Effect.gen(function* () {
 /**
  * Work out which objekts are Reprint Series from how each was obtained, and store the answer in
  * `reprint_decision`. Runs every minute, so an objekt is decided a few minutes after its mint,
- * well before the outbox drops the locks a grid is judged by. A minute without a new mint reads
- * no receipts.
+ * well before the outbox drops the locks a grid is judged by.
  */
 export const decideReprintsTask = {
   name: "decide-reprints",
   cron: "* * * * *",
   effect: Effect.repeat(decideBatch, {
     while: (count) => count === BATCH_SIZE,
-    schedule: Schedule.recurs(MAX_BATCHES - 1),
   }),
 } satisfies ScheduledTask;
 
 /**
- * The receipt of a mint's transaction doesn't mint it, so its COMO can't be told.
+ * The indexer stored the mint without its COMO, because the column didn't exist yet.
  */
-export class MintNotInReceiptError extends Data.TaggedError("MintNotInReceiptError")<{
+export class MintWithoutComoError extends Data.TaggedError("MintWithoutComoError")<{
   readonly message: string;
 }> {}

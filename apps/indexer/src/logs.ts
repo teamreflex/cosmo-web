@@ -4,7 +4,7 @@ import type { Store } from "@subsquid/typeorm-store";
 import { fatal } from "./errors";
 import type { Fields, Log, ProcessorContext } from "./processor";
 
-type LogRecord = Pick<Log, "address" | "topics" | "data" | "transactionHash" | "logIndex">;
+export type LogRecord = Pick<Log, "address" | "topics" | "data" | "transactionHash" | "logIndex">;
 
 /**
  * Whether one of the contracts logged this event, going by topic0 alone.

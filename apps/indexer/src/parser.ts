@@ -6,6 +6,7 @@ import { ENTRY_POINTS, UserOperationEvent } from "./abi/erc4337";
 import * as ABI_GRAVITY from "./abi/gravity";
 import * as ABI_OBJEKT from "./abi/objekt";
 import { decodeLog, isEvent } from "./logs";
+import { readMintComo } from "./mint-como";
 import { Transfer } from "./model";
 import { type Fields, type Log, UPGRADEABLE } from "./processor";
 
@@ -14,13 +15,14 @@ import { type Fields, type Log, UPGRADEABLE } from "./processor";
  */
 export function parseBlocks(blocks: BlockData<Fields>[]) {
   const logs = blocks.flatMap((block) => block.logs);
+  const mintComo = readMintComo(logs);
 
   return {
     // objekt transfers
     transfers: logs
       .filter((log) => isEvent(log, [Addresses.OBJEKT], ABI_OBJEKT.events.Transfer))
-      .map(parseTransferEvent)
-      .map((event) => {
+      .map((log) => {
+        const event = parseTransferEvent(log);
         return new Transfer({
           id: randomUUID(),
           from: event.from,
@@ -28,6 +30,7 @@ export function parseBlocks(blocks: BlockData<Fields>[]) {
           timestamp: new Date(event.timestamp),
           tokenId: event.tokenId,
           hash: event.hash,
+          como: mintComo.get(log) ?? null,
         });
       }),
 

@@ -1,6 +1,5 @@
 import { Config, Context, Data, Duration, Effect, Layer, Schedule, Schema } from "effect";
 import { FetchHttpClient, HttpBody, HttpClient, HttpClientResponse } from "effect/http";
-import { mintComo, Receipt } from "./receipts";
 
 /**
  * How long one call may take, retries included. eRPC moves to its next
@@ -8,15 +7,16 @@ import { mintComo, Receipt } from "./receipts";
  */
 const REQUEST_TIMEOUT = Duration.seconds(25);
 
-const Block = Schema.Struct({ timestamp: Schema.String });
-
 // a JSON-RPC response carries exactly one of result or error
-const rpcResponse = <A, I>(result: Schema.Codec<A, I>) =>
-  Schema.Union([
-    // null while no upstream has what was asked for
-    Schema.Struct({ result: Schema.NullOr(result) }),
-    Schema.Struct({ error: Schema.Struct({ code: Schema.Number, message: Schema.String }) }),
-  ]);
+const BlockResponse = Schema.Union([
+  Schema.Struct({
+    // null while no upstream has the block
+    result: Schema.NullOr(Schema.Struct({ timestamp: Schema.String })),
+  }),
+  Schema.Struct({
+    error: Schema.Struct({ code: Schema.Number, message: Schema.String }),
+  }),
+]);
 
 /**
  * The chain COSMO runs on, read through the eRPC proxy at `RPC_ENDPOINT`.
@@ -38,66 +38,56 @@ export class Chain extends Context.Service<Chain>()("app/Chain", {
     );
 
     /**
-     * Send one JSON-RPC request about a block or transaction, and fail when nothing is found.
+     * The timestamp of a block, through eth_getBlockByNumber.
      */
-    const call = Effect.fn("Chain.call")(function* <A, I>(
-      method: string,
-      params: readonly [subject: string, ...rest: boolean[]],
-      result: Schema.Codec<A, I>,
-    ) {
-      const failure = (reason: string, cause?: unknown) =>
-        new ChainRpcError({ message: `${method} ${params[0]}: ${reason}`, cause });
-
+    const blockTimestamp = Effect.fn("Chain.blockTimestamp")(function* (height: number) {
       const response = yield* client
         .post(endpoint, {
-          body: HttpBody.jsonUnsafe({ id: 1, jsonrpc: "2.0", method, params }),
+          body: HttpBody.jsonUnsafe({
+            id: 1,
+            jsonrpc: "2.0",
+            method: "eth_getBlockByNumber",
+            params: [`0x${height.toString(16)}`, false],
+          }),
         })
         .pipe(
-          Effect.andThen(HttpClientResponse.schemaBodyJson(rpcResponse(result))),
+          Effect.andThen(HttpClientResponse.schemaBodyJson(BlockResponse)),
           Effect.timeoutOrElse({
             duration: REQUEST_TIMEOUT,
-            orElse: () => Effect.fail(failure("timed out")),
+            orElse: () => Effect.fail(new ChainRpcError({ description: "timed out" })),
           }),
           Effect.catchTags({
-            SchemaError: (cause) => Effect.fail(failure("bad response", cause)),
+            SchemaError: (cause) =>
+              Effect.fail(new ChainRpcError({ description: "bad response", cause })),
             HttpClientError: (cause) =>
               Effect.fail(
-                failure(
-                  cause.response === undefined
-                    ? cause.reason._tag
-                    : `HTTP ${cause.response.status}`,
+                new ChainRpcError({
+                  description:
+                    cause.response === undefined
+                      ? cause.reason._tag
+                      : `HTTP ${cause.response.status}`,
                   cause,
-                ),
+                }),
               ),
           }),
         );
 
       if ("error" in response) {
-        return yield* failure(`RPC error ${response.error.code}: ${response.error.message}`);
+        return yield* new ChainRpcError({
+          description: `RPC error ${response.error.code}: ${response.error.message}`,
+        });
       }
       if (response.result === null) {
-        return yield* failure("not found");
+        return yield* new ChainRpcError({
+          description: `block ${height} not found`,
+        });
       }
-      return response.result;
-    });
 
-    /**
-     * The timestamp of a block.
-     */
-    const blockTimestamp = Effect.fn("Chain.blockTimestamp")(function* (height: number) {
-      const block = yield* call("eth_getBlockByNumber", [`0x${height.toString(16)}`, false], Block);
       // block timestamps are hex-encoded unix seconds
-      return new Date(parseInt(block.timestamp, 16) * 1000);
+      return new Date(parseInt(response.result.timestamp, 16) * 1000);
     });
 
-    /**
-     * The COMO paid out with each objekt a transaction minted, by token id.
-     */
-    const comoByMint = Effect.fn("Chain.comoByMint")(function* (hash: string) {
-      return mintComo(yield* call("eth_getTransactionReceipt", [hash], Receipt));
-    });
-
-    return { blockTimestamp, comoByMint };
+    return { blockTimestamp };
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(FetchHttpClient.layer));
@@ -108,6 +98,6 @@ export class Chain extends Context.Service<Chain>()("app/Chain", {
  * retries, or answered with an error or a body that isn't the result.
  */
 export class ChainRpcError extends Data.TaggedError("ChainRpcError")<{
-  readonly message: string;
+  readonly description: string;
   readonly cause?: unknown;
 }> {}
