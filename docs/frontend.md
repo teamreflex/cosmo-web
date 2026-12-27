@@ -25,7 +25,7 @@ The chips in a card's corners, and the sheet the top-left one unfolds into, live
 
 COSMO's own card effect for the Reprint Series, the star lift, drawn with WebGL over the flippable card (`components/objekt/objekt-flippable.tsx`). The shader and its motion live in `lib/client/objekt-effects/`.
 
-- `isReprint` on `FlippableObjekt` gives a card the reprint effect and the RS tag. Nothing passes it, because no stored field says which objekts are reprints.
+- `isReprint` on `FlippableObjekt` gives a card the reprint effect and the RS tag. Nothing passes it: the web app doesn't read `reprint_decision`, which says which objekts are ([cosmo.md](cosmo.md#reprint-series)).
 - An effect is for one card on show. Each card needs a WebGL context, and browsers allow a page only a handful, so grids can't use it.
 - The canvas draws past the card, so a face never clips itself: its contents sit in `FACE_CLIP` wrappers with the canvas between the photo and what is printed over it. What surrounds the card in a scroll container clips its x overflow, or the canvas makes it scroll sideways on a phone.
 - The shader has two versions. The full one redraws the photo, which it can only read from a host that sends CORS headers. `OVERLAY` is see-through, for a video, a back drawn by `ObjektBack`, or a photo that failed to load.
