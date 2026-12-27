@@ -1,4 +1,6 @@
+import { createShakeTracker } from "@/lib/universal/snow-gestures";
 import { animate, useMotionValue, useReducedMotion } from "motion/react";
+import type { MotionValue } from "motion/react";
 import { useCallback, useEffect, useRef } from "react";
 import type { DragEvent, KeyboardEvent, PointerEvent, RefObject } from "react";
 
@@ -24,6 +26,8 @@ type Drag = {
   lastX: number;
   lastTime: number;
   velocityX: number;
+  countSwings: ReturnType<typeof createShakeTracker>;
+  isShaking: boolean;
 };
 
 type CardFlip = {
@@ -32,6 +36,9 @@ type CardFlip = {
   backRef: RefObject<HTMLDivElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
   edgeRef: RefObject<SVGPathElement | null>;
+  /** Degrees turned, unbounded: every 180 shows the other face. */
+  rotation: MotionValue<number>;
+  tilt: MotionValue<number>;
   handlers: {
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
     onPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
@@ -49,8 +56,10 @@ type CardFlip = {
  *
  * The transform is written straight to the DOM rather than through React,
  * because it changes every frame while the card is moving.
+ *
+ * `onSwing` hears how many quick swings in a row a back-and-forth drag has made.
  */
-export function useCardFlip(): CardFlip {
+export function useCardFlip(onSwing: (swings: number) => void): CardFlip {
   const rotation = useMotionValue(0);
   const tilt = useMotionValue(0);
   const reducedMotion = useReducedMotion();
@@ -177,6 +186,8 @@ export function useCardFlip(): CardFlip {
         lastX: event.clientX,
         lastTime: event.timeStamp,
         velocityX: 0,
+        countSwings: createShakeTracker(),
+        isShaking: false,
       };
       scene.setPointerCapture(event.pointerId);
     },
@@ -199,6 +210,9 @@ export function useCardFlip(): CardFlip {
       const { width, height } = sizeRef.current;
       rotation.set(getDragRotation(drag.startRotation, translationX, width));
       tilt.set(getDragTilt(drag.startTilt, translationY, height));
+      const swings = drag.countSwings(translationX / width, event.timeStamp);
+      if (swings > 0) onSwing(swings);
+      if (swings >= 3) drag.isShaking = true;
 
       const elapsed = event.timeStamp - drag.lastTime;
       if (elapsed > 0) {
@@ -207,7 +221,7 @@ export function useCardFlip(): CardFlip {
       drag.lastX = event.clientX;
       drag.lastTime = event.timeStamp;
     },
-    [rotation, tilt],
+    [rotation, tilt, onSwing],
   );
 
   /**
@@ -227,6 +241,12 @@ export function useCardFlip(): CardFlip {
 
       if (!drag.moved) {
         settle(released ? getTappedFace(rotation.get()) : Math.round(rotation.get() / 180));
+        return;
+      }
+
+      // wherever a shake lets go, it wasn't turning the card over
+      if (drag.isShaking) {
+        settle(Math.round(drag.startRotation / 180));
         return;
       }
 
@@ -273,6 +293,8 @@ export function useCardFlip(): CardFlip {
     backRef,
     svgRef,
     edgeRef,
+    rotation,
+    tilt,
     handlers: {
       onPointerDown,
       onPointerMove,

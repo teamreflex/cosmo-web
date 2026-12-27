@@ -1,5 +1,7 @@
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useCrystalSnow } from "@/hooks/use-crystal-snow";
 import type { MetadataDialogTarget } from "@/hooks/use-metadata-dialog";
+import { preloadObjektEffect } from "@/hooks/use-objekt-effect";
 import { lazyWithPreload } from "@/lib/lazy";
 import { objektQuery } from "@/lib/queries/objekt-queries";
 import { IconLoader2 } from "@tabler/icons-react";
@@ -71,4 +73,7 @@ function Content(props: ComponentProps<typeof MetadataContent>) {
 }
 
 // starts downloading the content, for a pointer reaching something that opens the sheet
-MetadataSheet.preload = MetadataContent.preload;
+MetadataSheet.preload = () => {
+  MetadataContent.preload();
+  if (useCrystalSnow.getState().isOn) preloadObjektEffect("snow");
+};
