@@ -2080,6 +2080,7 @@
   "progress_hide_complete": "완료한 시즌 숨기기",
   "progress_season_total": "시즌 합계",
   "progress_not_released": "미출시",
+  "progress_has_reprint": "Reprint Series 버전 있음",
   "progress_bonus_title": "보유한 획득 불가 오브젝트",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "그리드",

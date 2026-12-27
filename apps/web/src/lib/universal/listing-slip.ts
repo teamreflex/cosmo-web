@@ -40,6 +40,8 @@ export type SlipChip =
       attributes: ObjektAttributes;
       collection: Objekt.Collection | null;
       serial: number | null;
+      /** every copy it stands for is a Reprint Series one */
+      isReprint: boolean;
       copies: number;
     }
   | { kind: "artist"; key: string; artist: string }
@@ -80,6 +82,7 @@ type CollectionShown = {
   attributes: ObjektAttributes;
   collection: Objekt.Collection | null;
   serial: number | null;
+  isReprint: boolean;
 };
 
 /**
@@ -105,7 +108,9 @@ export function collectionChips(
     const seen = bySlug.get(each.attributes.slug);
     bySlug.set(
       each.attributes.slug,
-      seen === undefined ? { ...each, copies: 1 } : { ...seen, copies: seen.copies + 1 },
+      seen === undefined
+        ? { ...each, copies: 1 }
+        : { ...seen, isReprint: seen.isReprint && each.isReprint, copies: seen.copies + 1 },
     );
   }
   const distinct = [...bySlug.values()].map((each, index): SlipChip => ({
@@ -191,6 +196,7 @@ function wantLines(key: string, want: ListingFeedWant, mode: SlipMode): SlipLine
               attributes: want.objekt,
               collection: want.collection,
               serial: null,
+              isReprint: false,
             },
           ],
           mode,
@@ -206,6 +212,7 @@ function wantLines(key: string, want: ListingFeedWant, mode: SlipMode): SlipLine
             attributes,
             collection,
             serial: null,
+            isReprint: false,
           })),
           mode,
           true,

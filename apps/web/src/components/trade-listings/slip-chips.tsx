@@ -1,3 +1,4 @@
+import { ObjektReprintTag } from "@/components/objekt/common";
 import { useArtists } from "@/hooks/use-artists";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
@@ -87,12 +88,14 @@ export function SlipChipItem({
           attributes={chip.attributes}
           collection={chip.collection}
           serial={chip.serial}
+          isReprint={chip.isReprint}
         />
       ) : (
         <CollectionChip
           attributes={chip.attributes}
           collection={chip.collection}
           serial={chip.serial}
+          isReprint={chip.isReprint}
           copies={chip.copies}
         />
       );
@@ -141,16 +144,18 @@ function CollectionCard({
   attributes,
   collection,
   serial,
+  isReprint,
 }: {
   attributes: ObjektAttributes;
   collection: Objekt.Collection | null;
   serial: number | null;
+  isReprint: boolean;
 }) {
   const name = chipObjektName(collection, attributes);
   return (
     <li
       title={serial === null ? name : `${name} ${formatSerial(serial)}`}
-      className="flex w-11 flex-col items-center gap-1.5"
+      className="relative flex w-11 flex-col items-center gap-1.5"
     >
       {collection === null ? (
         <span className="h-17 w-11 rounded-[3px] bg-muted" />
@@ -165,6 +170,7 @@ function CollectionCard({
           className="h-17 w-11 rounded-[3px] bg-muted object-cover object-top"
         />
       )}
+      {isReprint && <ObjektReprintTag className="absolute top-0.5 left-0.5 w-5" />}
       <span className="font-mono text-xxs leading-none text-muted-foreground tabular-nums">
         {serial === null ? collectionNumber(collection, attributes) : formatSerial(serial)}
       </span>
@@ -180,11 +186,13 @@ function CollectionChip({
   attributes,
   collection,
   serial,
+  isReprint,
   copies,
 }: {
   attributes: ObjektAttributes;
   collection: Objekt.Collection | null;
   serial: number | null;
+  isReprint: boolean;
   copies: number;
 }) {
   const { getMember } = useArtists();
@@ -197,6 +205,8 @@ function CollectionChip({
       // a long name gives way on a line kept from wrapping, down to its picture and a letter or two
       className={cn("min-w-10 shrink", member !== undefined && memberTint)}
     >
+      {/* first, because a long name is cut short */}
+      {isReprint && <ObjektReprintTag className="me-1 inline-block w-5 shrink-0" />}
       {chipObjektName(collection, attributes)}
       {serial !== null && (
         <span className="ms-1.5 font-mono text-muted-foreground tabular-nums">

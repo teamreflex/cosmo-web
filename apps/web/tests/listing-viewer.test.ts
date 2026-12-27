@@ -698,6 +698,7 @@ describe("the objekt a refused offer names", () => {
   const item = (tokenId: number, serial: number | null): ListingFeedItem => ({
     tokenId,
     serial,
+    isReprint: false,
     attributes: attributes("atom02-heejin-101z"),
     collection: null,
   });

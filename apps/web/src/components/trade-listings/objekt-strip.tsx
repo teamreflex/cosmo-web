@@ -3,6 +3,7 @@ import { objektName } from "@/lib/client/trade-listings";
 import type { ListingFeedItem } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
 import { formatSerial } from "@apollo/util";
+import { ObjektReprintTag } from "../objekt/common";
 
 type Props = {
   items: ListingFeedItem[];
@@ -30,7 +31,7 @@ export default function ObjektStrip({ items, captions = false, dimmed = null }: 
         >
           <span
             className={cn(
-              "block aspect-photocard shrink-0 overflow-hidden rounded-[3px] bg-muted",
+              "relative block aspect-photocard shrink-0 overflow-hidden rounded-[3px] bg-muted",
               captions && "w-10",
             )}
           >
@@ -45,6 +46,9 @@ export default function ObjektStrip({ items, captions = false, dimmed = null }: 
                 className="w-full"
               />
             )}
+            {item.isReprint && !captions && (
+              <ObjektReprintTag className="absolute top-0.5 left-0.5 w-5" />
+            )}
           </span>
           {captions && (
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -52,8 +56,9 @@ export default function ObjektStrip({ items, captions = false, dimmed = null }: 
                 {objektName(item.collection, item.attributes)}
               </span>
               {item.serial !== null && (
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground tabular-nums">
                   {formatSerial(item.serial)}
+                  {item.isReprint && <ObjektReprintTag className="w-5 shrink-0" />}
                 </span>
               )}
             </span>

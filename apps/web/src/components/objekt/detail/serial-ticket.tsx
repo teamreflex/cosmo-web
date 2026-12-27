@@ -17,7 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { ObjektRibbon } from "../common";
+import { ObjektReprintTag, ObjektRibbon } from "../common";
 import StatusPill from "./status-pill";
 
 type Props = {
@@ -104,7 +104,7 @@ export default function SerialTicket({ collection, token, authenticated }: Props
 
       {/* status pills */}
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
-        {token.isReprint && <StatusPill tone="fg">RS</StatusPill>}
+        {token.isReprint && <ObjektReprintTag className="w-7 shrink-0" />}
         {isTradable && <StatusPill tone="accent">{m.common_tradable()}</StatusPill>}
         {isPinned && <StatusPill tone="accent">{m.objekt_overlay_pinned()}</StatusPill>}
         {isLocked && <StatusPill tone="muted">{m.common_locked()}</StatusPill>}

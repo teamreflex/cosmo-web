@@ -2080,6 +2080,7 @@
   "progress_hide_complete": "達成済みシーズンを非表示",
   "progress_season_total": "シーズン合計",
   "progress_not_released": "未リリース",
+  "progress_has_reprint": "Reprint Series版あり",
   "progress_bonus_title": "所持している入手不可Objekt",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "グリッド",

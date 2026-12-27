@@ -26,6 +26,7 @@ import { ErrorBoundary } from "react-error-boundary";
 import { toast } from "sonner";
 import ConfirmActionDialog from "../confirm-action-dialog";
 import { bold } from "../notifications/row-utils";
+import { ObjektReprintTag } from "../objekt/common";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
@@ -202,8 +203,9 @@ function SubstituteCopies({
               <RadioGroupItem value={copy.tokenId} />
               <ObjektThumbnail collection={item.collection} className="w-6" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-mono text-sm font-medium tabular-nums">
+                <span className="flex items-center gap-1.5 font-mono text-sm font-medium tabular-nums">
                   {copy.serial === null ? itemLabel(item) : formatSerial(copy.serial)}
+                  {copy.isReprint && <ObjektReprintTag className="w-6 shrink-0" />}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   <ParaglideMessage

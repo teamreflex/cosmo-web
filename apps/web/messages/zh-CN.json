@@ -2082,6 +2082,7 @@
   "progress_hide_complete": "隐藏已完成的季度",
   "progress_season_total": "季度合计",
   "progress_not_released": "未发行",
+  "progress_has_reprint": "有 Reprint Series 版本",
   "progress_bonus_title": "持有的无法获得 Objekt",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "网格",

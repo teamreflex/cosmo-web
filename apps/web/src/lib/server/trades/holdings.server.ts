@@ -24,6 +24,7 @@ import type { RangeMatchCounts } from "../../universal/trade-listings";
 import { db, type DbOrTx } from "../db";
 import { indexer } from "../db/indexer";
 import { withRange, withWantMatch } from "../objekts/filters.server";
+import { isReprint } from "../objekts/reprints.server";
 
 /**
  * A token as the indexer has it, whoever owns it, or missing when the
@@ -36,6 +37,7 @@ export type TokenState =
       tokenId: number;
       attributes: ObjektAttributes;
       serial: number;
+      isReprint: boolean;
       owner: string;
       transferable: boolean;
     };
@@ -66,6 +68,7 @@ export function toTokenStates(
     id: string;
     owner: string;
     serial: number;
+    isReprint: boolean;
     transferable: boolean;
     attributes: ObjektAttributes;
   }[],
@@ -92,6 +95,7 @@ export async function readIndexerTokens(
       id: objekts.id,
       owner: objekts.owner,
       serial: objekts.serial,
+      isReprint: isReprint(objekts.id),
       transferable: objekts.transferable,
       attributes: indexedAttributeColumns,
     })

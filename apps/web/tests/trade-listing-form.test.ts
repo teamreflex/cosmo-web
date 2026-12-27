@@ -51,6 +51,7 @@ const listing = {
     {
       tokenId: 4021,
       serial: 217,
+      isReprint: false,
       attributes: attributes("atom02-heejin-201z", "HeeJin"),
       collection: null,
       availability: { kind: "free" },
@@ -58,6 +59,7 @@ const listing = {
     {
       tokenId: 3990,
       serial: 41,
+      isReprint: false,
       attributes: attributes("atom02-heejin-202z", "HeeJin"),
       collection: null,
       availability: { kind: "traded", at: new Date(0) },
@@ -201,6 +203,7 @@ describe("composer prefill (CMP-04)", () => {
         {
           tokenId: 4022,
           serial: 9,
+          isReprint: false,
           attributes: attributes("atom02-heejin-203z", "HeeJin"),
           collection: null,
           availability: { kind: "traded" as const, at: new Date(0) },

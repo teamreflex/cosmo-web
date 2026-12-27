@@ -88,6 +88,7 @@ function substituteView(
   return {
     tokenId: item.substituteTokenId,
     serial: token?.kind === "found" ? token.serial : null,
+    isReprint: token?.kind === "found" && token.isReprint,
     from: substituteSource(item.substituteFrom, addresses[item.sender], known),
   };
 }
@@ -377,6 +378,7 @@ export async function readTradeView(
       tokenId: item.tokenId,
       slug: item.slug,
       serial: token?.kind === "found" ? token.serial : null,
+      isReprint: token?.kind === "found" && token.isReprint,
       collection: item.slug === null ? null : (indexed.collections.get(item.slug) ?? null),
     };
   };

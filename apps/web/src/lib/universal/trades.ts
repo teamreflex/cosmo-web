@@ -40,6 +40,7 @@ export type TradeNamedItem = {
   tokenId: number | null;
   slug: string | null;
   serial: number | null;
+  isReprint: boolean;
   collection: Objekt.Collection | null;
 };
 
@@ -84,6 +85,7 @@ export function substituteSource(
 export type TradeSubstitute = {
   tokenId: number;
   serial: number | null;
+  isReprint: boolean;
   from: SubstituteSource;
 };
 

@@ -155,6 +155,7 @@ export function takesAmount(listing: { payment: Pick<ListingPayment, "mode"> | n
 export function namedItem(item: {
   tokenId: number;
   serial: number | null;
+  isReprint: boolean;
   collection: Objekt.Collection | null;
   attributes: Pick<ObjektAttributes, "slug">;
 }): TradeNamedItem {
@@ -162,6 +163,7 @@ export function namedItem(item: {
     tokenId: item.tokenId,
     slug: item.attributes.slug,
     serial: item.serial,
+    isReprint: item.isReprint,
     collection: item.collection,
   };
 }
@@ -412,6 +414,8 @@ export function rangeMember(ranges: readonly RangeFilter[]): string | null {
 export type ComposerShown = {
   name: string;
   serial: number | null;
+  /** undefined for a collection, or a copy nobody looked up */
+  isReprint?: boolean;
   collection: Objekt.Collection | null;
 };
 
@@ -437,6 +441,7 @@ export function listingComposerDisplay(listing: TradeListing): ComposerDisplay {
         {
           name: objektName(item.collection, item.attributes),
           serial: item.serial,
+          isReprint: item.isReprint,
           collection: item.collection,
         },
       ]),
@@ -751,6 +756,7 @@ export function listingPick({ collection, objekt: token }: Objekt.Objekt): Listi
   return {
     tokenId: token.tokenId,
     serial: token.serial,
+    isReprint: token.isReprint ?? false,
     attributes: {
       slug: collection.slug,
       artist: collection.artist,
@@ -771,6 +777,7 @@ export function pickShown(pick: ListingPick): ComposerShown & { tokenId: number 
     tokenId: pick.tokenId,
     name: objektName(pick.collection, pick.attributes),
     serial: pick.serial,
+    isReprint: pick.isReprint,
     collection: pick.collection,
   };
 }

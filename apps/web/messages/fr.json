@@ -2125,6 +2125,7 @@
   "progress_hide_complete": "Masquer les saisons complétées",
   "progress_season_total": "Total de la saison",
   "progress_not_released": "Non sorti",
+  "progress_has_reprint": "Existe en version Reprint Series",
   "progress_bonus_title": "Objekts inobtenables possédés",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "Grid",

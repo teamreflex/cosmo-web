@@ -1,3 +1,4 @@
+import { ObjektReprintTag } from "@/components/objekt/common";
 import { useInvalidateListing } from "@/hooks/use-invalidate-listing";
 import type { ConfirmSnapshot, PickerRow } from "@/hooks/use-listing-picks";
 import { m } from "@/i18n/messages";
@@ -64,6 +65,7 @@ type Shown = {
   tokenId: number;
   name: string;
   serial: number | null;
+  isReprint?: boolean;
   collection: Objekt.Collection | null;
 };
 
@@ -167,6 +169,7 @@ export default function ConfirmTradeDialog({
             tokenId: item.tokenId,
             name: objektName(item.collection, item.attributes),
             serial: item.serial,
+            isReprint: item.isReprint,
             collection: item.collection,
           },
         ]
@@ -585,7 +588,8 @@ function Group({ head, tokens }: { head?: ReactNode; tokens: Shown[] }) {
             </span>
             <span className="truncate text-sm font-medium">{token.name}</span>
             {token.serial !== null && (
-              <span className="font-mono text-xs tabular-nums sm:text-sm">
+              <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums sm:text-sm">
+                {token.isReprint && <ObjektReprintTag className="w-6 shrink-0" />}
                 {formatSerial(token.serial)}
               </span>
             )}

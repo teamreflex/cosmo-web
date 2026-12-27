@@ -161,6 +161,7 @@ function CounterSkeleton() {
 type Named = {
   tokenId: number;
   serial: number | null;
+  isReprint: boolean;
   collection: Objekt.Collection | null;
   attributes: ObjektAttributes;
 };

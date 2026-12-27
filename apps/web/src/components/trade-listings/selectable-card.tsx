@@ -1,4 +1,4 @@
-import { ObjektCardFace } from "@/components/objekt/common";
+import { ObjektCardFace, ObjektReprintTag } from "@/components/objekt/common";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { cn } from "@/lib/utils";
 import { formatSerial } from "@apollo/util";
@@ -7,6 +7,7 @@ import { IconCheck } from "@tabler/icons-react";
 type Props = {
   collection: Objekt.Collection;
   serial: number | undefined;
+  isReprint?: boolean;
   picked: boolean;
   /** why it can't be picked, as its pill names it */
   blocked: string | null;
@@ -29,6 +30,7 @@ type Props = {
 export default function SelectableCard({
   collection,
   serial,
+  isReprint = false,
   picked,
   blocked,
   full,
@@ -70,6 +72,15 @@ export default function SelectableCard({
             unpickable ? "opacity-40" : !picked && faded && "opacity-60",
           )}
         />
+
+        {isReprint && (
+          <ObjektReprintTag
+            className={cn(
+              "absolute left-[4cqw]",
+              picked ? "top-[calc(4cqw+1.5rem)]" : "top-[4cqw]",
+            )}
+          />
+        )}
 
         {picked && (
           <span className="absolute top-[4cqw] left-[4cqw] grid size-5 place-items-center rounded-full bg-foreground text-background">

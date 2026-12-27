@@ -147,6 +147,7 @@ export async function readCounterContext(userId: string, tradeId: string): Promi
             {
               tokenId,
               serial: state.serial,
+              isReprint: state.isReprint,
               attributes: state.attributes,
               collection,
             },

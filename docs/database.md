@@ -121,13 +121,25 @@ A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-group
 - The serial sort walks `idx_objekt_owner_serial` for the page's ids and joins their rows, because that index doesn't hold every column.
 - With `copies` in an index, the triggers' `copies` updates are never heap-only: each writes an entry to both of the table's indexes, about twice the WAL of a heap-only update, a cost taken for those reads.
 - `collection_owner` can't tell which copies are transferable, so under that filter the count, the ranking and the grouped page count the owner's objekts instead.
-- Which copies are reprints is looked up in `reprint_decision` by token id once a page's copies are known (`fetchReprintIds()` in `reprints.server.ts`), never joined into the page's query. It asks only about copies received since the Reprint Series went on sale.
-- Pins get the same lookup outside their day-long cache, because an objekt can be pinned before `decide-reprints` has judged it.
 - The spin account lists only the last month of objekts it received, and has no count, grouped page or [search](search.md#profile-search).
 - `collection_owner` has no rows for spin, so its ranking counts that month's objekts.
 - Spin fetches a page's copies in a second pass over its month, never one collection at a time, because it holds thousands of old copies of a collection and a probe by collection reads them all.
 - A sort by a collection column keeps each collection's copies together, which is what lets a page be cut from a running sum of copies. A sort that interleaves collections belongs on the index walk, with an owner index that leads with its key.
 - Time a change to these queries on a large account under both plan modes ([Benchmarking queries](#benchmarking-queries)).
+
+## Reprints
+
+`reprint_decision` says which copies are Reprint Series ones ([how it decides](cosmo.md#reprint-series)). `lib/server/objekts/reprints.server.ts` in apps/web is the only code that reads it, one of two ways:
+
+| Reader                                  | For                                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `fetchReprintIds()`, `readReprintIds()` | the copies a page over an owner's objekts returned, once they are known |
+| `isReprint()`, as a column              | a query that already names its tokens, such as a listing's or a trade's |
+
+- Never join the table into a query over an owner's objekts: on a large account that added about 10 ms to a page of stacks.
+- `isReprint()` is a scalar subquery, not an `exists`, because Postgres may answer an `exists` by hashing the whole table. That took the read behind a listing's candidates from 5 ms to 64 ms.
+- Only copies received since `REPRINT_START` (`@apollo/cosmo/reprints`) can be reprints, which leaves out nearly all of a large account's.
+- Pins are looked up outside their day-long cache, because an objekt can be pinned before `decide-reprints` has judged it.
 
 ## Schema conventions (web DB)
 

@@ -97,16 +97,17 @@ export function firstRefusal(
 }
 
 /**
- * A token's ownership with its serial, once the indexer knows it.
+ * A token's ownership with its serial and whether it is a Reprint Series copy, once the indexer
+ * knows it.
  */
 export type SerialOwnership =
   | Extract<TokenOwnership, { kind: "missing" }>
-  | (Extract<TokenOwnership, { kind: "found" }> & { serial: number });
+  | (Extract<TokenOwnership, { kind: "found" }> & { serial: number; isReprint: boolean });
 
 /**
  * The copy an offer would trade for one collection.
  */
-export type SerialPick = { tokenId: number; serial: number };
+export type SerialPick = { tokenId: number; serial: number; isReprint: boolean };
 
 /**
  * The copy of each collection an offer would take from one address: the
@@ -129,7 +130,7 @@ export function pickSerials(
       (named.get(slug) ?? []).flatMap((tokenId): SerialPick[] => {
         const state = states.get(tokenId);
         return state?.kind === "found" && tokenRefusal(state, address, flags) === null
-          ? [{ tokenId, serial: state.serial }]
+          ? [{ tokenId, serial: state.serial, isReprint: state.isReprint }]
           : [];
       })[0] ??
         candidates.get(slug)?.[0] ??

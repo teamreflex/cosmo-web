@@ -28,6 +28,7 @@ const item = (tokenId: number, member: string, number: string) =>
   ({
     tokenId,
     serial: tokenId,
+    isReprint: false,
     attributes: attributes(member, number),
     collection: null,
   }) satisfies ListingFeedItem;
@@ -82,6 +83,16 @@ describe("collectionChips", () => {
       { kind: "collection", copies: 1, serial: null },
       { kind: "more", count: 1 },
     ]);
+  });
+
+  test("a folded chip is a reprint only when every copy is", () => {
+    const reprint = { ...item(1, "KimLip", "102Z"), isReprint: true };
+    expect(
+      collectionChips("items", [reprint, { ...reprint, tokenId: 2 }], "compact"),
+    ).toMatchObject([{ copies: 2, isReprint: true }]);
+    expect(collectionChips("items", [reprint, item(2, "KimLip", "102Z")], "compact")).toMatchObject(
+      [{ copies: 2, isReprint: false }],
+    );
   });
 
   test("a lone token keeps its serial on a compact line", () => {

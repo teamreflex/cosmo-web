@@ -320,6 +320,7 @@ export function tradePayment(
 export type ListingFeedItem = {
   tokenId: number;
   serial: number | null;
+  isReprint: boolean;
   attributes: ObjektAttributes;
   collection: Objekt.Collection | null;
 };
@@ -621,6 +622,7 @@ export type WantMatch = { ranges: RangeFilter[]; slugs: string[] };
 export type ListingPick = {
   tokenId: number;
   serial: number;
+  isReprint: boolean;
   attributes: ObjektAttributes;
   collection: Objekt.Collection;
 };
