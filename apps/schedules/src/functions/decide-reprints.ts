@@ -65,11 +65,11 @@ const decideBatch = Effect.gen(function* () {
       to: transfers.to,
       timestamp: transfers.timestamp,
       hash: transfers.hash,
-      slug: collections.slug,
       artist: collections.artist,
       season: collections.season,
       member: collections.member,
       class: collections.class,
+      collectionNo: collections.collectionNo,
     })
     .from(transfers)
     .innerJoin(collections, eq(collections.id, transfers.collectionId))

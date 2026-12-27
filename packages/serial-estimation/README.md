@@ -2,7 +2,7 @@
 
 Estimates the serials of objekts minted after `SERIAL_CUTOFF`, when COSMO's metadata stopped carrying them. The model (digital counters, reserved ranges, coupon sets, claim blocks) and who writes serials are in [`docs/cosmo.md`](../../docs/cosmo.md#serials).
 
-`src/` is pure functions with no I/O. apps/indexer calls them as it inserts objekts, and apps/schedules calls them in `recompute-serials` and `apply-serial-confirmations`. `decide-reprints` there uses only `collectionKind()`, to tell a redeemed coupon from a purchase.
+`src/` is pure functions with no I/O. apps/indexer calls them as it inserts objekts, and apps/schedules calls them in `recompute-serials` and `apply-serial-confirmations`.
 
 ## Contract
 
