@@ -152,10 +152,12 @@ class EffectRenderer {
    */
   async loadPhoto(src: string, cardWidth: number): Promise<Photo | null> {
     const width = Math.round(cardWidth * getPixelRatio());
-    // the browser may have cached a copy without CORS headers for the card, which a new URL skips
-    const image = await fetchImage(src, width)
-      .catch(() => fetchImage(`${src}?cors`, width))
-      .catch(() => null);
+    /**
+     * A URL of its own, because the page also shows the image without asking for CORS. The CDN varies
+     * its answer on that, so under one URL the two would keep replacing each other in the browser's
+     * cache, and every use would download the image again.
+     */
+    const image = await fetchImage(`${src}?cors`, width).catch(() => null);
     if (!image) return null;
 
     const gl = this.#gl;
