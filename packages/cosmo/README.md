@@ -2,16 +2,16 @@
 
 Typed client for COSMO's private APIs at `api.cosmo.fans` and the webshop at `shop.cosmo.fans`. Each endpoint is an Effect that validates the response against a `Schema`. Rules for changing the package are in [`CLAUDE.md`](CLAUDE.md).
 
-| Entry                    | Contents                                                                   |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `@apollo/cosmo/server/*` | One Effect per endpoint, grouped by area (`artists`, `gravity`, `user`, …) |
-| `@apollo/cosmo/schema/*` | Response `Schema`s, the source of truth for response shapes                |
-| `@apollo/cosmo/types/*`  | Public types derived from the schemas, plus a few hand-written helpers     |
-| `@apollo/cosmo/runtime`  | `runCosmo(effect, signal?)` for callers without an Effect runtime          |
-| `@apollo/cosmo/errors`   | `CosmoApiError` and `CosmoDecodeError`                                     |
-| `@apollo/cosmo/bands`    | Hardcoded band image URLs per artist and class                             |
-| `@apollo/cosmo/reprints` | `hasReprint()`: which collections have a Reprint Series version            |
-| `@apollo/cosmo/search`   | Member, unit and class aliases for objekt search, and `seasonShortCode()`  |
+| Entry                    | Contents                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `@apollo/cosmo/server/*` | One Effect per endpoint, grouped by area (`artists`, `gravity`, `user`, …)                                 |
+| `@apollo/cosmo/schema/*` | Response `Schema`s, the source of truth for response shapes                                                |
+| `@apollo/cosmo/types/*`  | Public types derived from the schemas, plus a few hand-written helpers                                     |
+| `@apollo/cosmo/runtime`  | `runCosmo(effect, signal?)` for callers without an Effect runtime                                          |
+| `@apollo/cosmo/errors`   | `CosmoApiError` and `CosmoDecodeError`                                                                     |
+| `@apollo/cosmo/bands`    | Hardcoded band image URLs per artist and class                                                             |
+| `@apollo/cosmo/reprints` | `hasReprint()`: which collections have a Reprint Series version, and `REPRINT_START`, when it went on sale |
+| `@apollo/cosmo/search`   | Member, unit and class aliases for objekt search, and `seasonShortCode()`                                  |
 
 `apps/web` and `apps/indexer` run the Effects through `runCosmo`. `apps/schedules` yields them inside its own runtime. `packages/trades` and `packages/database` import only from `types/*`.
 

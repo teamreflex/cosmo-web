@@ -189,18 +189,18 @@ The Reprint Series (RS) is MODHAUS' re-release of the digital objekts of tripleS
 
 - COSMO marks RS objekts only inside its app: neither the metadata nor the contract tells one from an original. Apollo infers it from how each objekt was obtained, which the COMO minted with it shows.
 - Every digital First of those seasons is reprinted, but only some Doubles. MODHAUS lists them at `reprint.mod-haus.com/artms` and `/triples`, and `hasReprint()` in `@apollo/cosmo/reprints` holds a copy.
-- MODHAUS lists only the Specials a grid grants. `hasReprint()` takes every digital one.
+- Of the Specials, only the ones a [grid](#grids) grants are reprinted, and spins mint no others.
 - Spinning an RS objekt gives an RS objekt, and a grid with any RS First in it grants an RS Special.
 - `decide-reprints` in apps/schedules decides each mint, oldest first, and stores it in `reprint_decision` ([`apps/schedules/CLAUDE.md`](../apps/schedules/CLAUDE.md#decide-reprints)).
 
-| COMO | Class                | `decided_by` | RS when                                                  |
-| ---- | -------------------- | ------------ | -------------------------------------------------------- |
-| some | First                | `bought`     | always                                                   |
-| some | Double in the lineup | `bought`     | always                                                   |
-| some | Special              | `grid`       | any First locked for the grid is; `unknown` with no lock |
-| some | any other            | `unknown`    | never                                                    |
-| none | Double               | `unknown`    | never, because spins never mint one                      |
-| none | any other            | `spun`       | the spun objekt is; `unknown` with no spin               |
+| COMO | Class                 | `decided_by` | RS when                                                  |
+| ---- | --------------------- | ------------ | -------------------------------------------------------- |
+| some | First                 | `bought`     | always                                                   |
+| some | Double in the lineup  | `bought`     | always                                                   |
+| some | Special a grid grants | `grid`       | any First locked for the grid is; `unknown` with no lock |
+| some | any other             | `unknown`    | never                                                    |
+| none | Double                | `unknown`    | never, because spins never mint one                      |
+| none | any other             | `spun`       | the spun objekt is; `unknown` with no spin               |
 
 - A Double outside the lineup reaches people some other way, such as a [printed QR coupon](#serials) being redeemed.
 - MODHAUS can add a Double to the lineup. Until `hasReprint()` has it, its copies are stored as `unknown` with COMO, so look for those.

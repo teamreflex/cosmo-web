@@ -329,7 +329,9 @@ function CollectionCard({
       ) : (
         <ExpandableObjekt collection={collection}>
           <ObjektSidebar collection={collection} />
-          {count !== undefined && <ObjektCount count={count} />}
+          {count !== undefined && (
+            <ObjektCount count={count} className="absolute top-1 left-1 sm:top-2 sm:left-2" />
+          )}
         </ExpandableObjekt>
       )}
       <span className="flex min-w-0 flex-col gap-0.5 text-sm">

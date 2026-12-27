@@ -4,9 +4,9 @@ import {
   GRID_WINDOW_MS,
   REPRINT_ARTISTS,
   REPRINT_SEASONS,
-  REPRINT_START,
   SPIN_WINDOW_MS,
 } from "@/reprints";
+import { REPRINT_START } from "@apollo/cosmo/reprints";
 import {
   collections,
   listEventOutbox,

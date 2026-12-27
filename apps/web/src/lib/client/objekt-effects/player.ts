@@ -21,7 +21,8 @@ type Face = {
 
 type Options = {
   name: ObjektEffectName;
-  faces: Record<CardSide, Face>;
+  /** a card that never turns has no back */
+  faces: { front: Face; back: Face | null };
   rotation: MotionValue<number>;
   tilt: MotionValue<number>;
   /** draw one settled moment instead of moving on its own */
@@ -52,8 +53,7 @@ export function playObjektEffect({ name, faces, rotation, tilt, isStill }: Optio
   let size = { width: 0, height: 0 };
   let isOnScreen = true;
 
-  async function load(side: CardSide, current: EffectRenderer) {
-    const { slot, image } = faces[side];
+  async function load(side: CardSide, { slot, image }: Face, current: EffectRenderer) {
     const [photo, full] =
       image === null
         ? [null, null]
@@ -75,8 +75,9 @@ export function playObjektEffect({ name, faces, rotation, tilt, isStill }: Optio
     const isFront = isFaceVisible(degrees, 0);
     const side = isFront ? "front" : "back";
     const face = ready[side];
+    const slot = faces[side]?.slot;
     // nothing to see edge-on
-    if (!renderer || !face || !isOnScreen || size.width === 0) return;
+    if (!renderer || !face || !slot || !isOnScreen || size.width === 0) return;
     if (!isFront && !isFaceVisible(degrees, 180)) return;
 
     const pose = { ...size, degrees: isFront ? degrees : degrees + 180, tilt: tilt.get(), isFront };
@@ -86,7 +87,7 @@ export function playObjektEffect({ name, faces, rotation, tilt, isStill }: Optio
       lastDrawn = drawn;
     }
 
-    if (canvas.parentElement !== faces[side].slot) faces[side].slot.append(canvas);
+    if (canvas.parentElement !== slot) slot.append(canvas);
     if (startedAt === undefined) {
       startedAt = now;
       canvas.animate({ opacity: [0, 1] }, FADE_MS);
@@ -96,17 +97,17 @@ export function playObjektEffect({ name, faces, rotation, tilt, isStill }: Optio
     renderer.draw({ effect: name, ...face, pose: { ...pose, time } });
   }
 
-  const { slot } = faces.front;
+  const { front, back } = faces;
   const resize = new ResizeObserver(() => {
-    size = { width: slot.offsetWidth, height: slot.offsetHeight };
+    size = { width: front.slot.offsetWidth, height: front.slot.offsetHeight };
   });
   const visibility = new IntersectionObserver((entries) => {
     isOnScreen = entries.at(-1)?.isIntersecting ?? true;
   });
-  resize.observe(slot);
-  visibility.observe(slot);
+  resize.observe(front.slot);
+  visibility.observe(front.slot);
   // the back waits its turn, so it never holds up the side on show
-  void load("front", renderer).then(() => load("back", renderer));
+  void load("front", front, renderer).then(() => back && load("back", back, renderer));
   frame = requestAnimationFrame(draw);
 
   return () => {

@@ -2,7 +2,9 @@ import PinObjekt from "@/components/objekt/overlay/pin-button";
 import { m } from "@/i18n/messages";
 import { reasonLabel, unsendableReason } from "@/lib/client/objekt-util";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
+import { cn } from "@/lib/utils";
 import { IconLock, IconMailOff, IconPin } from "@tabler/icons-react";
+import { ObjektReprintTag } from "../common";
 import ActionSheet from "./action-sheet";
 import { CornerOverlay, OverlayActionRow, OverlayIcon, OverlayStatusRail } from "./corner-overlay";
 import OverlayStatus from "./overlay-status";
@@ -17,18 +19,34 @@ type Props = {
 };
 
 /**
- * The top-left corner of a profile's objekt card. A pin shows that it is one and nothing else,
- * with a button for its owner to unpin it. On any other card its owner gets the action sheet, and
- * anyone else gets what is true of the objekt, when something is.
+ * The top-left corner of a profile's objekt card: its chip, when it has one, and a reprint's tag
+ * under that.
  */
-export default function ActionOverlay({
-  collection,
-  token,
-  authenticated,
-  isLocked,
-  isPinned,
-  isPin,
-}: Props) {
+export default function ActionOverlay(props: Props) {
+  const { token, authenticated, isLocked, isPin } = props;
+  const hasChip = isPin || authenticated || isLocked || unsendableReason(token) !== undefined;
+
+  return (
+    <>
+      {/* before the chip, which unfolds over it */}
+      {token.isReprint && (
+        <ObjektReprintTag
+          className={cn(
+            "absolute left-[3cqi]",
+            hasChip ? "top-[calc(var(--spacing-overlay-bar)+3cqi)]" : "top-[3cqi]",
+          )}
+        />
+      )}
+      {hasChip && <CornerChip {...props} />}
+    </>
+  );
+}
+
+/**
+ * A pin shows that it is one and nothing else, with a button for its owner to unpin it. On any
+ * other card its owner gets the action sheet, and anyone else gets what is true of the objekt.
+ */
+function CornerChip({ collection, token, authenticated, isLocked, isPinned, isPin }: Props) {
   if (isPin) {
     return (
       <CornerOverlay corner="top-left">
@@ -57,7 +75,6 @@ export default function ActionOverlay({
   }
 
   const reason = unsendableReason(token);
-  if (reason === undefined && !isLocked) return null;
 
   return (
     <CornerOverlay corner="top-left">

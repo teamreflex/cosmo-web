@@ -1,9 +1,27 @@
 /**
+ * When the Reprint Series (RS) went on sale: 2026-12-28 00:00 KST. No reprint is older.
+ */
+export const REPRINT_START = new Date("2026-12-27T15:00:00Z");
+
+/** Collection numbers, as inclusive ranges. */
+type NumberRanges = readonly (readonly [from: number, to: number])[];
+
+/**
+ * The numbers of the Specials a grid grants, which are the only ones reprinted. tripleS' Atom01
+ * numbered its second and third editions differently.
+ */
+const GRID_SPECIALS: NumberRanges = [[201, 206]];
+const TRIPLES_ATOM01_GRID_SPECIALS: NumberRanges = [
+  [201, 202],
+  [216, 219],
+];
+
+/**
  * The numbers of the Doubles in the Reprint Series, as inclusive ranges, per artist and season.
  * Copied from MODHAUS' lineup at reprint.mod-haus.com on 2026-12-27, where a number is in for
  * every member who has it or for none.
  */
-const REPRINTED_DOUBLES = new Map<string, readonly (readonly [from: number, to: number])[]>([
+const REPRINTED_DOUBLES = new Map<string, NumberRanges>([
   [
     "artms Atom01",
     [
@@ -116,8 +134,8 @@ type ReprintCandidate = {
 };
 
 /**
- * Whether a collection has a Reprint Series version: every digital First and Special of the
- * seasons above, and the Doubles listed there.
+ * Whether a collection has a Reprint Series version: every digital First of the seasons above, the
+ * Specials their grids grant, and the Doubles listed there.
  */
 export function hasReprint({
   artist,
@@ -129,14 +147,19 @@ export function hasReprint({
   const doubles = REPRINTED_DOUBLES.get(`${artist} ${season}`);
   if (doubles === undefined || onOffline === "offline") return false;
 
+  const number = parseInt(collectionNo, 10);
+  const isIn = (ranges: NumberRanges) =>
+    ranges.some(([from, to]) => number >= from && number <= to);
+
   switch (className) {
     case "First":
-    case "Special":
       return true;
-    case "Double": {
-      const number = parseInt(collectionNo, 10);
-      return doubles.some(([from, to]) => number >= from && number <= to);
-    }
+    case "Special":
+      return isIn(
+        artist === "triples" && season === "Atom01" ? TRIPLES_ATOM01_GRID_SPECIALS : GRID_SPECIALS,
+      );
+    case "Double":
+      return isIn(doubles);
     default:
       return false;
   }

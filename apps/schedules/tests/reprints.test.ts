@@ -29,7 +29,7 @@ function reward(tokenId: string, seconds: number, overrides: Partial<Mint> = {})
 }
 
 function special(tokenId: string, seconds: number, overrides: Partial<Mint> = {}) {
-  return mint(tokenId, seconds, { class: "Special", ...overrides });
+  return mint(tokenId, seconds, { class: "Special", collectionNo: "201Z", ...overrides });
 }
 
 function spin(tokenId: string, seconds: number, overrides: Partial<Spin> = {}): Spin {

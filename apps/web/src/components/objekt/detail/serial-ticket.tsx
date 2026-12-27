@@ -49,7 +49,10 @@ export default function SerialTicket({ collection, token, authenticated }: Props
 
   function openDetail() {
     queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
-    open(collection.slug, { type: "serial", serial: token.serial });
+    open(collection.slug, {
+      target: { type: "serial", serial: token.serial },
+      isReprint: token.isReprint,
+    });
   }
 
   // on the owner's profile any serial toggles into the batch selection
@@ -101,6 +104,7 @@ export default function SerialTicket({ collection, token, authenticated }: Props
 
       {/* status pills */}
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
+        {token.isReprint && <StatusPill tone="fg">RS</StatusPill>}
         {isTradable && <StatusPill tone="accent">{m.common_tradable()}</StatusPill>}
         {isPinned && <StatusPill tone="accent">{m.objekt_overlay_pinned()}</StatusPill>}
         {isLocked && <StatusPill tone="muted">{m.common_locked()}</StatusPill>}

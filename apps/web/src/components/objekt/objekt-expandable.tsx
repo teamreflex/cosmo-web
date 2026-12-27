@@ -1,5 +1,6 @@
 import { useImageLoaded } from "@/hooks/use-image-loaded";
 import { useMetadataDialog } from "@/hooks/use-metadata-dialog";
+import { useMouseHover } from "@/hooks/use-mouse-hover";
 import { useObjektImage } from "@/hooks/use-objekt-image";
 import { useObjektSelection } from "@/hooks/use-objekt-selection";
 import { m } from "@/i18n/messages";
@@ -10,9 +11,12 @@ import { cn } from "@/lib/utils";
 import { noop, useQueryClient } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
 import { useShallow } from "zustand/react/shallow";
+import ObjektReprintFrame from "./objekt-reprint-frame";
 
 type Props = PropsWithChildren<{
   collection: Objekt.Collection;
+  /** whether this copy is a Reprint Series one, which marks it here and in the dialog */
+  isReprint?: boolean;
   selectionKey?: string;
   setActive?: (slug: string | undefined) => void;
   onClick?: () => void;
@@ -29,6 +33,7 @@ export default function ExpandableObjekt({
   children,
   selectionKey,
   collection,
+  isReprint = false,
   setActive,
   onClick,
   priority = false,
@@ -39,9 +44,12 @@ export default function ExpandableObjekt({
     useShallow((state) => (selectionKey === undefined ? false : state.isSelected(selectionKey))),
   );
 
+  const { isHovered, hoverHandlers } = useMouseHover();
+
   return (
     <div className="@container">
       <div
+        {...(isReprint && hoverHandlers)}
         style={{
           "--objekt-background-color": collection.backgroundColor,
           "--objekt-text-color": collection.textColor,
@@ -54,13 +62,20 @@ export default function ExpandableObjekt({
       >
         <FrontImage
           collection={collection}
+          isReprint={isReprint}
           setActive={setActive}
           onClick={onClick}
           priority={priority}
           eager={eager}
         />
 
-        {children}
+        {isReprint ? (
+          <ObjektReprintFrame collection={collection} isHovered={isHovered}>
+            {children}
+          </ObjektReprintFrame>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );
@@ -68,6 +83,7 @@ export default function ExpandableObjekt({
 
 type FrontImageProps = {
   collection: Objekt.Collection;
+  isReprint: boolean;
   setActive?: (slug: string | undefined) => void;
   onClick?: () => void;
   priority: boolean;
@@ -106,7 +122,7 @@ function FrontImage(props: FrontImageProps) {
       // URL routing mode: update URL, let RoutedExpandableObjekt sync the dialog
       props.setActive(props.collection.slug);
     } else {
-      open(props.collection.slug);
+      open(props.collection.slug, { isReprint: props.isReprint });
     }
   }
 

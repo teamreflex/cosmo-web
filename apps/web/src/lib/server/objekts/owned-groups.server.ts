@@ -26,6 +26,7 @@ import {
   withSelectedArtists,
   withTransferable,
 } from "./filters.server";
+import { fetchReprintIds } from "./reprints.server";
 
 type OwnedGroupsInput = z.infer<typeof userCollectionBackendSchema>;
 
@@ -234,8 +235,20 @@ export async function fetchOwnedGroupsPage(data: OwnedGroupsInput) {
     });
   }
 
+  const reprints = await fetchReprintIds(
+    resultCollections.flatMap(({ collection, objekts }) =>
+      objekts.map((objekt) => ({ collection, objekt })),
+    ),
+  );
+
   return {
     collectionCount: totalCount,
-    collections: resultCollections,
+    collections: resultCollections.map(({ collection, objekts }) => ({
+      collection,
+      objekts: objekts.map((objekt) => ({
+        ...objekt,
+        isReprint: reprints.has(objekt.tokenId),
+      })),
+    })),
   };
 }

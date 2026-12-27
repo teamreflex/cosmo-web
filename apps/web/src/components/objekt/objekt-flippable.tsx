@@ -16,7 +16,7 @@ const ObjektVideo = lazyWithPreload(() => import("./objekt-video"));
 
 type Props = PropsWithChildren<{
   collection: Objekt.Collection;
-  /** whether the card starts out as its Reprint Series version, for a copy that is one */
+  /** whether the copy it shows is a Reprint Series one, which leaves no other version to show */
   isReprint?: boolean;
 }>;
 
@@ -33,10 +33,10 @@ const FACE_CLIP =
  */
 export default function FlippableObjekt({ children, collection, isReprint = false }: Props) {
   const [audioPlaying, setAudioPlaying] = useState(false);
-  const [reprintOn, setReprintOn] = useState(isReprint);
-  const canReprint = hasReprint(collection);
+  const [reprintOn, setReprintOn] = useState(false);
+  const canToggle = !isReprint && hasReprint(collection);
   // the Reprint Series version has a tag and an effect of its own
-  const showsReprint = canReprint && reprintOn;
+  const showsReprint = isReprint || reprintOn;
   const hasPlayer = collection.hasAudio && collection.frontMedia !== null;
   const { sceneRef, frontRef, backRef, svgRef, edgeRef, rotation, tilt, handlers } = useCardFlip();
 
@@ -102,9 +102,10 @@ export default function FlippableObjekt({ children, collection, isReprint = fals
           <div ref={frontEffectRef} className="pointer-events-none absolute inset-0" />
 
           <div className={FACE_CLIP}>
-            {(canReprint || hasPlayer) && (
-              <div className="absolute bottom-0 left-0 isolate flex h-7 items-center gap-1.5 rounded-tr-photocard bg-(--objekt-background-color) p-1 text-(--objekt-text-color) sm:h-9 sm:gap-2 sm:p-2">
-                {canReprint && (
+            {/* rounds the card's own corner too, because some browsers drop the clip while it turns */}
+            {(canToggle || hasPlayer) && (
+              <div className="absolute bottom-0 left-0 isolate flex h-7 items-center gap-1.5 rounded-tr-photocard rounded-bl-photocard bg-(--objekt-background-color) p-1 text-(--objekt-text-color) sm:h-9 sm:gap-2 sm:p-2">
+                {canToggle && (
                   <ObjektReprintToggle
                     isOn={reprintOn}
                     onToggle={() => setReprintOn((isOn) => !isOn)}

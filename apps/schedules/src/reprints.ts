@@ -3,11 +3,6 @@ import type { reprintDecisions } from "@apollo/database/indexer/schema";
 import type { Collection } from "@apollo/database/indexer/types";
 
 /**
- * When the Reprint Series (RS) went on sale: 2026-12-28 00:00 KST.
- */
-export const REPRINT_START = new Date("2026-12-27T15:00:00Z");
-
-/**
  * The artists and seasons with an RS.
  */
 export const REPRINT_ARTISTS = ["triples", "artms"];

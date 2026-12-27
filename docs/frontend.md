@@ -25,10 +25,13 @@ The chips in a card's corners, and the sheet the top-left one unfolds into, live
 
 COSMO's own card effect for the Reprint Series, the star lift, drawn with WebGL over the flippable card (`components/objekt/objekt-flippable.tsx`). The shader and its motion live in `lib/client/objekt-effects/`.
 
-- A button in the card's bottom left shows its Reprint Series version: the reprint effect and the RS tag. It is on every collection `hasReprint()` (`@apollo/cosmo/reprints`) allows, and says nothing about the viewer's own copy.
-- `isReprint` on `FlippableObjekt` starts a card out as that version. Nothing passes it: the web app doesn't read `reprint_decision`, which says which objekts are reprints ([cosmo.md](cosmo.md#reprint-series)).
+- A card opened from a reprint is shown as one: the reprint effect and the RS tag. `FlippableObjekt` takes it as `isReprint`, which comes from the copy the card was opened from, through `useMetadataDialog().open()`.
+- Any other card whose collection `hasReprint()` (`@apollo/cosmo/reprints`) allows has a sparkles button in its bottom left that switches to that version. It starts off, and isn't labelled RS, because people took that as saying their own copy was a reprint.
+- Only a profile's objekts, stacks and pins show which copies are reprints ([where it comes from](database.md#listing-an-owners-objekts)). A copy whose `isReprint` is undefined was never looked up, so it can still be one.
+- `ObjektReprintFrame` puts a still border on a reprint's card in a grid, over everything the card prints. The RS tag goes in the top-left corner, under the chip when there is one.
+- One reprint marks its whole stack, as in COSMO, and the stack's serial list says which copies are reprints.
 - The audio button sits to the right of the reprint one, so the reprint button never moves.
-- An effect is for one card on show. Each card needs a WebGL context, and browsers allow a page only a handful, so grids can't use it.
+- An effect is for one card at a time. Each card needs a WebGL context, and browsers allow a page only a handful, so a grid plays the reprint effect only on the card under the mouse, and one pooled renderer moves between cards.
 - The canvas draws past the card, so a face never clips itself: its contents sit in `FACE_CLIP` wrappers with the canvas between the photo and what is printed over it. What surrounds the card in a scroll container clips its x overflow, or the canvas makes it scroll sideways on a phone.
 - The shader has two versions. The full one redraws the photo, which it can only read from a host that sends CORS headers. `OVERLAY` is see-through, for a video, a back drawn by `ObjektBack`, or a photo that failed to load.
 - Compiling a shader can take the graphics driver a second or more, so renderers are pooled and outlive their card, and nothing asks for the result until `KHR_parallel_shader_compile` says it is ready. `preloadObjektEffect()` starts it from whatever is about to show the effect.

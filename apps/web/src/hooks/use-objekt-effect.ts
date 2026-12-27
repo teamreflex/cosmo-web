@@ -26,8 +26,8 @@ type Options = {
 };
 
 /**
- * Plays an effect over a flippable card. Each returned ref goes on an empty element filling its
- * side of the card, which the effect draws into and past.
+ * Plays an effect over a card. Each returned ref goes on an empty element filling its side of the
+ * card, which the effect draws into and past. A card that never turns leaves the back one out.
  */
 export function useObjektEffect({ name, frontImage, backImage, rotation, tilt }: Options) {
   const frontEffectRef = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function useObjektEffect({ name, frontImage, backImage, rotation, tilt }:
   useEffect(() => {
     const front = frontEffectRef.current;
     const back = backEffectRef.current;
-    if (name === null || !front || !back) return;
+    if (name === null || !front) return;
 
     let isCancelled = false;
     let stop: () => void = noop;
@@ -49,7 +49,7 @@ export function useObjektEffect({ name, frontImage, backImage, rotation, tilt }:
           name,
           faces: {
             front: { slot: front, image: frontImage },
-            back: { slot: back, image: backImage },
+            back: back && { slot: back, image: backImage },
           },
           rotation,
           tilt,

@@ -431,6 +431,7 @@ function PinObjektCard({
   return (
     <ExpandableObjekt
       collection={objekt.collection}
+      isReprint={objekt.objekt.isReprint}
       selectionKey={tokenKey(objekt.objekt.tokenId)}
       priority={true}
       eager={eager}

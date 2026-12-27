@@ -33,6 +33,7 @@ import {
   withSpinMonth,
   withTransferable,
 } from "./filters.server";
+import { fetchReprintIds, withReprint } from "./reprints.server";
 
 /**
  * this is a complete shitshow because the @cosmo-spin account doesn't get emptied,
@@ -65,11 +66,14 @@ export async function fetchOwnedObjektsPage(
   const hasNext = results.length === PER_PAGE;
   const nextStartAfter = hasNext ? data.page + 1 : undefined;
 
+  const copies = results.map((row) => Objekt.fromRow(row.objekts, row.collections));
+  const reprints = await fetchReprintIds(copies);
+
   return {
     total,
     hasNext,
     nextStartAfter,
-    objekts: results.map((row) => Objekt.fromRow(row.objekts, row.collections)),
+    objekts: copies.map((copy) => withReprint(copy, reprints)),
   };
 }
 

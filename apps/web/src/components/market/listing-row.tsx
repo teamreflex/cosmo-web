@@ -42,10 +42,9 @@ export default function ListingRow({ collection, listing, viewerId, compact }: P
 
   function openMetadata() {
     queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
-    open(
-      collection.slug,
-      listing.serial === null ? undefined : { type: "serial", serial: listing.serial },
-    );
+    open(collection.slug, {
+      target: listing.serial === null ? undefined : { type: "serial", serial: listing.serial },
+    });
   }
 
   const className = cn("flex w-full items-center border-b border-border", own && "opacity-60");
