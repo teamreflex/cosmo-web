@@ -15,7 +15,7 @@ A `collection` is a type of objekt. It has:
 About the number:
 
 - `Z` marks a digital-only (online) objekt and `A` a physical (offline) one.
-- The indexer sets `on_offline` to `online` only when the number contains `Z`, so an odd number such as `atom01-artmstest-100u` counts as offline.
+- The indexer sets `on_offline` to `offline` only when the number contains `A`, so an odd number such as `atom01-artmstest-100u` counts as online.
 - The first digit hints at the class: 1 is Welcome or First, 2 Special, 3 Double, 4 Premier.
 - Welcome class objekts are always 100Z.
 

@@ -284,7 +284,7 @@ function handleCollection(
   collection.collectionNo = metadata.objekt.collectionNo;
   collection.class = metadata.objekt.class;
   collection.comoAmount = metadata.objekt.comoAmount;
-  collection.onOffline = metadata.objekt.collectionNo.includes("Z") ? "online" : "offline";
+  collection.onOffline = metadata.objekt.collectionNo.includes("A") ? "offline" : "online";
   collection.thumbnailImage = metadata.objekt.thumbnailImage;
   collection.frontImage = metadata.objekt.frontImage;
   // v3 metadata has no back image, so only overwrite when COSMO sends one.
