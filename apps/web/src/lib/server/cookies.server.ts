@@ -1,3 +1,4 @@
+import { baseUrl } from "@/lib/utils";
 import { getCookie, setCookie } from "@tanstack/react-start/server";
 import type * as z from "zod";
 
@@ -33,6 +34,7 @@ export function putCookie({ key, value, maxAge }: SetCookie) {
     maxAge: maxAge ?? 60 * 60 * 24 * 30, // 30 days
     sameSite: "lax",
     httpOnly: true,
-    secure: true,
+    // browsers drop secure cookies over plain http, except on localhost
+    secure: baseUrl().startsWith("https://"),
   });
 }
