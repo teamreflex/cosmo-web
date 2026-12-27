@@ -21,6 +21,16 @@ The chips in a card's corners, and the sheet the top-left one unfolds into, live
 - That hook finds a header's controls by attribute: `data-sheet-focus` marks one that can take the focus, and `data-sheet-lead` one whose press doesn't keep a hover-opened sheet open.
 - An overlay lays out by its card's width, not the viewport's, at the `card-wide` (170px) and `card-mid` (95px) container breakpoints in `styles/tailwind.css`: under `card-wide` a sheet's actions are icon cells with one-word labels, and under `card-mid` the labels go too. Cards run from about 78px wide (eight columns at the `md` breakpoint) to about 444px (three columns on the widest container), and a phone's are 84 to 121px.
 
+## Objekt effects
+
+COSMO's own card effect for the Reprint Series, the star lift, drawn with WebGL over the flippable card (`components/objekt/objekt-flippable.tsx`). The shader and its motion live in `lib/client/objekt-effects/`.
+
+- `isReprint` on `FlippableObjekt` gives a card the reprint effect and the RS tag. Nothing passes it, because no stored field says which objekts are reprints.
+- An effect is for one card on show. Each card needs a WebGL context, and browsers allow a page only a handful, so grids can't use it.
+- The canvas draws past the card, so a face never clips itself: its contents sit in `FACE_CLIP` wrappers with the canvas between the photo and what is printed over it. What surrounds the card in a scroll container clips its x overflow, or the canvas makes it scroll sideways on a phone.
+- The shader has two versions. The full one redraws the photo, which it can only read from a host that sends CORS headers. `OVERLAY` is see-through, for a video, a back drawn by `ObjektBack`, or a photo that failed to load.
+- Compiling a shader can take the graphics driver a second or more, so renderers are pooled and outlive their card, and nothing asks for the result until `KHR_parallel_shader_compile` says it is ready. `preloadObjektEffect()` starts it from whatever is about to show the effect.
+
 ## UI stack and Base UI
 
 The UI is shadcn/ui in the `base-vega` style on [Base UI](https://base-ui.com/), with Tabler icons.
