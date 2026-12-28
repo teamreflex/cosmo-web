@@ -83,7 +83,7 @@ export default function CosmoLinkHistory() {
           <ErrorBoundary
             onReset={reset}
             fallbackRender={({ resetErrorBoundary }) => (
-              <div className="flex flex-col items-center gap-2 rounded-md border bg-card py-12 max-md:-mx-4 max-md:rounded-none max-md:border-x-0">
+              <div className="panel-bleed flex flex-col items-center gap-2 py-12">
                 <p className="text-sm text-destructive">{m.admin_accounts_history_error()}</p>
                 <Button variant="outline" onClick={resetErrorBoundary}>
                   <IconRefresh /> {m.common_retry()}
@@ -185,7 +185,7 @@ function HistoryRow({ entry }: { entry: CosmoLinkHistoryEntry }) {
     <div
       role="row"
       className={cn(
-        "grid items-center gap-y-1.5 border-b border-border/60 px-4 py-2.5 @3xl:min-h-11 @3xl:py-2",
+        "grid items-center gap-y-1.5 border-b border-border px-4 py-2.5 @3xl:min-h-11 @3xl:py-2",
         historyRow,
       )}
     >

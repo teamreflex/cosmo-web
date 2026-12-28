@@ -27,7 +27,7 @@ export default function ReportQueue({ filters }: Props) {
   return (
     <section
       aria-label={m.admin_reports_title()}
-      className="min-w-0 grow basis-[360px] overflow-hidden rounded-md border bg-card max-md:-mx-4 max-md:rounded-none max-md:border-x-0"
+      className="panel-bleed min-w-0 grow basis-[360px] overflow-hidden"
     >
       {rows.length === 0 ? (
         <LogEmpty icon={<IconFlag />} title={emptyTitles[filters.status]()} />
@@ -40,7 +40,7 @@ export default function ReportQueue({ filters }: Props) {
       )}
 
       {hasNextPage && (
-        <div className="flex justify-center border-t border-border/60 p-3">
+        <div className="flex justify-center border-t border-border p-3">
           <LoadOlderButton
             label={m.admin_reports_load_more()}
             isFetchingNextPage={isFetchingNextPage}

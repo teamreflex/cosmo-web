@@ -74,7 +74,7 @@ export default function ComposerFooter({
   );
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-background/95 px-4 pt-2.5 pb-[calc(1rem+env(safe-area-inset-bottom))] md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:px-5 md:py-3.5">
+    <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-background/95 px-4 pt-2.5 pb-[calc(1rem+env(safe-area-inset-bottom))] md:flex-row md:flex-wrap md:items-center md:gap-x-3">
       <span className="text-center text-xs text-muted-foreground tabular-nums md:text-left">
         {footerSummary(
           // a buy listing's side is its payment alone, or an offer with no asking price

@@ -61,7 +61,7 @@ export default function MemberSelect({ artists, value = [], onChange }: Props) {
                 style={{
                   "--artist-color": artistColors[artist.id],
                 }}
-                className="h-2 w-2 shrink-0 rounded-[2px] bg-(--artist-color)"
+                className="h-2 w-2 shrink-0 rounded-xs bg-(--artist-color)"
               />
               {artist.title}
             </DropdownMenuItem>
@@ -82,7 +82,7 @@ export default function MemberSelect({ artists, value = [], onChange }: Props) {
                   style={{
                     "--member-color": member.primaryColorHex,
                   }}
-                  className="h-2 w-2 shrink-0 rounded-[2px] bg-(--member-color)"
+                  className="h-2 w-2 shrink-0 rounded-xs bg-(--member-color)"
                 />
                 {member.name}
               </DropdownMenuCheckboxItem>

@@ -109,7 +109,7 @@ function CreateBinderForm({ onCreated }: { onCreated: (binder: Binder) => void }
     <form
       // mutate rather than mutateAsync, since a rejection would escape handleSubmit unhandled
       onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
-      className="grid gap-5 sm:grid-cols-[7.5rem_minmax(0,1fr)]"
+      className="grid gap-4 sm:grid-cols-[7.5rem_minmax(0,1fr)]"
     >
       <CoverPreview control={form.control} />
 
@@ -215,7 +215,7 @@ function LayoutOption({ layout, name, checked, onSelect }: LayoutOptionProps) {
   const { columns, rows, pocketsPerPage } = binderGrid(layout);
 
   return (
-    <label className="flex cursor-pointer flex-col items-center gap-1.5 rounded-md border border-border px-2 py-2.5 text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground has-checked:border-cosmo has-checked:bg-cosmo/10 has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-cosmo-text">
+    <label className="flex panel-choice flex-col items-center gap-1.5 px-2 py-2.5 text-muted-foreground hover:text-foreground has-checked:text-foreground">
       <input
         type="radio"
         name={name}

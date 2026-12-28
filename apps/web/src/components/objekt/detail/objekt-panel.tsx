@@ -27,9 +27,7 @@ export default function ObjektPanel({ collection, isReprint, isDesktop }: Props)
         </FlippableObjekt>
       </div>
       <div className="text-center">
-        <div className="font-cosmo text-xl leading-none font-black tracking-wide uppercase">
-          {collection.member}
-        </div>
+        <div className="title text-xl">{collection.member}</div>
         <div className="mt-1 text-xxs font-medium tracking-widest text-muted-foreground uppercase">
           {collection.artist} · {collection.season} · {collection.collectionNo} · {collection.class}
         </div>

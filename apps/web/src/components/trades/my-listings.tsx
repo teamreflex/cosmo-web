@@ -30,12 +30,12 @@ export default function MyListings() {
 
   if (rows.length === 0) {
     return (
-      <Empty className="rounded-lg border">
+      <Empty className="panel-slot">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <IconTags />
           </EmptyMedia>
-          <EmptyTitle className="text-base">{m.my_listings_empty()}</EmptyTitle>
+          <EmptyTitle>{m.my_listings_empty()}</EmptyTitle>
           <EmptyDescription>{m.my_listings_empty_body()}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>

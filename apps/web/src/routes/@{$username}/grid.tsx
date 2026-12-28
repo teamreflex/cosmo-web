@@ -81,7 +81,7 @@ function RouteComponent() {
 
 function PendingComponent() {
   return (
-    <div className="container flex flex-col gap-6 pt-4 pb-8">
+    <div className="container flex flex-col gap-6 page">
       <GridLedgerSkeleton detail={false} />
     </div>
   );

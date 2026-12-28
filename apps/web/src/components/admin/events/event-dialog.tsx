@@ -19,7 +19,7 @@ import type { CreateEventInput } from "@/lib/universal/schema/events";
 import { createEventSchema } from "@/lib/universal/schema/events";
 import type { EventWithEra } from "@apollo/database/web/types";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { IconPencil, IconPlus } from "@tabler/icons-react";
+import { IconEdit, IconPlus } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Suspense, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -140,7 +140,7 @@ export default function EventDialog({ event }: Props) {
         <DialogTrigger
           render={<Button size="icon-xs" variant="ghost" aria-label={m.aria_edit_event()} />}
         >
-          <IconPencil className="size-4" />
+          <IconEdit className="size-4" />
         </DialogTrigger>
       ) : (
         <DialogTrigger render={<Button size="sm" />}>

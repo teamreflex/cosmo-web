@@ -91,15 +91,13 @@ function RouteComponent() {
   const filteredArtists = filters.artist ? [filters.artist] : globalSelectedIds;
 
   return (
-    <main className="container flex flex-col py-2">
+    <main className="container flex flex-col page">
       {/* dynamic background - extends under navbar */}
       <EventsBackground event={hoveredEvent ?? bgEvent} />
 
       {/* header */}
       <div className="relative z-10">
-        <h1 className="font-cosmo text-3xl text-white uppercase drop-shadow-lg">
-          {m.events_header()}
-        </h1>
+        <h1 className="title text-xl text-white drop-shadow-lg md:text-2xl">{m.events_header()}</h1>
       </div>
 
       {/* active events carousel */}
@@ -140,9 +138,9 @@ function EventsListWithFilters({
   onHoverChange,
 }: EventsListWithFiltersProps) {
   return (
-    <div className="relative z-20 mt-4 flex flex-col overflow-hidden rounded-lg border border-accent bg-background/60 text-sm backdrop-blur-md">
+    <div className="relative z-20 mt-4 flex flex-col overflow-hidden panel bg-background/60 text-sm backdrop-blur-md">
       {/* filters row - stays visible during loading */}
-      <div className="border-b border-accent p-3 md:px-4">
+      <div className="border-b border-border p-3 md:px-4">
         <EventsFiltersContainer filters={filters} setFilters={setFilters} />
       </div>
 
@@ -160,7 +158,7 @@ function EventsListWithFilters({
 
 function ListContentSkeleton() {
   return (
-    <div className="relative flex flex-col divide-y divide-accent">
+    <div className="relative flex flex-col divide-y">
       <SkeletonGradient />
       {Array.from({ length: 6 }).map((_, index) => (
         <Skeleton key={index} className="h-16 w-full rounded-none" />
@@ -171,10 +169,16 @@ function ListContentSkeleton() {
 
 function PendingComponent() {
   return (
-    <main className="container flex flex-col py-2">
-      <h1 className="font-cosmo text-3xl uppercase">{m.events_header()}</h1>
+    <main className="container flex flex-col page">
+      <h1 className="title text-xl md:text-2xl">{m.events_header()}</h1>
 
-      <div className="relative mt-4 flex flex-col divide-y divide-accent overflow-hidden rounded-lg border border-accent">
+      {/* the carousel's middle slide: a square image over its text */}
+      <div className="mx-auto mt-4 flex w-4/5 flex-col gap-3 pb-1 md:w-2/5 lg:w-[calc(25%-0.75rem)]">
+        <Skeleton className="aspect-square rounded-lg" />
+        <Skeleton className="h-37.5 rounded-lg md:h-31.5" />
+      </div>
+
+      <div className="relative mt-4 flex flex-col divide-y overflow-hidden panel">
         <SkeletonGradient />
         {Array.from({ length: 6 }).map((_, index) => (
           <Skeleton key={index} className="h-16 w-full rounded-none" />

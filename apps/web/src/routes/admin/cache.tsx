@@ -18,8 +18,8 @@ export const Route = createFileRoute("/admin/cache")({
 
 function RouteComponent() {
   return (
-    <section className="flex flex-col gap-4 px-4 py-2">
-      <h1 className="text-lg font-semibold">{m.admin_cache_title()}</h1>
+    <section className="flex flex-col gap-4 p-4">
+      <h1 className="title text-xl">{m.admin_cache_title()}</h1>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <ClearArtistsCard />
         <ClearFilterDataCard />

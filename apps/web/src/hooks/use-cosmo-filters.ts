@@ -62,4 +62,5 @@ export const defaultFilters = {
   artist: undefined,
   collectionNo: [],
   transferable: undefined,
+  version: undefined,
 } satisfies CosmoFilters;

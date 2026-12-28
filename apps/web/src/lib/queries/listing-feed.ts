@@ -1,4 +1,4 @@
-import { $fetchListingFeed, $fetchListingFeedTotal } from "@/lib/functions/listing-feed";
+import { $fetchListingFeed, $fetchOpenListingCount } from "@/lib/functions/listing-feed";
 import {
   type ListingFeedSearch,
   normalizeFeedArtists,
@@ -27,20 +27,12 @@ export function listingFeedQuery(searchParams: ListingFeedSearch, selectedArtist
   });
 }
 
-/**
- * The header's count for the same filters, read apart from the pages so the
- * first page never waits on it.
- */
-export function listingFeedTotalQuery(searchParams: ListingFeedSearch, selectedArtists: string[]) {
-  const { filters, type } = normalizeListingFeedFilters(searchParams);
-  const artists = normalizeFeedArtists(selectedArtists);
-
-  return queryOptions({
-    queryKey: [...marketListingsKey, "total", { filters, type }, artists],
-    queryFn: ({ signal }) => $fetchListingFeedTotal({ signal, data: { filters, type, artists } }),
-    staleTime: 1000 * 30,
-  });
-}
+// read apart from the feed's pages, so nothing waits on it
+export const openListingCountQuery = queryOptions({
+  queryKey: [...marketListingsKey, "open-count"],
+  queryFn: ({ signal }) => $fetchOpenListingCount({ signal }),
+  staleTime: 1000 * 30,
+});
 
 /**
  * The first page has no cursor. Typed as the cursor union so the query

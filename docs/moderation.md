@@ -117,7 +117,7 @@ The `/admin` shell opens for `report: read`, so moderators reach the report queu
 | -------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | `/admin/reports`     | `report: read`                       | the report queue and actions, above                                                                     | `reports.ts`, `staff-users.ts`, `staff-trades.ts` |
 | `/admin/audit`       | `audit: read`                        | the staff audit log, filtered by staff member and action                                                | `staff-audit.ts`                                  |
-| `/admin/market`      | `trade: view`                        | every trade and offer by its latest change, refreshed by hand, over the last 24 hours in counts         | `staff-trades.ts`                                 |
+| `/admin/market`      | `trade: view`                        | trades and offers by latest change, refreshed by hand; open listings and the last 24 hours in counts    | `staff-trades.ts`                                 |
 | `/admin/accounts`    | `user: set-role` or `cosmo: history` | the role card ([`auth.md`](auth.md#set-role)) and the COSMO link history ([`accounts.md`](accounts.md)) | `staff-users.ts`, `cosmo-link-history.ts`         |
 | `/admin/api-keys`    | `site: manage`                       | issue, rename, disable and delete API keys ([`auth.md`](auth.md#api-keys))                              | `api-keys.ts`                                     |
 | `/admin/collections` | `site: manage`                       | edit a collection, recolor many, refetch metadata from COSMO, re-mirror images, upload front media      | `collections.ts`                                  |
@@ -133,6 +133,7 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
 - **Collections**
   - Edits write the indexer's `collection` row directly. Which columns the processor rewrites on the next transfer, and which stick, is in [`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#writes-and-the-store).
   - Refetch only fills the form from COSMO's v3 metadata. Nothing is saved until staff submit it.
+  - Re-mirror reads the front image's URL from COSMO's v3 metadata and saves it with the new version, so it picks up an image COSMO replaced before any objekt transfers. The back image comes from the stored URL, because v3 has none.
   - Re-mirror rewrites every image file in R2, so it also repairs a partial mirror ([`packages/image/README.md`](../packages/image/README.md)).
 - **Serials**: a confirmation writes only `serial_confirmation`. apps/schedules applies it within five minutes, and deleting a confirmation leaves the objekt's serial as it is until the next recompute ([`cosmo.md`](cosmo.md)).
 - **Events**: adding collections to an event needs a COSMO link on the staff account, because `collection_data.contributor` stores their primary account's address. Editing a collection's description from the objekt page (`$updateCollectionMetadata`) needs one too.

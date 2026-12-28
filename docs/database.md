@@ -45,7 +45,7 @@ What each `@apollo/database` subpath exports: [packages/database/README.md](../p
 
 - A web server function that touches both reads the indexer first, then opens the web transaction and routes every web call through `tx`. A web transaction held open across an indexer round trip only holds its locks longer.
 - `drain-outbox` is the exception: it locks `list_drain_cursor` inside its web transaction and then reads the outbox past it, because the cursor lock is what makes each batch apply exactly once ([apps/schedules/CLAUDE.md](../apps/schedules/CLAUDE.md)).
-- Trade rows copy the indexer's collection values (`slug`, `artist`, `member`, `members`, `collection_no`, `season`, `class`, `on_offline`), so the trade feed filters without crossing databases.
+- Trade rows copy the indexer's collection values (`slug`, `artist`, `member`, `members`, `collection_no`, `season`, `class`, `on_offline`), so the trade feed filters without crossing databases. The exception is an offered copy's version ([trades/listings.md](trades/listings.md#the-feed)).
 - `member` and `collection_market_stats` live in the indexer DB although apps/schedules writes them, so the web app's member and market sorts join them to `collection` in one query.
 - Rows read from one database reach a query on the other as one typed array per column, `unnest(${sql.param(ids)}::uuid[], …)`, which the driver encodes natively; `fetchListPage()` and `sync-market-stats` are the pattern.
 
@@ -121,7 +121,7 @@ A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-group
 - `idx_objekt_owner_received` and `idx_objekt_owner_collection` hold every column of `objekt`, so those pages never visit the table. A column added to `objekt` goes in both indexes.
 - `idx_collection_owner_copies` carries `copies` for the same reason. The cost is that the triggers' `copies` updates are never heap-only.
 - `collection_owner` can't tell which copies are transferable or reprints, so under those filters the count, the ranking and the grouped page count the owner's objekts instead.
-- The spin account lists only the last month of objekts it received, and has no count, grouped page or [search](search.md#profile-search). Its ranked pages read that month in one pass, never one collection at a time, because it holds thousands of old copies of a collection.
+- The spin account lists only the last month of objekts it received, and has no count, grouped page, version filter or [search](search.md#profile-search). Its ranked pages read that month in one pass, never one collection at a time, because it holds thousands of old copies of a collection.
 - Time a change to these queries on a large account under both plan modes ([Benchmarking queries](#benchmarking-queries)).
 
 ## Reprints
@@ -130,6 +130,7 @@ A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-group
 
 - Never join the table into a query over an owner's objekts, or look it up per row there. Ask about the copies a page returned, once they are known (`fetchReprintIds()`), or filter with `withVersion()`.
 - `isReprint()` is a scalar subquery, not an `exists`, because Postgres may answer an `exists` by hashing the whole table.
+- Mints are judged oldest first, so only one since the newest `minted_at` in the table can still be unjudged. `readVersions()` tells thousands of copies apart by that, without reading the copies.
 - `objektVersion` is null for a mint `decide-reprints` hasn't judged yet, which has to read as neither version.
 - Pins are looked up outside their day-long cache, because an objekt can be pinned before it has been judged.
 

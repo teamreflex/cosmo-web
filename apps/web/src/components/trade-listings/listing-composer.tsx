@@ -24,7 +24,7 @@ import {
   type ComposerMode,
   dirtyOptions,
   emptyListingForm,
-  followMaxUnits,
+  followUnits,
   followUnitSize,
   formValuesToInput,
   hasFormPayment,
@@ -259,16 +259,14 @@ export default function ListingComposer({
       dirtyOptions(form),
     );
     form.setValue("offered", offered, dirtyOptions(form));
-    syncMaxUnits();
+    syncUnits();
   }
 
   // a payment with no objekts buys, and anything else buys nothing, so the poster's payment on top goes back to a fixed price
-  function syncMaxUnits() {
-    form.setValue(
-      "maxUnits",
-      followMaxUnits(form.getValues("maxUnits"), form.getValues()),
-      dirtyOptions(form),
-    );
+  function syncUnits() {
+    const { unitSize, maxUnits } = followUnits(form.getValues());
+    form.setValue("unitSize", unitSize, dirtyOptions(form));
+    form.setValue("maxUnits", maxUnits, dirtyOptions(form));
     if (!paymentTakesOffers(form.getValues()) && openToOffers()) {
       setPaymentPricing(false);
     }
@@ -430,7 +428,7 @@ export default function ListingComposer({
               // what's being posted posts from this account
               disabled={mutation.isPending}
               fixed={mode.kind === "edit" ? m.listing_account_fixed() : undefined}
-              className="border-b border-border bg-muted/40 px-4 py-3 md:px-5"
+              className="border-b border-border bg-muted/40 px-4 py-3"
             />
             <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="border-b border-border lg:border-r lg:border-b-0">
@@ -443,7 +441,7 @@ export default function ListingComposer({
                   onAddPayment={() => {
                     form.setValue("offeredPayment", { amount: "" }, dirtyOptions(form));
                     addPaymentTerms();
-                    syncMaxUnits();
+                    syncUnits();
                   }}
                 />
                 <OfferedPayment
@@ -453,7 +451,7 @@ export default function ListingComposer({
                   onRemove={() => {
                     form.setValue("offeredPayment", undefined, dirtyOptions(form));
                     dropUnusedPaymentTerms();
-                    syncMaxUnits();
+                    syncUnits();
                   }}
                 />
               </div>

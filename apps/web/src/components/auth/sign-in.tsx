@@ -16,7 +16,7 @@ import ForgotPassword from "./forgot-password";
 import SignUp from "./sign-up";
 import SignInWithDiscord from "./with-discord";
 import WithEmail from "./with-email";
-import SignInWithTwitter from "./with-twitter";
+import SignInWithX from "./with-x";
 
 type State = "sign-in" | "sign-up" | "forgot-password";
 
@@ -104,7 +104,7 @@ export default function SignIn({
 
               <div className="flex flex-col items-center gap-2 lg:flex-row">
                 <SignInWithDiscord callbackURL={callbackURL} />
-                <SignInWithTwitter callbackURL={callbackURL} />
+                <SignInWithX callbackURL={callbackURL} />
               </div>
 
               <Link

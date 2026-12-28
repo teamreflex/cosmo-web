@@ -78,7 +78,7 @@ export default function ListingLayout({
       {/* margins rather than padding, so an alert hidden on phones leaves no gap */}
       <div className="container flex flex-col *:mt-4 empty:hidden">{notice}</div>
       {poster !== null && poster.tab !== "listing" ? (
-        <div className="container pt-5 pb-28 md:pb-10 lg:pt-6">
+        <div className="container page pb-28 md:pb-10">
           {poster.tab === "offers" ? (
             <PosterOffers
               listingId={listing.id}
@@ -93,7 +93,7 @@ export default function ListingLayout({
       ) : (
         <div
           className={cn(
-            "container grid grid-cols-[minmax(0,1fr)] gap-5 pt-5 pb-28 md:pb-10 lg:grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)] lg:gap-6 lg:pt-6",
+            "container grid grid-cols-[minmax(0,1fr)] gap-4 page pb-28 md:pb-10 lg:grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)] lg:gap-6",
             closed && "opacity-55",
           )}
         >

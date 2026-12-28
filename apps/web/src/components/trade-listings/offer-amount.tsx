@@ -33,7 +33,7 @@ export default function OfferAmount({ payment, viewer, units, amount, invalid, o
   const reasonId = useId();
   const parsed = amountSchema.safeParse(amount);
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm">
+    <div className="flex flex-col gap-2 panel-inset px-3 py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Label htmlFor={id}>
           {payment.side === viewer ? m.listing_offer_amount() : m.listing_offer_amount_price()}

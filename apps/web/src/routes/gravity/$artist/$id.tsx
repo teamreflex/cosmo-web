@@ -96,7 +96,7 @@ function RouteComponent() {
       <GravityPollTabs polls={polls} gravity={gravity} pollId={pollId} />
 
       {/* gap-2 matches the chart component's own wrapper, so the fallbacks space the same way */}
-      <main className="container flex flex-col gap-2 py-2">
+      <main className="container flex flex-col gap-2 page">
         {/* the header carries live state, so it renders with the content it belongs to */}
         <ErrorBoundary
           fallback={
@@ -130,7 +130,7 @@ function RouteComponent() {
 
 function PendingComponent() {
   return (
-    <main className="container flex flex-col gap-2 py-2">
+    <main className="container flex flex-col gap-2 page">
       <GravityHeaderSkeleton />
       <GravitySkeleton />
     </main>

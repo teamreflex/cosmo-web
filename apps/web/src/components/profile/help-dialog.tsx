@@ -22,7 +22,7 @@ export default function HelpDialog() {
         <div className="flex flex-col gap-4">
           {/* grid/column size */}
           <div className="flex flex-col gap-1 text-sm text-foreground/80">
-            <h3 className="text-lg font-semibold text-foreground">
+            <h3 className="text-base font-semibold text-foreground">
               {m.profile_help_grid_size_title()}
             </h3>
             <p>{m.profile_help_grid_size_desc_1()}</p>
@@ -31,7 +31,7 @@ export default function HelpDialog() {
 
           {/* objekt locking */}
           <div className="flex flex-col gap-1 text-sm text-foreground/80">
-            <h3 className="text-lg font-semibold text-foreground">
+            <h3 className="text-base font-semibold text-foreground">
               {m.profile_help_locking_title()}
             </h3>
             <p>{m.profile_help_locking_desc_1()}</p>
@@ -43,7 +43,7 @@ export default function HelpDialog() {
 
           {/* indicators */}
           <div className="flex flex-col gap-1 text-sm text-foreground/80">
-            <h3 className="text-lg font-semibold text-foreground">
+            <h3 className="text-base font-semibold text-foreground">
               {m.profile_help_indicators_title()}
             </h3>
             <p>{m.profile_help_indicators_description()}</p>

@@ -45,13 +45,13 @@ export const $fetchRangeFilterObjekts = createServerFn({ method: "POST" })
         .max(objektVersions.length + 1),
     }),
   )
-  .handler(({ data }) =>
+  .handler(async ({ data }) =>
     fetchOwnedObjektsPage(
       data,
       [
         ...collectionFilters(data),
         or(...data.matches.map(({ ranges, slugs }) => withWantMatch(ranges, slugs))),
       ],
-      withMatchVersions(data.address.toLowerCase(), data.matches),
+      await withMatchVersions(data.address.toLowerCase(), data.matches),
     ),
   );

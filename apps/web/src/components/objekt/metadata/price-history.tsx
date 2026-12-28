@@ -113,7 +113,7 @@ export default function PriceHistory({ history, stats, range, onRangeChange, loc
       {points.length > 0 ? (
         <PriceHistoryChart points={points} />
       ) : (
-        <p className="flex h-40 items-center justify-center rounded-md border border-dashed border-border px-4 text-center text-xs text-muted-foreground">
+        <p className="flex h-40 items-center justify-center panel-slot px-4 text-center text-xs text-muted-foreground">
           {history.tracking === null
             ? m.objekt_metadata_history_empty()
             : m.objekt_metadata_history_range_empty()}
@@ -130,12 +130,7 @@ type StatBoxProps = PropsWithClassName<{
 
 function StatBox({ label, value, className }: StatBoxProps) {
   return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-col gap-0.5 rounded-md border border-border px-2 py-2 @sm:px-2.5",
-        className,
-      )}
-    >
+    <div className={cn("flex min-w-0 flex-col gap-0.5 panel-inset px-2 py-2 @sm:px-3", className)}>
       <span className="truncate text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {label}
       </span>

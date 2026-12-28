@@ -73,7 +73,7 @@ export default function ReportDialog({ target, open, onOpenChange }: Props) {
  */
 export function ReportQuote({ by, children }: { by: ReactNode; children: ReactNode }) {
   return (
-    <blockquote className="flex flex-col gap-1 rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">
+    <blockquote className="flex flex-col gap-1 panel-inset px-3 py-2.5 text-sm">
       <span className="text-xs text-muted-foreground">{by}</span>
       {children}
     </blockquote>

@@ -49,7 +49,7 @@ function RouteComponent() {
       <div className="flex flex-col gap-3 md:@xl:flex-row md:@xl:flex-wrap md:@xl:items-center md:@xl:gap-4">
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-4">
           <div className="flex items-baseline gap-3">
-            <h1 className="text-lg font-semibold">{m.admin_audit_title()}</h1>
+            <h1 className="title text-xl">{m.admin_audit_title()}</h1>
             <StaffRoleMeta className="ml-auto md:hidden" />
           </div>
           <p className="text-xs text-muted-foreground">{m.admin_audit_description()}</p>

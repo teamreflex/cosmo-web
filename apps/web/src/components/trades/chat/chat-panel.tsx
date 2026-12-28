@@ -136,7 +136,7 @@ export default function ChatPanel({ trade, side, reportId, onIncoming, className
     <section
       aria-labelledby={`chat-${trade.id}`}
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card text-sm",
+        "flex min-h-0 flex-col overflow-hidden panel text-sm",
         className,
         // a chat that can't be read only needs room to say why
         failed && "h-auto min-h-0",
@@ -223,7 +223,7 @@ function ConnectionBanner({
   return connection.state === "connecting" ? (
     <p
       role="status"
-      className="border-b border-border bg-teal-500/10 px-4 py-2 text-xs text-teal-800 dark:text-teal-300"
+      className="border-b border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground"
     >
       {m.chat_connecting()}
     </p>

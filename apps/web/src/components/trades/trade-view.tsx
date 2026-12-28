@@ -11,8 +11,9 @@ type Props = {
 /**
  * The trade page: the header, the steps, where the trade stands, every
  * transfer, and beside them who it's with and the chat, or for staff the
- * timeline too. Its parties can act on it; staff read it. Until a direct
- * offer is accepted its parties answer the offer instead.
+ * timeline under the transfers and only the chat beside them. Its parties
+ * can act on it; staff read it. Until a direct offer is accepted its
+ * parties answer the offer instead.
  */
 export default function TradeView({ trade, viewer }: Props) {
   if (viewer.kind === "staff") {

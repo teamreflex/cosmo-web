@@ -20,7 +20,7 @@ import type { MyTradeSide, TradePartyName } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
 import { formatSerial } from "@apollo/util";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import { IconArrowRight, IconArrowsExchange, IconArrowsRightLeft } from "@tabler/icons-react";
+import { IconArrowRight, IconArrowsExchange } from "@tabler/icons-react";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -114,7 +114,7 @@ function MarketRow({ row, isNew }: { row: MarketActivityRow; isNew: boolean }) {
     <div
       role="row"
       className={cn(
-        "grid items-center gap-y-2 border-b border-border/60 px-4 py-3 @4xl:gap-y-0",
+        "grid items-center gap-y-2 border-b border-border px-4 py-3 @4xl:gap-y-0",
         marketRow,
         isNew && "bg-cosmo/5 shadow-[inset_2px_0_0_var(--color-cosmo)]",
       )}
@@ -146,7 +146,7 @@ function MarketRow({ row, isNew }: { row: MarketActivityRow; isNew: boolean }) {
         className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 [grid-area:exchange]"
       >
         <Side side={row.fromSide} />
-        <IconArrowsRightLeft aria-hidden className="size-4 text-muted-foreground" />
+        <IconArrowsExchange aria-hidden className="size-4 text-muted-foreground" />
         <Side side={row.toSide} />
       </div>
 
@@ -266,7 +266,7 @@ function Parties({ row }: { row: MarketActivityRow }) {
   const { state } = row;
   const [first, second, Arrow] =
     state.status !== "pending"
-      ? [row.from, row.to, IconArrowsRightLeft]
+      ? [row.from, row.to, IconArrowsExchange]
       : state.proposedBy === "from"
         ? [row.from, row.to, IconArrowRight]
         : [row.to, row.from, IconArrowRight];

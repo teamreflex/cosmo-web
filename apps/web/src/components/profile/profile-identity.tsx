@@ -62,7 +62,7 @@ export default function ProfileIdentity({ modhaus, address, accounts, discord, t
                 ),
               }),
             discord !== undefined && `${m.aria_discord()} ${discord}`,
-            twitter !== undefined && `${m.aria_twitter()} @${twitter}`,
+            twitter !== undefined && `${m.aria_x()} @${twitter}`,
           ].filter((mark) => mark !== false),
         )}
       >
@@ -149,7 +149,7 @@ function SocialRows({ discord, twitter }: Pick<Props, "discord" | "twitter">) {
           rel="noopener noreferrer"
           className={linkRow}
         >
-          <IconBrandX role="img" aria-label={m.aria_twitter()} className="size-4 shrink-0" />
+          <IconBrandX role="img" aria-label={m.aria_x()} className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate font-medium">@{twitter}</span>
           <IconExternalLink aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </a>

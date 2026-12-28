@@ -312,12 +312,12 @@ function ObjektGrid<
       <div className="w-full py-2" ref={containerRef}>
         {/* positioned like the cells, so it paints over the event header's fade */}
         {empty && (
-          <Empty className="relative border">
+          <Empty className="relative panel-slot">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <IconCards />
               </EmptyMedia>
-              <EmptyTitle className="text-base">
+              <EmptyTitle>
                 {filtered ? m.binder_picker_empty_filtered() : m.objekt_grid_empty()}
               </EmptyTitle>
             </EmptyHeader>

@@ -106,7 +106,7 @@ export default function TradeStatePanel({
         null,
       );
       return (
-        <Alert className="*:[svg]:text-emerald-700 dark:*:[svg]:text-emerald-400">
+        <Alert className="*:[svg]:text-success">
           <IconCircleCheck />
           <AlertTitle>
             {staff === undefined

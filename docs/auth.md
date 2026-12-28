@@ -49,9 +49,9 @@ Better Auth runs inside apps/web at `/api/auth/*`, configured in `apps/web/src/l
 
 ### Social sign-in can change the email
 
-- Discord and Twitter run with `overrideUserInfoOnSignIn`, and account linking runs with `allowDifferentEmails`. A sign-in can overwrite `email` and `email_verified`, which decide [account protection](#protected-accounts). This is deliberate.
+- Discord and X run with `overrideUserInfoOnSignIn`, and account linking runs with `allowDifferentEmails`. A sign-in can overwrite `email` and `email_verified`, which decide [account protection](#protected-accounts). This is deliberate.
 - Better Auth's Twitter provider gives an account with no confirmed email a placeholder, `<id>@twitter.placeholder.invalid`, which passes `z.email()`. `hasDeliverableEmail()` refuses the `.invalid` TLD, and the `user` create and update `databaseHooks` refuse any email it rejects, so that sign-up fails, and so does a sign-in that would write the placeholder over an existing account.
-- An account whose `email` holds a bare Twitter username has no deliverable email. It can sign in with Twitter again once its Twitter email is confirmed, which the sign-in then writes.
+- An account whose `email` holds a bare X username has no deliverable email. It can sign in with X again once its X email is confirmed, which the sign-in then writes.
 - Both refusals reach the [auth error page](#auth-error-page): the hook's `APIError` code (`EMAIL_REQUIRED_ERROR`), and Better Auth's own `email_not_found` when Discord returns no email.
 
 ### Auth error page
@@ -69,6 +69,7 @@ A refused OAuth sign-in or account link, and an emailed link that can't be used,
 
 Better Auth's `/update-user` and `/sign-up/email` accept every user field marked `input: true`, so any signed-in user can write those fields directly, bypassing the UI.
 
+- People see X everywhere, but the provider id, the `twitter` columns, the `TWITTER_*` env vars and the API's `twitterUrl` keep the name Better Auth and API consumers use.
 - `discord` and `twitter` come only from `mapProfileToUser`, so a handle shown on a profile or listing belongs to an account the user signed in with. The `server-only-user-fields` plugin drops them from client requests. They can't be `input: false`, because Better Auth also drops `input: false` fields from `mapProfileToUser`.
 - The `username` plugin validates `displayUsername` only when a `displayUsernameValidator` is set. The `server-only-user-fields` plugin drops any `displayUsername` a client sends and copies the validated `username` into it instead.
 - `currency` hints at the user's country, so only the viewer's own payload carries it. It needs an async check no Better Auth validator can run, so the `server-only-user-fields` plugin strips it from client requests and `$updateSettings` writes it after `assertSupportedCurrency()`, through `auth.api.updateUser` with headers but no request.

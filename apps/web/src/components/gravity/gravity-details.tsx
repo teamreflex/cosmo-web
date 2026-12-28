@@ -56,7 +56,7 @@ function BodyBlock({ item }: { item: BodyItem }) {
     case "spacing":
       return <div style={{ height: item.height }} />;
     case "heading":
-      return <h3 className={cn("font-cosmo text-lg", ALIGN[item.align])}>{item.text}</h3>;
+      return <h3 className={cn("text-base font-semibold", ALIGN[item.align])}>{item.text}</h3>;
     case "text":
       // COSMO centers every text block regardless of its align
       return <p className="text-center text-sm whitespace-pre-line">{item.text}</p>;

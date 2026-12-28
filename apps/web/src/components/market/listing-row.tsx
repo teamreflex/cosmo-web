@@ -102,7 +102,7 @@ export default function ListingRow({ collection, listing, viewerId, compact }: P
   }
 
   return (
-    <div className={cn(className, "gap-4 px-5 py-3")}>
+    <div className={cn(className, "gap-4 px-4 py-3")}>
       <ObjektRibbon collection={collection} />
 
       <Cell label={m.list_sale_price()} className="min-w-36 flex-1">

@@ -6,9 +6,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Timestamp } from "@/components/ui/timestamp";
 import { m } from "@/i18n/messages";
+import { formatCount } from "@/lib/client/number";
+import { openListingCountQuery } from "@/lib/queries/listing-feed";
 import { marketActivityKey, marketActivityQuery } from "@/lib/queries/market-activity";
 import {
   type MarketActivityFilters,
@@ -19,10 +21,16 @@ import {
   marketSnapshot,
 } from "@/lib/universal/market-activity";
 import { cn } from "@/lib/utils";
-import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconRefresh } from "@tabler/icons-react";
-import { useIsFetching, useQueryClient, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import {
+  useIsFetching,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { Suspense } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 
 type Props = {
   filters: MarketActivityFilters;
@@ -47,15 +55,15 @@ const statusLabels = {
 } satisfies Record<MarketActivityStatus, () => string>;
 
 /**
- * Refresh, when the feed was last fetched, and the Kind and Status filters,
- * kept in the URL. Refresh refetches the feed's loaded pages and the summary
- * in place, first handing the rows shown now to `onRefresh` so the feed can
- * mark what changed.
+ * Refresh, how many listings are open, and the Kind and Status filters, kept
+ * in the URL. Refresh refetches the count, the feed's loaded pages and the
+ * summary in place, first handing the rows shown now to `onRefresh` so the
+ * feed can mark what changed.
  */
 export default function MarketToolbar({ filters, onRefresh, className }: Props) {
   const navigate = useNavigate({ from: "/admin/market" });
   const queryClient = useQueryClient();
-  const { data, dataUpdatedAt } = useSuspenseInfiniteQuery(marketActivityQuery(filters));
+  const { data } = useSuspenseInfiniteQuery(marketActivityQuery(filters));
   const refreshing = useIsFetching({ queryKey: marketActivityKey, type: "active" }) > 0;
 
   const statusItems = [
@@ -72,6 +80,7 @@ export default function MarketToolbar({ filters, onRefresh, className }: Props) 
       queryKey: marketActivityKey,
       type: "active",
     });
+    void queryClient.refetchQueries(openListingCountQuery);
   }
 
   return (
@@ -80,15 +89,12 @@ export default function MarketToolbar({ filters, onRefresh, className }: Props) 
         <IconRefresh className={cn(refreshing && "animate-spin")} />
         <span>{m.admin_market_refresh()}</span>
       </Button>
-      <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
-        <ParaglideMessage
-          message={m.admin_market_updated}
-          inputs={{ time: "" }}
-          markup={{
-            time: () => <Timestamp date={new Date(dataUpdatedAt)} format={updatedFormat} />,
-          }}
-        />
-      </span>
+      {/* a refresh tries again when the count failed to load */}
+      <ErrorBoundary fallback={null} resetKeys={[refreshing]}>
+        <Suspense fallback={<Skeleton className="h-4 w-24" />}>
+          <OpenListings />
+        </Suspense>
+      </ErrorBoundary>
 
       <Tabs
         className="md:ml-auto"
@@ -136,10 +142,12 @@ export default function MarketToolbar({ filters, onRefresh, className }: Props) 
   );
 }
 
-// a time to the second, so a refresh that finds nothing new still shows it ran
-const updatedFormat = {
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-} satisfies Intl.DateTimeFormatOptions;
+function OpenListings() {
+  const { data: count } = useSuspenseQuery(openListingCountQuery);
+
+  return (
+    <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+      {m.market_listings_open_count({ count, formatted: formatCount(count) })}
+    </span>
+  );
+}

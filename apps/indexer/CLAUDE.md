@@ -170,13 +170,14 @@ An endpoint that answers the filtered log query before it has a block returns no
 
 Who writes each `collection` column decides whether an edit survives:
 
-| Columns                                                                                                                          | Written by                                                                                                                                                    |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `season`, `member`, `members`, `artist`, `collection_no`, `class`, `como_amount`, `on_offline`, `thumbnail_image`, `front_image` | the processor, from metadata on every transfer: a staff edit lasts until the next transfer                                                                    |
-| `back_image`                                                                                                                     | the processor, only when metadata has one                                                                                                                     |
-| `contract`, `created_at`, `collection_id`, `slug`, `text_color`, `background_color`, `accent_color`                              | the processor on create only; staff edit the colours at `/admin/collections`                                                                                  |
-| `front_image_version`, `back_image_version`                                                                                      | `mirrorImages`, staff re-mirrors at `/admin/collections`, and `turbo image:mirror`                                                                            |
-| `unobtainable`, `has_audio`, `front_media`, `band_image_url`                                                                     | apps/web only: staff (`/admin/collections`, `/admin/bands`), and share-data for `front_media` and `band_image_url`; `handleCollection` must never assign them |
+| Columns                                                                                             | Written by                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `season`, `member`, `members`, `artist`, `collection_no`, `class`, `como_amount`, `on_offline`      | the processor, from metadata on every transfer: a staff edit lasts until the next transfer                                                                    |
+| `thumbnail_image`, `front_image`                                                                    | the processor, from metadata on every transfer, and staff re-mirrors at `/admin/collections`, from the same metadata                                          |
+| `back_image`                                                                                        | the processor, only when metadata has one                                                                                                                     |
+| `contract`, `created_at`, `collection_id`, `slug`, `text_color`, `background_color`, `accent_color` | the processor on create only; staff edit the colours at `/admin/collections`                                                                                  |
+| `front_image_version`, `back_image_version`                                                         | `mirrorImages`, staff re-mirrors at `/admin/collections`, and `turbo image:mirror`                                                                            |
+| `unobtainable`, `has_audio`, `front_media`, `band_image_url`                                        | apps/web only: staff (`/admin/collections`, `/admin/bands`), and share-data for `front_media` and `band_image_url`; `handleCollection` must never assign them |
 
 ## Hot-block rollbacks
 

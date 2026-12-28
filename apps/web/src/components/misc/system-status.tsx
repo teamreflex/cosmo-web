@@ -92,7 +92,7 @@ function ErrorFallback() {
 
 function textStatus(status: SystemStatusType) {
   return [
-    status === "normal" && "text-green-500",
+    status === "normal" && "text-success",
     status === "degraded" && "text-yellow-500",
     status === "down" && "text-red-600",
   ];
@@ -100,7 +100,7 @@ function textStatus(status: SystemStatusType) {
 
 function bgStatus(status: SystemStatusType) {
   return [
-    status === "normal" && "bg-green-500/25 hover:bg-green-500/40 border-green-500/40",
+    status === "normal" && "bg-success/25 hover:bg-success/40 border-success/40",
     status === "degraded" && "bg-yellow-500/25 hover:bg-yellow-500/40 border-yellow-500/40",
     status === "down" && "bg-red-600/25 hover:bg-red-600/40 border-red-600/40",
   ];

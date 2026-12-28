@@ -138,9 +138,7 @@ function StripPage({ id, page, layout, pockets, current, onSelect }: StripPagePr
         current={current}
         // a pocket or card over it, rather than another page making room
         className={cn(
-          isOver &&
-            activeIndex === -1 &&
-            "border-emerald-500 shadow-[0_0_0_2px_var(--color-emerald-500)]",
+          isOver && activeIndex === -1 && "border-success shadow-[0_0_0_2px_var(--color-success)]",
         )}
       />
     </button>

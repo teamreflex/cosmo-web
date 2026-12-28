@@ -80,7 +80,7 @@ export default function ComposerOptions(props: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-3 px-4 py-4 md:px-5">
+    <section className="flex flex-col gap-3 px-4 py-4">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xxs font-medium tracking-widest text-amber-700 uppercase dark:text-amber-500">
           {m.listing_composer_looking_for()}
@@ -199,7 +199,7 @@ function OptionRows({
   }
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/40 p-3">
+    <div className="flex flex-col gap-2.5 panel-inset p-3">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 text-xxs font-medium tracking-widest text-muted-foreground uppercase">
           {onRemoveOption === undefined

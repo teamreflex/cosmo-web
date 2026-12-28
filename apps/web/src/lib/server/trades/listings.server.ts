@@ -28,7 +28,8 @@ import {
 import type { ListingInput } from "@apollo/trades/listing";
 import { type ListingPayment, type PaymentTerms, toNumeric } from "@apollo/trades/payment";
 import type { ObjektAttributes } from "@apollo/trades/range";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { BUMP_WINDOW, MAX_BUMPS } from "@apollo/trades/timers";
+import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { TradeErrorCode } from "../../universal/errors/trades";
 import type { TokenRefusal } from "../../universal/trade-listings";
@@ -292,6 +293,30 @@ export function ownListing(executor: DbOrTx, userId: string, listingId: string) 
         eq(tradeOffers.fromUserId, userId),
       ),
     );
+}
+
+/**
+ * The user's bumps in the last BUMP_WINDOW, latest first and at most MAX_BUMPS of them, closed
+ * listings' included. A listing's one `bumped_at` is enough because BUMP_WINDOW is never longer
+ * than BUMP_COOLDOWN. Posting sets it too, but a listing posted in that span can't have been bumped
+ * yet, so only older ones count.
+ */
+export async function readRecentBumps(executor: DbOrTx, userId: string) {
+  const since = sql`now() - make_interval(secs => ${BUMP_WINDOW / 1000})`;
+  const rows = await executor
+    .select({ bumpedAt: tradeOffers.bumpedAt })
+    .from(tradeOffers)
+    .where(
+      and(
+        eq(tradeOffers.kind, "listing"),
+        eq(tradeOffers.fromUserId, userId),
+        lte(tradeOffers.createdAt, since),
+        gt(tradeOffers.bumpedAt, since),
+      ),
+    )
+    .orderBy(desc(tradeOffers.bumpedAt))
+    .limit(MAX_BUMPS);
+  return rows.map(({ bumpedAt }) => bumpedAt);
 }
 
 /**

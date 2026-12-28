@@ -66,7 +66,7 @@ function EventRow({ event, onPointerEnter }: EventRowProps) {
       to="/events/$slug"
       params={{ slug: event.slug }}
       onPointerEnter={(e) => e.pointerType === "mouse" && onPointerEnter?.()}
-      className="flex flex-col gap-2 border-b border-accent p-3 transition-colors last:border-b-0 hover:bg-secondary/40 md:col-span-full md:grid md:grid-cols-subgrid md:items-center md:gap-4 md:px-4 md:py-2"
+      className="flex flex-col gap-2 border-b border-border p-3 transition-colors last:border-b-0 hover:bg-secondary/40 md:col-span-full md:grid md:grid-cols-subgrid md:items-center md:gap-4 md:px-4 md:py-2"
     >
       {/* Mobile: Row 1 / Desktop: Columns 1-2 */}
       <div className="flex items-start gap-3 md:contents">
@@ -76,7 +76,7 @@ function EventRow({ event, onPointerEnter }: EventRowProps) {
             src={imageUrl}
             alt={event.name}
             loading="lazy"
-            className="size-10 shrink-0 rounded md:size-12"
+            className="size-10 shrink-0 rounded-sm md:size-12"
           />
         ) : (
           <div className="hidden size-12 md:block" />

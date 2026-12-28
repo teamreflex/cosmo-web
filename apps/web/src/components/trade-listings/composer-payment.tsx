@@ -187,7 +187,7 @@ export function ComposerPaymentStrip({
   return (
     <section
       aria-label={m.listing_detail_kind_payment()}
-      className="flex flex-col gap-3 border-t border-amber-500/30 bg-amber-500/5 px-4 py-4 md:px-5"
+      className="flex flex-col gap-3 border-t border-amber-500/30 bg-amber-500/5 px-4 py-4"
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <span className="text-xxs font-medium tracking-widest text-amber-700 uppercase dark:text-amber-500">

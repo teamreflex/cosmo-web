@@ -186,8 +186,8 @@ export default function BinderEditor({ binder, initialPage, owner }: Props) {
     // the narrow layout sits flush with the screen edges, the navbar and the bottom
     <div className="-mx-4 -my-4 lg:mx-0 lg:my-0">
       <EditorDndContext editor={editor} pickerRef={sheetRef} stripRef={stripRef}>
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:overflow-hidden lg:rounded-xl lg:border lg:border-border xl:grid-cols-[minmax(0,1fr)_minmax(300px,440px)]">
-          <div className="flex min-w-0 flex-col lg:gap-2.5 lg:border-r lg:border-border lg:p-4.5">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:overflow-hidden lg:rounded-lg lg:border lg:border-border xl:grid-cols-[minmax(0,1fr)_minmax(300px,440px)]">
+          <div className="flex min-w-0 flex-col lg:gap-2.5 lg:border-r lg:border-border lg:p-4">
             <EditorHeader
               editor={editor}
               username={owner.username}

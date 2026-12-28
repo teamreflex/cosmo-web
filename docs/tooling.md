@@ -88,7 +88,7 @@ The address is part of the build, so to open the app from a phone or a second co
 | `AUTH_ISSUER`, `ALLOWED_ORIGINS`                   | `http://<host>:3000`            |
 
 - Everything else keeps `localhost`, because only processes on the same machine read it.
-- Discord and Twitter sign-in need `http://<host>:3000/api/auth/callback/<provider>` registered as a redirect URI with each provider.
+- Discord and X sign-in need `http://<host>:3000/api/auth/callback/<provider>` registered as a redirect URI with each provider.
 
 ## Lint
 

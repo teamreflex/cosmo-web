@@ -28,7 +28,7 @@ type Props = {
 export default function FeedbackReport({ report, feedback }: Props) {
   if (feedback === null) {
     return (
-      <p className="px-4 py-3.5 text-sm text-muted-foreground">{m.admin_reports_feedback_gone()}</p>
+      <p className="px-4 py-3 text-sm text-muted-foreground">{m.admin_reports_feedback_gone()}</p>
     );
   }
 
@@ -36,7 +36,7 @@ export default function FeedbackReport({ report, feedback }: Props) {
   const author = nameInput(feedback.author, "detail");
   const rated = nameInput(feedback.rated, "detail");
   return (
-    <div className="flex flex-col gap-3 px-4 py-3.5">
+    <div className="flex flex-col gap-3 px-4 py-3">
       <TargetHeader
         title={m.admin_reports_feedback_title()}
         byline={
@@ -58,11 +58,7 @@ export default function FeedbackReport({ report, feedback }: Props) {
         tradeId={feedback.tradeId}
       />
 
-      <FeedbackBody
-        entry={feedback}
-        as="blockquote"
-        className="rounded-md border border-border bg-muted/50 px-3 py-2.5 text-sm"
-      >
+      <FeedbackBody entry={feedback} as="blockquote" className="panel-inset px-3 py-2.5 text-sm">
         <FeedbackComment text={feedback.comment} removed={feedback.removed} />
       </FeedbackBody>
 

@@ -35,9 +35,7 @@ export default function TradeHeader({ trade, side }: Props) {
   return (
     <div className="border-b border-border bg-background md:sticky md:top-14 md:z-20 md:bg-background/90 md:backdrop-blur-lg">
       <div className="container flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:py-4">
-        <h1 className="font-cosmo text-xl leading-none font-black tracking-wide uppercase md:text-2xl">
-          {m.trade_page_title()}
-        </h1>
+        <h1 className="title text-xl md:text-2xl">{m.trade_page_title()}</h1>
         {trade.listingId === null && (
           <Badge className={tones.muted}>
             {trade.parent === null ? m.trade_page_direct_offer() : m.trade_page_direct_counter()}

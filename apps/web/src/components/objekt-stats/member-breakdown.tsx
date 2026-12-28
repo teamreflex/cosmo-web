@@ -21,13 +21,13 @@ export default function MemberBreakdown({ artists, selectedArtists, data }: Prop
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-row items-end justify-between gap-2">
-        <h2 className="text-xl font-semibold">{m.stats_member_breakdown()}</h2>
+      <div className="flex h-10 items-end justify-between gap-2">
+        <h2 className="text-base font-semibold">{m.stats_member_breakdown()}</h2>
         <MemberSelect artists={artists} value={checked} onChange={setChecked} />
       </div>
 
       <Card>
-        <CardContent className="pt-6 pl-0">
+        <CardContent className="pl-0">
           {checked.length > 0 ? (
             <MemberChart artists={artists} data={data} selectedMembers={checked} />
           ) : (

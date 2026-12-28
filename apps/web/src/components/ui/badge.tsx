@@ -4,6 +4,10 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 
+// a season's own colour, which each variant sets as --season
+const seasonTag =
+  "season-tag border-current/40 shadow-xs backdrop-blur-sm firefox:backdrop-blur-none";
+
 const badgeVariants = cva(
   "h-5 gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! inline-flex items-center justify-center w-fit whitespace-nowrap shrink-0 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-colors overflow-hidden group/badge",
   {
@@ -18,12 +22,11 @@ const badgeVariants = cva(
         ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
         // status
-        success:
-          "border-green-600/35 bg-green-600/10 text-green-700 dark:border-green-400/35 dark:bg-green-400/10 dark:text-green-400",
+        success: "border-success/35 bg-success/10 text-success",
         warning:
           "border-amber-600/35 bg-amber-500/10 text-amber-700 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-400",
         // misc
-        twitter: "bg-twitter text-white hover:bg-twitter/90",
+        x: "bg-black text-white hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90",
         discord: "bg-discord text-white hover:bg-discord/90",
         cosmo: "bg-cosmo text-white hover:bg-cosmo/90",
         staff:
@@ -48,24 +51,15 @@ const badgeVariants = cva(
         "event-era":
           "shadow-xs border-foreground/30 text-foreground backdrop-blur-sm transform-gpu bg-foreground/10 firefox:backdrop-blur-none",
         // objekt seasons
-        "season-atom":
-          "shadow-xs border-atom/50 text-atom backdrop-blur-sm bg-atom/20 firefox:backdrop-blur-none",
-        "season-binary":
-          "shadow-xs border-binary/50 text-binary backdrop-blur-sm bg-binary/20 firefox:backdrop-blur-none",
-        "season-cream":
-          "shadow-xs border-cream/50 text-cream backdrop-blur-sm bg-cream/20 firefox:backdrop-blur-none",
-        "season-divine":
-          "shadow-xs border-divine/50 text-divine backdrop-blur-sm bg-divine/20 firefox:backdrop-blur-none",
-        "season-ever":
-          "shadow-xs border-ever/50 text-ever backdrop-blur-sm bg-ever/20 firefox:backdrop-blur-none",
-        "season-summer":
-          "shadow-xs border-summer/50 text-summer backdrop-blur-sm bg-summer/20 firefox:backdrop-blur-none",
-        "season-autumn":
-          "shadow-xs border-autumn/50 text-autumn backdrop-blur-sm bg-autumn/20 firefox:backdrop-blur-none",
-        "season-winter":
-          "shadow-xs border-winter/50 text-winter backdrop-blur-sm bg-winter/20 firefox:backdrop-blur-none",
-        "season-spring":
-          "shadow-xs border-spring/50 text-spring backdrop-blur-sm bg-spring/20 firefox:backdrop-blur-none",
+        "season-atom": `${seasonTag} [--season:var(--color-atom)]`,
+        "season-binary": `${seasonTag} [--season:var(--color-binary)]`,
+        "season-cream": `${seasonTag} [--season:var(--color-cream)]`,
+        "season-divine": `${seasonTag} [--season:var(--color-divine)]`,
+        "season-ever": `${seasonTag} [--season:var(--color-ever)]`,
+        "season-summer": `${seasonTag} [--season:var(--color-summer)]`,
+        "season-autumn": `${seasonTag} [--season:var(--color-autumn)]`,
+        "season-winter": `${seasonTag} [--season:var(--color-winter)]`,
+        "season-spring": `${seasonTag} [--season:var(--color-spring)]`,
       },
     },
     defaultVariants: {

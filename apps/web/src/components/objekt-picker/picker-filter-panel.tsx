@@ -65,7 +65,7 @@ export default function PickerFilterPanel({
           "pointer-events-none translate-x-[102%] motion-reduce:translate-x-0 motion-reduce:opacity-0",
       )}
     >
-      <div className="grid flex-1 panel-scrollbar content-start gap-4 overflow-y-auto overscroll-contain px-3 py-3.5">
+      <div className="grid flex-1 panel-scrollbar content-start gap-4 overflow-y-auto overscroll-contain px-3 py-3">
         {suggestion !== null && (
           <Group title={m.binder_picker_suggested()}>
             <div className="flex">
@@ -331,7 +331,7 @@ function Option({ pressed, seasonColor, className, style, ...props }: OptionProp
       aria-pressed={pressed}
       style={seasonal ? { ...style, "--season-color": seasonColor } : style}
       className={cn(
-        "inline-flex h-[30px] items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs text-foreground/80 transition-colors hover:bg-muted",
+        "inline-flex h-[30px] items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 text-xs text-foreground/80 transition-colors hover:bg-muted",
         pressed && "border-cosmo bg-cosmo/20 text-foreground hover:bg-cosmo/25",
         seasonal &&
           "border-(--season-color)/45 bg-(--season-color)/8 hover:bg-(--season-color)/15 dark:text-(--season-color)",

@@ -41,7 +41,7 @@ export default function ComposerExactRow({
 
   return (
     <Item variant="outline" size="sm" className="bg-background sm:flex-nowrap">
-      <ItemMedia className="aspect-photocard w-8 overflow-hidden rounded-[3px]">
+      <ItemMedia className="aspect-photocard w-8 overflow-hidden rounded-xs">
         {collection === null ? (
           <span className="size-full bg-muted" />
         ) : (

@@ -18,7 +18,7 @@ import { BinderViewerProvider } from "@/providers/binder-viewer-provider";
 import { MetadataDialogProvider } from "@/providers/metadata-dialog-provider";
 import { ProfileHelpProvider } from "@/providers/profile-help-provider";
 import { Addresses, isEqual } from "@apollo/util";
-import { IconAlertCircle } from "@tabler/icons-react";
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -95,7 +95,7 @@ function RouteComponent() {
                     <Link
                       to="/@{$username}"
                       params={{ username: profileIdentifier(target.cosmo) }}
-                      className="font-cosmo text-2xl leading-none font-black uppercase underline decoration-transparent underline-offset-4 transition-colors hover:decoration-cosmo md:text-3xl"
+                      className="title text-2xl underline decoration-transparent underline-offset-4 transition-colors hover:decoration-cosmo md:text-3xl"
                     >
                       {target.cosmo.username}
                     </Link>
@@ -170,10 +170,12 @@ function PendingComponent() {
           <Skeleton className="size-16 rounded-full md:size-22" />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <Skeleton className="h-8 w-40" />
+            {/* the buttons, which sit beside the name from md */}
+            <Skeleton className="h-7.5 w-32 md:hidden" />
             <Skeleton className="h-10.5 w-36 rounded-sm" />
           </div>
         </div>
-        <div className="container flex gap-2 py-3.5">
+        <div className="container flex h-11.75 items-center gap-2 md:h-12.5">
           <Skeleton className="h-5 flex-1 md:w-20 md:flex-none" />
           <Skeleton className="h-5 flex-1 md:w-16 md:flex-none" />
           <Skeleton className="h-5 flex-1 md:w-16 md:flex-none" />
@@ -194,7 +196,7 @@ function PendingComponent() {
 function NotFoundComponent() {
   return (
     <main className="container flex w-full flex-col items-center justify-center gap-2 py-12">
-      <IconAlertCircle className="h-24 w-24" />
+      <IconAlertTriangle className="h-24 w-24" />
       <p className="text-sm font-semibold">{m.error_not_found_title()}</p>
       <p className="w-64 text-center text-sm text-balance">
         {m.error_not_found_description({ appName: env.VITE_APP_NAME })}

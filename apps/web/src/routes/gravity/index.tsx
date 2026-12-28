@@ -60,7 +60,7 @@ function RouteComponent() {
     <main className="flex flex-col">
       <TitleHeader title={m.gravity_header()} />
 
-      <div className="container flex flex-col gap-4 pt-4">
+      <div className="container flex flex-col gap-4 page">
         {/* Active gravities hero */}
         <GravityHero gravities={activeGravities} artists={artists} />
 
@@ -80,12 +80,12 @@ function PendingComponent() {
     <main className="flex flex-col">
       <TitleHeader title={m.gravity_header()} />
 
-      <div className="relative container flex flex-col gap-4 pt-4">
+      <div className="relative container flex flex-col gap-4 page">
         <SkeletonGradient />
         {/* Hero skeleton */}
-        <Skeleton className="h-[180px] w-full rounded-xl" />
+        <Skeleton className="mx-auto h-36 w-full rounded-lg lg:w-2/3 xl:w-1/2" />
         {/* List skeleton */}
-        <Skeleton className="h-[400px] w-full rounded-xl" />
+        <Skeleton className="h-[400px] w-full rounded-lg" />
       </div>
     </main>
   );

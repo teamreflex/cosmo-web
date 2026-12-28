@@ -4,7 +4,7 @@ import MarketHeader from "@/components/market/market-header";
 import MarketNotice from "@/components/market/market-notice";
 import Overlay from "@/components/misc/overlay";
 import ScrollToTop from "@/components/misc/overlay/scroll-to-top";
-import ListingFeed, { ListingFeedCount } from "@/components/trade-listings/listing-feed";
+import ListingFeed, { OpenListingCount } from "@/components/trade-listings/listing-feed";
 import ListingFeedFilters from "@/components/trade-listings/listing-feed-filters";
 import ListingFeedSkeleton from "@/components/trade-listings/listing-feed-skeleton";
 import NewListingButton from "@/components/trade-listings/new-listing-button";
@@ -15,8 +15,8 @@ import { useListingFeedFilters } from "@/hooks/use-listing-feed-filters";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery, selectedArtistsQuery } from "@/lib/queries/core";
-import { listingFeedQuery, listingFeedTotalQuery } from "@/lib/queries/listing-feed";
-import { listingFeedFrontendSchema } from "@/lib/universal/parsers";
+import { listingFeedQuery, openListingCountQuery } from "@/lib/queries/listing-feed";
+import { isListingFeedNarrowed, listingFeedFrontendSchema } from "@/lib/universal/parsers";
 import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -32,9 +32,8 @@ export const Route = createFileRoute("/market/")({
    */
   context: ({ deps }) => ({
     listingFeedOptions: (artists: string[]) => listingFeedQuery(deps.search, artists),
-    listingFeedTotalOptions: (artists: string[]) => listingFeedTotalQuery(deps.search, artists),
   }),
-  loader: async ({ context }) => {
+  loader: async ({ context, deps }) => {
     const [, selected] = await Promise.all([
       context.queryClient.query({
         ...currentAccountQuery,
@@ -47,24 +46,24 @@ export const Route = createFileRoute("/market/")({
     ]);
 
     void context.queryClient.infiniteQuery(context.listingFeedOptions(selected)).catch(noop);
-    void context.queryClient.query(context.listingFeedTotalOptions(selected)).catch(noop);
+    if (!isListingFeedNarrowed(deps.search, selected)) {
+      void context.queryClient.query(openListingCountQuery).catch(noop);
+    }
   },
   head: () => defineHead({ title: m.market_header(), canonical: "/market" }),
 });
 
 function RouteComponent() {
-  const { listingFeedOptions, listingFeedTotalOptions } = Route.useRouteContext();
+  const { listingFeedOptions } = Route.useRouteContext();
   const { selectedIds } = useArtists();
   const { count, reset } = useListingFeedFilters();
   const options = listingFeedOptions(selectedIds);
-  const filtered = count > 0 || selectedIds.length > 0;
+  const filtered = isListingFeedNarrowed(Route.useSearch(), selectedIds);
 
   return (
     <main className="relative flex w-full flex-col">
       <MarketHeader
-        total={
-          <ListingFeedCount options={listingFeedTotalOptions(selectedIds)} filtered={filtered} />
-        }
+        total={filtered ? null : <OpenListingCount />}
         actions={
           <>
             <MyTradesButton />
@@ -118,7 +117,7 @@ function PendingComponent() {
         <div className="container flex flex-col gap-2 py-2">
           {Array.from({ length: 2 }).map((_, row) => (
             <div key={row} className="flex gap-2 max-md:hidden">
-              {Array.from({ length: 6 }).map((_, i) => (
+              {Array.from({ length: 7 }).map((_, i) => (
                 <Skeleton key={i} className="h-8 w-24" />
               ))}
             </div>

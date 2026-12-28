@@ -61,7 +61,7 @@ function PendingComponent() {
   return (
     <main className="flex flex-col">
       <MyTradesHeader tab={tab} />
-      <div className="container py-4">
+      <div className="container page">
         <MyTradesSkeleton tab={tab} />
       </div>
     </main>

@@ -31,8 +31,8 @@ export default function ProgressLeaderboardContent(props: Props) {
     data.total === 0 ? 0 : Math.floor((count / data.total) * 100);
 
   return (
-    <div className="flex flex-col gap-5 p-5">
-      <div className="flex items-center gap-4 rounded-xl border border-cosmo/45 bg-cosmo/14 px-4 py-3.5">
+    <div className="flex flex-col gap-4 p-4">
+      <div className="flex items-center gap-4 rounded-lg border border-cosmo/60 bg-cosmo/10 px-4 py-3">
         {rank === null ? (
           <p className="text-sm text-muted-foreground">{m.progress_unranked()}</p>
         ) : (
@@ -111,8 +111,8 @@ function ProfileLink({ item, member, className }: ProfileLinkProps) {
 
 export function LeaderboardSkeleton() {
   return (
-    <div className="flex flex-col gap-5 p-5">
-      <Skeleton className="h-19 rounded-xl" />
+    <div className="flex flex-col gap-4 p-4">
+      <Skeleton className="h-19 rounded-lg" />
       <div className="flex flex-col gap-1">
         {Array.from({ length: 25 }).map((_, i) => (
           <Skeleton key={i} className="h-12 rounded-lg sm:h-11" />

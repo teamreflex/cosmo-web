@@ -66,7 +66,7 @@ export default function GravityRail(props: Props) {
   const activeTab = tab === "recent-votes" && !voting ? "top-users" : tab;
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
+    <div className="flex flex-col gap-2 panel p-4">
       {/* details has no trigger of its own, so every tab reads inactive while it shows */}
       <Tabs
         value={details ? "details" : activeTab}

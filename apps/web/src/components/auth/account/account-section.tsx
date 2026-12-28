@@ -18,9 +18,9 @@ export function AccountSection({ id, title, description, className, children }: 
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn("scroll-mt-20 rounded-xl border border-border bg-card", className)}
+      className={cn("scroll-mt-20 panel", className)}
     >
-      <div className="border-b border-border px-4 py-4 sm:px-6">
+      <div className="border-b border-border px-4 py-4">
         <h2 id={`${id}-title`} className="font-semibold">
           {title}
         </h2>
@@ -34,17 +34,25 @@ export function AccountSection({ id, title, description, className, children }: 
 type RowProps = {
   label: ReactNode;
   description?: string;
+  /** lines the label up with text at the top of the row instead of with a control */
+  startsWithText?: boolean;
   children: ReactNode;
 };
 
 /**
  * A setting inside a section: its label on the left, the control on the
- * right, stacked on narrow screens.
+ * right, stacked on narrow screens. Side by side, the label's first line is
+ * centred on the row's first control.
  */
-export function AccountRow({ label, description, children }: RowProps) {
+export function AccountRow({ label, description, startsWithText = false, children }: RowProps) {
   return (
-    <div className="flex flex-col gap-3 px-4 py-5 sm:flex-row sm:gap-6 sm:px-6">
-      <div className="flex flex-col items-start gap-1.5 sm:w-48 sm:shrink-0">
+    <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:gap-6">
+      <div
+        className={cn(
+          "flex flex-col items-start gap-1.5 sm:w-48 sm:shrink-0",
+          !startsWithText && "sm:pt-2",
+        )}
+      >
         <div className="text-sm font-medium">{label}</div>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>

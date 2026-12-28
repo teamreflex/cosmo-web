@@ -30,7 +30,7 @@ export default function OptionPicker({ listing, value, onChange }: Props) {
         {listing.options.map((option, index) => (
           <label
             key={index}
-            className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm has-data-checked:border-amber-500/60 has-data-checked:bg-amber-500/5"
+            className="flex panel-choice items-center gap-3 bg-card px-3 py-2.5 text-sm"
           >
             <RadioGroupItem value={index} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">

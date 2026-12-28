@@ -25,8 +25,8 @@ export const Route = createFileRoute("/admin/serials")({
 
 function RouteComponent() {
   return (
-    <section className="flex flex-col gap-4 px-4 py-2">
-      <h1 className="text-lg font-semibold">{m.admin_serials_title()}</h1>
+    <section className="flex flex-col gap-4 p-4">
+      <h1 className="title text-xl">{m.admin_serials_title()}</h1>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <ConfirmSerialCard />
       </div>
@@ -40,12 +40,12 @@ function RouteComponent() {
 
 function PendingComponent() {
   return (
-    <section className="flex flex-col gap-4 px-4 py-2">
-      <div className="h-7 w-24 animate-pulse rounded bg-muted" />
+    <section className="flex flex-col gap-4 p-4">
+      <div className="h-5 w-24 animate-pulse rounded-sm bg-muted" />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+        <div className="h-80 animate-pulse rounded-lg bg-muted" />
       </div>
-      <div className="h-64 animate-pulse rounded-md bg-muted" />
+      <div className="h-64 animate-pulse rounded-lg bg-muted" />
     </section>
   );
 }

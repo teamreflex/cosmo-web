@@ -23,7 +23,7 @@ export default function ProgressRenderer(props: Props) {
   const memberArtist = filters.member ? getArtistForMember(filters.member) : undefined;
 
   return (
-    <div className="container flex flex-col gap-6 pt-4">
+    <div className="container flex flex-col gap-6 page">
       <QueryErrorResetBoundary>
         {({ reset }) => (
           <ErrorBoundary

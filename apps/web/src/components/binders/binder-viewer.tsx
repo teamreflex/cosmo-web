@@ -30,7 +30,7 @@ import { isExpectedError } from "@/lib/universal/errors/expected";
 import { cn } from "@/lib/utils";
 import type { BinderViewerState } from "@/providers/binder-viewer-provider";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { IconChevronLeft, IconChevronRight, IconPencil, IconX } from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight, IconEdit, IconX } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useMatch } from "@tanstack/react-router";
 import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
@@ -632,7 +632,7 @@ function ViewerHeader({
           className="text-xxs text-white/60"
           render={<ViewerMeta cover={cover} binderOptions={binderOptions} short={!isDesktop} />}
         />
-        <DialogTitle className="line-clamp-2 font-cosmo text-base leading-tight font-black text-white uppercase md:line-clamp-1 md:text-xl">
+        <DialogTitle className="line-clamp-2 font-cosmo text-base leading-tight font-bold tracking-wide text-white uppercase md:line-clamp-1 md:text-xl">
           {cover.name}
         </DialogTitle>
       </div>
@@ -719,7 +719,7 @@ type PageControlsProps = {
 
 function PageControls({ label, canTurnBack, canTurnOn, onTurn }: PageControlsProps) {
   return (
-    <div data-viewer-chrome className="flex items-center justify-center gap-3.5 text-xs">
+    <div data-viewer-chrome className="flex items-center justify-center gap-3 text-xs">
       <Button
         variant="outline"
         size="icon-sm"
@@ -798,7 +798,7 @@ function EditLink({
 
   const content = (
     <>
-      <IconPencil />
+      <IconEdit />
       {m.binder_viewer_edit()}
     </>
   );

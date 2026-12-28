@@ -249,13 +249,13 @@ export default function EventForm({ onImageSelect, onImageClear }: EventFormProp
       {/* Seasons */}
       <SeasonSelection seasons={filterData.seasons} artist={selectedArtist} />
 
-      {/* Twitter URL */}
+      {/* X URL */}
       <Controller
         control={form.control}
         name="twitterUrl"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="twitterUrl">{m.admin_event_twitter_url()}</FieldLabel>
+            <FieldLabel htmlFor="twitterUrl">{m.admin_event_x_url()}</FieldLabel>
             <Input
               id="twitterUrl"
               type="url"
@@ -331,9 +331,9 @@ function EraLabel(props: EraLabelProps) {
   return (
     <>
       {imageUrl ? (
-        <img src={imageUrl} alt={props.era.name} className="aspect-square size-4 rounded" />
+        <img src={imageUrl} alt={props.era.name} className="aspect-square size-4 rounded-sm" />
       ) : (
-        <div className="size-4 rounded bg-muted" />
+        <div className="size-4 rounded-sm bg-muted" />
       )}
       <span>{`${props.era.name} • ${artistName}`}</span>
     </>

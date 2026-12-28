@@ -73,13 +73,8 @@ function SlotCard(props: SlotCardProps) {
   const tail = rows.slice(limit);
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
-      <h2
-        className={cn(
-          "min-w-0 truncate text-sm font-semibold",
-          isCombination && "font-cosmo tracking-wide uppercase",
-        )}
-      >
+    <div className="flex flex-col gap-2 panel p-4">
+      <h2 className={cn("min-w-0 truncate text-base font-semibold", isCombination && "title")}>
         {isCombination ? props.ranking.slot.name : m.gravity_ranking()}
       </h2>
 
@@ -95,7 +90,7 @@ function SlotCard(props: SlotCardProps) {
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground"
+          className="flex w-full items-center justify-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground"
         >
           {expanded ? (
             m.gravity_show_less()

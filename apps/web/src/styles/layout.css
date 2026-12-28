@@ -52,6 +52,20 @@
   }
 }
 
+/* the space above and below a page's content, under its header */
+@utility page {
+  padding-block: 1rem 2.5rem;
+}
+
+/*
+ * COSMO's own display face, for page titles and for names: a member, a season, a list. The size
+ * goes beside it. Halvar has one weight and no Korean, Japanese or Chinese, so the bold is for the
+ * system font those fall back to.
+ */
+@utility title {
+  @apply font-cosmo leading-none font-bold tracking-wide uppercase;
+}
+
 /*
  * the right edge of the window rather than of the page. While a modal is open, Base UI keeps the
  * page scrollbar's gutter reserved and nothing is drawn inside it; a right-hand sheet reaching into

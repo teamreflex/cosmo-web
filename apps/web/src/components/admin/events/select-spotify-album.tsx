@@ -128,7 +128,11 @@ export default function SelectSpotifyAlbum({
                   />
                   <div className="flex items-center gap-3">
                     {album.images[2] && (
-                      <img src={album.images[2].url} alt={album.name} className="size-10 rounded" />
+                      <img
+                        src={album.images[2].url}
+                        alt={album.name}
+                        className="size-10 rounded-sm"
+                      />
                     )}
                     <div className="flex flex-col gap-0.5">
                       <span className="font-medium">{album.name}</span>
