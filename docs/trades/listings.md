@@ -62,7 +62,8 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 `$bumpListing` sets an open listing's `bumped_at` to the database clock, which moves it to the top of the feed.
 
-- The poster can bump once per `BUMP_COOLDOWN`, counted from the post or the last bump. The guard is in the `UPDATE`'s `WHERE`, so two bumps racing land once.
+- A listing can be bumped once per `BUMP_COOLDOWN`, counted from the post or the last bump.
+- A poster can bump `MAX_BUMPS` listings in any `BUMP_WINDOW`, so nobody fills the feed's first page with bumps. `readRecentBumps()` counts them from each listing's `bumped_at` and `created_at` rather than a counter, and its docblock says what that relies on.
 - The update sets `updated_at` to itself, because leaving it out would let `$onUpdate` move it.
 
 ## The composer
@@ -98,7 +99,7 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 | -------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `anonymous`          | signed out                                            | nothing                                                                                                     |
 | `closed`             | anyone signed in, on a closed listing                 | the latest trade from it the viewer was a party to                                                          |
-| `poster`             | the poster, on an open listing                        | the pending offers and every trade the listing started                                                      |
+| `poster`             | the poster, on an open listing                        | the pending offers, every trade the listing started and when a bump comes back (`bumpLimitEnd`)             |
 | `claimer`, `offerer` | a viewer with a live trade or a pending offer from it | that trade or offer; a claimer holds at most one                                                            |
 | `unlinked`           | anyone else without a COSMO link                      | nothing                                                                                                     |
 | `candidate`          | anyone else                                           | the account it read (`address`), and for each option the most units they can take and what they hold for it |

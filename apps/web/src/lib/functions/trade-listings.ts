@@ -33,6 +33,7 @@ import {
   ownListing,
   paymentColumns,
   posterRow,
+  readRecentBumps,
   recheckTokens,
   refuseEdit,
   refuseUnitsChange,
@@ -42,6 +43,7 @@ import {
   answerOffer,
   endTrade,
   insertTradeEvent,
+  lockParties,
   lockPartyTrade,
   notifyUsers,
   partyTrade,
@@ -74,7 +76,7 @@ import {
   tradeTokenStatesInputSchema,
 } from "@apollo/trades/listing";
 import { rangesSchema } from "@apollo/trades/range";
-import { BUMP_COOLDOWN } from "@apollo/trades/timers";
+import { BUMP_COOLDOWN, MAX_BUMPS } from "@apollo/trades/timers";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import * as z from "zod";
@@ -260,36 +262,46 @@ export const $withdrawListing = createServerFn({ method: "POST" })
 
 /**
  * Move the caller's open listing to the top of the feed, at most once per
- * BUMP_COOLDOWN since it was posted or last bumped, judged by the
- * database's clock. Anyone else's listing, and any trade row, is not found
- * whatever its status; the poster's own closed listing says so.
+ * BUMP_COOLDOWN since it was posted or last bumped, and at most MAX_BUMPS of
+ * their listings in any BUMP_WINDOW, judged by the database's clock. A poster
+ * out of bumps is refused for that first, whichever listing they name. Then
+ * anyone else's listing, and any trade row, is not found whatever its status;
+ * the poster's own closed listing says so. Returns how many bumps they have
+ * left.
  */
 export const $bumpListing = createServerFn({ method: "POST" })
   .validator(listingIdInputSchema)
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
-    const [bumped] = await db
-      .update(tradeOffers)
-      .set({
-        bumpedAt: sql`now()`,
-        // a bump changes nothing a claim judges, so claims made on the listing as it was still land
-        updatedAt: sql`${tradeOffers.updatedAt}`,
-      })
-      .where(
-        and(
-          eq(tradeOffers.id, data.listingId),
-          eq(tradeOffers.kind, "listing"),
-          eq(tradeOffers.fromUserId, userId),
-          eq(tradeOffers.status, "open"),
-          sql`${tradeOffers.bumpedAt} <= now() - make_interval(secs => ${BUMP_COOLDOWN / 1000})`,
-        ),
-      )
-      .returning({ id: tradeOffers.id });
-    if (bumped) return;
+    return db.transaction(async (tx) => {
+      // a poster's bumps run one at a time, so two at once can't both take their last
+      await lockParties(tx, [userId], "no key update");
+      const { length: used } = await readRecentBumps(tx, userId);
+      if (used >= MAX_BUMPS) throw new ExpectedError("listing_bump_limit");
 
-    const [listing] = await ownListing(db, userId, data.listingId);
-    throw new ExpectedError(listingRefusal(listing) ?? "listing_bump_too_soon");
+      const [bumped] = await tx
+        .update(tradeOffers)
+        .set({
+          bumpedAt: sql`now()`,
+          // a bump changes nothing a claim judges, so claims made on the listing as it was still land
+          updatedAt: sql`${tradeOffers.updatedAt}`,
+        })
+        .where(
+          and(
+            eq(tradeOffers.id, data.listingId),
+            eq(tradeOffers.kind, "listing"),
+            eq(tradeOffers.fromUserId, userId),
+            eq(tradeOffers.status, "open"),
+            sql`${tradeOffers.bumpedAt} <= now() - make_interval(secs => ${BUMP_COOLDOWN / 1000})`,
+          ),
+        )
+        .returning({ id: tradeOffers.id });
+      if (bumped) return { left: MAX_BUMPS - used - 1 };
+
+      const [listing] = await ownListing(tx, userId, data.listingId);
+      throw new ExpectedError(listingRefusal(listing) ?? "listing_bump_too_soon");
+    });
   });
 
 /**

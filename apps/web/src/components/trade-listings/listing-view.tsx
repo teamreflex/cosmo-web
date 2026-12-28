@@ -513,6 +513,7 @@ function RoleActions({
           <BumpListingButton
             listingId={listing.id}
             bumpedAt={listing.bumpedAt}
+            limitEnd={role.bumpLimitEnd}
             className={className}
           />
           <Button variant="destructive" className={className} onClick={() => onDialog("withdraw")}>

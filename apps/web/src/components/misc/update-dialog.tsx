@@ -104,6 +104,16 @@ function UpdateList() {
 
 const updates = [
   {
+    date: "2026-12-29",
+    changes: [
+      "Reprint PCOs now have their effects",
+      "Profile transfers show the RS tag for objekts that are reprints",
+      "Progress has an icon to show which collections have a reprint",
+      "Trades can now ask for reprint only, original only or either",
+      "Trades now have a bump limit: to prevent bump spam, you can only bump a maximum of 5 listings in an 8 hour period. Each listing still has their own 24 hour bump timer",
+    ],
+  },
+  {
     date: "2026-12-28",
     changes: ["Added early support for reprint series objekts."],
   },
