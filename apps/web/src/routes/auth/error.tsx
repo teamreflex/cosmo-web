@@ -46,7 +46,7 @@ function RouteComponent() {
           <EmptyMedia variant="icon">
             <IconUserExclamation />
           </EmptyMedia>
-          <EmptyTitle className="text-base">{errorTitle(flow)}</EmptyTitle>
+          <EmptyTitle>{errorTitle(flow)}</EmptyTitle>
           <EmptyDescription>{describeError(error, flow)}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>

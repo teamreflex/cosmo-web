@@ -42,7 +42,7 @@ function GravityHeroCard({ gravity, artist }: GravityHeroCardProps) {
       to="/gravity/$artist/$id"
       params={{ artist: gravity.artist, id: gravity.cosmoId.toString() }}
     >
-      <Card className="mx-auto h-36 w-full flex-row gap-0 overflow-hidden border border-cosmo p-0 lg:w-2/3 xl:w-1/2">
+      <Card className="mx-auto h-36 w-full flex-row gap-0 overflow-hidden border-cosmo p-0 lg:w-2/3 xl:w-1/2">
         <CardContent className="flex w-full px-0">
           {/* Image */}
           <img src={gravity.image} alt={gravity.title} className="aspect-square h-full shrink-0" />

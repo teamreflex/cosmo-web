@@ -63,14 +63,17 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 `$bumpListing` sets an open listing's `bumped_at` to the database clock, which moves it to the top of the feed.
 
-- The poster can bump once per `BUMP_COOLDOWN`, counted from the post or the last bump. The guard is in the `UPDATE`'s `WHERE`, so two bumps racing land once.
+- A listing can be bumped once per `BUMP_COOLDOWN`, counted from the post or the last bump.
+- A poster can bump `MAX_BUMPS` listings in any `BUMP_WINDOW`, so nobody fills the feed's first page with bumps. `readRecentBumps()` counts them from each listing's `bumped_at` and `created_at` rather than a counter, and its docblock says what that relies on.
 - The update sets `updated_at` to itself, because leaving it out would let `$onUpdate` move it.
 
 ## The composer
 
 `components/trade-listings/listing-composer.tsx` edits the posting input directly. Its rules are pure functions with their reasons in docblocks: `lib/universal/trade-listing-form.ts` holds the form and what holds Post back (`composerBlock()`), and `lib/client/listing-composer.ts` its wording.
 
-- The UI speaks in ratios, never units. A form with no unit size is a bundle, which takes the whole pool however the pool changes.
+- The UI speaks in ratios, never units. A new listing gives one objekt a trade, because a default that grows with the pool gives 20 objekts for one without the poster choosing to.
+- A form with no unit size is a bundle, which takes the whole pool however the pool changes. Only "All" makes one: a number stepped or typed up to the pool's size stays that number as objekts are added.
+- A stored listing doesn't say whether it was a bundle, so an edit opens at its number, and the poster presses "All" for the objekts they add to join the one trade.
 - The form's `options` array is the input's shape, so an option's index is its stored `option`.
 - The poster's payment with no objekts offered is a buy listing; with objekts it is paid on top of them, at a fixed price.
 - An edit's unit size isn't held to the pool, because tokens sent in a live trade leave the pool while that trade keeps the listing open.
@@ -89,6 +92,9 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 - A buy listing never matches the Offering filters, because it offers no objekt. With only the navbar's artists narrowing, it matches when one of its want rows names one of them.
 - A "Looking for" filter needs one range or one collection of one want row to hold every narrowed value, so the member of one and the season of another don't add up.
 - A range with no artist is judged by its members' artists (`rangeOfArtists()`), so a range of HeeJin never matches idntt.
+- The trade tables don't hold which version an offered copy is, so the Offering version filter first asks the indexer about every copy the open pools offer (`withOfferedVersion()`). A copy that hasn't been judged yet matches neither version.
+- The header counts every open listing, and only while nothing narrows the feed, because a count of the matches would repeat all the work of filtering, the version lookup included.
+- A version under "Looking for" matches only the wants held to that version, because nearly every want takes either.
 - What a slip shows is decided in `lib/universal/listing-slip.ts` and drawn by `components/trade-listings/slip.tsx`, whose parts the feed, My trades and the My trades skeleton share.
 
 ## The listing page
@@ -99,7 +105,7 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 | -------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `anonymous`          | signed out                                            | nothing                                                                                                     |
 | `closed`             | anyone signed in, on a closed listing                 | the latest trade from it the viewer was a party to                                                          |
-| `poster`             | the poster, on an open listing                        | the pending offers and every trade the listing started                                                      |
+| `poster`             | the poster, on an open listing                        | the pending offers, every trade the listing started and when a bump comes back (`bumpLimitEnd`)             |
 | `claimer`, `offerer` | a viewer with a live trade or a pending offer from it | that trade or offer; a claimer holds at most one                                                            |
 | `unlinked`           | anyone else without a COSMO link                      | nothing                                                                                                     |
 | `candidate`          | anyone else                                           | the account it read (`address`), and for each option the most units they can take and what they hold for it |

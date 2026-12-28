@@ -1,5 +1,5 @@
 import type { PublicUser } from "@/lib/universal/auth";
-import { IconBrandDiscord, IconBrandTwitter } from "@tabler/icons-react";
+import { IconBrandDiscordFilled, IconBrandX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
 export type Contact = {
@@ -27,7 +27,7 @@ export function resolveContacts(user: PublicUser | undefined): Contact[] {
     const handle = user.social.twitter.replace(/^@/, "");
     contacts.push({
       kind: "twitter",
-      label: "Twitter",
+      label: "X",
       handle: `@${handle}`,
       href: `https://x.com/${encodeURIComponent(handle)}`,
     });
@@ -36,6 +36,6 @@ export function resolveContacts(user: PublicUser | undefined): Contact[] {
 }
 
 export const CONTACT_ICONS = {
-  discord: <IconBrandDiscord className="size-3.5" />,
-  twitter: <IconBrandTwitter className="size-3.5" />,
+  discord: <IconBrandDiscordFilled className="size-3.5" />,
+  twitter: <IconBrandX className="size-3.5" />,
 } satisfies Record<Contact["kind"], ReactNode>;

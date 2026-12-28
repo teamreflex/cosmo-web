@@ -42,7 +42,7 @@ export default function ComposerExactSearch({ picked, onPick, onClose }: Props) 
   return (
     <Command
       shouldFilter={false}
-      className="h-auto rounded-lg! border border-border bg-background"
+      className="h-auto rounded-md! border border-border bg-background"
       onKeyDown={(event) => {
         // closes the search, not the composer around it
         if (event.key !== "Escape") return;
@@ -89,7 +89,7 @@ export default function ComposerExactSearch({ picked, onPick, onClose }: Props) 
                     <img
                       src={getObjektFrontImageUrl(collection, "xs")}
                       alt=""
-                      className="h-9 w-6 shrink-0 rounded-[2px] bg-muted object-cover"
+                      className="h-9 w-6 shrink-0 rounded-xs bg-muted object-cover"
                     />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">

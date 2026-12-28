@@ -195,8 +195,8 @@ export default function ConfirmTradeDialog({
         showCloseButton={false}
         className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-150"
       >
-        <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-5 py-3">
-          <DialogTitle className="font-cosmo text-sm font-black tracking-widest uppercase">
+        <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-4 py-3">
+          <DialogTitle className="title text-sm">
             {offers ? m.listing_detail_send_offer() : m.listing_confirm_title()}
           </DialogTitle>
           {/* on phones the account takes a line under the title */}
@@ -218,7 +218,7 @@ export default function ConfirmTradeDialog({
 
         {failure === null ? (
           <>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
               {!offers && (
                 <DialogDescription className="text-foreground">
                   <ParaglideMessage
@@ -278,7 +278,7 @@ export default function ConfirmTradeDialog({
               )}
             </div>
 
-            <footer className="flex shrink-0 flex-col gap-2 border-t border-border bg-muted/30 px-5 py-3">
+            <footer className="flex shrink-0 flex-col gap-2 border-t border-border bg-muted/30 px-4 py-3">
               {endsAt !== null && !offers && (
                 <p className="text-xs text-muted-foreground sm:hidden">
                   <ParaglideMessage
@@ -319,10 +319,10 @@ export default function ConfirmTradeDialog({
           </>
         ) : (
           <>
-            <div className="px-5 py-4">
+            <div className="px-4 py-4">
               <FailureAlert failure={failure} poster={poster} give={give.flat()} get={get} />
             </div>
-            <footer className="flex shrink-0 justify-end gap-2 border-t border-border bg-muted/30 px-5 py-3">
+            <footer className="flex shrink-0 justify-end gap-2 border-t border-border bg-muted/30 px-4 py-3">
               <Button className="px-4 max-sm:h-11" onClick={close}>
                 {failure.kind === "updated"
                   ? m.listing_confirm_review()
@@ -568,15 +568,15 @@ function groupHead({ want }: PickerRow, count: number) {
  */
 function Group({ head, tokens }: { head?: ReactNode; tokens: Shown[] }) {
   return (
-    <div className="flex flex-col rounded-lg border border-border bg-card px-3 py-2.5">
+    <div className="flex flex-col panel-inset px-3 py-2.5">
       {head !== undefined && <div className="pb-1.5">{head}</div>}
       <ul className="flex flex-col">
         {tokens.map((token) => (
           <li
             key={token.tokenId}
-            className="grid grid-cols-[1.625rem_minmax(0,1fr)_auto] items-center gap-3 border-border/60 py-1.5 not-first:border-t sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:py-2"
+            className="grid grid-cols-[1.625rem_minmax(0,1fr)_auto] items-center gap-3 border-border py-1.5 not-first:border-t sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:py-2"
           >
-            <span className="block aspect-photocard overflow-hidden rounded-[3px] bg-muted">
+            <span className="block aspect-photocard overflow-hidden rounded-xs bg-muted">
               {token.collection !== null && (
                 <img
                   src={getObjektFrontImageUrl(token.collection, "xs")}

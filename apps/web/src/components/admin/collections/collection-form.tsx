@@ -360,7 +360,7 @@ function sameMembers(a: string[], b: string[]) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+    <div className="flex flex-col gap-4 panel p-4">
       <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
         {title}
       </h3>

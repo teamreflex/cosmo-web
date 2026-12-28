@@ -7,7 +7,7 @@ export default function TransfersSkeleton() {
     <div className="relative">
       <SkeletonGradient />
 
-      <div className="relative flex w-full flex-col overflow-clip rounded-lg border bg-card text-sm">
+      <div className="relative flex w-full flex-col overflow-clip panel text-sm">
         <TransferHeader />
 
         {Array.from({ length: 10 }).map((_, i) => (

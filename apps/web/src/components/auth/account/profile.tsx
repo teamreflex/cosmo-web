@@ -21,7 +21,7 @@ export default function ProfileSection() {
 
   const hasCredentialAccount =
     accounts.findIndex((account) => account.providerId === "credential") !== -1;
-  // a Twitter username stored in place of an email can't be verified
+  // an X username stored in place of an email can't be verified
   const canVerify = hasDeliverableEmail(user.email);
 
   return (
@@ -52,6 +52,7 @@ export default function ProfileSection() {
 
       <AccountRow
         label={m.common_password()}
+        startsWithText
         description={hasCredentialAccount ? m.account_password_rules() : undefined}
       >
         {hasCredentialAccount ? (
@@ -67,7 +68,7 @@ export default function ProfileSection() {
         )}
       </AccountRow>
 
-      <div className="px-4 py-5 sm:px-6">
+      <div className="px-4 py-4">
         <UpdateSocial showSocials={user.showSocials ?? false} />
       </div>
     </AccountSection>

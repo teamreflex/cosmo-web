@@ -130,19 +130,19 @@ function Transfers({ address, filters, counterparty }: TransfersProps) {
   // a page can fold to no rows of its own with more pages to come
   if (rows.length === 0 && !query.hasNextPage) {
     return (
-      <Empty className="border">
+      <Empty className="panel-slot">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <IconArrowsExchange />
           </EmptyMedia>
-          <EmptyTitle className="text-base">{m.transfer_empty()}</EmptyTitle>
+          <EmptyTitle>{m.transfer_empty()}</EmptyTitle>
         </EmptyHeader>
       </Empty>
     );
   }
 
   return (
-    <div className="flex flex-col overflow-clip rounded-lg border bg-card text-sm">
+    <div className="flex flex-col overflow-clip panel text-sm">
       <TransferHeader />
 
       {days.map((day) => (
@@ -154,7 +154,7 @@ function Transfers({ address, filters, counterparty }: TransfersProps) {
             containIntrinsicSize: `auto ${DAY_HEADER_PX + day.rows.length * ROW_PX}px`,
           }}
         >
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 bg-muted/40 px-3.5 py-2 group-not-first-of-type/day:border-t sm:px-4">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 bg-muted/40 px-4 py-2 group-not-first-of-type/day:border-t">
             <h3 className="text-sm font-semibold">{day.label}</h3>
             <span className="text-xs text-muted-foreground max-sm:hidden">{day.sub}</span>
             <span className="ml-auto text-xs text-muted-foreground">{day.tally}</span>

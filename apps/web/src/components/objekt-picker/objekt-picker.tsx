@@ -139,7 +139,7 @@ export default function ObjektPicker({
           aria-controls={panelId}
           onClick={() => setPanelOpen((open) => !open)}
           className={cn(
-            "ml-auto inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-sm font-semibold transition-colors hover:bg-muted",
+            "ml-auto inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-sm border border-border bg-card px-2.5 text-sm font-semibold transition-colors hover:bg-muted",
             panelOpen &&
               "border-cosmo bg-cosmo/15 text-cosmo hover:bg-cosmo/20 dark:text-cosmo-text",
           )}
@@ -430,7 +430,7 @@ function ArtistOption({ value, label, image }: { value: string; label: string; i
       value={value}
       nativeButton
       render={<button type="button" />}
-      className="flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-[5px] px-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo data-checked:bg-cosmo data-checked:text-white"
+      className="flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-sm px-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo data-checked:bg-cosmo data-checked:text-white"
     >
       {image !== undefined && <img src={image} alt="" className="size-4 shrink-0 rounded-full" />}
       <span className="truncate">{label}</span>

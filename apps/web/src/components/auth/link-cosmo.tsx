@@ -383,7 +383,7 @@ type SuccessStepProps = {
 function SuccessStep({ nickname, profileImage, onClose }: SuccessStepProps) {
   return (
     <div className="flex flex-col items-center gap-4">
-      <IconCircleCheck className="size-12 text-green-500" />
+      <IconCircleCheck className="size-12 text-success" />
 
       <div className="flex items-center gap-4">
         <Avatar className="size-16">

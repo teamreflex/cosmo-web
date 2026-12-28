@@ -81,7 +81,7 @@ export default function UserCombobox<T, TQueryKey extends QueryKey>({
     return (
       <div
         aria-invalid={invalid}
-        className="flex items-center gap-3 rounded-md border border-input bg-transparent px-3 py-2 text-foreground aria-invalid:border-destructive/60"
+        className="flex items-center gap-3 rounded-sm border border-border bg-background px-3 py-2 text-foreground aria-invalid:border-destructive/60"
       >
         <ItemLabel
           initial={getInitial(value)}

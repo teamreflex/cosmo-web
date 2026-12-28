@@ -83,7 +83,7 @@ const STATUS_COLORS = {
   upcoming: "bg-gravity-starts",
   ongoing: "animate-pulse bg-red-500",
   counting: "animate-pulse bg-cosmo",
-  finalized: "bg-green-500",
+  finalized: "bg-success",
 } as const satisfies Record<PollStatus, string>;
 
 /** Undefined until hydration settles the status against the current time. */

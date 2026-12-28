@@ -6,7 +6,7 @@ import { $agreeCancel, $requestCancel } from "@/lib/functions/trades";
 import { track } from "@/lib/utils";
 import type { TradeSide } from "@apollo/database/web/types";
 import type { TradePart } from "@apollo/trades/lifecycle";
-import { IconAlertCircle, IconCheck, IconInfoCircle } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck, IconInfoCircle } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -39,11 +39,9 @@ function listingLine(side: TradeSide, posterPart: TradePart, name: string) {
 type Line = { tone: "check" | "alert" | "info"; text: ReactNode };
 
 const lineIcons = {
-  check: (
-    <IconCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-teal-600 dark:text-teal-400" />
-  ),
+  check: <IconCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />,
   alert: (
-    <IconAlertCircle
+    <IconAlertTriangle
       aria-hidden
       className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
     />

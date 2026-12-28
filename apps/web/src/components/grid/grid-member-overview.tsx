@@ -38,7 +38,7 @@ function MemberTile({
       type="button"
       onClick={() => onSelect(summary.member)}
       // two tiles across a phone leave no room for the counts beside the avatar
-      className="flex items-center gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none max-sm:flex-col max-sm:items-start max-sm:gap-2"
+      className="flex items-center gap-3 panel p-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none max-sm:flex-col max-sm:items-start max-sm:gap-2"
     >
       <GridMemberAvatar member={summary.member} />
 

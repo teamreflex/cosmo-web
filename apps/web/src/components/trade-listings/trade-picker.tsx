@@ -58,7 +58,7 @@ export default function TradePicker({
 }: Props) {
   return (
     <SheetFill>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5 md:px-5">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2.5">
         {heading}
         <Button type="button" size="sm" onClick={onDone} className="ml-auto">
           {m.listing_composer_picker_done({ count: picked.size })}

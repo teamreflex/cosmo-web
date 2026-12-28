@@ -97,7 +97,7 @@ export default function AuditRow({ row }: Props) {
     <div
       role="row"
       className={cn(
-        "grid items-center gap-y-1 border-b border-border/60 px-4 py-2.5 @md:items-start @md:py-2 @4xl:min-h-11 @4xl:items-center",
+        "grid items-center gap-y-1 border-b border-border px-4 py-2.5 @md:items-start @md:py-2 @4xl:min-h-11 @4xl:items-center",
         auditRow,
       )}
     >

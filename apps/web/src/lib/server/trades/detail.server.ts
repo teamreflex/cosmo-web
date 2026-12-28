@@ -14,6 +14,7 @@ import {
 import { MAX_TOTAL_WANTED } from "@apollo/trades/caps";
 import type { TokenFlags } from "@apollo/trades/holdings";
 import { nextStep, tradeParts, tradeState } from "@apollo/trades/lifecycle";
+import { bumpLimitEnd } from "@apollo/trades/timers";
 import { and, type AnyColumn, count, desc, EmptyFilter, eq, exists, sql } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
 import { holdsAddress } from "../../universal/cosmo-accounts";
@@ -54,6 +55,7 @@ import {
   storedWants,
 } from "./feed.server";
 import { readCandidates, readSharedTokenFlags } from "./holdings.server";
+import { readRecentBumps } from "./listings.server";
 import { heldAddress, partyLinksColumns, posterRefusal } from "./poster.server";
 import {
   counterParent,
@@ -744,6 +746,7 @@ export async function readListingViewer(
     return {
       role: "poster",
       address: listing.fromAddress,
+      bumpLimitEnd: bumpLimitEnd(await readRecentBumps(db, viewerId)),
       ...(await readPosterSide(listing)),
     };
   }

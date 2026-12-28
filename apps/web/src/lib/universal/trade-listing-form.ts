@@ -31,7 +31,6 @@ import type { z } from "zod";
 import type { Objekt } from "./objekt-conversion";
 import type { cosmoSchema } from "./parsers";
 import {
-  hasRatio,
   listingPaymentTerms,
   poolItems,
   type RangeCounts,
@@ -82,10 +81,13 @@ export type ListingSubmission =
   | { kind: "create"; data: z.input<typeof listingInputSchema> }
   | { kind: "edit"; data: z.input<typeof editListingInputSchema> };
 
-// unitSize is present so a form the ratio set back to a bundle compares equal, and stays clean
+/**
+ * A new listing's form. A trade takes one of the offered objekts until the poster says otherwise,
+ * so nobody gives a whole pool for one objekt without choosing to.
+ */
 export const emptyListingForm: ListingFormValues = {
   offered: [],
-  unitSize: undefined,
+  unitSize: 1,
   maxUnits: undefined,
   options: [[]],
   note: "",
@@ -97,7 +99,7 @@ export function dirtyOptions(form: { formState: { isSubmitted: boolean } }) {
 }
 
 /**
- * A listing's current terms as the composer's starting values: its pool, not the objekts that left it, its options' rows, and its unit size if it has a ratio (hasRatio(), against everything it has offered), else none, so a bundle stays a bundle, or a buy listing's most units. The unit size isn't held to the pool: tokens sent in a live trade leave the pool while that trade keeps the listing open, which can leave fewer than a trade takes, and Save waits for the poster to lower the ratio or add objekts (composerBlock()). The claimer's payment comes back as the last want row of each option that asks for it, and the poster's as `offeredPayment`, with no amount when it only takes offers.
+ * A listing's current terms as the composer's starting values: its pool, not the objekts that left it, its options' rows, and its unit size, or a buy listing's most units. A listing that trades everything it offers starts at that number rather than as a bundle, so objekts added in the edit only join its one trade when the poster asks for all of them. The unit size isn't held to the pool: tokens sent in a live trade leave the pool while that trade keeps the listing open, which can leave fewer than a trade takes, and Save waits for the poster to lower the ratio or add objekts (composerBlock()). The claimer's payment comes back as the last want row of each option that asks for it, and the poster's as `offeredPayment`, with no amount when it only takes offers.
  */
 export function listingToFormValues(
   listing: Pick<TradeListing, "items" | "options" | "note" | "units">,
@@ -105,10 +107,7 @@ export function listingToFormValues(
   const { units } = listing;
   return {
     offered: poolItems(listing).map(({ tokenId }) => ({ tokenId })),
-    unitSize:
-      units.kind === "pool" && hasRatio(units.unitSize, listing.items.length)
-        ? units.unitSize
-        : undefined,
+    unitSize: units.kind === "pool" ? units.unitSize : undefined,
     maxUnits: units.kind === "buy" ? units.maxUnits : undefined,
     ...paymentFormFields(listing.options, listingPaymentTerms(listing.options), ({ wants }) =>
       wants.map((want): ListingFormWant => {
@@ -222,41 +221,46 @@ export function offersOpen(mode: ListingOfferMode | undefined) {
 }
 
 /**
- * How many of the offered objekts one trade takes, as the schema reads the
- * form: with no unit size, a bundle, every one of them.
+ * How many of the offered objekts one trade takes: with no unit size, a bundle, every one of them,
+ * as the schema reads the form. None while nothing is offered, whatever unit size the form holds.
  */
-export function formUnitSize(values: Pick<ListingFormValues, "offered" | "unitSize">) {
-  return values.unitSize ?? values.offered.length;
+export function formUnitSize({
+  offered,
+  unitSize,
+}: Pick<ListingFormValues, "offered" | "unitSize">) {
+  return offered.length === 0 ? 0 : (unitSize ?? offered.length);
 }
 
 /**
- * The unit size once the form offers `offered` objekts. A bundle has none,
- * so it takes the whole pool however the pool changes; a ratio keeps its
- * size as the pool grows and is held to a smaller one, but never below one
- * objekt, so emptying the pool and filling it again keeps it a ratio.
+ * The unit size once the form offers `offered` objekts. A bundle has none, so it takes the whole
+ * pool however the pool changes. A ratio keeps its size as the pool grows and is held to a smaller
+ * one, but never below one objekt, so emptying the pool and filling it again keeps it a ratio.
  */
 export function followUnitSize(unitSize: number | undefined, offered: number) {
   return unitSize === undefined ? undefined : Math.min(unitSize, Math.max(offered, 1));
 }
 
 /**
- * A buy listing's most units once the form offers `offered` objekts and the
- * poster's payment `offeredPayment`: a payment with no objekts buys, and
- * keeps the units it had or starts at one; anything else buys nothing.
+ * The form's units once its objekts or the poster's payment change. A payment with no objekts buys:
+ * it has no unit size, which the schema refuses there, and keeps the most units it had or starts at
+ * one. Anything else buys nothing, and a listing that stops buying starts from a new one's unit size.
  */
-export function followMaxUnits(
-  maxUnits: number | undefined,
-  { offered, offeredPayment }: Pick<ListingFormValues, "offered" | "offeredPayment">,
-) {
-  return offered.length === 0 && offeredPayment !== undefined ? (maxUnits ?? 1) : undefined;
-}
-
-/**
- * The unit size the Ratio control steps to: stepping up to the whole pool
- * makes the listing a bundle again.
- */
-export function stepUnitSize(next: number, offered: number) {
-  return next >= offered ? undefined : next;
+export function followUnits({
+  unitSize,
+  maxUnits,
+  offered,
+  offeredPayment,
+}: Pick<ListingFormValues, "unitSize" | "maxUnits" | "offered" | "offeredPayment">): Pick<
+  ListingFormValues,
+  "unitSize" | "maxUnits"
+> {
+  if (offered.length === 0 && offeredPayment !== undefined) {
+    return { unitSize: undefined, maxUnits: maxUnits ?? 1 };
+  }
+  return {
+    unitSize: maxUnits === undefined ? unitSize : emptyListingForm.unitSize,
+    maxUnits: undefined,
+  };
 }
 
 /**

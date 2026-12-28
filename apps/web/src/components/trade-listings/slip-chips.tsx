@@ -161,7 +161,7 @@ function CollectionCard({
       className="relative flex w-11 flex-col items-center gap-1.5"
     >
       {collection === null ? (
-        <span className="h-17 w-11 rounded-[3px] bg-muted" />
+        <span className="h-17 w-11 rounded-xs bg-muted" />
       ) : (
         <img
           src={getObjektFrontImageUrl(collection, "xs")}
@@ -170,7 +170,7 @@ function CollectionCard({
           height={68}
           loading="lazy"
           decoding="async"
-          className="h-17 w-11 rounded-[3px] bg-muted object-cover object-top"
+          className="h-17 w-11 rounded-xs bg-muted object-cover object-top"
         />
       )}
       {version !== null && (
@@ -310,7 +310,7 @@ function PaymentChip({ payment, perUnit }: { payment: ListingPayment; perUnit: b
   return (
     <Chip
       size="sm"
-      lead={<IconCash aria-hidden className="size-3.5 shrink-0 text-emerald-500" />}
+      lead={<IconCash aria-hidden className="size-3.5 shrink-0 text-success" />}
       className="pl-1.5"
     >
       {perUnit && payment.amount !== null

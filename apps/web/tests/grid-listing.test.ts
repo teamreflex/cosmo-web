@@ -52,6 +52,8 @@ describe("gridListingTerms", () => {
     const { values } = gridListingTerms(numbers, 1, new Set());
 
     expect(values.offered).toEqual([{ tokenId: 1175 }]);
+    // a number, not a bundle, so objekts added in the composer don't join the one trade
+    expect(values.unitSize).toBe(1);
     expect(values.options).toEqual([[{ kind: "exact", slug: "atom02-heejin-120z", count: 1 }]]);
   });
 

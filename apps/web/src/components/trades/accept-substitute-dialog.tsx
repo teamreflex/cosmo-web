@@ -14,7 +14,7 @@ import { isExpectedError } from "@/lib/universal/errors/expected";
 import type { TradeItemView } from "@/lib/universal/trades";
 import { formatSerial } from "@apollo/util";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import { IconAlertCircle, IconCheck, IconExternalLink, IconRefresh } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck, IconExternalLink, IconRefresh } from "@tabler/icons-react";
 import {
   QueryErrorResetBoundary,
   useMutation,
@@ -177,7 +177,7 @@ function SubstituteCopies({
 
   if (candidates.length === 0) {
     return (
-      <p className="rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
+      <p className="panel-slot p-4 text-center text-sm text-muted-foreground">
         {m.trade_page_substitute_empty({ objekt: itemLabel(item) })}
       </p>
     );
@@ -198,7 +198,7 @@ function SubstituteCopies({
           {candidates.map((copy) => (
             <Label
               key={`${copy.tokenId}-${copy.hash}`}
-              className="flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2.5 font-normal has-data-checked:border-cosmo/60 has-data-checked:bg-cosmo/10"
+              className="flex panel-choice items-center gap-3 px-3 py-2.5 font-normal"
             >
               <RadioGroupItem value={copy.tokenId} />
               <ObjektThumbnail collection={item.collection} className="w-6" />
@@ -235,23 +235,17 @@ function SubstituteCopies({
       </div>
       <ul className="flex flex-col gap-2 text-sm text-foreground/80">
         <li className="flex gap-2.5">
-          <IconCheck
-            aria-hidden
-            className="mt-0.5 size-4 shrink-0 text-teal-600 dark:text-teal-400"
-          />
+          <IconCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
           {m.trade_page_substitute_counts({ name, pinned })}
         </li>
         {completes && (
           <li className="flex gap-2.5">
-            <IconCheck
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0 text-teal-600 dark:text-teal-400"
-            />
+            <IconCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
             {m.trade_page_substitute_completes()}
           </li>
         )}
         <li className="flex gap-2.5">
-          <IconAlertCircle
+          <IconAlertTriangle
             aria-hidden
             className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
           />

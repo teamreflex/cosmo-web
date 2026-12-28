@@ -148,7 +148,7 @@ export default function DisputeActions({ report, trade }: Props) {
         <p className="text-xs text-muted-foreground">{m.admin_dispute_extend_banned()}</p>
       )}
       {canSettle && !partyBanned && (
-        <div className="flex flex-col gap-2.5 rounded-md border bg-card p-3">
+        <div className="flex flex-col gap-2.5 panel p-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span id={hoursLabelId} className="text-sm font-medium">
               {m.admin_dispute_extend_by()}
@@ -226,7 +226,7 @@ export default function DisputeActions({ report, trade }: Props) {
 
       <div className="grid gap-2 md:grid-cols-2">
         {canSettle && (
-          <div className="flex flex-col gap-2 rounded-md border bg-card p-3">
+          <div className="flex flex-col gap-2 panel p-4">
             <Button
               variant="outline"
               size="sm"
@@ -278,7 +278,7 @@ export default function DisputeActions({ report, trade }: Props) {
           </div>
         )}
         {canCancel && (
-          <div className="flex flex-col gap-2 rounded-md border bg-card p-3">
+          <div className="flex flex-col gap-2 panel p-4">
             <Button
               variant="destructive"
               size="sm"

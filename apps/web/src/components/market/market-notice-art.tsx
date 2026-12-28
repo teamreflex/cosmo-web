@@ -51,7 +51,7 @@ export function ArtWell({ className, children }: { className?: string; children:
   return (
     <div
       className={cn(
-        "flex h-52 flex-col items-center justify-center gap-5 rounded-lg border bg-muted/50 p-4",
+        "flex h-52 flex-col items-center justify-center gap-4 rounded-md border bg-muted/50 p-4",
         className,
       )}
     >
@@ -62,11 +62,7 @@ export function ArtWell({ className, children }: { className?: string; children:
 
 // a mock-up's card inside the well
 function ArtCard({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex w-full max-w-85 flex-col gap-2.5 rounded-lg border bg-background p-3">
-      {children}
-    </div>
-  );
+  return <div className="flex w-full max-w-85 flex-col gap-2.5 panel-inset p-3">{children}</div>;
 }
 
 function Tile({ label, className }: { label?: string; className?: string }) {
@@ -127,7 +123,7 @@ function LongArrow({ flip = false }: { flip?: boolean }) {
 export function TransfersArt() {
   return (
     <ArtWell>
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-3">
         <div className="flex flex-col items-center gap-2">
           <Tile label="201Z" className={cn("w-11", TINTS.pink)} />
           <span className="text-xs font-semibold">{m.market_notice_art_you()}</span>
@@ -148,7 +144,7 @@ export function TransfersArt() {
         </div>
       </div>
       <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-xs font-medium">
-        <IconListCheck className="size-3.5 shrink-0 text-teal-700 dark:text-teal-500" />
+        <IconListCheck className="size-3.5 shrink-0 text-success" />
         {m.market_notice_art_record({ appName: env.VITE_APP_NAME })}
       </div>
     </ArtWell>
@@ -425,7 +421,7 @@ const SIDES = [
     // HeeJin's birthday
     serial: "001019",
     status: m.trade_page_item_sent,
-    statusClass: "text-teal-700 dark:text-teal-400",
+    statusClass: "text-success",
     icon: IconCheck,
   },
   {
@@ -512,7 +508,7 @@ export function FeedbackArt() {
           </div>
         </div>
         <div aria-hidden className="flex items-center gap-1.5 text-xxs font-semibold">
-          <span className="flex h-6.5 items-center gap-1 rounded-full bg-teal-500/15 px-2.5 text-teal-700 ring-1 ring-teal-500/50 ring-inset dark:text-teal-300">
+          <span className="flex h-6.5 items-center gap-1 rounded-full bg-success/15 px-2.5 text-success ring-1 ring-success/50 ring-inset">
             <IconCheck className="size-3" stroke={3} />
             {m.feedback_rating_positive()}
           </span>

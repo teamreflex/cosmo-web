@@ -24,6 +24,30 @@ const MAX_MEDIA_SIZE = 50 * 1024 * 1024; // 50MB
 const LATEST_PER_PAGE = 24;
 
 /**
+ * Fetch a collection's current metadata from COSMO, which only serves it per objekt.
+ */
+async function fetchCollectionMetadata(collectionId: string) {
+  const objekt = await indexer.query.objekts.findFirst({
+    where: { collectionId },
+    columns: { id: true },
+  });
+
+  if (!objekt) {
+    throw new ExpectedError("collection_no_objekt");
+  }
+
+  try {
+    const v3 = await runCosmo(fetchMetadataV3(objekt.id), getRequestSignal());
+    return normalizeV3(v3, objekt.id).objekt;
+  } catch (e) {
+    // a decode failure means COSMO changed their response shape; let it reach Sentry
+    if (e instanceof CosmoDecodeError) throw e;
+    console.error("Failed to fetch metadata:", e);
+    throw new ExpectedError("metadata_fetch_failed");
+  }
+}
+
+/**
  * Fetch the most recently minted collections for the admin editor. Page-based
  * rather than cursored since admins flip back and forth between pages.
  */
@@ -67,33 +91,16 @@ export const $refetchCollectionFromCosmo = createServerFn({ method: "POST" })
   .middleware([staffMiddleware({ site: ["manage"] })])
   .validator(z.object({ id: z.uuid() }))
   .handler(async ({ data }) => {
-    const objekt = await indexer.query.objekts.findFirst({
-      where: { collectionId: data.id },
-      columns: { id: true },
-    });
-
-    if (!objekt) {
-      throw new ExpectedError("collection_no_objekt");
-    }
-
-    try {
-      const v3 = await runCosmo(fetchMetadataV3(objekt.id), getRequestSignal());
-      var metadata = normalizeV3(v3, objekt.id);
-    } catch (e) {
-      // a decode failure means COSMO changed their response shape; let it reach Sentry
-      if (e instanceof CosmoDecodeError) throw e;
-      console.error("Failed to fetch metadata:", e);
-      throw new ExpectedError("metadata_fetch_failed");
-    }
+    const metadata = await fetchCollectionMetadata(data.id);
 
     return {
-      artist: metadata.objekt.artists[0] ?? "",
-      member: metadata.objekt.member,
-      members: metadata.objekt.members,
-      season: metadata.objekt.season,
-      collectionNo: metadata.objekt.collectionNo,
-      class: metadata.objekt.class,
-      backgroundColor: metadata.objekt.backgroundColor,
+      artist: metadata.artists[0] ?? "",
+      member: metadata.member,
+      members: metadata.members,
+      season: metadata.season,
+      collectionNo: metadata.collectionNo,
+      class: metadata.class,
+      backgroundColor: metadata.backgroundColor,
     };
   });
 
@@ -163,7 +170,8 @@ export const $updateCollectionColors = createServerFn({ method: "POST" })
   });
 
 /**
- * Re-mirror a collection's images from COSMO into R2 and store the resulting versions.
+ * Mirror a collection's images from COSMO into R2 and store their URLs and versions.
+ * A replaced front image has a new URL, so the current one is read from COSMO's metadata.
  * Rewrites every file, so it also repairs a partial mirror.
  */
 export const $recacheCollectionImages = createServerFn({ method: "POST" })
@@ -172,12 +180,14 @@ export const $recacheCollectionImages = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const collection = await indexer.query.collections.findFirst({
       where: { id: data.id },
-      columns: { slug: true, frontImage: true, backImage: true },
+      columns: { slug: true, backImage: true },
     });
 
     if (!collection) {
       throw new ExpectedError("collection_not_found");
     }
+
+    const { frontImage, thumbnailImage } = await fetchCollectionMetadata(data.id);
 
     const signal = getRequestSignal() ?? null;
     try {
@@ -186,7 +196,7 @@ export const $recacheCollectionImages = createServerFn({ method: "POST" })
           mirrorObjektImage(r2, {
             side: "front",
             slug: collection.slug,
-            sourceUrl: collection.frontImage,
+            sourceUrl: frontImage,
             force: true,
           }),
           signal,
@@ -214,7 +224,7 @@ export const $recacheCollectionImages = createServerFn({ method: "POST" })
 
     const [updated] = await indexer
       .update(collections)
-      .set({ frontImageVersion, backImageVersion })
+      .set({ frontImage, thumbnailImage, frontImageVersion, backImageVersion })
       .where(eq(collections.id, data.id))
       .returning();
 

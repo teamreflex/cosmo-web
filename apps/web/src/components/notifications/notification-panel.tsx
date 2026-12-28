@@ -31,7 +31,7 @@ type Props = {
 export default function NotificationPanel({ onClose }: Props) {
   return (
     <>
-      <header className="flex h-12 items-center gap-1 border-b pr-2 pl-3.5">
+      <header className="flex h-12 items-center gap-1 border-b pr-2 pl-3">
         <h4 className="mr-auto text-sm font-semibold">{m.notification_bell_label()}</h4>
 
         <Link
@@ -57,7 +57,7 @@ export default function NotificationPanel({ onClose }: Props) {
             <ErrorBoundary
               onReset={reset}
               fallbackRender={({ resetErrorBoundary }) => (
-                <div className="flex flex-col items-center gap-2 px-3.5 py-6">
+                <div className="flex flex-col items-center gap-2 px-3 py-6">
                   <p className="text-sm text-muted-foreground">{m.notification_error()}</p>
                   <Button variant="outline" size="sm" onClick={resetErrorBoundary}>
                     <IconRefresh /> {m.common_retry()}
@@ -67,7 +67,7 @@ export default function NotificationPanel({ onClose }: Props) {
             >
               <Suspense
                 fallback={
-                  <div className="flex flex-col gap-2 px-3.5 py-3">
+                  <div className="flex flex-col gap-2 px-3 py-3">
                     {Array.from({ length: 3 }).map((_, i) => (
                       <Skeleton key={i} className="h-14 rounded-md" />
                     ))}
@@ -96,7 +96,7 @@ function NotificationList() {
   return (
     <>
       {bursts.length === 0 && (
-        <p className="px-3.5 py-4 text-sm text-muted-foreground">{m.notification_empty()}</p>
+        <p className="px-3 py-4 text-sm text-muted-foreground">{m.notification_empty()}</p>
       )}
       <NotificationSection
         title={m.notification_section_new()}
@@ -155,7 +155,7 @@ function NotificationSection({
 
   return (
     <section>
-      <h5 className="px-3.5 pt-3 pb-1.5 text-xs font-semibold text-muted-foreground">{title}</h5>
+      <h5 className="px-3 pt-3 pb-1.5 text-xs font-semibold text-muted-foreground">{title}</h5>
       <ul>
         {notifications.map((n) => (
           <li key={n.ids[0]} className="border-t">

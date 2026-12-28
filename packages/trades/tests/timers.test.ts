@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { extendedDeadline, isTimedOut } from "../src/timers";
+import {
+  BUMP_COOLDOWN,
+  BUMP_WINDOW,
+  bumpLimitEnd,
+  extendedDeadline,
+  isTimedOut,
+  MAX_BUMPS,
+} from "../src/timers";
 
 describe("isTimedOut (TIME-01)", () => {
   const deadline = new Date("2026-10-13T12:00:00Z");
@@ -33,6 +40,30 @@ describe("extendedDeadline", () => {
     const deadline = new Date(frozenAt.getTime() - 2 * HOUR);
     expect(extendedDeadline(deadline, frozenAt, now, 24)).toEqual(
       new Date(now.getTime() + 24 * HOUR),
+    );
+  });
+});
+
+describe("bumpLimitEnd", () => {
+  const latest = new Date("2026-12-29T12:00:00Z").getTime();
+  // one bump a minute, latest first
+  const bumps = Array.from(
+    { length: MAX_BUMPS },
+    (_, index) => new Date(latest - index * 60 * 1000),
+  );
+
+  // a listing keeps only its latest bump, so a longer window would miss earlier ones
+  test("counts bumps over no longer than a listing's cooldown", () => {
+    expect(BUMP_WINDOW).toBeLessThanOrEqual(BUMP_COOLDOWN);
+  });
+
+  test("doesn't hold a poster with one bump left", () => {
+    expect(bumpLimitEnd(bumps.slice(1))).toBeNull();
+  });
+
+  test("holds a poster at the limit until the earliest bump that counts leaves the window", () => {
+    expect(bumpLimitEnd(bumps)).toEqual(
+      new Date(latest - (MAX_BUMPS - 1) * 60 * 1000 + BUMP_WINDOW),
     );
   });
 });

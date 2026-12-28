@@ -23,7 +23,7 @@ export default function GravityList({ selectedArtists, artists }: Props) {
 
   if (allGravities.length === 0) {
     return (
-      <p className="col-span-full mt-4 rounded-lg border border-dashed border-accent bg-background/60 py-12 text-center text-muted-foreground backdrop-blur-md md:mx-auto md:w-1/2">
+      <p className="col-span-full panel-slot bg-background/60 py-12 text-center text-muted-foreground backdrop-blur-md md:mx-auto md:w-1/2">
         {m.gravity_empty()}
       </p>
     );
@@ -65,7 +65,7 @@ function GravityRow({ gravity, artist }: GravityRowProps) {
       preload={false}
       to="/gravity/$artist/$id"
       params={{ artist: gravity.artist, id: gravity.cosmoId.toString() }}
-      className="flex flex-col gap-2 border-b border-accent p-3 transition-colors last:border-b-0 hover:bg-secondary/40 md:col-span-full md:grid md:grid-cols-subgrid md:items-center md:gap-4 md:px-4 md:py-2"
+      className="flex flex-col gap-2 border-b border-border p-3 transition-colors last:border-b-0 hover:bg-secondary/40 md:col-span-full md:grid md:grid-cols-subgrid md:items-center md:gap-4 md:px-4 md:py-2"
     >
       {/* Mobile: Row 1 / Desktop: Columns 1-2 */}
       <div className="flex items-start gap-3 md:contents">
@@ -74,7 +74,7 @@ function GravityRow({ gravity, artist }: GravityRowProps) {
           src={gravity.image}
           alt={gravity.title}
           loading="lazy"
-          className="size-10 shrink-0 rounded object-cover md:size-12"
+          className="size-10 shrink-0 rounded-sm object-cover md:size-12"
         />
 
         {/* Title */}

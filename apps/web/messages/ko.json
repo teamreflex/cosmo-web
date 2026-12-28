@@ -112,7 +112,7 @@
   "auth_sign_in_description": "{appName} 계정에 로그인",
   "auth_create_account": "계정 만들기",
   "auth_sign_in_with_discord": "디스코드로 로그인",
-  "auth_sign_in_with_twitter": "트위터로 로그인",
+  "auth_sign_in_with_x": "X로 로그인",
   "auth_forgot_password": "비밀번호 찾기",
   "auth_reset_password": "비밀번호 재설정",
   "auth_send_reset_link": "재설정 링크 보내기",
@@ -147,7 +147,7 @@
   "auth_error_protected_user": "이 계정은 보호되어 있습니다. 누구도 정지하거나 역할을 변경할 수 없습니다.",
   "auth_error_verification_not_found": "코스모 소개글에서 인증 코드를 찾을 수 없습니다.",
   "auth_sign_in_error_title": "로그인할 수 없습니다",
-  "auth_sign_in_error_email_required": "Twitter 계정에 인증된 이메일 주소가 없습니다. Twitter 설정에서 이메일을 추가한 후 다시 로그인하세요.",
+  "auth_sign_in_error_email_required": "X 계정에 인증된 이메일 주소가 없습니다. X 설정에서 이메일을 추가한 후 다시 로그인하세요.",
   "auth_sign_in_error_email_not_found": "Discord 계정에 이메일 주소가 없습니다. Discord 설정에서 이메일을 추가한 후 다시 로그인하세요.",
   "auth_sign_in_error_unknown": "로그인 중 문제가 발생했습니다. 다시 시도해 주세요.",
   "auth_sign_in_error_account_not_linked": "이 이메일 주소를 사용하는 {appName} 계정이 이미 있습니다. 평소 사용하던 방법으로 로그인한 후 계정 설정의 “{section}”에서 이 계정을 연결하세요.",
@@ -375,7 +375,8 @@
   "trade_error_listing_not_found": "이 교환 글을 찾을 수 없습니다.",
   "trade_error_listing_own": "자신의 교환 글은 수락할 수 없습니다.",
   "trade_error_listing_closed": "마감된 교환 글입니다.",
-  "trade_error_listing_bump_too_soon": "교환 글은 24시간에 한 번 끌어올릴 수 있습니다.",
+  "trade_error_listing_bump_too_soon": "교환 글은 {hours}시간에 한 번 끌어올릴 수 있습니다.",
+  "trade_error_listing_bump_limit": "교환 글은 {hours}시간에 {max}개까지 끌어올릴 수 있습니다.",
   "trade_error_listing_full": "이 교환 글은 지금 그만큼 더 받을 수 없습니다.",
   "trade_error_listing_units_taken": "이 교환 글의 거래가 이미 그만큼 차지하고 있습니다.",
   "trade_error_listing_kind_fixed": "거래가 있는 교환 글은 구매와 오브젝트 제시를 바꿀 수 없습니다.",
@@ -606,8 +607,8 @@
   "trade_page_timeline": "타임라인",
   "trade_page_event_accepted_you": "{#b}{name}{/b}님의 등록글을 수락했습니다.",
   "trade_page_event_accepted_them": "{#b}{name}{/b}님이 내 등록글을 수락했습니다.",
-  "trade_page_event_sent_to_you": "{#b}{objekt}{/b}을(를) 받았습니다.",
-  "trade_page_event_sent_by_you": "{#b}{name}{/b}님이 {#b}{objekt}{/b}을(를) 받았습니다.",
+  "trade_page_event_sent_you": "{#b}{objekt}{/b}을(를) 보냈습니다.",
+  "trade_page_event_sent_them": "{#b}{name}{/b}님이 {#b}{objekt}{/b}을(를) 보냈습니다.",
   "trade_page_event_completed": "교환 완료",
   "trade_page_event_completed_staff": "{appName} 스태프가 교환을 완료했습니다.",
   "trade_page_event_cancelled_you": "교환을 취소했습니다.",
@@ -617,8 +618,8 @@
   "trade_page_event_cancel_requested_them": "{#b}{name}{/b}님이 교환 취소를 요청했습니다.",
   "trade_page_event_cancel_request_withdrawn_you": "취소 요청을 철회했습니다.",
   "trade_page_event_cancel_request_withdrawn_them": "{#b}{name}{/b}님이 취소 요청을 철회했습니다.",
-  "trade_page_event_cancel_request_declined_you": "교환을 계속하기로 했습니다.",
-  "trade_page_event_cancel_request_declined_them": "{#b}{name}{/b}님이 교환을 계속하기로 했습니다.",
+  "trade_page_event_cancel_request_declined_you": "취소 요청을 거절했습니다.",
+  "trade_page_event_cancel_request_declined_them": "{#b}{name}{/b}님이 취소 요청을 거절했습니다.",
   "trade_page_event_cancel_request_cleared": "교환이 진행되어 취소 요청이 해제되었습니다.",
   "trade_page_event_cancel_agreed_you": "취소에 동의하여 교환이 취소되었습니다.",
   "trade_page_event_cancel_agreed_them": "{#b}{name}{/b}님이 취소에 동의하여 교환이 취소되었습니다.",
@@ -953,7 +954,9 @@
   "listing_detail_withdrawn": "교환 글을 철회했습니다",
   "listing_detail_bump": "끌어올리기",
   "listing_detail_bump_in": "{time} 후 끌어올리기",
+  "listing_detail_bump_limit_in": "한도 도달 · {time}",
   "listing_detail_bumped": "교환 글을 맨 위로 끌어올렸습니다",
+  "listing_detail_bumps_left": "남은 끌어올리기: {max}회 중 {left}회",
   "listing_detail_closed_filled": "{#user}{username}{/user}님과 교환했습니다.",
   "listing_detail_view_trade": "교환 보기",
   "listing_detail_closed_filled_unknown": "교환했습니다.",
@@ -1484,7 +1487,7 @@
   "_comment_linked_accounts": "Linked accounts strings",
   "linked_accounts_unlink": "{provider} 연결 해제",
   "linked_accounts_link": "{provider} 연결",
-  "linked_accounts_twitter": "트위터",
+  "linked_accounts_x": "X",
   "_comment_admin": "Admin panel strings",
   "admin_title": "{appName} 관리자",
   "admin_home": "홈",
@@ -1643,7 +1646,7 @@
   "admin_event_type": "이벤트 유형",
   "admin_event_era": "시대",
   "admin_event_description": "설명",
-  "admin_event_twitter_url": "트위터 공지 URL",
+  "admin_event_x_url": "X 공지 URL",
   "admin_event_discord_url": "디스코드 서버 URL",
   "admin_event_start_date": "시작 날짜",
   "admin_event_end_date": "종료 날짜",
@@ -1854,7 +1857,6 @@
   "admin_market_status_failed": "취소 또는 시간 초과",
   "admin_market_status_closed": "거절, 철회 또는 만료",
   "admin_market_refresh": "새로고침",
-  "admin_market_updated": "{#time}{time}{/time}에 업데이트됨",
   "admin_market_summary_label": "최근 24시간",
   "admin_market_summary_offers": "보낸 제안",
   "admin_market_summary_claims": "요청된 리스팅",
@@ -2068,6 +2070,8 @@
   "filter_online_any_sub": "피지컬 + 디지털",
   "filter_online_physical_sub": "실물 복사본",
   "filter_online_digital_sub": "디지털 전용",
+  "filter_version_any": "전체",
+  "filter_version_any_sub": "오리지널 + Reprint Series",
   "filter_value_all": "전체",
   "filter_value_any": "상관없음",
   "filter_value_multiple": "여러 개",
@@ -2479,7 +2483,7 @@
   "aria_close_search": "검색 닫기",
   "aria_delete_era": "시대 삭제",
   "aria_github": "GitHub",
-  "aria_twitter": "Twitter",
+  "aria_x": "X",
   "aria_discord": "Discord",
   "aria_flip_objekt": "오브젝트 뒤집기",
   "aria_view_objekt": "오브젝트 보기",
@@ -2494,15 +2498,6 @@
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "진행 중인 글 {formatted}개"
-      }
-    }
-  ],
-  "market_listings_match_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "{formatted}개 일치"
       }
     }
   ],
@@ -2774,23 +2769,19 @@
   "listing_composer_ratio_label": "교환 한 번에 내는 내 오브젝트",
   "listing_composer_ratio_fewer": "교환 한 번에 덜 내기",
   "listing_composer_ratio_more": "교환 한 번에 더 내기",
+  "listing_composer_ratio_all": "{offered}개 모두",
   "listing_composer_ratio_each": "교환 한 번은 제시한 오브젝트 {#b}{give}{/b}개와 찾는 오브젝트 {#b}{get}{/b}개입니다.",
   "listing_composer_ratio_times": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "input wanted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "{offered}개를 제시했으니 최대 {count}번 교환할 수 있고, 상대가 내 것 중 무엇을 받을지 고릅니다. {offered} : {wanted}(으)로 맞추면 한 번에 모두 교환합니다."
+        "countPlural=other": "{offered}개를 제시했으니 최대 {count}번 교환할 수 있고, 상대가 내 것 중 무엇을 받을지 고릅니다. “{offered}개 모두”를 선택하면 한 번에 모두 교환합니다."
       }
     }
   ],
   "listing_composer_ratio_bundle": "{offered}개 모두를 한 번에 교환합니다. 줄이면 상대가 내 것 중 무엇을 받을지 고르며 몇 개씩 교환할 수 있어요.",
-  "listing_composer_ratio_held": "지금은 한 번의 교환에 {offered}개 모두가 들어가요. 한 번 더 올리면 더 추가해도 계속 전부를 교환해요.",
+  "listing_composer_ratio_held": "지금은 한 번의 교환에 {offered}개 모두가 들어가요. “{offered}개 모두”를 선택하면 더 추가해도 계속 전부를 교환해요.",
   "listing_detail_you_give_total": "주는 것 · {count}",
   "listing_detail_poster_blocked_title": "지금은 아무도 이 교환 글을 수락할 수 없습니다.",
   "listing_detail_poster_blocked_body": "제시한 오브젝트 중 하나가 잠겼거나, 전송할 수 없거나, 계정에서 옮겨졌습니다.",
@@ -3264,15 +3255,6 @@
   "listing_offer_step_window_buying": "수락되면 나는 {hours}시간 안에 보내고, {poster}님이 결제합니다.",
   "listing_detail_offer_footer_with_payment": "{poster}님이 수락하면 48시간 안에 보내고 결제하는 교환이 시작됩니다.",
   "listing_composer_ratio_each_offer": "교환 한 번은 제시한 오브젝트 {#b}{give}{/b}개입니다.",
-  "listing_composer_ratio_times_offer": [
-    {
-      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "{offered}개를 제시했으니 최대 {count}번 교환할 수 있고, 상대가 내 것 중 무엇을 받을지 고릅니다. {offered}(으)로 맞추면 한 번에 모두 교환합니다."
-      }
-    }
-  ],
   "listing_composer_footer_offers": "{offered} · 제안 받는 중",
   "listing_offer_amount_invalid": "0보다 크고 소수점 둘째 자리까지, {max} 이하의 금액을 입력하세요.",
   "listing_offer_amount_total": "{count} × {amount} = {total}",

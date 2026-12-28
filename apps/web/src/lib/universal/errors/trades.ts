@@ -13,6 +13,7 @@ export const tradeErrorCodes = [
   "listing_range_empty",
   "listing_want_not_reprinted",
   "listing_bump_too_soon",
+  "listing_bump_limit",
   "listing_full",
   "listing_units_taken",
   "listing_kind_fixed",

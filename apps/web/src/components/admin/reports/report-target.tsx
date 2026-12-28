@@ -71,13 +71,13 @@ function MessageTarget({
 }) {
   if (message === null) {
     return (
-      <p className="px-4 py-3.5 text-sm text-muted-foreground">{m.admin_reports_message_gone()}</p>
+      <p className="px-4 py-3 text-sm text-muted-foreground">{m.admin_reports_message_gone()}</p>
     );
   }
   const sender = nameInput(message.sender, "detail");
 
   return (
-    <div className="flex flex-col gap-3 px-4 py-3.5">
+    <div className="flex flex-col gap-3 px-4 py-3">
       <TargetHeader
         title={m.admin_reports_message_title()}
         byline={
@@ -115,12 +115,12 @@ function UserTarget({
 }) {
   if (user === null) {
     return (
-      <p className="px-4 py-3.5 text-sm text-muted-foreground">{m.admin_reports_deleted_user()}</p>
+      <p className="px-4 py-3 text-sm text-muted-foreground">{m.admin_reports_deleted_user()}</p>
     );
   }
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3.5">
+    <div className="flex items-center gap-3 px-4 py-3">
       <UserAvatar username={user.username} avatar={user.avatar} className="size-8" />
       <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -146,13 +146,13 @@ function UserTarget({
 function TradeTarget({ trade }: { trade: ReportTargetTrade | null }) {
   if (trade === null) {
     return (
-      <p className="px-4 py-3.5 text-sm text-muted-foreground">{m.admin_reports_trade_gone()}</p>
+      <p className="px-4 py-3 text-sm text-muted-foreground">{m.admin_reports_trade_gone()}</p>
     );
   }
 
   const { view } = trade;
   return (
-    <div className="flex flex-col gap-3 px-4 py-3.5">
+    <div className="flex flex-col gap-3 px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="text-sm font-medium">
           {m.admin_reports_trade_title({ id: view.id.slice(0, 8) })}
@@ -177,7 +177,7 @@ function TradeTarget({ trade }: { trade: ReportTargetTrade | null }) {
  */
 function TradeParty({ party, role }: { party: ReportTargetUser | null; role: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-md border px-3 py-2.5">
+    <div className="flex min-w-0 items-center gap-3 panel-inset px-3 py-2.5">
       {party === null ? (
         <UserAvatar deleted className="size-8" />
       ) : (

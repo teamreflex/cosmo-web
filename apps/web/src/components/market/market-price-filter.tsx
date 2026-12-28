@@ -74,7 +74,7 @@ function PricePanel({ min, max, close }: PricePanelProps) {
         apply();
       }}
     >
-      <div className="flex flex-col gap-3 p-3.5">
+      <div className="flex flex-col gap-3 p-3">
         <span className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
           {m.filter_price_heading({ currency: display.currency })}
         </span>
@@ -114,7 +114,7 @@ function PricePanel({ min, max, close }: PricePanelProps) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-border px-3.5 py-2.5">
+      <div className="flex items-center justify-between border-t border-border px-3 py-2.5">
         <Button
           type="button"
           variant="ghost"

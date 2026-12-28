@@ -30,10 +30,7 @@ export default function TradeFeedback({ trade, side }: Props) {
   const name = partyName(trade.parties[otherSide(side)]);
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col gap-4 rounded-md border border-border bg-card p-4"
-    >
+    <section aria-labelledby={headingId} className="flex flex-col gap-4 panel p-4">
       <h2
         id={headingId}
         className="text-xxs font-medium tracking-widest text-muted-foreground uppercase"

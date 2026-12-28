@@ -92,9 +92,9 @@ export default function GridEditionRow(props: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4 border-t border-border py-5">
+    <div className="flex flex-col gap-4 border-t border-border py-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h4 className="text-lg font-semibold">{editionLabels[edition.edition]()}</h4>
+        <h4 className="text-base font-semibold">{editionLabels[edition.edition]()}</h4>
         <Badge
           variant={edition.completable > 0 ? "default" : "secondary"}
           className="tabular-nums max-sm:ml-auto"

@@ -19,12 +19,12 @@ export default function GridUnitPanel({ season, member }: Props) {
   const pairs = season.pairs.filter((p) => p.members.includes(member));
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border px-4 py-4 sm:px-6">
+    <div className="flex flex-col gap-4 panel p-4">
       <div className="flex flex-wrap items-center gap-2">
         {color !== null && (
           <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: color }} />
         )}
-        <h3 className="font-cosmo text-lg font-bold tracking-wide uppercase">
+        <h3 className="text-base font-semibold">
           {m.grid_units_title()} — {season.season}
         </h3>
         <Badge variant="secondary" className="ml-auto tabular-nums">
@@ -69,7 +69,7 @@ function CapacityStat({ label, value }: { label: string; value: number }) {
       <span className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {label}
       </span>
-      <span className="font-mono text-2xl font-semibold tabular-nums">{value}</span>
+      <span className="text-2xl font-bold tabular-nums">{value}</span>
     </span>
   );
 }

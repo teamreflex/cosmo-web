@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/i18n/messages";
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
-import { IconAlertCircle, IconCircleCheck, IconMail, IconMailCheck } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCircleCheck, IconMail, IconMailCheck } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -16,7 +16,7 @@ export function EmailStatusBadge({ verified }: { verified: boolean }) {
     </Badge>
   ) : (
     <Badge variant="warning">
-      <IconAlertCircle />
+      <IconAlertTriangle />
       {m.account_profile_email_unverified()}
     </Badge>
   );
@@ -49,9 +49,9 @@ export function SendVerificationEmail({
     return (
       <div
         role="status"
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-muted px-3.5 py-3"
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 panel-inset px-3 py-2.5"
       >
-        <IconMailCheck className="size-4.5 shrink-0 text-green-700 dark:text-green-400" />
+        <IconMailCheck className="size-4.5 shrink-0 text-success" />
         <p className="min-w-0 flex-1 basis-56 text-sm">
           {m.account_profile_email_verify_sent({ email })}
         </p>
@@ -63,8 +63,8 @@ export function SendVerificationEmail({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-amber-600/25 bg-amber-500/5 px-3.5 py-3 dark:border-amber-400/25 dark:bg-amber-400/5">
-      <IconAlertCircle className="size-4.5 shrink-0 text-amber-700 dark:text-amber-400" />
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-amber-600/25 bg-amber-500/5 px-3 py-2.5 dark:border-amber-400/25 dark:bg-amber-400/5">
+      <IconAlertTriangle className="size-4.5 shrink-0 text-amber-700 dark:text-amber-400" />
       <p className="min-w-0 flex-1 basis-56 text-sm">{description}</p>
       <ConfirmActionDialog
         trigger={

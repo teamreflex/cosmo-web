@@ -19,7 +19,7 @@ export default function HelpDialog() {
         </AlertDialogHeader>
         <div className="flex flex-col gap-4 text-sm text-foreground/80">
           <div className="flex flex-col gap-1">
-            <h3 className="text-lg font-semibold text-foreground">{m.grid_title()}</h3>
+            <h3 className="text-base font-semibold text-foreground">{m.grid_title()}</h3>
             <p>{m.grid_help_desc_1()}</p>
             <p>{m.grid_help_desc_2()}</p>
             <p>{m.grid_help_desc_3()}</p>

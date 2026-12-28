@@ -57,7 +57,7 @@ export default function ListHeader({ list, ownerName, owner, isOwner, extras }: 
               <div id="list-total-stat" />
             </div>
 
-            <h1 className="font-cosmo text-2xl leading-none font-black tracking-wide wrap-break-word uppercase md:text-3xl">
+            <h1 className="title text-2xl wrap-break-word md:text-3xl">
               {list.name}
               {list.type === "sale" && list.currency && (
                 <span className="ml-2 text-sm text-muted-foreground">({list.currency})</span>

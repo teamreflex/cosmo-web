@@ -3,8 +3,8 @@ import { m } from "@/i18n/messages";
 import { seasonBadgeVariant } from "@/lib/universal/seasons";
 import type { EventWithEra } from "@apollo/database/web/types";
 import {
-  IconBrandDiscord,
-  IconBrandTwitter,
+  IconBrandDiscordFilled,
+  IconBrandX,
   IconCalendarEvent,
   IconPhoto,
 } from "@tabler/icons-react";
@@ -104,17 +104,17 @@ export default function EventHeader({ event }: EventHeaderProps) {
 
               {event.twitterUrl !== null && (
                 <Badge
-                  variant="twitter"
+                  variant="x"
                   render={
                     <a
                       href={event.twitterUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={m.aria_twitter()}
+                      aria-label={m.aria_x()}
                     />
                   }
                 >
-                  <IconBrandTwitter className="size-4 fill-white" />
+                  <IconBrandX className="size-4" />
                 </Badge>
               )}
 
@@ -130,7 +130,7 @@ export default function EventHeader({ event }: EventHeaderProps) {
                     />
                   }
                 >
-                  <IconBrandDiscord className="size-4 fill-white" />
+                  <IconBrandDiscordFilled className="size-4" />
                 </Badge>
               )}
 

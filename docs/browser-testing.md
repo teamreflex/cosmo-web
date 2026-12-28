@@ -13,7 +13,7 @@ How to check a change in a real browser with agent-browser; [testing.md](testing
 ## Accounts and data
 
 - Sign in with the staff seed accounts ([auth.md](auth.md#testing-locally)).
-- Use `find role button click --name "Sign In" --exact`. Without `--exact` it also matches "Sign in with Discord".
+- Use `find role button click --name "Sign in" --exact`. Without `--exact` it also matches "Sign in with Discord".
 - Prefix QA binders and lists with `qa `, so they are easy to find and delete. Their names allow only letters, numbers and spaces.
 
 ## Emulation
@@ -25,6 +25,11 @@ How to check a change in a real browser with agent-browser; [testing.md](testing
 - Many components prefetch on `onPointerEnter`. Send pointer events to trigger it; a synthetic `mouseover` does nothing.
 - Headless Chrome never freezes a hidden tab. Desktop Chrome can freeze background tabs, which closes their WebSockets, so freeze a page with `Page.setWebLifecycleState` (`frozen`, then `active`) from a CDP script.
 - A page thawed that way stays `hidden` until its tab is selected again, so open another tab first and switch back to fire `visibilitychange`.
+
+## Loading states
+
+- To see a page's skeletons, hold its server functions: enable CDP's `Fetch` domain for `*_serverFn*` and `*/api/auth/*`, call `window.__TSR_ROUTER__.navigate({ href })` from another page, then continue the paused requests one at a time.
+- Compare each block's top and height before and after a response lands. A skeleton built from the parts of the real thing (`components/trades/my-trades-skeleton.tsx`) stays in step by itself; one with fixed heights has to be checked whenever the padding or type size of what it stands for changes.
 
 ## Drag and drop
 

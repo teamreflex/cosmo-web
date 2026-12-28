@@ -13,6 +13,7 @@ import { env } from "@/lib/env/client";
 import { defineHead } from "@/lib/meta";
 import { currentAccountQuery } from "@/lib/queries/core";
 import { MAX_COSMO_LINKS } from "@/lib/universal/cosmo-accounts";
+import { cn } from "@/lib/utils";
 import {
   IconAdjustmentsHorizontal,
   IconBell,
@@ -59,19 +60,19 @@ function RouteComponent() {
   }
 
   return (
-    <main className="container flex flex-col py-2">
+    <main className="container flex flex-col page">
       <h1 className="sr-only">{m.common_account()}</h1>
 
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 lg:flex-row lg:items-start">
         <SectionMenu />
 
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <Suspense fallback={<SectionSkeleton rows={4} />}>
+          <Suspense fallback={<ProfileSkeleton />}>
             <ProfileSection />
           </Suspense>
 
           <AccountSection id="sign-in" title={m.account_section_sign_in()}>
-            <div className="px-4 py-4 sm:px-6">
+            <div className="px-4 py-4">
               <Suspense
                 fallback={
                   <div className="flex flex-col gap-2">
@@ -103,7 +104,7 @@ function RouteComponent() {
               appName: env.VITE_APP_NAME,
             })}
           >
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4">
               <p className="min-w-60 flex-1 text-sm text-muted-foreground">
                 {m.share_data_privacy()}
               </p>
@@ -118,7 +119,7 @@ function RouteComponent() {
           <section
             id="delete"
             aria-labelledby="delete-title"
-            className="flex scroll-mt-20 flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-destructive/30 px-4 py-4 sm:px-6"
+            className="flex scroll-mt-20 flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-destructive/30 p-4"
           >
             <div className="min-w-60 flex-1">
               <h2 id="delete-title" className="font-semibold">
@@ -161,7 +162,7 @@ function SectionMenu() {
   return (
     <nav
       aria-label={m.account_sections()}
-      className="sticky top-20 hidden w-52 shrink-0 flex-col gap-1 lg:flex"
+      className="sticky top-18 hidden w-52 shrink-0 flex-col gap-1 lg:flex"
     >
       {items.map((item) => (
         <a
@@ -184,17 +185,21 @@ function SectionMenu() {
   );
 }
 
-function SectionSkeleton({ rows }: { rows: number }) {
+/**
+ * The profile section while it loads, each row's control as tall as the one it stands for: the
+ * username, the email, the two password fields and the socials switch.
+ */
+function ProfileSkeleton() {
   return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:px-6">
-        <Skeleton className="h-5 w-32" />
-        <Skeleton className="h-4 w-64" />
+    <div className="divide-y panel">
+      <div className="flex flex-col gap-0.5 p-4">
+        <Skeleton className="h-6 w-32" />
+        <Skeleton className="h-5 w-64" />
       </div>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex gap-6 px-4 py-5 sm:px-6">
-          <Skeleton className="hidden h-5 w-40 sm:block" />
-          <Skeleton className="h-9 flex-1" />
+      {["h-19", "h-14", "h-43", "h-22"].map((height) => (
+        <div key={height} className="flex flex-col gap-3 p-4 sm:flex-row sm:gap-6">
+          <Skeleton className="h-8.5 w-40 shrink-0 sm:mt-2 sm:h-5 sm:w-48" />
+          <Skeleton className={cn("sm:flex-1", height)} />
         </div>
       ))}
     </div>
@@ -203,9 +208,9 @@ function SectionSkeleton({ rows }: { rows: number }) {
 
 function PendingComponent() {
   return (
-    <main className="container flex flex-col py-2">
+    <main className="container flex flex-col page">
       <div className="mx-auto w-full max-w-5xl lg:pl-60">
-        <SectionSkeleton rows={4} />
+        <ProfileSkeleton />
       </div>
     </main>
   );

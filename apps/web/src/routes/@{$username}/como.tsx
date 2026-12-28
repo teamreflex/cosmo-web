@@ -43,7 +43,7 @@ function RouteComponent() {
 
   return (
     <main className="flex flex-col">
-      <div className="container flex flex-col pt-4">
+      <div className="container flex flex-col page">
         <ClientOnly>
           <ComoCalendar artists={artistList} drops={data} />
         </ClientOnly>
@@ -59,10 +59,10 @@ function PendingComponent() {
 
   return (
     <main className="flex flex-col">
-      <div className="container pt-4">
-        <div className="flex h-fit flex-col overflow-hidden rounded-lg border border-secondary bg-secondary text-clip">
+      <div className="container page">
+        <div className="flex h-fit flex-col overflow-hidden panel bg-secondary text-clip">
           {/* days of the week */}
-          <div className="grid grid-cols-7 gap-px border-b border-secondary">
+          <div className="grid grid-cols-7 gap-px border-b border-border">
             <div className="flex items-center justify-center bg-background/80 py-2 font-bold">
               {m.como_calendar_mon()}
             </div>

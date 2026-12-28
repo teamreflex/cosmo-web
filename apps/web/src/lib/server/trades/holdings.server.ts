@@ -489,7 +489,7 @@ async function readVersionCandidates(
           eq(objekts.owner, addr(address)),
           eq(objekts.transferable, true),
           excluded.length ? notInArray(objekts.id, excluded) : undefined,
-          ...withVersion(addr(address), version),
+          ...(await withVersion(addr(address), version)),
           withWantMatch(
             wants.flatMap((want) => (want.kind === "range" ? want.ranges : [])),
             slugs,

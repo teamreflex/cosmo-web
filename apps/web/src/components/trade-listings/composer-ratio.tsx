@@ -1,6 +1,7 @@
 import { m } from "@/i18n/messages";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { type ReactNode, useId } from "react";
+import { Toggle } from "../ui/toggle";
 import ComposerStepper from "./composer-stepper";
 
 type Props = {
@@ -13,20 +14,18 @@ type Props = {
    * the want side: objekts or a price beside them, or a price alone (a sale), with what the want rows and the claimer's payment ask for in total, "2 + $3.00"; or `offers`: no asking price, or several options, which shows no want side
    */
   want: { kind: "offers" } | { kind: "objekts" | "price"; text: string };
-  onChange: (unitSize: number) => void;
+  /** a number of objekts, or undefined for the whole pool however it changes */
+  onChange: (unitSize: number | undefined) => void;
 };
 
 /**
- * How many of the poster's objekts one trade takes against what the want
- * rows ask for, "1 : 2". The poster steps their side between one and every
- * objekt offered, and the other side follows the rows. Stepping up to the
- * whole pool makes it a bundle, which takes all of it as the pool changes;
- * a ratio held at the pool's size by removed objekts steps once more to
- * become one. Below it, what that lets people do: trade a few at a time,
- * choosing which, or everything in one go. An edit whose ratio takes more
- * than the pool now holds says so instead, and only steps down. With
- * several options, the want side reads them joined by "or". A listing
- * with no asking price shows only the poster's side.
+ * How many of the poster's objekts one trade takes against what the want rows ask for, "1 : 2". The
+ * poster steps or types their side, between one and every objekt offered, and the other side follows
+ * the rows. "All" makes it a bundle, which takes the whole pool as the pool changes, where a number
+ * stays as it was set. Beside it, what that lets people do: trade a few at a time, choosing which, or
+ * everything in one go. An edit whose ratio takes more than the pool now holds says so instead, and
+ * only steps down. With several options, the want side reads them joined by "or". A listing with no
+ * asking price shows only the poster's side.
  */
 export default function ComposerRatio({ unitSize, bundle, offered, want, onChange }: Props) {
   const titleId = useId();
@@ -34,21 +33,21 @@ export default function ComposerRatio({ unitSize, bundle, offered, want, onChang
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-cosmo/30 bg-cosmo/5 px-4 py-4 md:px-5"
+      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-cosmo/30 bg-cosmo/5 px-4 py-4"
     >
-      <div className="flex shrink-0 flex-col gap-1">
+      <div className="flex max-w-full shrink-0 flex-col gap-1">
         <span
           id={titleId}
           className="text-xxs font-medium tracking-widest text-cosmo uppercase dark:text-cosmo-text"
         >
           {m.listing_composer_ratio()}
         </span>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <ComposerStepper
             size="lg"
             value={unitSize}
             canDecrement={unitSize > 1}
-            canIncrement={!bundle && unitSize <= offered}
+            canIncrement={unitSize < offered}
             labels={{
               group: m.listing_composer_ratio_label(),
               fewer: m.listing_composer_ratio_fewer(),
@@ -56,16 +55,25 @@ export default function ComposerRatio({ unitSize, bundle, offered, want, onChang
             }}
             valueClassName="text-teal-700 dark:text-teal-500"
             onStep={(delta) => onChange(unitSize + delta)}
-          />
+            onType={(typed) => onChange(Math.min(typed, offered))}
+          >
+            <Toggle
+              pressed={bundle}
+              onPressedChange={(pressed) => onChange(pressed ? undefined : 1)}
+              className="border border-transparent aria-pressed:border-cosmo/60 aria-pressed:bg-cosmo/10 max-md:h-11"
+            >
+              {m.listing_composer_ratio_all({ offered })}
+            </Toggle>
+          </ComposerStepper>
           {want.kind !== "offers" && (
-            <>
-              <span aria-hidden className="font-mono text-2xl text-muted-foreground">
+            <span className="flex items-center gap-2.5">
+              <span aria-hidden className="text-2xl text-muted-foreground">
                 :
               </span>
-              <span className="min-w-9 text-center font-mono text-2xl font-bold text-amber-700 tabular-nums dark:text-amber-500">
+              <span className="min-w-9 text-center text-2xl font-bold text-amber-700 tabular-nums dark:text-amber-500">
                 {want.text}
               </span>
-            </>
+            </span>
           )}
         </div>
       </div>
@@ -99,16 +107,10 @@ export default function ComposerRatio({ unitSize, bundle, offered, want, onChang
               ? m.listing_composer_ratio_bundle({ offered })
               : unitSize === offered
                 ? m.listing_composer_ratio_held({ offered })
-                : want.kind === "offers"
-                  ? m.listing_composer_ratio_times_offer({
-                      count: Math.floor(offered / unitSize),
-                      offered,
-                    })
-                  : m.listing_composer_ratio_times({
-                      count: Math.floor(offered / unitSize),
-                      offered,
-                      wanted: want.text,
-                    })}
+                : m.listing_composer_ratio_times({
+                    count: Math.floor(offered / unitSize),
+                    offered,
+                  })}
           </p>
         )}
       </div>

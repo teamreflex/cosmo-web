@@ -46,7 +46,7 @@ type Props = {
  */
 export default function AllocationPicker({ viewer, address, rows, picks, payment, poster }: Props) {
   return (
-    <section className="flex min-w-0 flex-col gap-3.5">
+    <section className="flex min-w-0 flex-col gap-3">
       {picks.parts.to === "pay" && payment !== null ? (
         <SideHeading
           tone="have"
@@ -210,11 +210,11 @@ function RowFrame({
 }) {
   return (
     <div className="flex flex-col overflow-clip rounded-lg border border-teal-500/30">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border/60 px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border px-4 py-3 text-sm">
         {header}
       </div>
-      <ul className="flex flex-wrap items-start gap-3 px-4 py-3.5">{children}</ul>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
+      <ul className="flex flex-wrap items-start gap-3 px-4 py-3">{children}</ul>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
         {footer}
       </div>
     </div>
@@ -260,9 +260,7 @@ function WantRow({ row, count, side, picked, unusable, onPick, onRemove }: WantR
             <span
               className={cn(
                 "flex items-center gap-1.5 text-xs md:ml-auto",
-                missing > 0
-                  ? "font-medium text-amber-700 dark:text-amber-400"
-                  : "text-teal-700 dark:text-teal-500",
+                missing > 0 ? "font-medium text-amber-700 dark:text-amber-400" : "text-success",
               )}
             >
               {missing === 0 && <IconCircleCheck className="size-3.5" />}
@@ -382,7 +380,7 @@ function PickSlot({
       aria-label={name === undefined ? undefined : `${m.listing_detail_slot_pick()}: ${name}`}
       onClick={onPick}
       className={cn(
-        "group relative flex aspect-photocard w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-photocard border border-dashed border-input p-2 text-center text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-cosmo",
+        "group relative flex aspect-photocard w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-photocard border border-dashed border-foreground/20 p-2 text-center text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-cosmo",
         collection === null
           ? "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           : "text-white",
@@ -414,7 +412,7 @@ function MissingCard({
   version: ObjektVersion | null;
 }) {
   return collection === null ? (
-    <div className="flex aspect-photocard w-full flex-col items-center justify-center gap-1.5 rounded-photocard border border-dashed border-input p-2 text-center text-xs font-medium text-muted-foreground">
+    <div className="flex aspect-photocard w-full flex-col items-center justify-center gap-1.5 rounded-photocard border border-dashed border-foreground/20 p-2 text-center text-xs font-medium text-muted-foreground">
       <IconX className="size-4" />
       {m.listing_detail_slot_short()}
     </div>

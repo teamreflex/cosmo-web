@@ -74,9 +74,9 @@ function DrawerContent({ notch = true, children, className, ...props }: DrawerCo
             "pointer-events-auto fixed z-50 flex flex-col overflow-hidden bg-background outline-none",
             "transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] data-swiping:duration-0",
             side === "bottom" &&
-              "inset-x-0 bottom-0 max-h-[90vh] translate-y-(--drawer-swipe-movement-y) rounded-t-2xl border-t data-ending-style:translate-y-full data-starting-style:translate-y-full",
+              "inset-x-0 bottom-0 max-h-[90vh] translate-y-(--drawer-swipe-movement-y) rounded-t-lg border-t data-ending-style:translate-y-full data-starting-style:translate-y-full",
             side === "top" &&
-              "inset-x-0 top-0 max-h-[90vh] translate-y-(--drawer-swipe-movement-y) rounded-b-2xl border-b data-ending-style:-translate-y-full data-starting-style:-translate-y-full",
+              "inset-x-0 top-0 max-h-[90vh] translate-y-(--drawer-swipe-movement-y) rounded-b-lg border-b data-ending-style:-translate-y-full data-starting-style:-translate-y-full",
             side === "left" &&
               "inset-y-0 left-0 h-full w-3/4 max-w-sm translate-x-(--drawer-swipe-movement-x) border-r data-ending-style:-translate-x-full data-starting-style:-translate-x-full",
             side === "right" &&
@@ -130,7 +130,7 @@ function DrawerTitle({ className, ...props }: DrawerPrimitive.Title.Props) {
   return (
     <DrawerPrimitive.Title
       data-slot="drawer-title"
-      className={cn("font-semibold text-foreground", className)}
+      className={cn("text-base font-semibold text-foreground", className)}
       {...props}
     />
   );

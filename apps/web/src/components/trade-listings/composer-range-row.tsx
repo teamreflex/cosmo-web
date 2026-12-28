@@ -120,8 +120,8 @@ export default function ComposerRangeRow({
   );
 
   return (
-    <div className="flex flex-col rounded-lg border border-border bg-background">
-      <div className="flex flex-col gap-3 p-3 md:p-3.5">
+    <div className="flex flex-col panel-inset">
+      <div className="flex flex-col gap-3 p-3">
         {/* below sm the count and its words drop under the badge and buttons */}
         <div className="flex flex-wrap items-center gap-2 md:gap-2.5">
           <Badge variant="outline">{m.listing_detail_kind_range()}</Badge>
@@ -221,7 +221,7 @@ export default function ComposerRangeRow({
       </div>
 
       {offersNote && (
-        <p className="flex gap-2.5 rounded-b-lg border-t border-blue-500/30 bg-blue-500/5 px-3 py-2.5 text-sm leading-relaxed text-muted-foreground md:px-3.5">
+        <p className="flex gap-2.5 rounded-b-md border-t border-blue-500/30 bg-blue-500/5 px-3 py-2.5 text-sm leading-relaxed text-muted-foreground">
           <IconInfoCircle
             aria-hidden
             className="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400"

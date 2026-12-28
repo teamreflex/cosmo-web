@@ -102,7 +102,7 @@ export default function EditorPickerPanel({
       tabIndex={-1}
       onKeyDown={onKeyDown}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-20 flex h-[65dvh] flex-col rounded-t-2xl border-t border-border bg-background shadow-[0_-20px_40px_rgb(0_0_0/0.15)] outline-none dark:shadow-[0_-20px_40px_rgb(0_0_0/0.5)]",
+        "fixed inset-x-0 bottom-0 z-20 flex h-[65dvh] flex-col rounded-t-lg border-t border-border bg-background shadow-[0_-20px_40px_rgb(0_0_0/0.15)] outline-none dark:shadow-[0_-20px_40px_rgb(0_0_0/0.5)]",
         "transition-[translate] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0 motion-reduce:transition-none",
         // shown as soon as it opens, so focus can move in, and hidden once it's slid away
         !open && "invisible translate-y-full transition-[translate,visibility]",

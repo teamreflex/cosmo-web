@@ -1256,7 +1256,8 @@ export type ListingOfferer = {
  * trades, the viewer's own live trade (`claimer`, its deadline null while disputed) or the pending
  * offer between them and the poster (`offerer`), or for anyone else (`candidate`) what they can
  * give for each of the listing's options from the account `address` and what limits them.
- * The poster's `address` is the one the listing is posted from, which an edit keeps.
+ * The poster's `address` is the one the listing is posted from, which an edit keeps, and their
+ * `bumpLimitEnd` when they can bump again after MAX_BUMPS on any listings, null while they can.
  */
 export type ListingViewer =
   | { role: "anonymous" }
@@ -1265,6 +1266,7 @@ export type ListingViewer =
   | {
       role: "poster";
       address: string;
+      bumpLimitEnd: Date | null;
       offers: ListingOfferSummary[];
       trades: ListingTrade[];
     }

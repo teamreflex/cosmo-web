@@ -50,29 +50,29 @@ export default function ReportDetail({ id }: Props) {
     <div
       ref={ref}
       className={cn(
-        "flex min-w-0 grow-[2] basis-[560px] scroll-mt-18 flex-col gap-3.5",
+        "flex min-w-0 grow-[2] basis-[560px] scroll-mt-18 flex-col gap-4",
         id === undefined && "max-md:hidden",
       )}
     >
       {id === undefined ? (
-        <Empty className="border p-8">
+        <Empty className="panel-slot p-8">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <IconFlag />
             </EmptyMedia>
-            <EmptyTitle className="text-base">{m.admin_reports_pick()}</EmptyTitle>
+            <EmptyTitle>{m.admin_reports_pick()}</EmptyTitle>
           </EmptyHeader>
         </Empty>
       ) : (
         <ErrorBoundary
           resetKeys={[id]}
           fallbackRender={({ error }) => (
-            <Empty className="border p-8">
+            <Empty className="panel-slot p-8">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <IconFlagOff />
                 </EmptyMedia>
-                <EmptyTitle className="text-base">
+                <EmptyTitle>
                   {error instanceof Error ? formatError(error) : m.error_unknown()}
                 </EmptyTitle>
               </EmptyHeader>
@@ -99,8 +99,8 @@ function Detail({ id }: { id: string }) {
         <AlertTitle>{m.admin_reports_staff_view_title()}</AlertTitle>
       </Alert>
 
-      <article className="overflow-hidden rounded-md border bg-card">
-        <header className="flex flex-col gap-1.5 border-b px-4 py-3.5">
+      <article className="overflow-hidden panel">
+        <header className="flex flex-col gap-1.5 border-b px-4 py-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <StatusPill tone="muted" className="font-sans">
               {reportTargetTypeLabel(report.target.type)}

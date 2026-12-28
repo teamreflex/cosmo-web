@@ -1,3 +1,4 @@
+import { objektVersions } from "@apollo/cosmo/reprints";
 import { validArtists, validOnlineTypes } from "@apollo/cosmo/types/common";
 import { listingIdSchema, listingTypes } from "@apollo/trades/listing";
 import { columnValue } from "@apollo/trades/range";
@@ -34,7 +35,7 @@ export const feedColumnValues = {
 const values = <TSchema extends z.ZodType<string>>(schema: TSchema) =>
   z.array(schema).max(MAX_FILTER_VALUES).optional();
 
-const feedSideSchema = z.strictObject({
+const feedColumnsSchema = z.strictObject({
   season: values(feedColumnValues.season),
   member: values(feedColumnValues.member),
   class: values(feedColumnValues.class),
@@ -43,10 +44,15 @@ const feedSideSchema = z.strictObject({
   artist: values(feedArtistSchema),
 });
 
-export type ListingFeedSide = z.input<typeof feedSideSchema>;
-
 // the columns either side of the feed narrows on
-export const feedColumns = feedSideSchema.keyof().options;
+export const feedColumns = feedColumnsSchema.keyof().options;
+
+const feedSideSchema = feedColumnsSchema.extend({
+  // the version a copy offered is, or the one a want row asks for
+  version: z.enum(objektVersions).optional(),
+});
+
+export type ListingFeedSide = z.input<typeof feedSideSchema>;
 
 // where the previous page of the feed ended: its last listing's place as that page read it
 export const listingFeedCursorSchema = z.strictObject({
@@ -73,13 +79,6 @@ export const listingFeedInputSchema = z.strictObject({
 });
 
 export type ListingFeedInput = z.infer<typeof listingFeedInputSchema>;
-
-// the header's count of the listings the feed's filters match
-export const listingFeedTotalInputSchema = listingFeedInputSchema.omit({
-  cursor: true,
-});
-
-export type ListingFeedTotalInput = z.infer<typeof listingFeedTotalInputSchema>;
 
 // a page of the viewer's own open listings on My trades
 export const myListingsInputSchema = z.strictObject({

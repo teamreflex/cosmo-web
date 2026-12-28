@@ -41,9 +41,9 @@ export default function ComoCalendar({ artists, drops }: Props) {
   const week = getWeek();
 
   return (
-    <div className="flex h-fit flex-col overflow-hidden rounded-lg border border-secondary bg-secondary text-clip">
+    <div className="flex h-fit flex-col overflow-hidden panel bg-secondary text-clip">
       {/* days of the week */}
-      <div className="grid grid-cols-7 gap-px border-b border-secondary">
+      <div className="grid grid-cols-7 gap-px border-b border-border">
         {week.map((day) => (
           <div
             key={day}

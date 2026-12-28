@@ -24,14 +24,12 @@ export default function GridSeasonPanel(props: Props) {
   const color = getSeasonColor(props.summary.season);
 
   return (
-    <section className="flex flex-col rounded-lg border border-border px-4 sm:px-6">
+    <section className="flex flex-col panel px-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-4">
         {color !== null && (
           <span aria-hidden className="size-3 rounded-full" style={{ backgroundColor: color }} />
         )}
-        <h3 className="font-cosmo text-xl font-bold tracking-wide uppercase">
-          {props.summary.season}
-        </h3>
+        <h3 className="title text-xl">{props.summary.season}</h3>
         <span className="text-sm text-muted-foreground sm:ml-auto">
           {m.grid_completable({ count: props.summary.completable.toString() })} ·{" "}
           {m.grid_overview_specials({

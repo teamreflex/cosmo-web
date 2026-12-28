@@ -41,12 +41,12 @@ export default function ProgressLeaderboard({ address, member, seasons }: Props)
   return (
     <Sheet open={filters.leaderboard === true} onOpenChange={close}>
       <SheetContent className="gap-0 overflow-y-scroll outline-hidden sm:max-w-md">
-        <SheetHeader className="flex-col-reverse gap-1.5 border-b p-5">
-          <SheetTitle className="font-cosmo text-2xl leading-none uppercase">{member}</SheetTitle>
+        <SheetHeader className="flex-col-reverse gap-1.5 border-b p-4">
+          <SheetTitle className="title text-2xl">{member}</SheetTitle>
           <SheetDescription className="font-semibold">{m.progress_leaderboard()}</SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-wrap gap-2 border-b p-5 pt-4">
+        <div className="flex flex-wrap gap-2 border-b p-4">
           <ProgressTypeTabs
             value={filters.filter ?? undefined}
             onChange={(value) => setFilter("filter", value)}

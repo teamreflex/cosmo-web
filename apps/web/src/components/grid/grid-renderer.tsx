@@ -22,7 +22,7 @@ export default function GridRenderer(props: Props) {
 
   return (
     <div className="flex flex-col">
-      <div className="container flex flex-col gap-6 pt-4 pb-8">
+      <div className="container flex flex-col gap-6 page">
         {artist === undefined ? (
           <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
             <IconLayoutGrid className="size-8" />

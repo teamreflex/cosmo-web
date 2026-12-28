@@ -19,6 +19,7 @@ import ClassFilter from "../collection/filter-class";
 import FilterMemberChip from "../collection/filter-member-chip";
 import OnlineFilter from "../collection/filter-online";
 import SeasonFilter from "../collection/filter-season";
+import VersionFilter from "../collection/filter-version";
 import ResetFilters from "../collection/reset-filters";
 import CollectionFilter from "../objekt-index/collection-filter";
 import { Button } from "../ui/button";
@@ -170,6 +171,7 @@ function SideChips({
         />
       </Suspended>
       <OnlineFilter onOffline={filters.on_offline} onChange={setFilters} label={m.filter_type()} />
+      <VersionFilter version={filters.version} onChange={setFilters} />
     </>
   );
 }
@@ -211,7 +213,7 @@ function FiltersDrawer({ count, onReset }: { count: number; onReset: () => void 
       </DrawerTrigger>
       <DrawerContent className="rounded-t-md">
         <div className="flex items-center gap-2 px-4 pt-1.5 pb-2.5">
-          <DrawerTitle className="text-base">{m.common_filters()}</DrawerTitle>
+          <DrawerTitle>{m.common_filters()}</DrawerTitle>
           {/* as tall as the button, so the header keeps its height when it shows */}
           <div className="ml-auto flex h-8 items-center">
             <ResetFilters count={count} onReset={onReset} />

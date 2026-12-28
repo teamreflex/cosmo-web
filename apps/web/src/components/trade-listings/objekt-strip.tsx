@@ -31,7 +31,7 @@ export default function ObjektStrip({ items, captions = false, dimmed = null }: 
         >
           <span
             className={cn(
-              "relative block aspect-photocard shrink-0 overflow-hidden rounded-[3px] bg-muted",
+              "relative block aspect-photocard shrink-0 overflow-hidden rounded-xs bg-muted",
               captions && "w-10",
             )}
           >

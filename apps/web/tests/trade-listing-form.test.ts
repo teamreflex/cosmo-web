@@ -8,8 +8,9 @@ import {
   applyChipUpdate,
   composerBlock,
   emptyListingForm,
-  followMaxUnits,
+  followUnits,
   followUnitSize,
+  formUnitSize,
   formValuesToInput,
   type ListingFormValues,
   type ListingFormWant,
@@ -17,7 +18,6 @@ import {
   paymentPricing,
   type RangeFormFilter,
   rangeToChipFilters,
-  stepUnitSize,
 } from "../src/lib/universal/trade-listing-form";
 import type { ListingSize, TradeListing } from "../src/lib/universal/trade-listings";
 
@@ -197,8 +197,8 @@ describe("composer prefill (CMP-04)", () => {
     });
   });
 
-  test("editing a bundle carries no unit size", () => {
-    const bundle = {
+  test("editing a listing that trades everything starts at its number, not as a bundle", () => {
+    const everything = {
       ...listing,
       units: { kind: "pool", unitSize: 2 } satisfies ListingSize,
       items: listing.items.map((item) => ({
@@ -206,7 +206,7 @@ describe("composer prefill (CMP-04)", () => {
         availability: { kind: "free" as const },
       })),
     };
-    expect(listingToFormValues(bundle).unitSize).toBeUndefined();
+    expect(listingToFormValues(everything).unitSize).toBe(2);
   });
 
   test("a pool that fell below the ratio prefills the ratio unchanged and holds Save back", () => {
@@ -249,21 +249,12 @@ describe("the ratio's unit size", () => {
     expect(followUnitSize(2, 0)).toBe(1);
   });
 
-  test("stepping up to the whole pool makes a bundle again", () => {
-    expect(stepUnitSize(2, 3)).toBe(2);
-    expect(stepUnitSize(3, 3)).toBeUndefined();
-    // an edit can prefill a ratio over the pool, which steps up past it
-    expect(stepUnitSize(4, 2)).toBeUndefined();
+  test("with nothing offered, a trade takes nothing", () => {
+    expect(formUnitSize(emptyListingForm)).toBe(0);
   });
 
-  test("adding and removing an objekt leaves a new form as it started", () => {
-    const added = followUnitSize(emptyListingForm.unitSize, 1);
-    // strictly, as the form compares its values with its defaults to tell it's dirty
-    const restored: ListingFormValues = {
-      ...emptyListingForm,
-      unitSize: followUnitSize(added, 0),
-    };
-    expect(restored).toStrictEqual(emptyListingForm);
+  test("a new listing keeps giving one objekt however many it offers", () => {
+    expect(followUnitSize(emptyListingForm.unitSize, 20)).toBe(1);
   });
 });
 
@@ -699,19 +690,27 @@ describe("buy listings in the composer", () => {
   });
 
   test.each([
-    ["a payment with no objekts buys from one", [], { amount: "3" }, undefined, 1],
-    ["it keeps the units it had", [], { amount: "3" }, 4, 4],
-    ["a payment with no asking price buys too", [], {}, undefined, 1],
-    ["objekts beside the payment buy nothing", [{ tokenId: 1 }], { amount: "3" }, 4, undefined],
-    ["no payment buys nothing", [], undefined, 4, undefined],
+    [
+      "a payment with no objekts buys from one",
+      { unitSize: 1 },
+      [],
+      { amount: "3" },
+      { maxUnits: 1 },
+    ],
+    ["it keeps the units it had", { maxUnits: 4 }, [], { amount: "3" }, { maxUnits: 4 }],
+    ["a payment with no asking price buys too", { unitSize: 1 }, [], {}, { maxUnits: 1 }],
+    ["objekts end the buying", { maxUnits: 4 }, [{ tokenId: 1 }], { amount: "3" }, { unitSize: 1 }],
+    ["no payment ends the buying", { maxUnits: 4 }, [], undefined, { unitSize: 1 }],
+    ["a payment on top keeps the ratio", { unitSize: 2 }, [{ tokenId: 1 }], {}, { unitSize: 2 }],
+    ["a payment on top keeps a bundle", {}, [{ tokenId: 1 }], { amount: "3" }, {}],
   ] satisfies [
     string,
+    Pick<ListingFormValues, "unitSize" | "maxUnits">,
     { tokenId: number }[],
     ListingFormValues["offeredPayment"],
-    number | undefined,
-    number | undefined,
-  ][])("%s", (_, offeredTokens, offeredPayment, maxUnits, expected) => {
-    expect(followMaxUnits(maxUnits, { offered: offeredTokens, offeredPayment })).toBe(expected);
+    Pick<ListingFormValues, "unitSize" | "maxUnits">,
+  ][])("%s", (_, units, offeredTokens, offeredPayment, expected) => {
+    expect(followUnits({ ...units, offered: offeredTokens, offeredPayment })).toEqual(expected);
   });
 
   test("a buy listing posts with no objekts offered", () => {

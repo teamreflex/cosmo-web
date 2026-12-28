@@ -41,12 +41,7 @@ export default function LogPanel({
   const numbers = new Intl.NumberFormat(getLocale());
 
   return (
-    <div
-      className={cn(
-        "@container overflow-hidden rounded-md border bg-card text-sm max-md:-mx-4 max-md:rounded-none max-md:border-x-0",
-        className,
-      )}
-    >
+    <div className={cn("@container panel-bleed overflow-hidden text-sm", className)}>
       {loaded === 0 ? (
         <LogEmpty icon={emptyIcon} title={emptyTitle} />
       ) : (
@@ -85,7 +80,7 @@ export function LogEmpty({ icon, title }: LogEmptyProps) {
     <Empty className="p-8">
       <EmptyHeader>
         <EmptyMedia variant="icon">{icon}</EmptyMedia>
-        <EmptyTitle className="text-base">{title}</EmptyTitle>
+        <EmptyTitle>{title}</EmptyTitle>
       </EmptyHeader>
     </Empty>
   );

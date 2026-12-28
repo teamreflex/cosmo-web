@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { isOpenTrade, type NextStep, type TradePart } from "@apollo/trades/lifecycle";
 import type { PaymentStage } from "@apollo/trades/payment";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import { IconArrowsExchange, IconArrowsRightLeft, IconArrowsUpDown } from "@tabler/icons-react";
+import { IconArrowsExchange, IconArrowsUpDown } from "@tabler/icons-react";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Suspense } from "react";
@@ -61,7 +61,7 @@ export default function MyTrades({ tab }: { tab: MyTradesPageTab }) {
   return (
     <>
       <MyTradesHeader tab={tab} />
-      <div className="container flex flex-col gap-4 py-4">
+      <div className="container flex flex-col gap-4 page">
         <MarketBanAlert />
         <Suspense key={tab} fallback={<MyTradesSkeleton tab={tab} />}>
           {tab === "listings" ? <MyListings /> : <TradeList tab={tab} />}
@@ -129,7 +129,7 @@ function TradeRow({ row }: { row: MyTradeRow }) {
           <span className="absolute top-0 left-1/2 z-5 flex size-6 -translate-1/2 items-center justify-center rounded-full border bg-card md:hidden">
             <IconArrowsUpDown className="size-3.5" />
           </span>
-          <IconArrowsRightLeft className="size-4 max-md:hidden" />
+          <IconArrowsExchange className="size-4 max-md:hidden" />
         </SlipDivider>
 
         <SlipHalf
@@ -310,12 +310,12 @@ export function PausedTime({
 
 function MyTradesEmpty({ tab }: { tab: MyTradesTab }) {
   return (
-    <Empty className="rounded-lg border">
+    <Empty className="panel-slot">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconArrowsExchange />
         </EmptyMedia>
-        <EmptyTitle className="text-base">
+        <EmptyTitle>
           {tab === "active" ? m.my_trades_empty_active() : m.my_trades_empty_finished()}
         </EmptyTitle>
         <EmptyDescription>

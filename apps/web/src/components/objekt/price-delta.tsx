@@ -28,7 +28,7 @@ export default function PriceDelta({ from, to }: Props) {
 }
 
 const TONES = {
-  up: "bg-emerald-500/10 text-emerald-500",
+  up: "bg-success/10 text-success",
   down: "bg-red-500/10 text-red-500",
   flat: "bg-muted text-muted-foreground",
 };

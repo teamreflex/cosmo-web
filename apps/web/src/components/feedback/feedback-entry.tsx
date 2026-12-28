@@ -103,7 +103,7 @@ export default function FeedbackEntry({ entry, address, ownerName, viewer, showR
     <>
       <article
         className={cn(
-          "grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-start gap-x-2.5 border-b border-border/60 px-4 pt-3 last:border-b-0 lg:min-h-13 lg:items-center lg:gap-x-4 lg:py-2.5",
+          "grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-start gap-x-2.5 border-b border-border px-4 pt-3 last:border-b-0 lg:min-h-13 lg:items-center lg:gap-x-4 lg:py-2.5",
           columns.grid,
         )}
       >
@@ -260,7 +260,7 @@ export function FeedbackEntriesHeader({ showRole }: { showRole: boolean }) {
     <div
       aria-hidden
       className={cn(
-        "hidden h-9 items-center gap-x-4 border-b border-border/60 px-4 text-xs font-medium tracking-wide text-muted-foreground lg:grid",
+        "hidden h-9 items-center gap-x-4 border-b border-border px-4 text-xs font-medium tracking-wide text-muted-foreground lg:grid",
         columns.grid,
       )}
     >

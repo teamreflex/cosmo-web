@@ -24,7 +24,7 @@ export function DataSourceSelector(props: Props) {
         if (value !== null) props.onValueChange?.(value);
       }}
     >
-      <SelectTrigger id={props.id} className="w-36 **:data-icon:size-5">
+      <SelectTrigger id={props.id} className="w-full **:data-icon:size-5 sm:w-56">
         <SelectValue>
           {(value: CollectionDataSource | null) => {
             const source = sources.find((source) => source.value === value);
@@ -39,7 +39,7 @@ export function DataSourceSelector(props: Props) {
           }}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent align="end" className="w-auto min-w-(--anchor-width)">
+      <SelectContent className="w-auto min-w-(--anchor-width)">
         {sources
           .filter((source) => source.isAvailable(props.targetCosmo))
           .map((source) => (

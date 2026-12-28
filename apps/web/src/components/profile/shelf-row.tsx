@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  */
 export default function ShelfRow({ children }: { children: ReactNode }) {
   return (
-    <div className="container no-scrollbar flex gap-x-3 gap-y-3.5 overflow-x-auto py-3.5 md:flex-wrap md:overflow-visible">
+    <div className="container no-scrollbar flex gap-x-3 gap-y-3.5 overflow-x-auto py-3 md:flex-wrap md:overflow-visible">
       {children}
     </div>
   );

@@ -39,7 +39,7 @@ export default function MessageReport({ report, message }: Props) {
       {AsyncResult.isSuccess(result) ? (
         <blockquote
           dir="auto"
-          className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap"
+          className="panel-inset px-3 py-2.5 text-sm wrap-anywhere whitespace-pre-wrap"
         >
           {Redacted.value(result.value.body)}
         </blockquote>

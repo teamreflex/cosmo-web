@@ -1,3 +1,4 @@
+import { type ObjektVersion, REPRINT_ARTISTS, REPRINT_SEASONS } from "@apollo/cosmo/reprints";
 import { collections, objekts } from "@apollo/database/indexer/schema";
 import {
   lockedObjekts,
@@ -33,6 +34,7 @@ import {
   not,
   notExists,
   or,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import { alias, QueryBuilder } from "drizzle-orm/pg-core";
@@ -46,8 +48,9 @@ import {
   storedObjektItemSchema,
 } from "../../universal/trade-listings";
 import type { MyTradeSide } from "../../universal/trades";
+import { db } from "../db";
 import { indexer } from "../db/indexer";
-import { objektVersion } from "../objekts/reprints.server";
+import { objektVersion, readVersions } from "../objekts/reprints.server";
 import { type TokenState, toTokenStates } from "./holdings.server";
 
 const qb = new QueryBuilder();
@@ -119,25 +122,59 @@ function narrowed(side: FeedSide) {
   });
 }
 
+// whether decide-reprints judges the item's collection, as isJudged does for the indexer's rows
+const isJudgedItem = and(
+  inArray(tradeOfferItems.season, REPRINT_SEASONS),
+  inArray(tradeOfferItems.artist, REPRINT_ARTISTS),
+  eq(tradeOfferItems.onOffline, "online"),
+);
+
+/**
+ * Filter offered objekts to one version. Only the indexer knows a copy's version, so it asks about
+ * every copy open listings offer that decide-reprints judges. An objekt nobody judges is an
+ * original, and one that hasn't been judged yet is neither.
+ */
+export async function withOfferedVersion(version: ObjektVersion | undefined) {
+  if (version === undefined) return [];
+
+  const offered = await db
+    .selectDistinct({ tokenId: tradeOfferItems.tokenId })
+    .from(tradeOfferItems)
+    .innerJoin(tradeOffers, eq(tradeOffers.id, tradeOfferItems.offerId))
+    .where(and(openListing, isNull(tradeOfferItems.leftAt), isJudgedItem));
+  const tokenIds = await readVersions(
+    offered.flatMap(({ tokenId }) => tokenId ?? []),
+    version,
+  );
+
+  const isKnown = sql`${tradeOfferItems.tokenId} in (select unnest(${sql.param(tokenIds)}::int[]))`;
+  return [version === "reprint" ? isKnown : sql`(${isKnown} or not (${isJudgedItem}))`];
+}
+
 /**
  * Offering: some single offered objekt holds every narrowed value, the
- * navbar's artists included. The listing-level arrays narrow the
- * candidates through their GIN index first; they hold the union over the
- * listing's objekts, so the EXISTS still decides. A buy listing offers no
- * objekt, so it never matches the Offering filters; with only the navbar's
- * artists narrowing, it matches when one of its want rows names one of them
- * (lookingForConditions()).
+ * navbar's artists and the version (withOfferedVersion()) included. The
+ * listing-level arrays narrow the candidates through their GIN index first;
+ * they hold the union over the listing's objekts, so the EXISTS still decides.
+ * A buy listing offers no objekt, so it never matches the Offering filters;
+ * with only the navbar's artists narrowing, it matches when one of its want
+ * rows names one of them (lookingForConditions()).
  */
-function offeringConditions(side: FeedSide, artists: string[], rosters: Rosters) {
+function offeringConditions(side: FeedSide, artists: string[], rosters: Rosters, onVersion: SQL[]) {
   const columns = narrowed(side);
-  if (columns.length === 0 && artists.length === 0) return [];
-  const offering = offeredConditions(columns, artists);
-  if (columns.length > 0) return offering;
+  const isNarrowed = columns.length > 0 || onVersion.length > 0;
+  if (!isNarrowed && artists.length === 0) return [];
+  const offering = offeredConditions(columns, artists, onVersion);
+  if (isNarrowed) return offering;
   return [or(and(...offering), and(buy, ...lookingForConditions({ artist: artists }, rosters)))];
 }
 
-// some single offered objekt holds every narrowed value and one of the navbar's artists
-function offeredConditions(columns: ReturnType<typeof narrowed>, artists: string[]) {
+// some single offered objekt holds every narrowed value, the version and one of the navbar's artists
+function offeredConditions(
+  columns: ReturnType<typeof narrowed>,
+  artists: string[],
+  onVersion: SQL[],
+) {
   const item = and(
     eq(tradeOfferItems.offerId, tradeOffers.id),
     isNull(tradeOfferItems.leftAt),
@@ -148,6 +185,7 @@ function offeredConditions(columns: ReturnType<typeof narrowed>, artists: string
         : inArray(offeredColumns[column].item, values),
     ),
     ...(artists.length ? [inArray(tradeOfferItems.artist, artists)] : []),
+    ...onVersion,
   );
 
   return [
@@ -201,16 +239,19 @@ function rangeOfArtists(artists: string[], rosters: Rosters) {
  * or shares one, and the range belongs to the narrowed artists and the
  * narrowed members' artists (rangeOfArtists()); a choice row matches when
  * one of its collections holds them all. So the season of one range or
- * collection and the member of another don't add up. The payment row
- * never matches.
+ * collection and the member of another don't add up. A version matches
+ * only a row, or a choice row's collection, that asks for that version
+ * alone, not one that takes either. The payment row never matches.
  */
 function lookingForConditions(side: FeedSide, rosters: Rosters) {
+  const { version } = side;
   const columns = narrowed(side);
-  if (columns.length === 0) return [];
+  if (columns.length === 0 && version === undefined) return [];
   const scope = rangeArtistScope(side, rosters);
 
   const exact = and(
     eq(tradeListingWants.kind, "exact"),
+    version && eq(tradeListingWants.version, version),
     ...columns.map(({ column, values }) =>
       column === "member"
         ? arrayOverlaps(wantColumns.member.exact, values)
@@ -219,6 +260,7 @@ function lookingForConditions(side: FeedSide, rosters: Rosters) {
   );
   const range = and(
     eq(tradeListingWants.kind, "range"),
+    version && eq(tradeListingWants.version, version),
     exists(
       qb
         .select({ position: tradeListingWantRanges.position })
@@ -245,6 +287,7 @@ function lookingForConditions(side: FeedSide, rosters: Rosters) {
         .where(
           and(
             eq(tradeListingWantOptions.wantId, tradeListingWants.id),
+            version && eq(tradeListingWantOptions.version, version),
             ...columns.map(({ column, values }) =>
               column === "member"
                 ? arrayOverlaps(wantColumns.member.option, values)
@@ -400,17 +443,19 @@ export function postedCount(listingId: AnyColumn) {
  * columns ANDed, each side on one objekt or want row, so Looking for
  * matches a listing when any of its options does. `type` narrows on the
  * types its options make it (typeConditions()). `rosters` scopes range
- * wants to their members' artists (fetchRosters()). Arrays bind through
- * `arrayOverlaps` and `inArray` only.
+ * wants to their members' artists (fetchRosters()), and `onVersion` holds
+ * the Offering side's version filter (withOfferedVersion()). Arrays bind
+ * through `arrayOverlaps`, `inArray` and typed `unnest` parameters only.
  */
 export function listingFeedWhere(
   input: Pick<ListingFeedInput, "filters" | "artists" | "type">,
   rosters: Rosters,
+  onVersion: SQL[],
 ) {
   return and(
     openListing,
     ...typeConditions(input.type),
-    ...offeringConditions(input.filters.offering, input.artists, rosters),
+    ...offeringConditions(input.filters.offering, input.artists, rosters, onVersion),
     ...lookingForConditions(input.filters.lookingFor, rosters),
   );
 }
