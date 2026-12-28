@@ -2732,23 +2732,19 @@
   "listing_composer_ratio_label": "每次交換中你提供的 Objekt",
   "listing_composer_ratio_fewer": "每次交換少提供一張",
   "listing_composer_ratio_more": "每次交換多提供一張",
+  "listing_composer_ratio_all": "全部 {offered} 張",
   "listing_composer_ratio_each": "每次交換是你提供的 Objekt 中的 {#b}{give}{/b} 張，換你想要的 {#b}{get}{/b} 張。",
   "listing_composer_ratio_times": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "input wanted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "你提供了 {offered} 張，對方最多可交換 {count} 次，並自選要拿你的哪幾張。設為 {offered} : {wanted} 即可一次換完全部。"
+        "countPlural=other": "你提供了 {offered} 張，對方最多可交換 {count} 次，並自選要拿你的哪幾張。選擇「全部 {offered} 張」即可一次換完全部。"
       }
     }
   ],
   "listing_composer_ratio_bundle": "對方一次換走全部 {offered} 張。調低後，對方可以每次換幾張，並自選要拿你的哪幾張。",
-  "listing_composer_ratio_held": "目前每次交換會換走全部 {offered} 張。再調高一次，之後新增的也會一併換走。",
+  "listing_composer_ratio_held": "目前每次交換會換走全部 {offered} 張。選擇「全部 {offered} 張」，之後新增的也會一併換走。",
   "listing_detail_you_give_total": "你給出 · {count}",
   "listing_detail_poster_blocked_title": "目前沒有人能接受這則刊登。",
   "listing_detail_poster_blocked_body": "你提供的某張 Objekt 已被鎖定、無法傳送，或已離開你的帳號。",
@@ -3222,15 +3218,6 @@
   "listing_offer_step_window_buying": "接受後，你有 {hours} 小時傳送；{poster} 付款。",
   "listing_detail_offer_footer_with_payment": "如果 {poster} 接受，交換隨即開始，雙方有 48 小時傳送和付款。",
   "listing_composer_ratio_each_offer": "每次交換是你提供的 Objekt 中的 {#b}{give}{/b} 張。",
-  "listing_composer_ratio_times_offer": [
-    {
-      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "你提供了 {offered} 張，對方最多可交換 {count} 次，並自選要拿你的哪幾張。設為 {offered} 即可一次換完全部。"
-      }
-    }
-  ],
   "listing_composer_footer_offers": "{offered} · 接受報價",
   "listing_offer_amount_invalid": "請輸入大於 0、最多兩位小數、不超過 {max} 的金額。",
   "listing_offer_amount_total": "{count} × {amount} = {total}",

@@ -70,7 +70,9 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 
 `components/trade-listings/listing-composer.tsx` edits the posting input directly. Its rules are pure functions with their reasons in docblocks: `lib/universal/trade-listing-form.ts` holds the form and what holds Post back (`composerBlock()`), and `lib/client/listing-composer.ts` its wording.
 
-- The UI speaks in ratios, never units. A form with no unit size is a bundle, which takes the whole pool however the pool changes.
+- The UI speaks in ratios, never units. A new listing gives one objekt a trade, because a default that grows with the pool gives 20 objekts for one without the poster choosing to.
+- A form with no unit size is a bundle, which takes the whole pool however the pool changes. Only "All" makes one: a number stepped or typed up to the pool's size stays that number as objekts are added.
+- A stored listing doesn't say whether it was a bundle, so an edit opens at its number, and the poster presses "All" for the objekts they add to join the one trade.
 - The form's `options` array is the input's shape, so an option's index is its stored `option`.
 - The poster's payment with no objekts offered is a buy listing; with objekts it is paid on top of them, at a fixed price.
 - An edit's unit size isn't held to the pool, because tokens sent in a live trade leave the pool while that trade keeps the listing open.

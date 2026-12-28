@@ -2730,23 +2730,19 @@
   "listing_composer_ratio_label": "1回のトレードで出すあなたのオブジェクト",
   "listing_composer_ratio_fewer": "1回のトレードで出す数を減らす",
   "listing_composer_ratio_more": "1回のトレードで出す数を増やす",
+  "listing_composer_ratio_all": "{offered}個すべて",
   "listing_composer_ratio_each": "1回のトレードは、出品するオブジェクト{#b}{give}{/b}個と、探しているもの{#b}{get}{/b}個の交換です。",
   "listing_composer_ratio_times": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "input wanted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "{offered}個を出品しているので、最大{count}回トレードでき、相手はあなたのどれを受け取るか選べます。{offered} : {wanted} にすると、すべてを一度にトレードします。"
+        "countPlural=other": "{offered}個を出品しているので、最大{count}回トレードでき、相手はあなたのどれを受け取るか選べます。「{offered}個すべて」を選ぶと、すべてを一度にトレードします。"
       }
     }
   ],
   "listing_composer_ratio_bundle": "{offered}個すべてを一度にトレードします。減らすと、相手はあなたのどれを受け取るか選びながら、少しずつトレードできます。",
-  "listing_composer_ratio_held": "今は1回のトレードで{offered}個すべてを渡します。もう1つ増やすと、追加した分も含めて常にすべてを渡すようになります。",
+  "listing_composer_ratio_held": "今は1回のトレードで{offered}個すべてを渡します。「{offered}個すべて」を選ぶと、追加した分も含めて常にすべてを渡すようになります。",
   "listing_detail_you_give_total": "渡す · {count}",
   "listing_detail_poster_blocked_title": "現在、誰もこの出品を承諾できません。",
   "listing_detail_poster_blocked_body": "出品したオブジェクトのいずれかがロックされているか、譲渡できないか、アカウントから移動しています。",
@@ -3220,15 +3216,6 @@
   "listing_offer_step_window_buying": "承諾されると、あなたは{hours}時間以内に送り、{poster}が支払います。",
   "listing_detail_offer_footer_with_payment": "{poster}が承諾すると、48時間以内に送って支払うトレードが始まります。",
   "listing_composer_ratio_each_offer": "1回のトレードは出品するオブジェクト{#b}{give}{/b}個です。",
-  "listing_composer_ratio_times_offer": [
-    {
-      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "{offered}個を出品しているので、最大{count}回トレードでき、相手はあなたのどれを受け取るか選べます。{offered}にすると、すべてを一度にトレードします。"
-      }
-    }
-  ],
   "listing_composer_footer_offers": "{offered} · オファー受付中",
   "listing_offer_amount_invalid": "0より大きく、小数点以下2桁まで、{max}以下の金額を入力してください。",
   "listing_offer_amount_total": "{count} × {amount} = {total}",

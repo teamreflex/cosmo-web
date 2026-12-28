@@ -2730,23 +2730,19 @@
   "listing_composer_ratio_label": "교환 한 번에 내는 내 오브젝트",
   "listing_composer_ratio_fewer": "교환 한 번에 덜 내기",
   "listing_composer_ratio_more": "교환 한 번에 더 내기",
+  "listing_composer_ratio_all": "{offered}개 모두",
   "listing_composer_ratio_each": "교환 한 번은 제시한 오브젝트 {#b}{give}{/b}개와 찾는 오브젝트 {#b}{get}{/b}개입니다.",
   "listing_composer_ratio_times": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "input wanted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "{offered}개를 제시했으니 최대 {count}번 교환할 수 있고, 상대가 내 것 중 무엇을 받을지 고릅니다. {offered} : {wanted}(으)로 맞추면 한 번에 모두 교환합니다."
+        "countPlural=other": "{offered}개를 제시했으니 최대 {count}번 교환할 수 있고, 상대가 내 것 중 무엇을 받을지 고릅니다. “{offered}개 모두”를 선택하면 한 번에 모두 교환합니다."
       }
     }
   ],
   "listing_composer_ratio_bundle": "{offered}개 모두를 한 번에 교환합니다. 줄이면 상대가 내 것 중 무엇을 받을지 고르며 몇 개씩 교환할 수 있어요.",
-  "listing_composer_ratio_held": "지금은 한 번의 교환에 {offered}개 모두가 들어가요. 한 번 더 올리면 더 추가해도 계속 전부를 교환해요.",
+  "listing_composer_ratio_held": "지금은 한 번의 교환에 {offered}개 모두가 들어가요. “{offered}개 모두”를 선택하면 더 추가해도 계속 전부를 교환해요.",
   "listing_detail_you_give_total": "주는 것 · {count}",
   "listing_detail_poster_blocked_title": "지금은 아무도 이 교환 글을 수락할 수 없습니다.",
   "listing_detail_poster_blocked_body": "제시한 오브젝트 중 하나가 잠겼거나, 전송할 수 없거나, 계정에서 옮겨졌습니다.",
@@ -3220,15 +3216,6 @@
   "listing_offer_step_window_buying": "수락되면 나는 {hours}시간 안에 보내고, {poster}님이 결제합니다.",
   "listing_detail_offer_footer_with_payment": "{poster}님이 수락하면 48시간 안에 보내고 결제하는 교환이 시작됩니다.",
   "listing_composer_ratio_each_offer": "교환 한 번은 제시한 오브젝트 {#b}{give}{/b}개입니다.",
-  "listing_composer_ratio_times_offer": [
-    {
-      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "{offered}개를 제시했으니 최대 {count}번 교환할 수 있고, 상대가 내 것 중 무엇을 받을지 고릅니다. {offered}(으)로 맞추면 한 번에 모두 교환합니다."
-      }
-    }
-  ],
   "listing_composer_footer_offers": "{offered} · 제안 받는 중",
   "listing_offer_amount_invalid": "0보다 크고 소수점 둘째 자리까지, {max} 이하의 금액을 입력하세요.",
   "listing_offer_amount_total": "{count} × {amount} = {total}",

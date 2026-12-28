@@ -8,7 +8,6 @@ import {
   formUnitSize,
   type ListingFormValues,
   offersOpen,
-  stepUnitSize,
 } from "@/lib/universal/trade-listing-form";
 import { MAX_NOTE_LENGTH } from "@apollo/trades/caps";
 import { paymentTakesOffers } from "@apollo/trades/listing";
@@ -136,22 +135,22 @@ export function PaymentStrip({
 }
 
 /**
- * The ratio, once the want rows ask for something and there are two or
- * more objekts to split it over, or an edit's ratio takes more than the
- * pool holds, so the poster can lower it. A listing with no asking price,
- * or with several options, shows only the poster's side.
+ * The ratio, once the want rows ask for something and there are two or more objekts to split it
+ * over, or an edit's ratio takes more than the objekts left in the pool, so the poster can lower it.
+ * A listing with no asking price, or with several options, shows only the poster's side.
  */
 export function RatioStrip({ form, currency }: FormProps & { currency: string }) {
   const [offered, unitSize, options] = useWatch({
     control: form.control,
     name: ["offered", "unitSize", "options"],
   });
-  const over = unitSize !== undefined && unitSize > offered.length;
+  const taken = formUnitSize({ offered, unitSize });
   const wanted = wantedText(options, currency);
 
-  return options.every((wants) => wants.length === 0) || (offered.length < 2 && !over) ? null : (
+  return options.every((wants) => wants.length === 0) ||
+    (offered.length < 2 && taken <= offered.length) ? null : (
     <ComposerRatio
-      unitSize={formUnitSize({ offered, unitSize })}
+      unitSize={taken}
       bundle={unitSize === undefined}
       offered={offered.length}
       want={
@@ -165,9 +164,7 @@ export function RatioStrip({ form, currency }: FormProps & { currency: string })
               text: wanted,
             }
       }
-      onChange={(next) =>
-        form.setValue("unitSize", stepUnitSize(next, offered.length), dirtyOptions(form))
-      }
+      onChange={(next) => form.setValue("unitSize", next, dirtyOptions(form))}
     />
   );
 }

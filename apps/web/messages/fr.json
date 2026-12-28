@@ -2797,24 +2797,20 @@
   "listing_composer_ratio_label": "Vos objekts dans chaque échange",
   "listing_composer_ratio_fewer": "Proposer moins dans chaque échange",
   "listing_composer_ratio_more": "Proposer plus dans chaque échange",
+  "listing_composer_ratio_all": "Les {offered}",
   "listing_composer_ratio_each": "Chaque échange, c'est {#b}{give}{/b} des objekts que vous proposez contre {#b}{get}{/b} de ce que vous recherchez.",
   "listing_composer_ratio_times": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "input wanted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Avec {offered} objekts proposés, les gens peuvent échanger une fois, en choisissant lesquels des vôtres ils reçoivent. Réglez-le sur {offered} : {wanted} pour tout échanger d'un coup.",
-        "countPlural=other": "Avec {offered} objekts proposés, les gens peuvent échanger jusqu'à {count} fois, en choisissant lesquels des vôtres ils reçoivent. Réglez-le sur {offered} : {wanted} pour tout échanger d'un coup."
+        "countPlural=one": "Avec {offered} objekts proposés, les gens peuvent échanger une fois, en choisissant lesquels des vôtres ils reçoivent. Choisissez « Les {offered} » pour tout échanger d'un coup.",
+        "countPlural=other": "Avec {offered} objekts proposés, les gens peuvent échanger jusqu'à {count} fois, en choisissant lesquels des vôtres ils reçoivent. Choisissez « Les {offered} » pour tout échanger d'un coup."
       }
     }
   ],
   "listing_composer_ratio_bundle": "Les gens échangent les {offered} d'un coup. Baissez-le pour qu'ils en échangent quelques-uns à la fois, en choisissant lesquels des vôtres ils reçoivent.",
-  "listing_composer_ratio_held": "Chaque échange prend les {offered} pour l'instant. Augmentez-le encore une fois pour qu'il les prenne toutes à mesure que vous en ajoutez.",
+  "listing_composer_ratio_held": "Chaque échange prend les {offered} pour l'instant. Choisissez « Les {offered} » pour qu'il les prenne tous à mesure que vous en ajoutez.",
   "listing_detail_you_give_total": "Vous donnez · {count}",
   "listing_detail_poster_blocked_title": "Personne ne peut accepter cette annonce pour le moment.",
   "listing_detail_poster_blocked_body": "L'un des objekts que vous proposez est verrouillé, n'est pas transférable ou a quitté votre compte.",
@@ -3310,16 +3306,6 @@
   "listing_offer_step_window_buying": "Une fois l'offre acceptée, vous avez {hours} heures pour envoyer ; {poster} paie.",
   "listing_detail_offer_footer_with_payment": "Si {poster} l'accepte, l'échange commence, avec 48 heures pour envoyer et payer.",
   "listing_composer_ratio_each_offer": "Chaque échange, c'est {#b}{give}{/b} des objekts que vous proposez.",
-  "listing_composer_ratio_times_offer": [
-    {
-      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Avec {offered} objekts proposés, les gens peuvent échanger une fois, en choisissant lesquels des vôtres ils reçoivent. Réglez-le sur {offered} pour tout échanger d'un coup.",
-        "countPlural=other": "Avec {offered} objekts proposés, les gens peuvent échanger jusqu'à {count} fois, en choisissant lesquels des vôtres ils reçoivent. Réglez-le sur {offered} pour tout échanger d'un coup."
-      }
-    }
-  ],
   "listing_composer_footer_offers": "{offered} · offres acceptées",
   "listing_offer_amount_invalid": "Saisissez un montant supérieur à 0, avec deux décimales au plus, jusqu'à {max}.",
   "listing_offer_amount_total": "{count} × {amount} = {total}",
