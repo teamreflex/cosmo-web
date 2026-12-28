@@ -131,10 +131,10 @@ A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-group
 
 `reprint_decision` says which copies are Reprint Series ones ([how it decides](cosmo.md#reprint-series)). `lib/server/objekts/reprints.server.ts` in apps/web is the only code that reads it, one of two ways:
 
-| Reader                                  | For                                                                     |
-| --------------------------------------- | ----------------------------------------------------------------------- |
-| `fetchReprintIds()`, `readReprintIds()` | the copies a page over an owner's objekts returned, once they are known |
-| `isReprint()`, as a column              | a query that already names its tokens, such as a listing's or a trade's |
+| Reader                                  | For                                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `fetchReprintIds()`, `readReprintIds()` | the copies a page over an owner's objekts returned, once they are known                       |
+| `isReprint()`, as a column              | a query that already names its tokens, such as a listing's, a trade's or a page of transfers' |
 
 - Never join the table into a query over an owner's objekts: on a large account that added about 10 ms to a page of stacks.
 - `isReprint()` is a scalar subquery, not an `exists`, because Postgres may answer an `exists` by hashing the whole table. That took the read behind a listing's candidates from 5 ms to 64 ms.

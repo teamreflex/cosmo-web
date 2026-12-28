@@ -31,6 +31,7 @@ function transfer(id: string, minute: number, from: string, to: string): Transfe
       collectionId: "collection",
     },
     serial: null,
+    isReprint: false,
     collection: null,
   };
 }

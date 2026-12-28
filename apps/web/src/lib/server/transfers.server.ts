@@ -30,6 +30,7 @@ import {
   withSelectedArtists,
   withSpinMonth,
 } from "./objekts/filters.server";
+import { isReprint } from "./objekts/reprints.server";
 
 const PER_PAGE = 60;
 
@@ -517,6 +518,7 @@ async function hydrate(address: string, items: ChainItem[]): Promise<TransferObj
     .select({
       transfer: transfers,
       serial: objekts.serial,
+      isReprint: isReprint(transfers.tokenId),
       collection: collections,
     })
     .from(transfers)
@@ -526,13 +528,7 @@ async function hydrate(address: string, items: ChainItem[]): Promise<TransferObj
 
   // a timestamp can match other transfers made in the same second
   const wanted = new Set(items.map((t) => t.transfer.id));
-  return rows
-    .filter((row) => wanted.has(row.transfer.id))
-    .map((row) => ({
-      transfer: row.transfer,
-      serial: row.serial,
-      collection: row.collection,
-    }));
+  return rows.filter((row) => wanted.has(row.transfer.id));
 }
 
 /**

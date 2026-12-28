@@ -27,7 +27,7 @@ COSMO's own card effect for the Reprint Series, the star lift, drawn with WebGL 
 
 - A card opened from a reprint is shown as one: the reprint effect and the RS tag. `FlippableObjekt` takes it as `isReprint`, which comes from the copy the card was opened from, through `useMetadataDialog().open()`.
 - Any other card whose collection `hasReprint()` (`@apollo/cosmo/reprints`) allows has a sparkles button in its bottom left that switches to that version. It starts off, and isn't labelled RS, because people took that as saying their own copy was a reprint.
-- A profile's objekts, stacks and pins, the market's listings and every trade screen mark a reprint ([where it comes from](database.md#reprints)). Elsewhere a copy's `isReprint` is undefined, because nothing looked it up, so it can still be one.
+- A profile's objekts, stacks, pins and transfers, the market's listings and every trade screen mark a reprint ([where it comes from](database.md#reprints)). Elsewhere a copy's `isReprint` is undefined, because nothing looked it up, so it can still be one.
 - Progress puts a sparkles badge on every collection `hasReprint()` allows, owned or not. It says nothing about the copies its owner has.
 - `ObjektReprintFrame` puts a still border on a reprint's card in a grid, over everything the card prints, which fades out while the effect draws its own. The effect's glow reaches past the card, so a hovered reprint stops clipping, and anything in a card's corner rounds its own outer corner. The RS tag goes in the top-left corner, under the chip when there is one.
 - One reprint marks its whole stack, as in COSMO, and the stack's serial list says which copies are reprints.
