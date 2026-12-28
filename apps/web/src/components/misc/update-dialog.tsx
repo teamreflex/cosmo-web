@@ -107,6 +107,7 @@ const updates = [
     date: "2026-12-29",
     changes: [
       "Reprint PCOs now have their effects",
+      "Profiles and trades now have a reprint filter",
       "Profile transfers show the RS tag for objekts that are reprints",
       "Progress has an icon to show which collections have a reprint",
       "Trades can now ask for reprint only, original only or either",
