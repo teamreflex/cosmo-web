@@ -33,7 +33,8 @@ type TradeTab = (typeof tradeTabs)[number];
  * the party's strip under the transfers, and the phone bar with the room
  * it takes at the bottom of the page. Once an offer is accepted, the chat
  * sits beside the transfers, or in its own tab below laptop width; before
- * that, the parties read the timeline there.
+ * that, the parties read the timeline there. Staff read the timeline under
+ * the transfers instead, so it doesn't push the chat down.
  */
 export default function TradeLayout({
   trade,
@@ -64,7 +65,8 @@ export default function TradeLayout({
   // chat runs where the web app knows its URL, and opens once an offer is accepted
   const chat = env.VITE_CHAT_URL !== undefined && trade.stage === "trade";
   const chatTab = chat && tab === "chat";
-  const chatSkeleton = <Skeleton className={cn(chatHeight, !chatTab && "max-lg:hidden")} />;
+  const chatClass = cn(chatHeight, !chatTab && "max-lg:hidden");
+  const staffChat = chat && side === null;
 
   return (
     <>
@@ -116,29 +118,37 @@ export default function TradeLayout({
                   : m.trade_page_deadline_note_payment()}
               </p>
             )}
+            {staffChat && (
+              <>
+                <TradeTimeline trade={trade} side={side} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <PartyCards trade={trade} side={side} />
+                </div>
+              </>
+            )}
           </div>
-          <aside className="flex min-w-0 flex-col gap-4">
-            <div className={cn("flex min-w-0 flex-col gap-4", chatTab && "max-lg:hidden")}>
-              {((side === null ? ["from", "to"] : [otherSide(side)]) satisfies TradeSide[]).map(
-                (party) => (
-                  <PartyCard
-                    key={party}
-                    party={trade.parties[party]}
-                    role={partyRole(party, trade)}
-                  />
-                ),
-              )}
-              {side !== null && <TradeFeedback trade={trade} side={side} />}
-              {/* the parties read every event in the chat */}
-              {(side === null || !chat) && <TradeTimeline trade={trade} side={side} />}
-            </div>
+          <aside
+            className={cn(
+              "flex min-w-0 flex-col gap-4",
+              // the chat stays in reach down a long trade, below the page's sticky headers
+              staffChat && "lg:sticky lg:top-34",
+            )}
+          >
+            {!staffChat && (
+              <div className={cn("flex min-w-0 flex-col gap-4", chatTab && "max-lg:hidden")}>
+                <PartyCards trade={trade} side={side} />
+                {side !== null && <TradeFeedback trade={trade} side={side} />}
+                {/* the parties read every event in the chat */}
+                {!chat && <TradeTimeline trade={trade} side={side} />}
+              </div>
+            )}
             {chat && (
-              <Suspense fallback={chatSkeleton}>
+              <Suspense fallback={<Skeleton className={chatClass} />}>
                 <BrowserChatPanel
                   trade={trade}
                   side={side}
                   reportId={chatReportId}
-                  className={cn(chatHeight, !chatTab && "max-lg:hidden")}
+                  className={chatClass}
                   onIncoming={() => {
                     if (!chatTab) setUnread((total) => total + 1);
                   }}
@@ -160,6 +170,15 @@ export default function TradeLayout({
 function BrowserChatPanel(props: ComponentProps<typeof LazyChatPanel>) {
   use(browser("The chat panel connects to chat from the browser."));
   return <LazyChatPanel {...props} />;
+}
+
+// who the viewer trades with, or both parties for staff
+function PartyCards({ trade, side }: { trade: Trade; side: TradeSide | null }) {
+  return ((side === null ? ["from", "to"] : [otherSide(side)]) satisfies TradeSide[]).map(
+    (party) => (
+      <PartyCard key={party} party={trade.parties[party]} role={partyRole(party, trade)} />
+    ),
+  );
 }
 
 /**

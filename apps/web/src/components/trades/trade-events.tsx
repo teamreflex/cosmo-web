@@ -543,7 +543,8 @@ function describeDispute(
 }
 
 /**
- * An objekt the drain saw reach its receiver, with a link to the transfer.
+ * An objekt the drain saw reach its receiver, worded as its sender's step,
+ * with a link to the transfer.
  */
 function describeTransfer(
   trade: TradeView,
@@ -556,20 +557,16 @@ function describeTransfer(
 
   return (
     <>
-      {/* "@y received X" names the receiver, which also reads for staff */}
-      {item.sender === side || side === null ? (
+      {item.sender === side ? (
         <ParaglideMessage
-          message={m.trade_page_event_sent_by_you}
-          inputs={{
-            objekt: itemName(item),
-            name: partyName(trade.parties[otherSide(item.sender)]),
-          }}
+          message={m.trade_page_event_sent_you}
+          inputs={{ objekt: itemName(item) }}
           markup={bold}
         />
       ) : (
         <ParaglideMessage
-          message={m.trade_page_event_sent_to_you}
-          inputs={{ objekt: itemName(item) }}
+          message={m.trade_page_event_sent_them}
+          inputs={{ objekt: itemName(item), name: partyName(trade.parties[item.sender]) }}
           markup={bold}
         />
       )}{" "}
