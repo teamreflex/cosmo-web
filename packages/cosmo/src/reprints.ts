@@ -134,8 +134,8 @@ type ReprintCandidate = {
 };
 
 /**
- * Whether a collection has a Reprint Series version: every digital First of the seasons above, the
- * Specials their grids grant, and the Doubles listed there.
+ * Whether a collection has a Reprint Series version: every digital First and Premier of the seasons
+ * above, the Specials their grids grant, and the Doubles listed there.
  */
 export function hasReprint({
   artist,
@@ -153,6 +153,7 @@ export function hasReprint({
 
   switch (className) {
     case "First":
+    case "Premier":
       return true;
     case "Special":
       return isIn(

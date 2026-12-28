@@ -73,13 +73,17 @@ function outcomes(
 }
 
 describe("mints that paid COMO", () => {
-  it("takes a First or a Double as bought", () => {
+  it("takes a First, a Premier or a Double as bought", () => {
     expect(
       outcomes(
-        [mint("1", 0), mint("2", 0, { class: "Double", collectionNo: "331Z", como: 2 })],
+        [
+          mint("1", 0),
+          mint("2", 0, { class: "Double", collectionNo: "331Z", como: 2 }),
+          mint("3", 0, { season: "Ever01", class: "Premier", collectionNo: "402Z", como: 2 }),
+        ],
         {},
       ),
-    ).toEqual({ "1": "bought RS", "2": "bought RS" });
+    ).toEqual({ "1": "bought RS", "2": "bought RS", "3": "bought RS" });
   });
 
   it("doesn't take a Double outside the lineup as bought, such as a redeemed QR coupon", () => {
@@ -90,7 +94,7 @@ describe("mints that paid COMO", () => {
   });
 
   it("doesn't take another class as bought", () => {
-    expect(outcomes([mint("1", 0, { class: "Premier", como: 2 })], {})).toEqual({
+    expect(outcomes([mint("1", 0, { class: "Welcome", collectionNo: "100Z" })], {})).toEqual({
       "1": "unknown original",
     });
   });

@@ -13,6 +13,8 @@ describe("hasReprint", () => {
     ["triples", "Atom01", "Special", "219Z", "online", true],
     ["artms", "Atom01", "Special", "219Z", "online", false],
     ["triples", "Atom01", "First", "101A", "offline", false],
+    ["triples", "Ever01", "Premier", "402Z", "online", true],
+    ["triples", "Ever01", "Premier", "401A", "offline", false],
     ["triples", "Atom01", "Welcome", "100Z", "online", false],
     ["triples", "Atom02", "First", "101Z", "online", false],
     // the edges of a range, and the same number for the other artist
