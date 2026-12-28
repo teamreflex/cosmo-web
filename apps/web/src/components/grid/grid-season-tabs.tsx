@@ -76,7 +76,7 @@ export default function GridSeasonTabs(props: Props) {
               )}
               <span
                 className={cn(
-                  "font-cosmo text-sm font-bold tracking-wide whitespace-nowrap uppercase",
+                  "title text-sm whitespace-nowrap",
                   !selected && "text-muted-foreground",
                 )}
               >

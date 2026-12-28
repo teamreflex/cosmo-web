@@ -207,7 +207,7 @@ export default function PreferencesSection({ user }: Props) {
           />
         </div>
 
-        <div className="flex justify-end border-t border-border px-4 py-4 sm:px-6">
+        <div className="flex justify-end border-t border-border px-4 py-4">
           <Button type="submit" disabled={mutation.isPending || !form.formState.isDirty}>
             <span>{m.common_save()}</span>
             {mutation.isPending && <IconLoader2 className="h-4 w-4 animate-spin" />}

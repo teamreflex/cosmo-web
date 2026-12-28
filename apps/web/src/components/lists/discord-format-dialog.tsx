@@ -91,7 +91,7 @@ export default function DiscordFormatDialog({ open, onOpenChange, objektLists }:
           </div>
 
           {result !== undefined && (
-            <ScrollArea className="max-h-60 rounded-lg border border-border">
+            <ScrollArea className="max-h-60 panel-inset">
               <pre className="p-2 font-mono text-sm whitespace-pre-wrap">{result}</pre>
             </ScrollArea>
           )}

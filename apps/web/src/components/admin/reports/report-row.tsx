@@ -23,7 +23,7 @@ export default function ReportRow({ row }: Props) {
       from="/admin/reports"
       search={(prev) => ({ ...prev, report: row.id })}
       resetScroll={false}
-      className="flex flex-col gap-1.5 border-b border-border/60 px-3.5 py-3 transition-colors last:border-b-0 hover:bg-muted/30 data-[status=active]:bg-muted/50 data-[status=active]:shadow-[inset_3px_0_0_var(--color-destructive)] max-md:px-4"
+      className="flex flex-col gap-1.5 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/30 data-[status=active]:bg-muted/50 data-[status=active]:shadow-[inset_3px_0_0_var(--color-destructive)] max-md:px-4"
     >
       <span className="flex min-w-0 items-center gap-2">
         <StatusPill tone="muted" className="shrink-0 font-sans">

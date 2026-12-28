@@ -15,7 +15,7 @@ export const Route = createFileRoute("/admin/bands")({
 
 function RouteComponent() {
   return (
-    <section className="flex flex-col gap-2 px-4 py-2">
+    <section className="flex flex-col gap-4 p-4">
       <InsertBands />
     </section>
   );

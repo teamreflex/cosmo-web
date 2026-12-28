@@ -34,8 +34,8 @@ export default function EraCard({ era }: Props) {
               </div>
             )}
 
-            <div className="flex flex-col gap-1">
-              <h2 className="truncate text-lg font-medium">{era.name}</h2>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 className="truncate text-base font-semibold">{era.name}</h2>
               <p className="text-sm text-muted-foreground">{artist?.title ?? era.artist}</p>
             </div>
           </div>

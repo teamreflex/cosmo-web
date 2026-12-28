@@ -119,7 +119,7 @@ function Movement({ change }: { change: number }) {
     <span
       className={cn(
         "flex items-center font-mono text-xs leading-none",
-        change > 0 ? "text-green-500" : "text-red-500",
+        change > 0 ? "text-success" : "text-destructive",
       )}
     >
       <IconCaretUpFilled className={cn("size-2.5", change < 0 && "rotate-180")} />

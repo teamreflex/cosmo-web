@@ -7,8 +7,8 @@ import { CLAIM_WINDOW } from "@apollo/trades/timers";
 
 const stepTones = {
   done: {
-    box: "border-teal-500/30 bg-teal-500/8",
-    eyebrow: "text-teal-700 dark:text-teal-500",
+    box: "border-success/30 bg-success/8",
+    eyebrow: "text-success",
   },
   current: {
     box: "border-amber-500/45 bg-amber-500/10",
@@ -151,7 +151,7 @@ export default function TradeSteps({ trade, side }: { trade: Trade; side: TradeS
           key={step.eyebrow}
           aria-current={index === current ? "step" : undefined}
           className={cn(
-            "flex min-w-0 flex-col gap-1 rounded-md border px-3 py-2.5",
+            "flex min-w-0 flex-col gap-1 rounded-lg border px-4 py-3",
             stepTones[step.tone].box,
             index !== current && "max-sm:hidden",
           )}
@@ -179,7 +179,7 @@ export default function TradeSteps({ trade, side }: { trade: Trade; side: TradeS
             (count > 12 ? (
               <span aria-hidden className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-muted">
                 <span
-                  className="block h-full rounded-full bg-teal-500"
+                  className="block h-full rounded-full bg-success"
                   style={{ width: `${(seen / count) * 100}%` }}
                 />
               </span>
@@ -191,7 +191,7 @@ export default function TradeSteps({ trade, side }: { trade: Trade; side: TradeS
                     key={position}
                     className={cn(
                       "h-1.5 min-w-0 flex-1 rounded-full",
-                      position < seen ? "bg-teal-500" : "bg-muted",
+                      position < seen ? "bg-success" : "bg-muted",
                     )}
                   />
                 ))}

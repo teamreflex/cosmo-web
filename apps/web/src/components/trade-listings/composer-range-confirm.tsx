@@ -2,7 +2,7 @@ import NoticePoint, { NoticeDialogContent } from "@/components/market/notice-poi
 import { m } from "@/i18n/messages";
 import type { ComposerMode } from "@/lib/universal/trade-listing-form";
 import { OFFER_WINDOW } from "@apollo/trades/timers";
-import { IconPencil, IconStack2, IconUserCheck } from "@tabler/icons-react";
+import { IconEdit, IconStack2, IconUserCheck } from "@tabler/icons-react";
 import { useId, useState } from "react";
 import {
   AlertDialog,
@@ -86,7 +86,7 @@ export default function ComposerRangeConfirm({
           })}
         />
         <NoticePoint
-          icon={<IconPencil />}
+          icon={<IconEdit />}
           title={m.listing_composer_range_confirm_edit_title()}
           description={m.listing_composer_range_confirm_edit()}
         />

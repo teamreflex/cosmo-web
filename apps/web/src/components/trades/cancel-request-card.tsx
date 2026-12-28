@@ -2,7 +2,7 @@ import { useInvalidateTrade } from "@/hooks/use-invalidate-trade";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { $declineCancel, $withdrawCancel } from "@/lib/functions/trades";
-import { IconAlertCircle, IconClock } from "@tabler/icons-react";
+import { IconAlertTriangle, IconClock } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
@@ -78,7 +78,7 @@ export default function CancelRequestCard({ tradeId, listingId, name, request, o
 
   return (
     <Alert variant="warning">
-      <IconAlertCircle />
+      <IconAlertTriangle />
       <AlertTitle>{m.trade_page_cancel_request_theirs_title({ name })}</AlertTitle>
       <AlertDescription>{m.trade_page_cancel_request_theirs_description()}</AlertDescription>
       {(request.decline || request.agree || request.recording) && (

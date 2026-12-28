@@ -54,7 +54,7 @@ export default function ListMatchesContent({
   }
 
   return (
-    <ul className="flex flex-col divide-y divide-border overflow-clip rounded-md border">
+    <ul className="flex flex-col divide-y overflow-clip panel">
       {data.partners.map((partner, index) => {
         // only the open partner has picks
         const picks = offer?.partner.userId === partner.userId ? offer : null;
@@ -155,7 +155,7 @@ function PartnerRow({ partner, rank, expanded, onExpand, children }: PartnerRowP
       </button>
 
       {expanded && (
-        <div className="flex flex-col gap-5 border-t border-border px-2 py-3 sm:px-3">
+        <div className="flex flex-col gap-4 border-t border-border px-2 py-3 sm:px-3">
           {children}
         </div>
       )}

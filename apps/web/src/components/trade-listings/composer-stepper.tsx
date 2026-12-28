@@ -22,7 +22,7 @@ const sizes = {
     group: "h-9 rounded-sm px-1 max-md:h-10",
     button: "icon-xs",
     buttonClassName: "text-muted-foreground max-md:size-8",
-    value: "min-w-4 text-sm",
+    value: "min-w-4 font-mono text-sm",
   },
   lg: {
     group: "rounded-md bg-background p-0.5",
@@ -76,11 +76,7 @@ export default function ComposerStepper({
       </Button>
       <output
         aria-live="polite"
-        className={cn(
-          "text-center font-mono font-bold tabular-nums",
-          variant.value,
-          valueClassName,
-        )}
+        className={cn("text-center font-bold tabular-nums", variant.value, valueClassName)}
       >
         {value}
       </output>

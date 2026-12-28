@@ -23,7 +23,7 @@ export default function SerialConfirmationsTable() {
   }
 
   return (
-    <div className="rounded-md border">
+    <div className="overflow-hidden panel">
       <Table>
         <TableHeader>
           <TableRow>

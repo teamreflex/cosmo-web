@@ -13,7 +13,7 @@ import type { CurrentUser } from "@/lib/universal/auth";
 import { DISCORD_URL } from "@/lib/utils";
 import {
   IconArrowsExchange,
-  IconBrandDiscord,
+  IconBrandDiscordFilled,
   IconInfoCircle,
   IconLogout,
   IconShieldExclamation,
@@ -91,7 +91,7 @@ export default function UserDropdown({ user, onSignOut }: UserDropdownProps) {
           className="cursor-pointer"
           render={<a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" />}
         >
-          <IconBrandDiscord className="h-4 w-4" />
+          <IconBrandDiscordFilled className="h-4 w-4" />
           <span>{m.common_discord()}</span>
         </DropdownMenuItem>
 

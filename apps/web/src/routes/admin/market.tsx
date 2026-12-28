@@ -65,7 +65,7 @@ function MarketActivity({ filters }: { filters: MarketActivityFilters }) {
     <>
       <div className="flex flex-col gap-3 md:@3xl:flex-row md:@3xl:items-center md:@3xl:gap-4">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-lg font-semibold">{m.admin_market_title()}</h1>
+          <h1 className="title text-xl">{m.admin_market_title()}</h1>
           <StaffRoleMeta className="ml-auto md:hidden" />
         </div>
         <MarketToolbar filters={filters} onRefresh={setSeen} className="md:@3xl:flex-1" />

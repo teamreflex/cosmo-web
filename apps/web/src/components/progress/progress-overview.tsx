@@ -41,8 +41,8 @@ export default function ProgressOverview(props: Props) {
   const total = stats.members.reduce((acc, stat) => acc + stat.count, 0);
 
   return (
-    <div className="flex flex-col gap-8 pb-8">
-      <div className="grid grid-cols-1 overflow-hidden rounded-xl border bg-card max-sm:divide-y sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent md:grid-cols-3 lg:grid-cols-5">
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 overflow-hidden panel max-sm:divide-y sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent md:grid-cols-3 lg:grid-cols-5">
         {topMembers(stats.members, completion, (name) => getMember(name) !== undefined).map(
           (stat) => (
             <MemberTile key={stat.name} stat={stat} completion={stat.completion} />
@@ -82,14 +82,14 @@ function MemberTile({ stat, completion }: MemberTileProps) {
       to="/@{$username}/progress"
       params={{ username }}
       search={{ member: stat.name }}
-      className="flex items-center gap-3 bg-card px-4 py-3 transition-colors hover:bg-accent/50 sm:flex-col sm:items-stretch sm:gap-4 sm:rounded-xl sm:border sm:p-4 sm:hover:border-cosmo/50"
+      className="flex items-center gap-3 bg-card px-4 py-3 transition-colors hover:bg-accent/50 sm:flex-col sm:items-stretch sm:gap-4 sm:rounded-lg sm:border sm:p-4 sm:hover:border-cosmo/50"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <MemberAvatar member={stat.name} className="size-10 sm:size-12" />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="flex items-baseline gap-2 sm:flex-col sm:gap-0.5">
-              <span className="font-cosmo text-sm uppercase sm:text-base">{stat.name}</span>
+              <span className="title text-sm sm:text-base">{stat.name}</span>
               {artist && <span className="text-xs text-muted-foreground">{artist.title}</span>}
             </span>
             <span className="font-bold tabular-nums sm:hidden">
@@ -135,9 +135,9 @@ function StatList(props: StatListProps) {
   const max = props.data[0]?.count ?? 0;
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border bg-card px-2 py-4 md:py-5">
-      <div className="grid grid-cols-[minmax(0,1fr)_3rem_2.5rem] items-end gap-3 px-3 md:grid-cols-[minmax(0,1fr)_3.5rem_3rem] md:px-4">
-        <h2 className="font-cosmo text-lg uppercase">{props.title}</h2>
+    <section className="flex flex-col gap-2 panel px-1 py-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_3rem_2.5rem] items-end gap-3 px-3 md:grid-cols-[minmax(0,1fr)_3.5rem_3rem]">
+        <h2 className="text-base font-semibold">{props.title}</h2>
         <span className="text-right text-xs text-muted-foreground">
           {m.progress_column_objekts()}
         </span>
@@ -149,7 +149,7 @@ function StatList(props: StatListProps) {
         {props.data.map((stat) => (
           <li
             key={stat.name}
-            className="grid h-9 grid-cols-[5rem_minmax(0,1fr)_3rem_2.5rem] items-center gap-3 rounded-md px-3 text-sm hover:bg-accent/40 md:grid-cols-[6rem_minmax(0,1fr)_3.5rem_3rem] md:px-4"
+            className="grid h-9 grid-cols-[5rem_minmax(0,1fr)_3rem_2.5rem] items-center gap-3 rounded-md px-3 text-sm hover:bg-accent/40 md:grid-cols-[6rem_minmax(0,1fr)_3.5rem_3rem]"
           >
             <span className="truncate font-semibold">{stat.name}</span>
             {/* a sliver stays visible for single-objekt rows */}

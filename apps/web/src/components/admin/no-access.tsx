@@ -22,7 +22,7 @@ export default function AdminNoAccess() {
         <EmptyMedia variant="icon">
           <IconLock />
         </EmptyMedia>
-        <EmptyTitle className="text-base">{m.admin_no_access_title()}</EmptyTitle>
+        <EmptyTitle>{m.admin_no_access_title()}</EmptyTitle>
         <EmptyDescription>{m.admin_no_access_description()}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

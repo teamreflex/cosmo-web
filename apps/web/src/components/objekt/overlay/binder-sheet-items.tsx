@@ -100,7 +100,7 @@ function BinderItems({ tokenId, pendingId, doneId, onAdd, onCreate }: BinderItem
       lead={
         <span
           aria-hidden
-          className="size-2.5 shrink-0 rounded-[2px] outline outline-(--objekt-text-color)/40"
+          className="size-2.5 shrink-0 rounded-xs outline outline-(--objekt-text-color)/40"
           style={{ backgroundColor: binder.colour }}
         />
       }

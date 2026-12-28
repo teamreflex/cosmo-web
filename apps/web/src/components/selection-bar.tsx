@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { m } from "@/i18n/messages";
-import { IconReload } from "@tabler/icons-react";
+import { IconX } from "@tabler/icons-react";
 import { type ReactNode, useState } from "react";
 
 type Props = {
@@ -41,7 +41,7 @@ export default function SelectionBar({ count, onClear, children }: Props) {
           onClick={onClear}
           aria-label={m.batch_clear_selection()}
         >
-          <IconReload />
+          <IconX />
         </Button>
       </div>
     </div>

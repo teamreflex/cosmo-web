@@ -8,7 +8,7 @@ import { m } from "@/i18n/messages";
 import { getLocale } from "@/i18n/runtime";
 import { env } from "@/lib/env/client";
 import { DISCORD_URL } from "@/lib/utils";
-import { IconBrandDiscord, IconSpeakerphone } from "@tabler/icons-react";
+import { IconBrandDiscordFilled, IconSpeakerphone } from "@tabler/icons-react";
 import { addDays, isWithinInterval, subDays } from "date-fns";
 import { useState } from "react";
 import {
@@ -62,7 +62,7 @@ export default function UpdateDialog() {
             variant="discord"
             render={
               <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
-                <IconBrandDiscord />
+                <IconBrandDiscordFilled />
                 <span>Discord</span>
               </a>
             }

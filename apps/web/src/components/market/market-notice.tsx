@@ -143,7 +143,7 @@ function Guide(props: GuideStepsProps) {
   return (
     <AlertDialogContent
       initialFocus={nextRef}
-      className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-5 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-130"
+      className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-130"
     >
       <GuideSteps {...props} nextRef={nextRef} />
     </AlertDialogContent>
@@ -205,7 +205,7 @@ function GuideSteps({
             key={i}
             inert={i !== step}
             className={cn(
-              "col-start-1 row-start-1 flex flex-col gap-5",
+              "col-start-1 row-start-1 flex flex-col gap-4",
               i !== step && "invisible opacity-0",
             )}
           >
@@ -316,9 +316,9 @@ function WantStep({ active }: StepProps) {
       onValueChange={(value) =>
         setSelected((current) => WANT_KINDS.find((want) => want.kind === value) ?? current)
       }
-      className="gap-5"
+      className="gap-4"
     >
-      <ArtWell className="justify-between gap-3 p-3.5">
+      <ArtWell className="justify-between gap-3 p-3">
         <TabsList aria-label={m.market_notice_want_kinds()} className="w-full max-w-75">
           {WANT_KINDS.map((want) => (
             <TabsTrigger key={want.kind} value={want.kind}>
@@ -351,9 +351,9 @@ function ListingKindStep({ active }: StepProps) {
       onValueChange={(value) =>
         setSelected((current) => LISTING_KINDS.find((listing) => listing.kind === value) ?? current)
       }
-      className="gap-5"
+      className="gap-4"
     >
-      <ArtWell className="justify-between gap-3 p-3.5">
+      <ArtWell className="justify-between gap-3 p-3">
         <TabsList aria-label={m.market_notice_listing_kinds()} className="w-full max-w-75">
           {LISTING_KINDS.map((listing) => (
             <TabsTrigger key={listing.kind} value={listing.kind}>

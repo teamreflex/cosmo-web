@@ -108,7 +108,7 @@ Validation messages:
 
 ## Tailwind
 
-Tailwind v4, configured CSS-first in `styles/tailwind.css`, with shadcn tokens in `styles/shadcn.css` and custom utilities such as `container` and `right-window-edge` in `styles/layout.css`.
+Tailwind v4, configured CSS-first in `styles/tailwind.css`, with shadcn tokens in `styles/shadcn.css`, layout utilities such as `container`, `page` and `right-window-edge` in `styles/layout.css`, and the boxes a page is built from in `styles/surfaces.css` ([design.md](design.md)).
 
 - Use v4 syntax: `bg-(--my-var)`, not `bg-[var(--my-var)]`, and `oklch` colours.
 - `@theme inline` collapses `var()` chains at build time. A token that must be overridable at runtime goes in a non-inline `@theme` block; check the built CSS references your token.
@@ -118,13 +118,15 @@ Tailwind v4, configured CSS-first in `styles/tailwind.css`, with shadcn tokens i
 
 Typography:
 
+- Page titles and names (a member, a season, a list, a binder) take the `title` utility with a size beside it, `text-xl md:text-2xl` for a page. It sets COSMO's display face, Halvar, which has one weight and no Korean, Japanese or Chinese. Its `font-bold` is for the system font those fall back to.
+- What heads a section, a panel, a dialog or an empty state is `text-base font-semibold`. `CardTitle`, `DialogTitle`, `SheetTitle`, `DrawerTitle` and `EmptyTitle` already are, so don't size them.
 - Font size and tracking come from the theme scale, never arbitrary values like `text-[11px]` or `tracking-[0.14em]`. Round an in-between design value to the nearest step.
 - Sizes are `text-xxs` (10px, defined in `styles/tailwind.css`), `text-xs`, `text-sm`, `text-base` and up. Tracking is `tracking-wide`, `tracking-wider` or `tracking-widest`.
 - A new custom size needs a `--text-*` token and an entry in the `font-size` class group of `createCn` in `lib/utils.ts`. Without the entry, `cn()` reads the class as a text colour and drops it when a colour class follows.
 - A custom `--spacing-*` token needs an entry in `createCn`'s `theme.spacing`. Without it, `cn()` keeps the token's class beside the size it should replace (`w-overlay-cell w-0`) and stylesheet order picks the winner.
 - The only arbitrary sizes allowed are computed ones with no scale step: `text-[clamp(...)]`, `text-[length:...]` and `text-[0px]`.
 - Small uppercase labels above a value: `text-xxs font-medium tracking-widest text-muted-foreground uppercase`.
-- `font-mono` is for numbers and codes (prices, serials, counts, ranks like "#2 of 3"). Labels, headings, links and buttons stay sans, even when uppercase.
+- `font-mono` is for numbers and codes (prices, serials, counts, ranks like "#2 of 3") at text size. A headline number, `text-2xl` and up, is sans with `tabular-nums`. Labels, headings, links and buttons stay sans, even when uppercase.
 
 Prices:
 
@@ -137,6 +139,7 @@ Paraglide JS, with six locales (`en ko ja fr zh-CN zh-TW`) and `en` as the base.
 
 - Every user-visible string is an `m.key()` from `@/i18n/messages`, with the key added to all six `apps/web/messages/*.json` files.
 - Paraglide falls back to English at run time for a missing key, so only `tests/messages.test.ts` catches it. That test also fails a plural that uses categories the locale lacks, and a key no file under `src` names literally as `m.key`.
+- English labels, buttons and headings capitalise the first word and names only ("Add to list", "COMO calendar"). A sentence that quotes a label copies its capitals.
 - Plurals use a `countPlural` selector; copy the shape of an existing plural message.
 - A count is formatted with `formatCount()` (`lib/client/number.ts`), because a bare `toLocaleString()` uses the server's locale in the HTML and the browser's after it, not the app's.
 - A link inside a sentence is markup in every locale (`"ask in the {#link}{appName} Discord{/link}"`), rendered with `<ParaglideMessage message={m.key} inputs={...} markup={{ link: ... }} />` from `@inlang/paraglide-js-react`. Don't split the sentence into several messages, because translators need to move the link.

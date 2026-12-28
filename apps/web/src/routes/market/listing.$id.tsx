@@ -108,7 +108,7 @@ function PendingComponent() {
   return (
     <main className="flex flex-col">
       <ListingHeaderSkeleton />
-      <div className="container grid grid-cols-[minmax(0,1fr)] gap-5 pt-5 pb-10 lg:grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)] lg:gap-6 lg:pt-6">
+      <div className="container grid grid-cols-[minmax(0,1fr)] gap-4 page lg:grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)] lg:gap-6">
         <div className="flex flex-col gap-4">
           <SideHeadingSkeleton />
           <div className="flex items-center gap-4 lg:flex-col lg:items-start lg:gap-2">

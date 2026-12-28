@@ -23,7 +23,7 @@ export default function ProgressRankCard(props: Props) {
   const { setFilters } = useProgressFilters();
 
   return (
-    <div className="relative flex h-46 min-w-0 flex-col justify-between gap-5 rounded-xl border bg-card p-5 transition-colors has-[button:hover]:border-cosmo/50 has-[button:hover]:bg-accent/40 md:h-53 md:p-7 lg:h-auto">
+    <div className="relative flex h-46 min-w-0 flex-col justify-between gap-4 panel p-4 transition-colors has-[button:hover]:border-cosmo/50 has-[button:hover]:bg-accent/40 md:h-53 md:p-6 lg:h-auto">
       <span className="flex items-center justify-between text-sm font-semibold text-muted-foreground">
         {m.progress_leaderboard()}
         <IconTrophy className="size-5 text-cosmo-text" aria-hidden />
@@ -46,7 +46,7 @@ export default function ProgressRankCard(props: Props) {
       <button
         type="button"
         onClick={() => setFilters({ leaderboard: true })}
-        className="self-start text-sm font-semibold text-cosmo-text after:absolute after:inset-0 after:rounded-xl"
+        className="self-start text-sm font-semibold text-cosmo-text after:absolute after:inset-0 after:rounded-lg"
       >
         {m.progress_view_leaderboard()}
       </button>

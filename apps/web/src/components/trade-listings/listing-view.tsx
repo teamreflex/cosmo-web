@@ -27,9 +27,9 @@ import {
   IconAlertTriangle,
   IconCircleCheck,
   IconCircleDashed,
+  IconEdit,
   IconInfoCircle,
   IconLink,
-  IconPencil,
   IconX,
 } from "@tabler/icons-react";
 import { useLocation } from "@tanstack/react-router";
@@ -507,7 +507,7 @@ function RoleActions({
       return (
         <>
           <Button variant="outline" className={className} onClick={() => onDialog("edit")}>
-            <IconPencil />
+            <IconEdit />
             {m.listing_composer_edit()}
           </Button>
           <BumpListingButton
@@ -614,7 +614,7 @@ function PickProgress({ picks }: { picks: Picks }) {
     <span
       className={cn(
         "flex items-center gap-1.5 text-sm font-medium tabular-nums",
-        picks.valid ? "text-teal-700 dark:text-teal-500" : "text-amber-700 dark:text-amber-400",
+        picks.valid ? "text-success" : "text-amber-700 dark:text-amber-400",
       )}
     >
       {picks.valid && <IconCircleCheck className="size-3.5" />}

@@ -34,7 +34,7 @@ export default function ComposerRatio({ unitSize, bundle, offered, want, onChang
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-cosmo/30 bg-cosmo/5 px-4 py-4 md:px-5"
+      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-cosmo/30 bg-cosmo/5 px-4 py-4"
     >
       <div className="flex shrink-0 flex-col gap-1">
         <span
@@ -59,10 +59,10 @@ export default function ComposerRatio({ unitSize, bundle, offered, want, onChang
           />
           {want.kind !== "offers" && (
             <>
-              <span aria-hidden className="font-mono text-2xl text-muted-foreground">
+              <span aria-hidden className="text-2xl text-muted-foreground">
                 :
               </span>
-              <span className="min-w-9 text-center font-mono text-2xl font-bold text-amber-700 tabular-nums dark:text-amber-500">
+              <span className="min-w-9 text-center text-2xl font-bold text-amber-700 tabular-nums dark:text-amber-500">
                 {want.text}
               </span>
             </>

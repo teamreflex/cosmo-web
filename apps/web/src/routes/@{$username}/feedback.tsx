@@ -77,11 +77,9 @@ function RouteComponent() {
   const name = `@${accountName(cosmo.username)}`;
 
   return (
-    <section className="container flex flex-col gap-4.5 pt-5 pb-10">
+    <section className="container flex flex-col gap-4 page">
       {/* the mobile toolbar names the page below md */}
-      <h1 className="font-cosmo text-xl leading-none font-black tracking-wide uppercase max-md:sr-only">
-        {m.feedback_page_title()}
-      </h1>
+      <h1 className="title text-xl max-md:sr-only">{m.feedback_page_title()}</h1>
 
       {summary.total > 0 ? (
         <>
@@ -106,14 +104,12 @@ function RouteComponent() {
           </Suspense>
         </>
       ) : !hasAccount ? (
-        <Empty className="rounded-lg border">
+        <Empty className="panel-slot">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <IconUserQuestion />
             </EmptyMedia>
-            <EmptyTitle className="text-base">
-              {m.feedback_page_no_account({ appName: env.VITE_APP_NAME })}
-            </EmptyTitle>
+            <EmptyTitle>{m.feedback_page_no_account({ appName: env.VITE_APP_NAME })}</EmptyTitle>
             <EmptyDescription>
               {m.feedback_page_no_account_body({
                 name,
@@ -123,12 +119,12 @@ function RouteComponent() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <Empty className="rounded-lg border">
+        <Empty className="panel-slot">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <IconStar />
             </EmptyMedia>
-            <EmptyTitle className="text-base">{m.feedback_badge_none()}</EmptyTitle>
+            <EmptyTitle>{m.feedback_badge_none()}</EmptyTitle>
             <EmptyDescription>{m.feedback_page_empty_body({ name })}</EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -143,10 +139,10 @@ function EntriesSkeleton() {
 
 function PendingComponent() {
   return (
-    <div className="container flex flex-col gap-4.5 pt-5 pb-10">
+    <div className="container flex flex-col gap-4 page">
       <Skeleton className="h-5 w-28 max-md:hidden" />
       {/* the scoreboard */}
-      <Skeleton className="h-72 rounded-lg sm:h-60 lg:h-40" />
+      <Skeleton className="h-72 rounded-lg sm:h-60 lg:h-45" />
       <EntriesSkeleton />
     </div>
   );

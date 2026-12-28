@@ -87,10 +87,7 @@ export default function CollectionLookup({ onLookup }: Props) {
   }
 
   return (
-    <form
-      onSubmit={form.handleSubmit(handleSubmit)}
-      className="flex flex-col gap-4 rounded-lg border border-border p-4"
-    >
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4 panel p-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <Controller
           control={form.control}

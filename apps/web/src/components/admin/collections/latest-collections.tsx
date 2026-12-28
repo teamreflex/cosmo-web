@@ -56,7 +56,7 @@ export default function LatestCollections({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{m.admin_latest_collections()}</h2>
+        <h2 className="text-base font-semibold">{m.admin_latest_collections()}</h2>
 
         <div className="flex items-center gap-2">
           <Button
@@ -184,7 +184,7 @@ function CollectionChip({
           <div className="text-xxs font-bold tracking-widest text-foreground uppercase">
             {collection.season}
           </div>
-          <div className="max-w-full truncate font-cosmo text-sm leading-none font-black text-foreground uppercase">
+          <div className="max-w-full truncate title text-sm text-foreground">
             {collection.member}
           </div>
           <div className="font-mono text-xs text-foreground tabular-nums">

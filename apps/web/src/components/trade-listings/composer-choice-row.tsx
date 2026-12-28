@@ -63,7 +63,7 @@ export default function ComposerChoiceRow({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-3 md:p-3.5">
+    <div className="flex flex-col gap-3 panel-inset p-3">
       {/* below sm the stepper drops under the badge and its words */}
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <Badge variant="outline">{m.listing_detail_kind_choice()}</Badge>
@@ -121,7 +121,7 @@ export default function ComposerChoiceRow({
               aria-expanded={searching}
               aria-label={m.listing_composer_choice_add_label()}
               onClick={() => setSearching((open) => !open)}
-              className="flex aspect-photocard w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input p-1.5 text-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo"
+              className="flex aspect-photocard w-full flex-col items-center justify-center gap-1 panel-slot p-1.5 text-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo"
             >
               <IconPlus className="size-4" />
               {m.listing_composer_choice_add()}

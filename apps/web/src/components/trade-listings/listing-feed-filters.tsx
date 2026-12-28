@@ -211,7 +211,7 @@ function FiltersDrawer({ count, onReset }: { count: number; onReset: () => void 
       </DrawerTrigger>
       <DrawerContent className="rounded-t-md">
         <div className="flex items-center gap-2 px-4 pt-1.5 pb-2.5">
-          <DrawerTitle className="text-base">{m.common_filters()}</DrawerTitle>
+          <DrawerTitle>{m.common_filters()}</DrawerTitle>
           {/* as tall as the button, so the header keeps its height when it shows */}
           <div className="ml-auto flex h-8 items-center">
             <ResetFilters count={count} onReset={onReset} />

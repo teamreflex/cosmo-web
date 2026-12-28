@@ -79,12 +79,12 @@ function Rows<TQueryKey extends QueryKey>({ options, filtered, onReset }: Props<
 
   if (rows.length === 0) {
     return (
-      <Empty className="rounded-lg border">
+      <Empty className="panel-slot">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <IconArrowsExchange />
           </EmptyMedia>
-          <EmptyTitle className="text-base">
+          <EmptyTitle>
             {filtered ? m.market_listings_empty_filtered() : m.market_listings_empty()}
           </EmptyTitle>
           <EmptyDescription>

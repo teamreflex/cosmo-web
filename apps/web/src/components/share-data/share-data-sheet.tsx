@@ -45,11 +45,11 @@ export default function ShareDataSheet() {
     >
       <SheetTrigger render={<Button />}>{m.common_start()}</SheetTrigger>
       <SheetContent keepMounted={opened} className="gap-0 overflow-y-auto sm:max-w-md">
-        <SheetHeader className="border-b p-5">
+        <SheetHeader className="border-b p-4">
           <SheetTitle>{m.share_data_title()}</SheetTitle>
           <SheetDescription>{m.share_data_explanation()}</SheetDescription>
         </SheetHeader>
-        <div className="p-5">
+        <div className="p-4">
           {state.step === "select" && (
             <Suspense
               fallback={

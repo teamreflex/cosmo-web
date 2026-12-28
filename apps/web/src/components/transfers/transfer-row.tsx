@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { Addresses, formatSerial } from "@apollo/util";
 import {
   IconArrowDownLeft,
-  IconArrowsLeftRight,
+  IconArrowsExchange,
   IconArrowUpRight,
   IconBan,
   IconCheck,
@@ -53,13 +53,10 @@ export default function TransferRow({ row }: Props) {
   return (
     <li
       data-open={open}
-      className="border-t border-border/60 transition-colors hover:bg-secondary/50 data-[open=true]:bg-secondary/30 data-[open=true]:hover:bg-secondary/50"
+      className="border-t border-border transition-colors hover:bg-secondary/50 data-[open=true]:bg-secondary/30 data-[open=true]:hover:bg-secondary/50"
     >
       <div
-        className={cn(
-          transferGrid,
-          "relative items-center gap-y-2.5 px-3.5 py-3 text-sm sm:px-4 lg:py-2.5",
-        )}
+        className={cn(transferGrid, "relative items-center gap-y-2.5 px-4 py-3 text-sm lg:py-2.5")}
       >
         <div
           className={cn(
@@ -164,7 +161,7 @@ function sides(row: Row): RowSides {
 
 function Connector({ row }: { row: Row }) {
   if (row.kind === "trade") {
-    return <IconArrowsLeftRight className="size-5" />;
+    return <IconArrowsExchange className="size-5" />;
   }
   if (row.kind !== "spin") return null;
 
@@ -230,7 +227,7 @@ function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?:
           {reward && first.collection?.class === "Special" && (
             <span
               aria-hidden
-              className="absolute -inset-1 rounded-[6px] p-0.5 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
+              className="absolute -inset-1 rounded-sm p-0.5 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
               style={{ background: SPECIAL_RIBBON_LINEAR }}
             />
           )}
@@ -278,7 +275,7 @@ function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?:
  * card.
  */
 const cardSizes = { md: "w-9 max-sm:w-7.5", sm: "w-5.5", fill: "size-full" };
-const card = "aspect-photocard shrink-0 rounded-[3px]";
+const card = "aspect-photocard shrink-0 rounded-xs";
 
 function Thumbnail({
   objekt,
@@ -382,7 +379,7 @@ function Outcome({ row }: { row: Row }) {
     case "trade":
       return (
         <Badge variant="outline" className="gap-1.5 sm:pr-1">
-          <IconArrowsLeftRight />
+          <IconArrowsExchange />
           {m.transfer_kind_trade()}
           <span className="font-mono text-muted-foreground">
             {row.sent.length}:{row.received.length}
@@ -599,7 +596,7 @@ function DetailLabel({ objekt, direction }: DetailTransfer) {
  */
 function Details({ transfers }: { transfers: DetailTransfer[] }) {
   return (
-    <ol className="mx-2 mb-3 overflow-hidden rounded-md border border-border/60 bg-background">
+    <ol className="mx-2 mb-3 overflow-hidden panel-inset">
       {transfers.map(({ objekt, direction }) => {
         const sent = direction === "sent";
         const label = <DetailLabel objekt={objekt} direction={direction} />;
@@ -609,7 +606,7 @@ function Details({ transfers }: { transfers: DetailTransfer[] }) {
             key={objekt.transfer.id}
             className={cn(
               transferGrid,
-              "items-center border-b border-border/40 px-2 py-1.5 last:border-b-0 max-lg:grid-cols-[88px_minmax(0,1fr)]",
+              "items-center border-b border-border px-2 py-1.5 last:border-b-0 max-lg:grid-cols-[88px_minmax(0,1fr)]",
             )}
           >
             <Timestamp

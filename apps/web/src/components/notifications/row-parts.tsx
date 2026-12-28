@@ -84,7 +84,7 @@ export function RowAvatar({
 }
 
 function UnreadDot() {
-  return <span className="absolute top-4.5 right-3.5 size-2 rounded-full bg-foreground" />;
+  return <span className="absolute top-4.5 right-3 size-2 rounded-full bg-foreground" />;
 }
 
 // a closed listing shows its own icon tile in place of an avatar and badge
@@ -110,7 +110,7 @@ const typeBadges = {
   },
   trade_completed: {
     icon: IconCheck,
-    className: "bg-emerald-400 text-emerald-950",
+    className: "bg-green-400 text-green-950",
   },
   trade_timed_out: {
     icon: IconHourglassEmpty,
@@ -209,7 +209,7 @@ function Thumbnails({
         <Thumbnail key={`${collection.slug}-${i}`} collection={collection} />
       ))}
       {more > 0 && (
-        <span className="flex aspect-photocard w-8.5 items-center justify-center rounded-[3px] bg-secondary text-xs font-semibold text-muted-foreground">
+        <span className="flex aspect-photocard w-8.5 items-center justify-center rounded-xs bg-secondary text-xs font-semibold text-muted-foreground">
           +{more}
         </span>
       )}
@@ -223,7 +223,7 @@ function Thumbnail({ collection }: { collection: NotificationCollection }) {
       src={getObjektFrontImageUrl(collection, "xs")}
       alt={collection.name}
       decoding="async"
-      className="aspect-photocard w-8.5 shrink-0 self-start rounded-[3px] bg-secondary object-cover"
+      className="aspect-photocard w-8.5 shrink-0 self-start rounded-xs bg-secondary object-cover"
     />
   );
 }

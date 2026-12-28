@@ -430,7 +430,7 @@ export default function ListingComposer({
               // what's being posted posts from this account
               disabled={mutation.isPending}
               fixed={mode.kind === "edit" ? m.listing_account_fixed() : undefined}
-              className="border-b border-border bg-muted/40 px-4 py-3 md:px-5"
+              className="border-b border-border bg-muted/40 px-4 py-3"
             />
             <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="border-b border-border lg:border-r lg:border-b-0">

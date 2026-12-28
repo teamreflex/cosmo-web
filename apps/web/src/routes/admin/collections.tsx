@@ -70,10 +70,8 @@ function RouteComponent() {
 
   return (
     // room to scroll the save bar clear of the bulk edit bar, which wraps on narrow screens
-    <section
-      className={cn("flex flex-col gap-4 px-4 py-2", selection.size > 0 && "pb-48 lg:pb-20")}
-    >
-      <h1 className="text-lg font-semibold">{m.admin_collections_title()}</h1>
+    <section className={cn("flex flex-col gap-4 p-4", selection.size > 0 && "pb-48 lg:pb-20")}>
+      <h1 className="title text-xl">{m.admin_collections_title()}</h1>
 
       <CollectionLookup onLookup={setSlug} />
 

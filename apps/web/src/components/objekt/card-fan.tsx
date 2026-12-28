@@ -51,7 +51,7 @@ export function FanCard({
     props: mergeProps<"span">(
       {
         className: cn(
-          "absolute flex h-12.5 w-8 overflow-hidden rounded-[3px] ring-1 ring-card",
+          "absolute flex h-12.5 w-8 overflow-hidden rounded-xs ring-1 ring-card",
           fanPlacements[index],
         ),
       },

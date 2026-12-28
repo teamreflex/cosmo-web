@@ -67,7 +67,7 @@ export default function InsertBands() {
     <div className="flex flex-col gap-2">
       {/* header */}
       <div className="flex items-center gap-2">
-        <h1 className="text-lg font-semibold">{m.admin_insert_bands()}</h1>
+        <h1 className="title text-xl">{m.admin_insert_bands()}</h1>
         <Button size="xs" onClick={addRow}>
           <IconPlus className="size-4" /> <span>{m.admin_add_row()}</span>
         </Button>

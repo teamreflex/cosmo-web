@@ -85,12 +85,7 @@ function Toolbar({ title, heading = true, children }: ToolbarProps) {
 
   return (
     <>
-      <Title
-        className={cn(
-          "mr-auto font-cosmo text-xl leading-none font-black tracking-wide uppercase",
-          heading ? "md:sr-only" : "md:hidden",
-        )}
-      >
+      <Title className={cn("mr-auto title text-xl", heading ? "md:sr-only" : "md:hidden")}>
         {title}
       </Title>
       <div className="flex items-center gap-2 md:pointer-events-auto">{children}</div>

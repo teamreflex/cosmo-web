@@ -57,7 +57,7 @@ export function describeEvent(
     case "completed":
       return (
         <>
-          <IconCheck aria-hidden className="inline size-3.5 align-[-0.125em] text-green-500" />{" "}
+          <IconCheck aria-hidden className="inline size-3.5 align-[-0.125em] text-success" />{" "}
           {event.by === null
             ? m.trade_page_event_completed()
             : m.trade_page_event_completed_staff({ appName })}

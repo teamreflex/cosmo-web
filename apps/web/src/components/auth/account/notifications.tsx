@@ -33,7 +33,7 @@ export default function NotificationsSection({ user }: Props) {
     >
       <Suspense
         fallback={Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className="px-4 py-4 sm:px-6">
+          <div key={i} className="px-4 py-4">
             <Skeleton className="h-10 w-full" />
           </div>
         ))}
@@ -109,8 +109,8 @@ function NotificationSwitches({ mask }: { mask: number }) {
   return (
     <>
       {!user.emailVerified && (
-        <div className="px-4 py-4 sm:px-6">
-          {/* a Twitter username stored in place of an email can't be verified */}
+        <div className="px-4 py-4">
+          {/* an X username stored in place of an email can't be verified */}
           {hasDeliverableEmail(user.email) ? (
             <SendVerificationEmail
               email={user.email}
@@ -123,7 +123,7 @@ function NotificationSwitches({ mask }: { mask: number }) {
       )}
 
       {categories.map((category) => (
-        <div key={category.key} className="px-4 py-4 sm:px-6">
+        <div key={category.key} className="px-4 py-4">
           <Field orientation="horizontal" data-disabled={!user.emailVerified}>
             <FieldContent>
               <FieldLabel htmlFor={`notifications-${category.key}`}>{category.label}</FieldLabel>

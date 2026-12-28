@@ -47,16 +47,14 @@ export default function ProgressMember(props: Props) {
   const percentage = totals.total === 0 ? 0 : Math.floor((totals.owned / totals.total) * 100);
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-6">
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex h-78 min-w-0 flex-col justify-between gap-5 rounded-xl border bg-card p-5 sm:h-48 md:h-58 md:p-7">
+        <div className="flex h-78 min-w-0 flex-col justify-between gap-4 panel p-4 sm:h-48 md:h-58 md:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-4">
               <MemberAvatar member={props.member} className="size-14 md:size-18" />
               <div className="flex min-w-0 flex-col gap-1.5">
-                <h2 className="truncate font-cosmo text-2xl leading-none uppercase md:text-4xl">
-                  {props.member}
-                </h2>
+                <h2 className="truncate title text-2xl md:text-3xl">{props.member}</h2>
                 <span className="text-sm font-semibold text-muted-foreground">
                   {getArtist(props.artist)?.title}
                 </span>
@@ -175,14 +173,14 @@ export function ProgressMemberSkeleton() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Skeleton className="h-78 rounded-xl sm:h-48 md:h-58" />
-        <Skeleton className="h-46 rounded-xl md:h-53 lg:h-auto" />
+        <Skeleton className="h-78 rounded-lg sm:h-48 md:h-58" />
+        <Skeleton className="h-46 rounded-lg md:h-53 lg:h-auto" />
       </div>
       <div className="flex flex-col gap-3">
         <div className="flex h-21 items-start sm:h-11 sm:items-center">
           <Skeleton className="h-7 w-36 max-sm:mt-1" />
         </div>
-        <Skeleton className="h-96 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-lg" />
       </div>
     </div>
   );

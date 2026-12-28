@@ -73,8 +73,8 @@ export default function TradeLayout({
       <TradeHeader trade={trade} side={side} />
       <div
         className={cn(
-          "container flex flex-col gap-5 pt-5 lg:pt-6",
-          bar === undefined ? "pb-10" : bar.rows === 1 ? "pb-28 md:pb-10" : "pb-40 md:pb-10",
+          "container flex flex-col gap-4 page",
+          bar !== undefined && (bar.rows === 1 ? "pb-28 md:pb-10" : "pb-40 md:pb-10"),
         )}
       >
         {banner}
@@ -104,7 +104,7 @@ export default function TradeLayout({
             </TabsList>
           </Tabs>
         )}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
           <div className={cn("flex min-w-0 flex-col gap-4", chatTab && "max-lg:hidden")}>
             {notice}
             <TradeStatePanel trade={trade} side={side} onLeave={onLeave} />

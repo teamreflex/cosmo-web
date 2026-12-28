@@ -54,7 +54,7 @@ export function SlipItems({ render, ...props }: useRender.ComponentProps<"ul">) 
 // rules between the rows from md
 export function SlipItem({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <li className={cn("md:border-t md:border-border/60 md:first:border-t-0", className)}>
+    <li className={cn("md:border-t md:border-border md:first:border-t-0", className)}>
       {children}
     </li>
   );
@@ -74,7 +74,7 @@ export function Slip({
       {
         className: cn(
           "grid text-sm md:items-center md:gap-x-3.5 md:gap-y-2.5 md:px-4 md:py-3",
-          "max-md:overflow-hidden max-md:rounded-[10px] max-md:border max-md:bg-card",
+          "max-md:overflow-hidden max-md:rounded-lg max-md:border max-md:bg-card",
           columns[variant],
         ),
       },
@@ -183,9 +183,7 @@ export function SlipPanel({
       )}
     >
       <div className="max-md:px-3 max-md:pb-3 md:pt-5.5 md:pb-3 md:pl-14.5">
-        <div className="max-md:rounded-md max-md:border max-md:border-border/60 max-md:bg-background max-md:p-2.5">
-          {children}
-        </div>
+        <div className="max-md:panel-inset max-md:p-3">{children}</div>
       </div>
     </Collapse>
   );
@@ -197,7 +195,7 @@ export function SlipPanelBox({ open }: { open: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "max-md:hidden md:col-span-full md:row-start-2 md:mt-2.5 md:-mr-12 md:-ml-2 md:self-stretch md:rounded-md md:border md:border-border/60 md:bg-background",
+        "max-md:hidden md:col-span-full md:row-start-2 md:mt-2.5 md:-mr-12 md:-ml-2 md:self-stretch md:panel-inset",
         !open && "md:hidden",
       )}
     />

@@ -18,10 +18,9 @@ export const ratingStyles = {
   positive: {
     icon: IconCirclePlus,
     label: m.feedback_rating_positive,
-    text: "text-teal-700 dark:text-teal-500",
-    bar: "bg-teal-600 dark:bg-teal-300",
-    checked:
-      "has-data-checked:border-teal-700 has-data-checked:bg-teal-500/8 dark:has-data-checked:border-teal-500 dark:has-data-checked:bg-teal-500/8",
+    text: "text-success",
+    bar: "bg-green-600 dark:bg-green-300",
+    checked: "has-data-checked:border-success has-data-checked:bg-success/8",
   },
   neutral: {
     icon: IconCircleDot,

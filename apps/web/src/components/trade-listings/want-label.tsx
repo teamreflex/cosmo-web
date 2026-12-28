@@ -118,7 +118,7 @@ export function PaymentBox({
   ...label
 }: ComponentProps<typeof PaymentLabel> & { className?: string }) {
   return (
-    <div className={cn("rounded-lg border border-border bg-card px-4 py-3 text-sm", className)}>
+    <div className={cn("panel px-4 py-3 text-sm", className)}>
       <PaymentLabel {...label} />
     </div>
   );
@@ -189,7 +189,7 @@ export function WantList({
       {options.map((option, index) => (
         <Fragment key={index}>
           {index > 0 && <OrDivider />}
-          <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3">
+          <div className="flex min-w-0 flex-col gap-3 panel-inset p-3">
             <OptionHeading number={index + 1} option={option} closed={closed} />
             <WantRows
               wants={option.wants}
@@ -260,7 +260,7 @@ function WantRows({
   return (
     <>
       {ranges.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border bg-card text-sm">
+        <ul className="flex flex-col divide-y panel text-sm">
           {ranges.map((want, index) => (
             <li key={index} className="px-4 py-3">
               <RangeBadges count={want.count} ranges={want.ranges} version={want.version} />

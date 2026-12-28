@@ -141,7 +141,7 @@ function SaveBar({ onReset }: { onReset: () => void }) {
   const { isSubmitting, isDirty, dirtyFields } = useFormState();
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-border bg-card p-2.5">
+    <div className="flex flex-wrap items-center gap-2.5 panel p-3">
       {isDirty ? (
         <>
           <span className="size-2 shrink-0 rounded-full bg-cosmo" />

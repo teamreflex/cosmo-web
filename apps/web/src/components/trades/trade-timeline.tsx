@@ -19,7 +19,7 @@ type Props = {
  */
 export default function TradeTimeline({ trade, side }: Props) {
   return (
-    <section className="@container rounded-lg border border-border bg-card text-sm">
+    <section className="@container panel text-sm">
       <h2 className="border-b border-border px-4 py-3 font-semibold">{m.trade_page_timeline()}</h2>
       <ol className="flex flex-col gap-3 px-4 py-3 @lg:grid @lg:grid-cols-[auto_minmax(0,1fr)] @lg:gap-x-4 @lg:gap-y-2">
         {trade.events.map(({ id, createdAt, event }) => {

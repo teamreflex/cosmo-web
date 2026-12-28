@@ -77,7 +77,7 @@ export default function SerialTicket({ collection, token, authenticated }: Props
         }
       }}
       className={cn(
-        "group flex w-full cursor-pointer items-center gap-3 border-b border-border px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4 sm:px-5",
+        "group flex w-full cursor-pointer items-center gap-3 border-b border-border px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4",
         isSelected && "outline outline-2 -outline-offset-2 outline-foreground",
       )}
     >

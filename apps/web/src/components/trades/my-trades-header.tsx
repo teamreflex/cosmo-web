@@ -13,9 +13,7 @@ export default function MyTradesHeader({ tab }: { tab: MyTradesPageTab }) {
   return (
     <div className="border-b border-border">
       <div className="container flex h-14 items-center gap-3">
-        <h1 className="font-cosmo text-xl leading-none font-black tracking-wide uppercase md:text-2xl">
-          {m.my_trades_title()}
-        </h1>
+        <h1 className="title text-xl md:text-2xl">{m.my_trades_title()}</h1>
         <Tabs
           className="ml-auto"
           value={tab}

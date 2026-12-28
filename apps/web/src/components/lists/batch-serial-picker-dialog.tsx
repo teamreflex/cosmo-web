@@ -1,5 +1,6 @@
 import StatusPill from "@/components/objekt/detail/status-pill";
 import { Button } from "@/components/ui/button";
+import { CheckboxMark } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils";
 import type { ObjektList } from "@apollo/database/web/types";
 import { formatSerial } from "@apollo/util";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { IconCheck, IconLoader2 } from "@tabler/icons-react";
+import { IconLoader2 } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 import { type Control, useController, useForm, useWatch } from "react-hook-form";
@@ -317,7 +318,7 @@ function CollectionSection({ collection, showHeader, isEmpty, children }: Collec
   return (
     <div className="border-b border-border last:border-b-0">
       {showHeader && (
-        <div className="flex items-center gap-3 bg-muted/40 px-4 py-2 sm:px-5">
+        <div className="flex items-center gap-3 bg-muted/40 px-6 py-2">
           <img
             src={getObjektFrontImageUrl(collection, "xs")}
             alt={collection.collectionId}
@@ -329,9 +330,7 @@ function CollectionSection({ collection, showHeader, isEmpty, children }: Collec
       )}
 
       {isEmpty ? (
-        <p className="px-4 py-3 text-sm text-muted-foreground sm:px-5">
-          {m.list_picker_no_copies()}
-        </p>
+        <p className="px-6 py-3 text-sm text-muted-foreground">{m.list_picker_no_copies()}</p>
       ) : (
         <div className="flex flex-col">{children}</div>
       )}
@@ -354,7 +353,7 @@ function HaveRow({ serial, isChecked, onToggle }: HaveRowProps) {
       type="button"
       onClick={onToggle}
       disabled={disabled}
-      className="group flex w-full items-center gap-3 border-t border-border px-4 py-3 text-left transition-colors first:border-t-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent sm:gap-4 sm:px-5"
+      className="group flex w-full items-center gap-3 border-t border-border px-6 py-3 text-left transition-colors first:border-t-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent sm:gap-4"
     >
       <div className="w-20 shrink-0 sm:w-24">
         <div className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
@@ -373,16 +372,7 @@ function HaveRow({ serial, isChecked, onToggle }: HaveRowProps) {
         )}
       </div>
 
-      <div
-        aria-hidden
-        data-checked={isChecked}
-        className={cn(
-          "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors",
-          "data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground",
-        )}
-      >
-        {isChecked && <IconCheck className="size-3.5" />}
-      </div>
+      <CheckboxMark checked={isChecked} />
     </button>
   );
 }
@@ -427,7 +417,7 @@ function SaleRow({ index, serial, currency, control }: SaleRowProps) {
         }
       }}
       className={cn(
-        "group flex w-full cursor-pointer items-center gap-3 border-t border-border px-4 py-3 text-left transition-colors first:border-t-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4 sm:px-5",
+        "group flex w-full cursor-pointer items-center gap-3 border-t border-border px-6 py-3 text-left transition-colors first:border-t-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4",
         disabled && "cursor-not-allowed opacity-50 hover:bg-transparent",
       )}
     >
@@ -484,16 +474,7 @@ function SaleRow({ index, serial, currency, control }: SaleRowProps) {
         )}
       </div>
 
-      <div
-        aria-hidden
-        data-checked={selected.value}
-        className={cn(
-          "flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors",
-          "data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground",
-        )}
-      >
-        {selected.value && <IconCheck className="size-3.5" />}
-      </div>
+      <CheckboxMark checked={selected.value} />
     </div>
   );
 }

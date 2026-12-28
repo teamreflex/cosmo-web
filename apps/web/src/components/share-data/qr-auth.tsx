@@ -190,7 +190,7 @@ function RenderQRCode({ ticket, secondsLeft, cancel }: RenderQRCodeProps) {
   );
 
   const code = (
-    <div className="size-56 rounded-xl bg-white p-3">
+    <div className="size-56 rounded-lg bg-white p-3">
       <QRCodeSVG value={qr} className="size-full" />
     </div>
   );

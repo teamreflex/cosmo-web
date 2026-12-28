@@ -55,8 +55,8 @@ function AlbumCard({ album, onClear, autoFocus = false }: AlbumCardProps) {
   const imageUrl = album.images[2]?.url;
 
   return (
-    <div className="flex items-center gap-3 rounded-md border p-2">
-      {imageUrl && <img src={imageUrl} alt={album.name} className="size-12 rounded" />}
+    <div className="flex items-center gap-3 panel-inset p-3">
+      {imageUrl && <img src={imageUrl} alt={album.name} className="size-12 rounded-sm" />}
       <div className="flex flex-1 flex-col">
         <span className="font-medium">{album.name}</span>
         <span className="text-xs text-muted-foreground">
@@ -79,8 +79,8 @@ function AlbumCard({ album, onClear, autoFocus = false }: AlbumCardProps) {
 
 function AlbumCardSkeleton() {
   return (
-    <div className="flex items-center gap-3 rounded-md border p-2">
-      <Skeleton className="size-12 rounded" />
+    <div className="flex items-center gap-3 panel-inset p-3">
+      <Skeleton className="size-12 rounded-sm" />
       <div className="flex flex-1 flex-col gap-1">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-3 w-24" />

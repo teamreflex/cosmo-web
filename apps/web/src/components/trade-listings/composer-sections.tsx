@@ -88,7 +88,7 @@ export function OfferedPayment({
 
   return (
     offeredPayment !== undefined && (
-      <div className="flex flex-col px-4 pb-4 md:px-5">
+      <div className="flex flex-col px-4 pb-4">
         <ComposerOfferedPayment
           paying={maxUnits !== undefined}
           currency={currency}
@@ -196,7 +196,7 @@ export function NoteStrip({ form }: FormProps) {
   const noteId = useId();
 
   return (
-    <div className="border-t border-border bg-muted/40 px-4 py-3.5 md:px-5">
+    <div className="border-t border-border bg-muted/40 px-4 py-3">
       <Controller
         control={form.control}
         name="note"

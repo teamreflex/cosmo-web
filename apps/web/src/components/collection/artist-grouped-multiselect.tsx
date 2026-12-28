@@ -1,3 +1,4 @@
+import { CheckboxMark } from "@/components/ui/checkbox";
 import { m } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { validArtists } from "@apollo/cosmo/types/common";
@@ -125,14 +126,7 @@ export function CheckRow({
       onClick={onClick}
       className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-xs transition-colors hover:bg-accent"
     >
-      <span
-        className={cn(
-          "flex size-3.5 shrink-0 items-center justify-center rounded-sm border",
-          checked ? "border-cosmo bg-cosmo" : "border-border bg-transparent",
-        )}
-      >
-        {checked && <span className="text-xxs font-bold text-white">✓</span>}
-      </span>
+      <CheckboxMark checked={checked} />
       <span
         className={cn(
           "flex min-w-0 items-center gap-1.5",

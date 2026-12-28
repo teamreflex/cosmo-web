@@ -118,7 +118,7 @@ const priceBadgeVariants = cva(
   {
     variants: {
       tone: {
-        floor: "bg-emerald-300 text-black",
+        floor: "bg-green-300 text-black",
         neutral: "bg-white/18 text-white",
       },
     },
