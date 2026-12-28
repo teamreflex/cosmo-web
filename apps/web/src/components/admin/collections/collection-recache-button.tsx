@@ -2,26 +2,23 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { $recacheCollectionImages } from "@/lib/functions/collections";
-import { adminCollectionQuery } from "@/lib/queries/collections";
 import { cn } from "@/lib/utils";
+import type { Collection } from "@apollo/database/indexer/types";
 import { IconPhotoDown } from "@tabler/icons-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 type Props = {
   id: string;
-  slug: string;
+  onSaved: (saved: Collection[]) => void;
 };
 
-export default function CollectionRecacheButton({ id, slug }: Props) {
-  const queryClient = useQueryClient();
+export default function CollectionRecacheButton({ id, onSaved }: Props) {
   const mutation = useMutation({
     mutationFn: $recacheCollectionImages,
-    onSuccess: async () => {
+    onSuccess: (updated) => {
       toast.success(m.admin_collection_images_recached());
-      await queryClient.invalidateQueries({
-        queryKey: adminCollectionQuery(slug).queryKey,
-      });
+      onSaved([updated]);
     },
     onError: (error) => toast.error(formatError(error)),
   });

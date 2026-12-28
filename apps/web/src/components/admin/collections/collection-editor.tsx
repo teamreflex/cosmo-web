@@ -113,7 +113,7 @@ export default function CollectionEditor({ collection, onSaved }: Props) {
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-mono text-sm font-semibold">{collection.collectionId}</h2>
             <div className="flex gap-2">
-              <CollectionRecacheButton id={collection.id} slug={collection.slug} />
+              <CollectionRecacheButton id={collection.id} onSaved={onSaved} />
               <CollectionRefetchButton id={collection.id} form={form} />
             </div>
           </div>

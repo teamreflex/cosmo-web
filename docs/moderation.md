@@ -133,6 +133,7 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
 - **Collections**
   - Edits write the indexer's `collection` row directly. Which columns the processor rewrites on the next transfer, and which stick, is in [`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#writes-and-the-store).
   - Refetch only fills the form from COSMO's v3 metadata. Nothing is saved until staff submit it.
+  - Re-mirror reads the front image's URL from COSMO's v3 metadata and saves it with the new version, so it picks up an image COSMO replaced before any objekt transfers. The back image comes from the stored URL, because v3 has none.
   - Re-mirror rewrites every image file in R2, so it also repairs a partial mirror ([`packages/image/README.md`](../packages/image/README.md)).
 - **Serials**: a confirmation writes only `serial_confirmation`. apps/schedules applies it within five minutes, and deleting a confirmation leaves the objekt's serial as it is until the next recompute ([`cosmo.md`](cosmo.md)).
 - **Events**: adding collections to an event needs a COSMO link on the staff account, because `collection_data.contributor` stores their primary account's address. Editing a collection's description from the objekt page (`$updateCollectionMetadata`) needs one too.
