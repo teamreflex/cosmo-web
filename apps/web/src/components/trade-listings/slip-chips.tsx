@@ -12,12 +12,14 @@ import type { SlipChip } from "@/lib/universal/listing-slip";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { getSeasonColor } from "@/lib/universal/seasons";
 import { artistColors, cn } from "@/lib/utils";
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { toUiArtist } from "@apollo/cosmo/types/common";
 import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes } from "@apollo/trades/range";
 import { formatSerial } from "@apollo/util";
 import { IconCash } from "@tabler/icons-react";
 import type { CSSProperties, ReactNode } from "react";
+import { VersionTag } from "./want-version";
 
 /**
  * A chip's size: `sm` on a slip's lines, `md` on the listing page.
@@ -87,12 +89,14 @@ export function SlipChipItem({
           attributes={chip.attributes}
           collection={chip.collection}
           serial={chip.serial}
+          version={chip.version}
         />
       ) : (
         <CollectionChip
           attributes={chip.attributes}
           collection={chip.collection}
           serial={chip.serial}
+          version={chip.version}
           copies={chip.copies}
         />
       );
@@ -116,6 +120,8 @@ export function SlipChipItem({
             : m.listing_chip_numbers({ count: chip.count })}
         </Chip>
       );
+    case "version":
+      return <VersionTag version={chip.version} className="w-6 self-center" as="li" />;
     case "payment":
       return <PaymentChip payment={chip.payment} perUnit={chip.perUnit} />;
     case "more":
@@ -141,16 +147,18 @@ function CollectionCard({
   attributes,
   collection,
   serial,
+  version,
 }: {
   attributes: ObjektAttributes;
   collection: Objekt.Collection | null;
   serial: number | null;
+  version: ObjektVersion | null;
 }) {
   const name = chipObjektName(collection, attributes);
   return (
     <li
       title={serial === null ? name : `${name} ${formatSerial(serial)}`}
-      className="flex w-11 flex-col items-center gap-1.5"
+      className="relative flex w-11 flex-col items-center gap-1.5"
     >
       {collection === null ? (
         <span className="h-17 w-11 rounded-[3px] bg-muted" />
@@ -164,6 +172,9 @@ function CollectionCard({
           decoding="async"
           className="h-17 w-11 rounded-[3px] bg-muted object-cover object-top"
         />
+      )}
+      {version !== null && (
+        <VersionTag version={version} className="absolute top-0.5 left-0.5 w-5" />
       )}
       <span className="font-mono text-xxs leading-none text-muted-foreground tabular-nums">
         {serial === null ? collectionNumber(collection, attributes) : formatSerial(serial)}
@@ -180,11 +191,13 @@ function CollectionChip({
   attributes,
   collection,
   serial,
+  version,
   copies,
 }: {
   attributes: ObjektAttributes;
   collection: Objekt.Collection | null;
   serial: number | null;
+  version: ObjektVersion | null;
   copies: number;
 }) {
   const { getMember } = useArtists();
@@ -197,6 +210,10 @@ function CollectionChip({
       // a long name gives way on a line kept from wrapping, down to its picture and a letter or two
       className={cn("min-w-10 shrink", member !== undefined && memberTint)}
     >
+      {/* first, because a long name is cut short */}
+      {version !== null && (
+        <VersionTag version={version} className="me-1 inline-block w-5 align-middle" />
+      )}
       {chipObjektName(collection, attributes)}
       {serial !== null && (
         <span className="ms-1.5 font-mono text-muted-foreground tabular-nums">

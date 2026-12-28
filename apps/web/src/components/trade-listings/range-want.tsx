@@ -1,25 +1,31 @@
 import { m } from "@/i18n/messages";
-import { formatCount, onOfflineLabel } from "@/lib/client/trade-listings";
+import { formatCount, onOfflineLabel, versionLabel } from "@/lib/client/trade-listings";
 import { rangeMatchCountQuery } from "@/lib/queries/trade-listings";
+import { rangeCounts } from "@/lib/universal/trade-listings";
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import type { RangeFilter } from "@apollo/trades/range";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Fragment, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { Skeleton } from "../ui/skeleton";
 import { ArtistChip, Chip, MemberChip, SeasonsChip } from "./slip-chips";
+import { VersionBadge } from "./want-version";
 
 type BadgesProps = {
   count: number;
   ranges: readonly RangeFilter[];
+  /** the only version the row takes, null for either */
+  version: ObjektVersion | null;
   /** shows how many collections the row covers, at the row's end */
   matches?: boolean;
 };
 
 /**
  * A range want as rows of badges: the count, then each range's badges, "or"
- * between them, and how many collections the row covers.
+ * between them, the version it takes, and how many collections the row
+ * covers.
  */
-export function RangeBadges({ count, ranges, matches = true }: BadgesProps) {
+export function RangeBadges({ count, ranges, version, matches = true }: BadgesProps) {
   return (
     <div className="flex min-w-0 flex-auto flex-wrap items-center gap-x-3 gap-y-2">
       <div className="flex min-w-0 flex-1 basis-72 items-start gap-3">
@@ -37,10 +43,11 @@ export function RangeBadges({ count, ranges, matches = true }: BadgesProps) {
           ))}
         </div>
       </div>
+      <VersionBadge version={version} />
       {matches && (
         <ErrorBoundary fallback={null}>
           <Suspense fallback={<Skeleton className="h-4 w-28" />}>
-            <MatchCount ranges={ranges} />
+            <MatchCount ranges={ranges} version={version} />
           </Suspense>
         </ErrorBoundary>
       )}
@@ -83,14 +90,23 @@ function RangeChips({ filter }: { filter: RangeFilter }) {
 
 /**
  * An exact want as a range row reads: its count, then one badge naming the
- * collection.
+ * collection, and the version it takes.
  */
-export function ExactBadges({ count, name }: { count: number; name: string }) {
+export function ExactBadges({
+  count,
+  name,
+  version,
+}: {
+  count: number;
+  name: string;
+  version: ObjektVersion | null;
+}) {
   return (
     <div className="flex min-w-0 flex-auto items-start gap-3">
       <WantCount count={count} />
       <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         <Chip>{name}</Chip>
+        {version !== null && <Chip>{versionLabel(version)}</Chip>}
       </ul>
     </div>
   );
@@ -107,16 +123,23 @@ function WantCount({ count }: { count: number }) {
 /**
  * How many collections the row covers, the composer's count read again.
  */
-function MatchCount({ ranges }: { ranges: readonly RangeFilter[] }) {
+function MatchCount({
+  ranges,
+  version,
+}: {
+  ranges: readonly RangeFilter[];
+  version: ObjektVersion | null;
+}) {
   const { data } = useSuspenseQuery(rangeMatchCountQuery(ranges));
+  const { total } = rangeCounts(data, version);
 
   return (
     <span className="text-xs text-muted-foreground tabular-nums">
-      {data.total === 0
+      {total === 0
         ? m.listing_composer_range_no_matches()
         : m.listing_detail_range_any_of({
-            count: data.total,
-            formatted: formatCount(data.total),
+            count: total,
+            formatted: formatCount(total),
           })}
     </span>
   );

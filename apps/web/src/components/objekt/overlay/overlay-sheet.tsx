@@ -67,7 +67,7 @@ export function OverlaySheet({
       data-pushed={pushed}
       style={{ "--cells": cells, "--facts": facts }}
       className={cn(
-        "group/sheet absolute top-0 left-0 flex h-overlay-bar max-h-full w-[calc(var(--cells)*var(--spacing-overlay-cell)+var(--facts)*(var(--spacing-overlay-icon)+0.3125rem)+2*var(--sheet-edge))] flex-col overflow-hidden rounded-br-photocard bg-(--objekt-background-color) text-xxs font-semibold text-(--objekt-text-color) transition-[width,height] @card-wide:text-xs",
+        "group/sheet absolute top-0 left-0 flex h-overlay-bar max-h-full w-[calc(var(--cells)*var(--spacing-overlay-cell)+var(--facts)*(var(--spacing-overlay-icon)+0.3125rem)+2*var(--sheet-edge))] flex-col overflow-hidden rounded-tl-photocard rounded-br-photocard bg-(--objekt-background-color) text-xxs font-semibold text-(--objekt-text-color) transition-[width,height] @card-wide:text-xs",
         GLIDE,
         /**
          * What the header adds outside its cells, so its first and last icons sit as far from

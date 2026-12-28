@@ -1,5 +1,5 @@
 import { m } from "@/i18n/messages";
-import { listingPick, wantMatch, wantScope } from "@/lib/client/trade-listings";
+import { listingPick, wantMatches, wantScope } from "@/lib/client/trade-listings";
 import { rangeFilterObjektsQuery } from "@/lib/queries/objekt-queries";
 import type { ListingFeedWant, ListingPick } from "@/lib/universal/trade-listings";
 import type { ReactNode } from "react";
@@ -59,7 +59,7 @@ export default function RowPicker({
         unusable={unusable}
         heading={<div className="min-w-0 text-sm">{label}</div>}
         scope={wantScope(want)}
-        collectionQuery={(filters) => rangeFilterObjektsQuery(address, filters, wantMatch(want))}
+        collectionQuery={(filters) => rangeFilterObjektsQuery(address, filters, wantMatches(want))}
         picked={new Set(picked.map((pick) => pick.tokenId))}
         full={picked.length >= count}
         elsewhere={elsewhere}

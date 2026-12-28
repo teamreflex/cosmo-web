@@ -80,34 +80,8 @@ Keyed per user in Redis, inline in `src/handlers.ts`.
 
 ## Tests
 
-`bun test` runs in memory: `tests/memory-store.ts` is a Map-backed `ChatStore`, and `tests/harness.ts` signs tokens with a local EdDSA key, uses a random message key, a memory rate limiter and the `TestClock`. It seeds alice, bob, carol and dave, a moderator and an admin, a trade between alice and bob, and another between carol and dave. Nothing opens a database or Redis.
+`bun test` runs in memory: `tests/memory-store.ts` is a Map-backed `ChatStore`, and `tests/harness.ts` signs tokens with a local EdDSA key and uses a random message key, a memory rate limiter and the `TestClock`. Nothing opens a database or Redis.
 
-| Suite                  | Proves                                                                                                                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `canary.test.ts`       | a body appears only in the streams and replies that asked for it, never in logs, rows, notifications or reports                                                         |
-| `join.test.ts`         | history then `CaughtUp`, history read a page at a time and each page under its own access check, rejoin by `afterId` without gaps, `TokenExpired` at `exp`, disconnects |
-| `messages.test.ts`     | who a send notifies, AAD binding, isolation between trades, the send limit, report refusals                                                                             |
-| `staff.test.ts`        | `read-chat`, `read-chat-global` and `write-chat-global` access, demotion and relinked staff, audit under the right report, `Remove`, staff messages                     |
-| `tokens.test.ts`       | forged, expired, banned and impersonated tokens; the role comes from the database                                                                                       |
-| `remote-keys.test.ts`  | the live key-set layer over http on a random port, which needs the `effect` patch; a redirect refused                                                                   |
-| `redis-events.test.ts` | trade updates signal whichever letter case the id came in, user events end calls                                                                                        |
-| `socket.test.ts`       | the real routes on a random port and the real clock: the Origin check, a trade id in upper case, and dates and error tags crossing JSON                                 |
-
-`RpcTest` skips the socket and JSON, which is why `socket.test.ts` exists.
-
-## Running locally
-
-`bun run dev` serves on :3001 with the root `.env` and `.env.local`. `DEV_CHAT=true` (with `DEV_SERVICES=true`) runs it in Docker with the other dev services instead, reaching the host's JWKS through `host.docker.internal`.
-
-| Variable                                | Must be                                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `MESSAGE_KEY`                           | `openssl rand -base64 32`; anything but 32 bytes stops the process at boot                  |
-| `AUTH_JWKS_URL`                         | the web app's `/api/auth/jwks`                                                              |
-| `AUTH_ISSUER`                           | the web app's base URL                                                                      |
-| `AUTH_AUDIENCE`                         | the origin of the web app's `VITE_CHAT_URL` (`ws://localhost:3001`)                         |
-| `ALLOWED_ORIGINS`                       | the web app's origins, comma-separated; a request without an `Origin` header is refused too |
-| `WEB_DATABASE_URL`, `REDIS_URL`, `PORT` | the shared web database, Redis, and the port                                                |
-
-- Set the web app's `VITE_CHAT_URL` to `ws://localhost:3001`; with it unset the web app shows no chat.
-- `CHAT_TOKEN_LIFETIME_SECONDS=60` on the web app makes token expiry and rejoins quick to see.
-- A mismatched issuer or audience makes every call `Unauthorized`.
+- `RpcTest` skips the socket and JSON, so `socket.test.ts` drives the real routes on a random port and the real clock.
+- `remote-keys.test.ts` runs the live key-set layer over http, which needs the `effect` patch.
+- `canary.test.ts` proves a body appears only in the streams and replies that asked for it, never in logs, rows, notifications or reports.

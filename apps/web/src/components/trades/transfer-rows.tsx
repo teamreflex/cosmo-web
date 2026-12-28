@@ -19,6 +19,7 @@ import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconCash, IconExternalLink, IconLock } from "@tabler/icons-react";
 import { noop, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { ObjektReprintTag } from "../objekt/common";
 import { tones } from "../trade-listings/state-tones";
 import { Badge } from "../ui/badge";
 import { Button, buttonVariants } from "../ui/button";
@@ -296,6 +297,29 @@ function SubstituteAction({
   );
 }
 
+/** A copy's serial, with the reprint tag after it when it is one. */
+function CopySerial({
+  serial,
+  isReprint,
+  className,
+}: {
+  serial: number;
+  isReprint: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center gap-1.5 self-center font-mono text-xs tabular-nums",
+        className,
+      )}
+    >
+      {formatSerial(serial)}
+      {isReprint && <ObjektReprintTag className="w-5 shrink-0" />}
+    </span>
+  );
+}
+
 /**
  * One objekt's transfer. A narrow list, on phones or beside the admin
  * queue, puts its serial and time on a second line, and any action under
@@ -343,16 +367,16 @@ function TransferRow({
           </span>
           {item.substitute === null ? (
             item.serial !== null && (
-              <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-                {formatSerial(item.serial)}
-              </span>
+              <CopySerial
+                serial={item.serial}
+                isReprint={item.isReprint}
+                className="text-muted-foreground"
+              />
             )
           ) : (
             <>
               {item.substitute.serial !== null && (
-                <span className="shrink-0 font-mono text-xs tabular-nums">
-                  {formatSerial(item.substitute.serial)}
-                </span>
+                <CopySerial serial={item.substitute.serial} isReprint={item.substitute.isReprint} />
               )}
               <span className="min-w-0 text-xs text-muted-foreground">
                 <ParaglideMessage

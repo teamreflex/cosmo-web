@@ -12,6 +12,7 @@ import {
   followUnitSize,
   formValuesToInput,
   type ListingFormValues,
+  type ListingFormWant,
   listingToFormValues,
   paymentPricing,
   type RangeFormFilter,
@@ -51,6 +52,7 @@ const listing = {
     {
       tokenId: 4021,
       serial: 217,
+      isReprint: false,
       attributes: attributes("atom02-heejin-201z", "HeeJin"),
       collection: null,
       availability: { kind: "free" },
@@ -58,6 +60,7 @@ const listing = {
     {
       tokenId: 3990,
       serial: 41,
+      isReprint: false,
       attributes: attributes("atom02-heejin-202z", "HeeJin"),
       collection: null,
       availability: { kind: "traded", at: new Date(0) },
@@ -69,6 +72,7 @@ const listing = {
         {
           kind: "range",
           count: 5,
+          version: null,
           ranges: [
             {
               artist: ["triples"],
@@ -83,6 +87,7 @@ const listing = {
         {
           kind: "exact",
           count: 1,
+          version: "reprint",
           objekt: attributes("atom02-kimlip-201z", "KimLip"),
           collection: null,
         },
@@ -90,9 +95,14 @@ const listing = {
           kind: "choice",
           count: 2,
           options: [
-            { ...attributes("atom02-haseul-201z", "HaSeul"), collection: null },
+            {
+              ...attributes("atom02-haseul-201z", "HaSeul"),
+              version: "reprint",
+              collection: null,
+            },
             {
               ...attributes("atom02-jinsoul-201z", "JinSoul"),
+              version: null,
               collection: null,
             },
           ],
@@ -115,6 +125,7 @@ describe("composer prefill (CMP-04)", () => {
           {
             kind: "range",
             count: 5,
+            version: null,
             ranges: [
               {
                 artist: ["triples"],
@@ -126,10 +137,13 @@ describe("composer prefill (CMP-04)", () => {
               },
             ],
           },
-          { kind: "exact", slug: "atom02-kimlip-201z", count: 1 },
+          { kind: "exact", slug: "atom02-kimlip-201z", count: 1, version: "reprint" },
           {
             kind: "choice",
-            slugs: ["atom02-haseul-201z", "atom02-jinsoul-201z"],
+            options: [
+              { slug: "atom02-haseul-201z", version: "reprint" },
+              { slug: "atom02-jinsoul-201z", version: null },
+            ],
             count: 2,
           },
         ],
@@ -155,6 +169,7 @@ describe("composer prefill (CMP-04)", () => {
             {
               kind: "range",
               count: 5,
+              version: null,
               ranges: [
                 {
                   artist: ["triples"],
@@ -166,10 +181,13 @@ describe("composer prefill (CMP-04)", () => {
                 },
               ],
             },
-            { kind: "exact", slug: "atom02-kimlip-201z", count: 1 },
+            { kind: "exact", slug: "atom02-kimlip-201z", count: 1, version: "reprint" },
             {
               kind: "choice",
-              slugs: ["atom02-haseul-201z", "atom02-jinsoul-201z"],
+              options: [
+                { slug: "atom02-haseul-201z", version: "reprint" },
+                { slug: "atom02-jinsoul-201z", version: null },
+              ],
               count: 2,
             },
           ],
@@ -201,6 +219,7 @@ describe("composer prefill (CMP-04)", () => {
         {
           tokenId: 4022,
           serial: 9,
+          isReprint: false,
           attributes: attributes("atom02-heejin-203z", "HeeJin"),
           collection: null,
           availability: { kind: "traded" as const, at: new Date(0) },
@@ -253,7 +272,7 @@ describe('"any of" rows', () => {
     block({ offered: offered(1), options: [wants] });
   const choice = (slugs: string[]) => ({
     kind: "choice" as const,
-    slugs,
+    options: slugs.map((slug) => ({ slug })),
     count: 1,
   });
   const slugs = (count: number) =>
@@ -497,6 +516,7 @@ describe("payments in the composer", () => {
     const special = {
       kind: "range" as const,
       count: 1,
+      version: null,
       ranges: [
         {
           artist: [],
@@ -548,8 +568,14 @@ describe("payments in the composer", () => {
     expect(two([[exact], [{ kind: "payment", amount: "3.001" }]])).toBe("payment_amount");
     // slugs compare as the schema reads them, and an "any of" row in any order
     expect(two([[exact], [{ ...exact, slug: " A " }]])).toBe("option_repeated");
-    const choice = { kind: "choice" as const, slugs: ["a", "b"], count: 1 };
-    expect(two([[choice], [{ ...choice, slugs: ["b", "a"] }]])).toBe("option_repeated");
+    const choice = {
+      kind: "choice" as const,
+      options: [{ slug: "a" }, { slug: "b" }],
+      count: 1,
+    };
+    expect(two([[choice], [{ ...choice, options: choice.options.toReversed() }]])).toBe(
+      "option_repeated",
+    );
     expect(two([[choice], [{ ...choice, count: 2 }]])).toBeNull();
     // two rows with no asking price ask for the same offer
     expect(
@@ -604,6 +630,7 @@ describe("buy listings in the composer", () => {
   const kimlip = {
     kind: "exact" as const,
     count: 1,
+    version: null,
     objekt: attributes("atom02-kimlip-201z", "KimLip"),
     collection: null,
   };
@@ -717,5 +744,34 @@ describe("buy listings in the composer", () => {
         payment: undefined,
       }),
     ).toBe("offered");
+  });
+});
+
+describe("wants held to one version", () => {
+  const blockWants = (wants: ListingFormWant[]) =>
+    block({
+      offered: offered(1),
+      unitSize: undefined,
+      options: [wants],
+      offeredPayment: undefined,
+      payment: undefined,
+    });
+
+  test("one objekt can be asked for in each version, but not twice in one", () => {
+    const row = (version: "original" | "reprint" | null) =>
+      ({ kind: "exact", slug: "a", count: 1, version }) satisfies ListingFormWant;
+    expect(blockWants([row("original"), row("reprint"), row(null)])).toBeNull();
+    expect(blockWants([row("reprint"), row("reprint")])).toBe("exact_repeated");
+  });
+
+  test("an any of row can ask for each of its collections in another version", () => {
+    const row = (version: "original" | "reprint" | null) =>
+      ({
+        kind: "choice",
+        options: [{ slug: "a", version }, { slug: "b" }],
+        count: 1,
+      }) satisfies ListingFormWant;
+    expect(blockWants([row("reprint"), row("original"), row(null)])).toBeNull();
+    expect(blockWants([row("reprint"), row("reprint")])).toBe("choice_repeated");
   });
 });

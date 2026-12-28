@@ -17,4 +17,3 @@ Staff roles, the account guards and the user-events contract, shared by apps/web
 `turbo test --filter @apollo/auth`
 
 - `tests/roles.test.ts` checks every role against every action through both `can()` and a real admin-plugin instance. Its table is written by hand, so a change to a role's grants has to change the test too.
-- `tests/guard.test.ts` covers the guards.

@@ -15,7 +15,9 @@ import {
   rangeOverCap,
   rangeToChipFilters,
 } from "@/lib/universal/trade-listing-form";
+import { rangeCounts } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { type ArtistValues, wantSummaryParts } from "@apollo/trades/composer";
 import { MAX_RANGE_CLAUSES, MAX_RANGE_VALUES, type RangeFilter } from "@apollo/trades/range";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
@@ -34,6 +36,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Skeleton } from "../ui/skeleton";
 import RangeArtistChip from "./range-artist-chip";
+import { VersionToggle } from "./want-version";
 
 // whether two parsed rows hold the same ranges in the same order
 const sameRanges = (a: RangeFilter[] | null, b: RangeFilter[] | null) =>
@@ -44,6 +47,7 @@ type Props = {
   position: number;
   count: number;
   ranges: RangeFormFilter[];
+  version: ObjektVersion | null | undefined;
   /** the schema's issue on the row's ranges as a whole */
   error: string | undefined;
   /** the schema's issue on each range, in the row's order */
@@ -52,6 +56,7 @@ type Props = {
   /** whether the row carries the note that ranges take offers, which the first one does */
   offersNote: boolean;
   onChange: (ranges: RangeFormFilter[]) => void;
+  onVersion: (version: ObjektVersion | null) => void;
   onRemove: () => void;
 };
 
@@ -60,18 +65,21 @@ type Props = {
  * it shows each range's filter chips, "or" between them, and a button that
  * adds another range; collapsed, only the values that narrow each range.
  * Both show the summary, how many collections the row covers, and which
- * range covers none. The first range row also says that a listing with a
+ * range covers none. The row can be held to one version once it covers a
+ * collection with a Reprint Series one. The first range row also says that a listing with a
  * range takes offers rather than trading at once, across its foot.
  */
 export default function ComposerRangeRow({
   position,
   count,
   ranges,
+  version,
   error,
   rangeErrors,
   stepper,
   offersNote,
   onChange,
+  onVersion,
   onRemove,
 }: Props) {
   const [expanded, setExpanded] = useState(true);
@@ -86,14 +94,11 @@ export default function ComposerRangeRow({
   });
   // the last count stays up while the next one loads
   const shown = useDeferredValue(settled);
-  // each range's own count, read from what the row's count fetched for these ranges
-  const perRange = useQueries({
-    queries: (parsed === null ? [] : [parsed]).map((current) => ({
-      ...rangeMatchCountQuery(current),
-      enabled: false,
-    })),
-    combine: (results) => results[0]?.data?.perRange,
-  });
+  const counts = useCachedCounts(parsed);
+  const lastCounts = useCachedCounts(shown);
+  const perRange = counts && rangeCounts(counts, version).perRange;
+  // the last counts hold the version's place while the next ones load
+  const versioned = Boolean(version) || ((counts ?? lastCounts)?.reprinted.total ?? 0) > 0;
 
   // the schema files an over-full column's issue on the column, which `error` doesn't carry
   const shownError = ranges.some(rangeOverCap)
@@ -202,9 +207,11 @@ export default function ComposerRangeRow({
             ranges={ranges}
             parsed={parsed}
             shown={shown}
+            version={version}
             separated={summary.label.length > 0}
           />
         </span>
+        {versioned && <VersionToggle version={version} onChange={onVersion} />}
 
         {shownError !== undefined && (
           <p role="alert" className="text-sm text-destructive">
@@ -233,6 +240,17 @@ export default function ComposerRangeRow({
       )}
     </div>
   );
+}
+
+// what the row's own count fetched for the ranges, once it has
+function useCachedCounts(ranges: RangeFilter[] | null) {
+  return useQueries({
+    queries: (ranges === null ? [] : [ranges]).map((current) => ({
+      ...rangeMatchCountQuery(current),
+      enabled: false,
+    })),
+    combine: (results) => results[0]?.data,
+  });
 }
 
 /**
@@ -410,11 +428,13 @@ function MatchCount({
   ranges,
   parsed,
   shown,
+  version,
   separated,
 }: {
   ranges: readonly RangeFormFilter[];
   parsed: RangeFilter[] | null;
   shown: RangeFilter[] | null;
+  version: ObjektVersion | null | undefined;
   separated: boolean;
 }) {
   const gap = separated ? " " : "";
@@ -438,16 +458,25 @@ function MatchCount({
   return (
     <ErrorBoundary fallback={null} resetKeys={[shown]}>
       <Suspense fallback={skeleton}>
-        <SettledCount ranges={shown} separated={separated} />
+        <SettledCount ranges={shown} version={version} separated={separated} />
       </Suspense>
     </ErrorBoundary>
   );
 }
 
-function SettledCount({ ranges, separated }: { ranges: RangeFilter[]; separated: boolean }) {
+function SettledCount({
+  ranges,
+  version,
+  separated,
+}: {
+  ranges: RangeFilter[];
+  version: ObjektVersion | null | undefined;
+  separated: boolean;
+}) {
   const { data } = useSuspenseQuery(rangeMatchCountQuery(ranges));
+  const { total } = rangeCounts(data, version);
 
-  return data.total === 0 ? (
+  return total === 0 ? (
     <span className="text-xs text-amber-700 dark:text-amber-500">
       {separated && " "}
       {m.listing_composer_range_no_matches()}
@@ -456,8 +485,8 @@ function SettledCount({ ranges, separated }: { ranges: RangeFilter[]; separated:
     <span className="text-xs text-muted-foreground tabular-nums">
       {separated && " · "}
       {m.listing_composer_range_matches({
-        count: data.total,
-        formatted: formatCount(data.total),
+        count: total,
+        formatted: formatCount(total),
       })}
     </span>
   );

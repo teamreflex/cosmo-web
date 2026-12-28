@@ -33,6 +33,7 @@ const ComposerPickerCard = memo(function ComposerPickerCard({
     <SelectableCard
       collection={objekt.collection}
       serial={objekt.objekt.serial}
+      isReprint={objekt.objekt.isReprint}
       picked={picked}
       blocked={blocked}
       full={full}

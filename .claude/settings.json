@@ -26,7 +26,7 @@
     ],
     "deny": ["Bash(npm:*)", "Bash(pnpm:*)"]
   },
-  "enabledMcpjsonServers": ["bun", "context7", "sentry", "cloudflare"],
+  "enabledMcpjsonServers": ["bun", "context7"],
   "hooks": {
     "PostToolUse": [
       {
@@ -41,21 +41,13 @@
     ]
   },
   "enabledPlugins": {
-    "agent-browser@agent-browser": true,
-    "planetscale@planetscale": true
+    "agent-browser@agent-browser": true
   },
   "extraKnownMarketplaces": {
     "agent-browser": {
       "source": {
         "source": "git",
         "url": "https://github.com/vercel-labs/agent-browser.git"
-      },
-      "autoUpdate": true
-    },
-    "planetscale": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/planetscale/claude-plugin.git"
       },
       "autoUpdate": true
     }

@@ -6,8 +6,9 @@ How to check a change in a real browser with agent-browser; [testing.md](testing
 
 - Check against a production build. The Vite dev server reloads the page on first load while it optimizes dependencies, and has other dev-only quirks.
 - `VITE_*` values are fixed at build time. A build served on a different port needs `VITE_BASE_URL` set to that port before it is built, or sign-in fails and pages hang.
-- Collection search only works on `http://localhost:3000`, because of Typesense's CORS setting ([tooling.md](tooling.md#local-services)).
-- Browsers scope cookies by host, not port, so signing in on one `localhost` port signs you in on all of them.
+- Open the app at exactly `http://<VITE_BASE_URL>`, even on the machine serving it. On any other host or port sign-in fails, because it isn't a trusted origin, and collection search fails, because Typesense's CORS setting allows only that origin.
+- When `VITE_BASE_URL` isn't `localhost`, the page isn't a secure context, so `navigator.clipboard` is missing and copy buttons do nothing. Check those on a `localhost` build.
+- Browsers scope cookies by host, not port, so signing in on one port signs you in on every port of that host.
 
 ## Accounts and data
 

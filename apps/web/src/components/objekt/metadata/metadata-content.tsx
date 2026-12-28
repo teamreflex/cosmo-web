@@ -12,6 +12,7 @@ import MetadataPanel from "./metadata-panel";
 type Props = {
   slug: string;
   target?: MetadataDialogTarget;
+  isReprint?: boolean;
 };
 
 export default function MetadataContent(props: Props) {
@@ -34,10 +35,10 @@ export default function MetadataContent(props: Props) {
         <ObjektGradient
           collection={data}
           size={{ width: 600, height: 300 }}
-          className="flex shrink-0 items-center justify-center border-b border-border p-6"
+          className="flex shrink-0 items-center justify-center overflow-x-clip border-b border-border p-6"
         >
           <div className="w-full max-w-50 sm:max-w-[min(280px,calc(50dvh*(var(--aspect-photocard))))]">
-            <FlippableObjekt collection={data}>
+            <FlippableObjekt collection={data} isReprint={props.isReprint}>
               <ObjektSidebar collection={data} />
             </FlippableObjekt>
           </div>

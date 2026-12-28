@@ -11,7 +11,8 @@
     "./runtime": "./src/runtime.ts",
     "./search": "./src/search.ts",
     "./errors": "./src/errors.ts",
-    "./bands": "./src/bands.ts"
+    "./bands": "./src/bands.ts",
+    "./reprints": "./src/reprints.ts"
   },
   "scripts": {
     "lint": "bun lint --type-aware --type-check --report-unused-disable-directives-severity=error",
@@ -22,7 +23,7 @@
   },
   "dependencies": {
     "effect": "catalog:",
-    "puppeteer-core": "^25.19.0"
+    "puppeteer-core": "^26.3.0"
   },
   "devDependencies": {
     "@apollo/lint": "workspace:*",

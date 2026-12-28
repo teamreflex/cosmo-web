@@ -58,6 +58,7 @@ const held = (tokenId: number, owner: string, slug = "atom02-heejin-101z") => ({
   tokenId,
   owner,
   transferable: true,
+  version: "original" as const,
   attributes: attributes(slug),
 });
 
@@ -134,7 +135,9 @@ describe("picking from the pool", () => {
 });
 
 describe("whether an offer on a listing can be accepted", () => {
-  const wants: TradeWant[] = [{ kind: "exact", count: 1, slug: "atom02-kimlip-101z" }];
+  const wants: TradeWant[] = [
+    { kind: "exact", count: 1, version: null, slug: "atom02-kimlip-101z" },
+  ];
   const now = new Date("2026-10-26T00:00:00Z");
   const states = new Map([
     [1, held(1, poster, "atom02-heejin-101z")],
@@ -499,7 +502,7 @@ describe("what a counter changes", () => {
 const candidate = (overrides: Partial<Candidate> = {}): Candidate => ({
   role: "candidate",
   address: "0x000000000000000000000000000000000000aaaa",
-  options: [{ units: 1, rows: [{ owned: 1, missing: 0 }] }],
+  options: [{ units: 1, rows: [{ owned: 1, missing: 0, held: [] }] }],
   ownAddress: false,
   endedOffer: null,
   ...overrides,
@@ -699,6 +702,7 @@ describe("the objekt a refused offer names", () => {
   const item = (tokenId: number, serial: number | null): ListingFeedItem => ({
     tokenId,
     serial,
+    isReprint: false,
     attributes: attributes("atom02-heejin-101z"),
     collection: null,
   });
@@ -936,6 +940,7 @@ describe("a listing's options", () => {
     option,
     kind: "exact",
     count: 1,
+    version: null,
     slug,
     artist: "artms",
     member: "HeeJin",
@@ -949,6 +954,7 @@ describe("a listing's options", () => {
     option,
     kind: "range",
     count: 1,
+    version: null,
     ranges: [
       {
         artists: [],

@@ -7,7 +7,7 @@ import { MAX_POOL } from "@apollo/trades/caps";
 import { formatSerial } from "@apollo/util";
 import { IconPlus, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { ObjektCardFace } from "../objekt/common";
+import { ObjektCardFace, ObjektReprintTag } from "../objekt/common";
 import { Button } from "../ui/button";
 import { FieldError } from "../ui/field";
 import { OfferPill } from "./selectable-card";
@@ -159,6 +159,7 @@ export function RemovableTile({
             className={cn(blocked !== null && "opacity-60")}
           />
         )}
+        {shown?.isReprint && <ObjektReprintTag className="absolute top-8 left-1.5" />}
         {blocked !== null && <OfferPill tone="refused">{blocked}</OfferPill>}
       </div>
       <Button

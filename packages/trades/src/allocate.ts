@@ -1,33 +1,68 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { MAX_PER_ROW, MAX_TOTAL_WANTED } from "./caps";
 import type { ListingUnits } from "./lifecycle";
 import type { ListingPayment, TradePayment } from "./payment";
 import { matchesRanges, type ObjektAttributes, type RangeFilter } from "./range";
 
 /**
+ * A collection a want row names and the only version it takes of it, null
+ * for either.
+ */
+type WantedCollection = { slug: string; version: ObjektVersion | null };
+
+/**
  * One row of a listing's trade side: a number of copies of one collection,
  * a number of distinct objekts each in any of its ranges, or a number of
- * objekts in any mix of a set of collections.
+ * objekts in any mix of a set of collections. Each takes only the `version`
+ * it names, or either when that's null, which an "any of" row says for each
+ * of its collections.
  */
-export type TradeWant =
-  | { kind: "exact"; slug: string; count: number }
-  | { kind: "range"; ranges: readonly RangeFilter[]; count: number }
-  | { kind: "choice"; slugs: readonly string[]; count: number };
+export type TradeWant = { count: number } & (
+  | ({ kind: "exact" } & WantedCollection)
+  | { kind: "range"; ranges: readonly RangeFilter[]; version: ObjektVersion | null }
+  | { kind: "choice"; options: readonly WantedCollection[] }
+);
 
-export type InventoryObjekt = ObjektAttributes & { tokenId: number };
+/**
+ * The want as rows that each take one version: an "any of" row's collections
+ * as an exact row each, and any other row as it is.
+ */
+export function singleVersionWants(want: TradeWant): Exclude<TradeWant, { kind: "choice" }>[] {
+  return want.kind === "choice"
+    ? want.options.map((option) => ({ kind: "exact", count: want.count, ...option }))
+    : [want];
+}
+
+/**
+ * A copy as a want row judges it: its collection's values, and which
+ * version it is, null while that isn't known.
+ */
+export type WantedCopy = ObjektAttributes & { version: ObjektVersion | null };
+
+export type InventoryObjekt = WantedCopy & { tokenId: number };
 
 /**
  * Whether the objekt can fill the want: the same collection for an exact
- * row, inside one of the ranges, or one of the choice row's collections.
+ * row, inside one of the ranges, or one of the choice row's collections,
+ * in the version the row asks for. A copy whose version isn't known only
+ * fits a row that takes either.
  */
-export function fitsWant(want: TradeWant, objekt: ObjektAttributes) {
+export function fitsWant(want: TradeWant, objekt: WantedCopy) {
+  const names = ({ slug, version }: WantedCollection) =>
+    objekt.slug === slug && takesVersion(version, objekt);
+
   switch (want.kind) {
     case "exact":
-      return objekt.slug === want.slug;
+      return names(want);
     case "range":
-      return matchesRanges(want.ranges, objekt);
+      return matchesRanges(want.ranges, objekt) && takesVersion(want.version, objekt);
     case "choice":
-      return want.slugs.includes(objekt.slug);
+      return want.options.some(names);
   }
+}
+
+function takesVersion(version: ObjektVersion | null, objekt: WantedCopy) {
+  return version === null || objekt.version === version;
 }
 
 /**
@@ -38,8 +73,8 @@ export type WantAllocation = { tokenIds: number[]; missing: number };
 
 /**
  * Pick tokens from the inventory for every want, each token used once.
- * Exact rows go first, since every copy of a collection is interchangeable
- * to the other rows. Ranges and choice rows follow, fewest candidates first,
+ * Exact rows go first, since they can take the fewest collections. Ranges
+ * and choice rows follow, fewest candidates first,
  * each taking candidates in inventory order. When that greedy pass leaves a
  * row short, augmenting paths move tokens between rows to free one up, so
  * the result is short only when no assignment could cover every row.

@@ -1,6 +1,7 @@
+import { hasReprint, type ObjektVersion } from "@apollo/cosmo/reprints";
 import { collections, objekts } from "@apollo/database/indexer/schema";
 import { lockedObjekts, tradeOfferItems } from "@apollo/database/web/schema";
-import type { TradeWant } from "@apollo/trades/allocate";
+import { singleVersionWants, type TradeWant, type WantedCopy } from "@apollo/trades/allocate";
 import type { TokenFlags } from "@apollo/trades/holdings";
 import type { ListingOptionTerms } from "@apollo/trades/listing";
 import type { ObjektAttributes, RangeFilter } from "@apollo/trades/range";
@@ -20,10 +21,15 @@ import {
 } from "drizzle-orm";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { TradeErrorCode } from "../../universal/errors/trades";
-import type { RangeMatchCounts } from "../../universal/trade-listings";
+import {
+  type RangeCounts,
+  rangeCounts,
+  type RangeMatchCounts,
+} from "../../universal/trade-listings";
 import { db, type DbOrTx } from "../db";
 import { indexer } from "../db/indexer";
-import { withRange, withWantMatch } from "../objekts/filters.server";
+import { withRange, withReprintVersion, withWantMatch } from "../objekts/filters.server";
+import { objektVersion, withVersion } from "../objekts/reprints.server";
 
 /**
  * A token as the indexer has it, whoever owns it, or missing when the
@@ -36,9 +42,18 @@ export type TokenState =
       tokenId: number;
       attributes: ObjektAttributes;
       serial: number;
+      /** null until decide-reprints has judged a new mint */
+      version: ObjektVersion | null;
       owner: string;
       transferable: boolean;
     };
+
+/**
+ * A token as a want row judges it (fitsWant()).
+ */
+export function wantedCopy(state: Extract<TokenState, { kind: "found" }>): WantedCopy {
+  return { ...state.attributes, version: state.version };
+}
 
 export type TokenHoldings = TokenFlags & {
   states: ReadonlyMap<number, TokenState>;
@@ -66,6 +81,7 @@ export function toTokenStates(
     id: string;
     owner: string;
     serial: number;
+    version: ObjektVersion | null;
     transferable: boolean;
     attributes: ObjektAttributes;
   }[],
@@ -92,6 +108,7 @@ export async function readIndexerTokens(
       id: objekts.id,
       owner: objekts.owner,
       serial: objekts.serial,
+      version: objektVersion,
       transferable: objekts.transferable,
       attributes: indexedAttributeColumns,
     })
@@ -199,34 +216,38 @@ export async function readSharedTokenFlags(
 
 /**
  * How many collections each range row matches, in the rows' order, using
- * the objekt index's filters, in one pass over the collections: the row's
- * `total`, which counts a collection in several of its ranges once, and
- * each range's own count in `perRange`.
+ * the objekt index's filters: the row's `total`, which counts a collection
+ * in several of its ranges once, and each range's own count in `perRange`,
+ * then the same for only the ones with a Reprint Series version, each in
+ * one pass over the collections.
  */
 export async function countRangeMatches(
   rows: readonly (readonly RangeFilter[])[],
 ): Promise<RangeMatchCounts[]> {
   if (rows.length === 0) return [];
   const conditions = rows.map((ranges) => ranges.map(withRange));
-  const [row] = await indexer
-    .select({
-      counts: sql<number[]>`array[${sql.join(
-        conditions
-          // a single range's own count is its row's total
-          .flatMap((wheres) => (wheres.length > 1 ? [or(...wheres), ...wheres] : wheres))
-          .map((where) => sql`count(*) filter (where ${where})`),
-        sql`, `,
-      )}]::int[]`,
-    })
-    .from(collections);
-  // Bun returns an int[] as an Int32Array, which slices into more of them
-  const counts = Array.from(row?.counts ?? []);
-  let offset = 0;
-  return conditions.map((wheres) => {
-    const total = wheres.length > 1 ? counts[offset++] : counts[offset];
-    const perRange = counts.slice(offset, (offset += wheres.length));
-    if (total === undefined) throw new Error("missing range match counts");
-    return { total, perRange };
+  const counted = conditions
+    // a single range's own count is its row's total
+    .flatMap((wheres) => (wheres.length > 1 ? [or(...wheres), ...wheres] : wheres))
+    .map((where) => sql`count(*) filter (where ${where})`);
+  const counts = sql<number[]>`array[${sql.join(counted, sql`, `)}]::int[]`;
+  const [every] = await indexer.select({ counts }).from(collections);
+  const [reprinted] = await indexer
+    .select({ counts })
+    .from(collections)
+    .where(withReprintVersion());
+
+  let end = 0;
+  return rows.map((ranges) => {
+    const start = end;
+    end += ranges.length > 1 ? ranges.length + 1 : ranges.length;
+    const rowCounts = (read: Iterable<number> = []): RangeCounts => {
+      // Bun returns an int[] as an Int32Array, which slices into more of them
+      const [total, ...own] = Array.from(read).slice(start, end);
+      if (total === undefined) throw new Error("missing range match counts");
+      return { total, perRange: ranges.length > 1 ? own : [total] };
+    };
+    return { ...rowCounts(every?.counts), reprinted: rowCounts(reprinted?.counts) };
   });
 }
 
@@ -234,10 +255,11 @@ export async function countRangeMatches(
  * A posted want with exact and choice rows resolved to their collections'
  * indexer values.
  */
-export type ResolvedWant =
-  | { kind: "exact"; count: number; objekt: ObjektAttributes }
-  | { kind: "range"; count: number; ranges: RangeFilter[] }
-  | { kind: "choice"; count: number; options: ObjektAttributes[] };
+export type ResolvedWant = { count: number } & (
+  | { kind: "exact"; objekt: ObjektAttributes; version: ObjektVersion | null }
+  | { kind: "range"; ranges: RangeFilter[]; version: ObjektVersion | null }
+  | { kind: "choice"; options: (ObjektAttributes & { version: ObjektVersion | null })[] }
+);
 
 /**
  * The collections the wants name: an exact row's, and every one a choice
@@ -251,7 +273,7 @@ function wantSlugs(wants: readonly TradeWant[]) {
       case "range":
         return [];
       case "choice":
-        return want.slugs;
+        return want.options.map((option) => option.slug);
     }
   });
 }
@@ -259,7 +281,8 @@ function wantSlugs(wants: readonly TradeWant[]) {
 /**
  * Resolves exact and choice rows to their collections and checks every
  * range of every range row matches at least one, so a listing can't ask for
- * something nobody could give, nor hide a dead range behind a live one.
+ * something nobody could give, nor hide a dead range behind a live one. Where
+ * only reprints will do, only a collection with a Reprint Series version counts.
  * The first bad row, in posted order, decides the refusal.
  */
 export async function resolveWants(wants: ListingOptionTerms["wants"]): Promise<ResolvedWant[]> {
@@ -274,28 +297,37 @@ export async function resolveWants(wants: ListingOptionTerms["wants"]): Promise<
   const counts = await countRangeMatches(ranges.map((row) => row.ranges));
 
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
-  const rangeCounts = new Map(ranges.map(({ index }, position) => [index, counts[position]]));
-  const known = (slug: string) => {
+  const matchCounts = new Map(ranges.map(({ index }, position) => [index, counts[position]]));
+  const known = (slug: string, version: ObjektVersion | null) => {
     const objekt = bySlug.get(slug);
     if (!objekt) {
       throw new ExpectedError("listing_want_unknown" satisfies TradeErrorCode);
     }
+    if (version === "reprint" && !hasReprint(objekt)) {
+      throw new ExpectedError("listing_want_not_reprinted" satisfies TradeErrorCode);
+    }
     return objekt;
   };
   return wants.map((want, index): ResolvedWant => {
+    const { count } = want;
     switch (want.kind) {
-      case "exact":
-        return { kind: "exact", count: want.count, objekt: known(want.slug) };
-      case "range":
-        if (rangeCounts.get(index)?.perRange.includes(0)) {
+      case "exact": {
+        const { slug, version } = want;
+        return { kind: "exact", count, version, objekt: known(slug, version) };
+      }
+      case "range": {
+        const { version } = want;
+        const matches = matchCounts.get(index);
+        if (matches && rangeCounts(matches, version).perRange.includes(0)) {
           throw new ExpectedError("listing_range_empty" satisfies TradeErrorCode);
         }
-        return { kind: "range", count: want.count, ranges: [...want.ranges] };
+        return { kind: "range", count, version, ranges: [...want.ranges] };
+      }
       case "choice":
         return {
           kind: "choice",
-          count: want.count,
-          options: want.slugs.map(known),
+          count,
+          options: want.options.map(({ slug, version }) => ({ ...known(slug, version), version })),
         };
     }
   });
@@ -399,7 +431,10 @@ function itemRangeConditions(filter: RangeFilter) {
  * collection are interchangeable to every row and no allocation uses more
  * than `n` (the listing's total wanted count), so only the top `n` of each
  * collection by serial (highest first) come back, which bounds the read for
- * big holders without changing what the allocation fills. A caller that has
+ * big holders without changing what the allocation fills. That holds for
+ * the rows asking for one version among copies of that version, so each
+ * version asked for is a read of its own (`version`, null for the rows that
+ * take either), and a copy can come back from two. A caller that has
  * read unusableTokens() for these wants, or for more, passes them as
  * `unusable`.
  */
@@ -412,6 +447,25 @@ export async function readCandidates(
   if (wants.length === 0) return [];
   const { locked, live } = unusable ?? (await unusableTokens(address, wants));
   const excluded = [...locked, ...live].map(String);
+  const reads = [];
+  // one at a time, since each reads the indexer
+  for (const [version, rows] of Map.groupBy(
+    wants.flatMap(singleVersionWants),
+    (want) => want.version,
+  )) {
+    reads.push(await readVersionCandidates(address, rows, version, n, excluded));
+  }
+  return reads.flat();
+}
+
+// readCandidates() for the rows that take one version, or either
+async function readVersionCandidates(
+  address: string,
+  wants: readonly TradeWant[],
+  version: ObjektVersion | null,
+  n: number,
+  excluded: string[],
+) {
   const slugs = wantSlugs(wants);
   const usable = indexer.$with("usable").as(
     indexer
@@ -435,6 +489,7 @@ export async function readCandidates(
           eq(objekts.owner, addr(address)),
           eq(objekts.transferable, true),
           excluded.length ? notInArray(objekts.id, excluded) : undefined,
+          ...withVersion(addr(address), version),
           withWantMatch(
             wants.flatMap((want) => (want.kind === "range" ? want.ranges : [])),
             slugs,
@@ -454,6 +509,7 @@ export async function readCandidates(
     ).map(({ tokenId, serial, collectionId, owned, rank: _, ...attributes }) => ({
       tokenId: Number(tokenId),
       serial,
+      version,
       collectionId,
       owned,
       attributes,

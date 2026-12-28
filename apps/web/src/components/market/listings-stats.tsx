@@ -100,7 +100,7 @@ function FloorTrendChart({ collection, className, chartClassName }: TrendProps) 
 
   function openHistory() {
     queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
-    open(collection.slug, { type: "tab", tab: "pricing" });
+    open(collection.slug, { target: { type: "tab", tab: "pricing" } });
   }
 
   return (

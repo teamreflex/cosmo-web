@@ -88,6 +88,8 @@ type Response = {
   comoAmount: number;
   // true once the collection can no longer be obtained
   unobtainable: boolean;
+  // true when the collection has a Reprint Series version
+  hasReprint: boolean;
   images: {
     // full size, then 1200, 600 and 300 pixels wide
     front: { original: string; grid: string; thumbnail: string; xs: string };
@@ -129,6 +131,7 @@ type Response = {
 
 - `images` URLs point at Apollo's CDN once an image is mirrored, and at COSMO's until then.
 - `copies.total` is every copy minted, `inSpin` the ones the spin account holds, and `transferable` the transferable ones outside it.
+- `hasReprint` says the collection was reprinted, not that anyone holds a reprint; `variant` in [`GET /user/objekts`](#get-userobjekts) marks the copies.
 - `lastTransferAt` is the latest transfer of any copy, mints and spins included. It is cached for 15 minutes, so it can miss a transfer newer than that.
 - `data` is absent when Apollo has no description or event for the collection.
 - `priceStats` comes from Apollo's marketplace listings and is recomputed every four hours. It is `null` when nobody lists the collection.
@@ -320,6 +323,8 @@ type UserObjekt = {
   tokenId: string;
   serial: number;
   transferable: boolean;
+  // "REPRINT" for a Reprint Series copy, null for one not known to be
+  variant: "REPRINT" | null;
 };
 
 type Response = {
@@ -331,6 +336,7 @@ type Response = {
 - A Unit collection matches `member` for each member it names, so `member=Xinyu` includes objekts whose own `member` is the pairing label `S7 X S15`. The label itself matches too.
 - The list is ordered by member, season, collection number and serial.
 - `frontImage` points at Apollo's CDN once the image is mirrored, and at COSMO's until then.
+- `variant` is worked out from how the objekt was obtained, a few minutes after its mint. Until then a reprint reads `null`, as an original does.
 - It is not paged, so a very large account returns tens of megabytes.
 
 ### `GET /user/compare`

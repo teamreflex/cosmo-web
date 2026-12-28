@@ -5,6 +5,7 @@ import {
   type ListingFeedWant,
   type ListingPick,
   optionParts,
+  pickedCopy,
   toggleOffered,
 } from "@/lib/universal/trade-listings";
 import { fitsWant, scaleWants, type TradeWant } from "@apollo/trades/allocate";
@@ -112,7 +113,7 @@ export function useListingPicks(
       validateAssignment(
         scaled,
         picked.map((picks) => picks.map((pick) => pick.tokenId)),
-        new Map(picked.flat().map((pick) => [pick.tokenId, pick.attributes])),
+        new Map(picked.flat().map((pick) => [pick.tokenId, pickedCopy(pick)])),
       ),
     giveTotal,
     pickedCount: offered.length + picked.reduce((total, picks) => total + picks.length, 0),
@@ -174,7 +175,7 @@ export function useListingPicks(
           const want = wants[row];
           return want !== undefined &&
             picks.length < want.count * current.units &&
-            fitsWant(want, pick.attributes)
+            fitsWant(want, pickedCopy(pick))
             ? [...picks, pick]
             : picks;
         }),

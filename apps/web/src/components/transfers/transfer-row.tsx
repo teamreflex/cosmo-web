@@ -29,6 +29,7 @@ import { format } from "date-fns";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { CardFan, FanCard } from "../objekt/card-fan";
+import { ObjektReprintTag } from "../objekt/common";
 import { SPECIAL_RIBBON_LINEAR } from "../objekt/variant-gradients";
 import UserAvatar from "../profile/user-avatar";
 import { Badge } from "../ui/badge";
@@ -190,20 +191,29 @@ function collectionName(objekt: TransferObjekt) {
   return objekt.collection?.collectionId ?? m.transfer_unknown();
 }
 
-function serialLabel(objekt: TransferObjekt) {
-  return objekt.serial === null ? null : formatSerial(objekt.serial);
+/**
+ * A copy's serial, and a tag when it's a reprint.
+ */
+function Serial({ objekt }: { objekt: TransferObjekt }) {
+  if (objekt.serial === null) return null;
+
+  return (
+    <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+      {formatSerial(objekt.serial)}
+      {objekt.isReprint && <ObjektReprintTag className="w-5 shrink-0" />}
+    </span>
+  );
 }
 
 /**
  * One side of a row: a card, or the market's fan of up to three with a count
- * of the rest, beside its name and serial. A Special or Premier spin reward gets a
- * ring in its class's colors.
+ * of the rest, beside its name and serial. A fan is tagged as reprints only when all of its
+ * objekts are. A Special or Premier spin reward gets a ring in its class's colors.
  */
 function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?: boolean }) {
   const [first] = objekts;
   if (!first) return null;
   const multi = objekts.length > 1;
-  const serial = serialLabel(first);
 
   return (
     <>
@@ -241,8 +251,13 @@ function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?:
         </span>
       )}
       <span className="ml-0.5 flex min-w-0 flex-col gap-0.5">
-        <span className="truncate font-medium max-sm:whitespace-normal">
-          {multi ? m.transfer_objekt_count({ count: objekts.length }) : collectionName(first)}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-medium max-sm:whitespace-normal">
+            {multi ? m.transfer_objekt_count({ count: objekts.length }) : collectionName(first)}
+          </span>
+          {multi && objekts.every((objekt) => objekt.isReprint) && (
+            <ObjektReprintTag className="w-5 shrink-0" />
+          )}
         </span>
         {multi ? (
           <span className="truncate text-xs text-muted-foreground max-sm:hidden">
@@ -251,7 +266,7 @@ function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?:
               .join(" · ")}
           </span>
         ) : (
-          serial && <span className="font-mono text-xs text-muted-foreground">{serial}</span>
+          <Serial objekt={first} />
         )}
       </span>
     </>
@@ -618,14 +633,13 @@ function Details({ transfers }: { transfers: DetailTransfer[] }) {
  * name, since they have no outcome column.
  */
 function DetailCard({ objekt, label }: { objekt: TransferObjekt; label: ReactNode }) {
-  const serial = serialLabel(objekt);
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Thumbnail objekt={objekt} size="sm" />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-baseline gap-2.5">
           <span className="truncate text-xs font-medium">{collectionName(objekt)}</span>
-          {serial && <span className="font-mono text-xs text-muted-foreground">{serial}</span>}
+          <Serial objekt={objekt} />
         </span>
         <span className="lg:hidden">{label}</span>
       </span>

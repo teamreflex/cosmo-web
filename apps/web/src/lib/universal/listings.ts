@@ -10,6 +10,7 @@ export type CollectionListing = {
   entryId: string;
   tokenId: string;
   serial: number | null;
+  isReprint: boolean;
   price: number;
   currency: string;
   priceUsd: number | null;

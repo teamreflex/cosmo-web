@@ -1,6 +1,6 @@
 # @apollo/trades
 
-The trade system's pure rules, shared by `apps/web` and `apps/schedules`: no database, Redis or network access, so the rules production can reach are unit-tested here. How the system fits together is in [docs/trades/overview.md](../../docs/trades/overview.md).
+The trade system's pure rules, shared by `apps/web`, `apps/schedules`, `apps/chat` and `packages/mail`: no database, Redis or network access, so the rules production can reach are unit-tested here. How the system fits together is in [docs/trades/overview.md](../../docs/trades/overview.md).
 
 ## Modules
 

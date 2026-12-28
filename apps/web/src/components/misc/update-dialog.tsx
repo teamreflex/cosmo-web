@@ -104,6 +104,10 @@ function UpdateList() {
 
 const updates = [
   {
+    date: "2026-12-28",
+    changes: ["Added early support for reprint series objekts."],
+  },
+  {
     date: "2026-12-22",
     changes: [
       "All trade offers can now be countered, not just offers made from have/want list matching",
@@ -118,39 +122,6 @@ const updates = [
       "Profiles now have a search box similar to the collection search, supporting unit names (OEC), S/id numbers (S1, id1) and shortened collections like 'aa101'",
       "The 'any of' trade type selection cap has been increased from 10 to 30",
       "New embed images for: each event, each gravity, profile progress, market listings, objekt links, and for the home, events, gravity, market and stats pages",
-    ],
-  },
-  {
-    date: "2026-12-09",
-    changes: [
-      "Platform has been migrated over to the new network",
-      "Payment trades now support PayPal G&S",
-      "Unit class objekts are now supported by member filters",
-    ],
-  },
-  {
-    date: "2026-12-03",
-    changes: [
-      "Multiple COSMO accounts are now supported, with a maximum of 5 and one set as primary",
-      "Trade listings can be created from any of your linked accounts",
-      "Objekt purchases are now collapsed into one transfer row like trades are",
-    ],
-  },
-  {
-    date: "2026-11-29",
-    changes: [
-      "Trades can now be resolved when one side sends the wrong serial",
-      "Trades can also be canceled without a staff member if both sides agree",
-    ],
-  },
-  {
-    date: "2026-11-28",
-    changes: [
-      "Market page has been redesigned with better mobile support",
-      "My Trades now shows your listings",
-      "Feedback is now viewable on profiles",
-      "Profile images can now be set from your collection",
-      "Objekt backs have a recreated stand-in for those missing the real images",
     ],
   },
 ];

@@ -1,24 +1,22 @@
-import { Fragment, type PropsWithChildren } from "react";
+import { Fragment } from "react";
 import ReactPlayer from "react-player";
 
-type Props = PropsWithChildren<{
-  imageSrc: string;
+type Props = {
   videoSrc: string;
-  alt: string;
-  muted?: boolean;
-}>;
+  muted: boolean;
+};
 
 /**
  * Motion class and some audio objekts have videos.
  */
-export default function ObjektVideo({ muted = true, ...props }: Props) {
+export default function ObjektVideo({ videoSrc, muted }: Props) {
   return (
     <Fragment>
       <div className="absolute inset-0 h-full w-full animate-pulse rounded-photocard bg-secondary" />
       <ReactPlayer
         className="absolute overflow-hidden rounded-photocard"
         style={{ width: "100%", height: "auto", aspectRatio: "5.5 / 8.5" }}
-        src={props.videoSrc}
+        src={videoSrc}
         preload="auto"
         playsInline={true}
         loop={true}
@@ -27,7 +25,6 @@ export default function ObjektVideo({ muted = true, ...props }: Props) {
         autoPlay={true}
         controls={false}
       />
-      {props.children}
     </Fragment>
   );
 }

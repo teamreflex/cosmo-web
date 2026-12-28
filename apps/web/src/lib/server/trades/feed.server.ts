@@ -47,6 +47,7 @@ import {
 } from "../../universal/trade-listings";
 import type { MyTradeSide } from "../../universal/trades";
 import { indexer } from "../db/indexer";
+import { objektVersion } from "../objekts/reprints.server";
 import { type TokenState, toTokenStates } from "./holdings.server";
 
 const qb = new QueryBuilder();
@@ -432,6 +433,7 @@ export async function readIndexed(slugs: string[], tokenIds: number[]) {
             serial: objekts.serial,
             transferable: objekts.transferable,
           },
+          version: objektVersion,
         })
         .from(collections)
         .leftJoin(
@@ -446,12 +448,13 @@ export async function readIndexed(slugs: string[], tokenIds: number[]) {
     ),
     states: toTokenStates(
       tokenIds,
-      rows.flatMap(({ collection, objekt }) =>
+      rows.flatMap(({ collection, objekt, version }) =>
         objekt === null
           ? []
           : [
               {
                 ...objekt,
+                version,
                 attributes: {
                   slug: collection.slug,
                   artist: collection.artist,
@@ -481,6 +484,7 @@ export function feedItem(
   return {
     ...item,
     serial: state?.kind === "found" ? state.serial : null,
+    isReprint: state?.kind === "found" && state.version === "reprint",
     collection: indexed.collections.get(item.attributes.slug) ?? null,
   };
 }

@@ -39,6 +39,7 @@ Scheduled tasks and the workers for the web app's job queues, in one Effect proc
 | `send-notification-emails`    | Every minute                    | Emails users about trade and offer notifications they haven't read                          |
 | `sync-market-stats`           | Every minute                    | Copies each listed collection's floor and listing count for `/market`                       |
 | `sync-processor-head`         | Every minute                    | Stores the timestamp of the newest indexed block for the web app's system status            |
+| `decide-reprints`             | Every minute                    | Works out which newly minted objekts are Reprint Series                                     |
 | `apply-serial-confirmations`  | Every 5 minutes                 | Re-estimates collections whose staff-confirmed serials don't match yet                      |
 | `sync-typesense`              | Every 5 minutes                 | Copies new collections and `unobtainable` flips into Typesense for objekt search            |
 | `sync-gravities`              | Every 30 minutes                | Stores new gravities and their poll candidates from COSMO                                   |

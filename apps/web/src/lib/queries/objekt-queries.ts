@@ -168,26 +168,26 @@ export function userCollectionBlockchainQuery(
 /**
  * User collection held to a listing's want row, for its picker. Keyed under
  * "collection" beside the profile's pages without sharing them. It sends no
- * artists, since the row's match already holds the results to its own.
+ * artists, since the row's matches already hold the results to its own.
  */
 export function rangeFilterObjektsQuery(
   address: string,
   searchParams: z.infer<typeof userCollectionFrontendSchema>,
-  match: WantMatch,
+  matches: WantMatch[],
 ) {
   return collectionPagesQuery(
     "range-filter",
     address,
     searchParams,
     [],
-    (signal, data) => $fetchRangeFilterObjekts({ signal, data: { ...data, ...match } }),
-    match,
+    (signal, data) => $fetchRangeFilterObjekts({ signal, data: { ...data, matches } }),
+    matches,
   );
 }
 
 /**
  * The infinite query every paged user collection source shares, so each
- * returns the same options type. `match` joins the key when there is one.
+ * returns the same options type. `matches` joins the key when there are any.
  */
 function collectionPagesQuery(
   source: "blockchain" | "range-filter",
@@ -202,7 +202,7 @@ function collectionPagesQuery(
       artists: string[];
     },
   ) => ReturnType<typeof $fetchObjektsBlockchain>,
-  match?: WantMatch,
+  matches?: WantMatch[],
 ) {
   return infiniteQueryOptions({
     queryKey: [
@@ -213,7 +213,7 @@ function collectionPagesQuery(
         ...normalizeFilters(searchParams),
         search: searchParams.search || null,
         artists: selectedArtists,
-        ...match,
+        matches,
       },
     ],
     queryFn: ({ signal, pageParam }) =>

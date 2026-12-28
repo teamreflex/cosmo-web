@@ -18,16 +18,14 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 - `bunfig.toml` `[install]`:
   - `linker = "isolated"`: a workspace can only import packages its own `package.json` declares.
   - `minimumReleaseAge` is one day, so a version published less than a day ago won't install (`@types/bun` and `bun-types` are exempt).
-  - The Socket scanner checks every install.
 
 | Task                             | Runs first or alongside                                                                                           |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `typecheck`, `test`              | `^typecheck`. Neither runs `i18n`; web's own typecheck needs `turbo i18n` first ([frontend.md](frontend.md#i18n)) |
 | `lint`, `format`                 | `^lint`, `^format`                                                                                                |
 | `dev` in web, chat and schedules | `with: ["//#services"]`, so each also starts the Docker services                                                  |
-| `start` in web                   | `with: ["//#services"]`                                                                                           |
+| `start`, `preview` in web        | `with: ["//#services"]`                                                                                           |
 | `dev`, `preview` in web          | also `@apollo/mail#dev`, the react-email preview server on port 3003                                              |
-| `db:seed`, `db:seed:staff`       | `//#services`                                                                                                     |
 
 - Run an Effect app either on the host (`turbo dev --filter <app>`) or in Docker through its `DEV_*` flag, never both, because two copies would run the same tasks and consumers.
 
@@ -45,14 +43,14 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 | `floci`             | 9000      | always                           | stands in for R2 and SES; bucket `apollo`, public at `localhost:9000/apollo`, CORS open               |
 | `mailpit`           | 8025      | always                           | browser inbox for every email floci captures                                                          |
 | `browserless`       | 5000      | always                           | Chromium over CDP for the share-data reCAPTCHA (`CDP_ENDPOINT`)                                       |
-| `typesense`         | 8108      | `DEV_TYPESENSE`, `DEV_SCHEDULES` | CORS allows only `http://localhost:3000`; the `schedules` service depends on it                       |
+| `typesense`         | 8108      | `DEV_TYPESENSE`, `DEV_SCHEDULES` | CORS allows only `http://<VITE_BASE_URL>`; the `schedules` service depends on it                      |
 | `erpc`              | 8545      | `DEV_PROCESSOR`, `DEV_SCHEDULES` | `apps/erpc`; Base mainnet at `localhost:8545/main/evm/8453`; `processor` and `schedules` depend on it |
 | `processor`         | none      | `DEV_PROCESSOR`                  | `apps/indexer`; applies the indexer migrations on boot, connects to Postgres directly                 |
 | `schedules`         | none      | `DEV_SCHEDULES`                  | `apps/schedules`                                                                                      |
 | `chat`              | 3001      | `DEV_CHAT`                       | `apps/chat`; reaches the host's JWKS through `host.docker.internal`                                   |
 
 - The web app always runs on the host.
-- No service has a restart policy, so containers run only while `//#services` does. Docker's `on-failure` would start any container that last exited non-zero whenever the daemon starts, even one `docker compose` stopped, and browserless, floci, processor, schedules and chat all exit non-zero when stopped. A crashed container, such as the processor after it throws, stays down until you restart `turbo dev`.
+- No service has a restart policy, because Docker's `on-failure` would start any container that last exited non-zero whenever the daemon starts, even one `docker compose` stopped. A crashed container stays down until you restart `turbo dev`.
 - Containers get their database, Redis, R2 and RPC URLs from `docker-compose.yml`, not from `.env`.
 - Never run a session `SET` through pgbouncer, because in transaction mode it stays on the shared server connection and every later client inherits it. For read-only checks, connect to Postgres directly with `PGOPTIONS='-c default_transaction_read_only=on'`, or wrap the queries in `BEGIN READ ONLY; … ROLLBACK;`.
 - `docker/floci/ready.sh` runs on every floci boot: it creates the bucket and verifies `MAIL_SES_FROM` in `MAIL_SES_REGION`, because SES refuses mail from unverified senders and identities are per region.
@@ -67,40 +65,47 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 | ----------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/web` server                         | `apps/web/src/lib/env/server.ts`, at import | an empty string counts as unset; every required variable must be non-empty                                                       |
 | `apps/web` browser                        | `apps/web/src/lib/env/client.ts`            | `VITE_*` only, inlined by Vite at build time: restart dev or rebuild after a change                                              |
-| `apps/chat`                               | `Config` in each service's `make`           | rules in [`apps/chat/CLAUDE.md`](../apps/chat/CLAUDE.md#running-locally)                                                         |
+| `apps/chat`                               | `Config` in each service's `make`           | rules in [`apps/chat/README.md`](../apps/chat/README.md#running-locally)                                                         |
 | `apps/schedules`                          | `Config` in each service's `make`           | the list, and which are optional, is in [`apps/schedules/README.md`](../apps/schedules/README.md#environment)                    |
 | `apps/indexer`                            | `apps/indexer/src/env.ts`                   | `DB_URL`, `DB_NAME`, `DB_READ_USER`, `DB_READ_PASS`, `RPC_*`, `ENABLE_OBJEKTS`, `ENABLE_GRAVITY`, `COSMO_PARALLEL_COUNT`, `R2_*` |
 | `image:mirror`, serial-estimation scripts | zod at the top of each script               | `INDEXER_DATABASE_URL`, plus `R2_*` for the mirror                                                                               |
 
 - `BETTER_AUTH_SECRET` must be 64 hex characters, because it is also the AES-256-GCM key for OAuth tokens at rest (`encryptToken()` in `auth.server.ts`). Changing it makes stored OAuth tokens unreadable.
-- `DATABASE_URL` goes through pgbouncer; `DATABASE_URL_UNPOOLED` is the direct connection drizzle-kit and the migrator need.
-- `COSMO_KEY` is only the fallback: the live COSMO encryption key is the `cosmo-key` Redis key (see below).
-- `VITE_CHAT_URL` unset turns chat off in the web app.
-- `VITE_UMAMI_SCRIPT_INTEGRITY` is the SRI hash of the script at `VITE_UMAMI_SCRIPT_URL`. Each umami release ships a different script, so recompute the hash and rebuild web whenever umami is upgraded. If the hash is stale, browsers refuse to run the script and analytics stop with no visible error. Get the new value with `curl -s <script url> | openssl dgst -sha384 -binary | openssl base64 -A` and prefix it with `sha384-`.
+- `VITE_UMAMI_SCRIPT_INTEGRITY` is the SRI hash of the script at `VITE_UMAMI_SCRIPT_URL`. Recompute it and rebuild web whenever umami is upgraded, because browsers refuse a script with a stale hash and analytics stop with no visible error: `curl -s <script url> | openssl dgst -sha384 -binary | openssl base64 -A`, prefixed with `sha384-`.
 - `.env.example` names the processor's variables `INDEXER_*` (`INDEXER_RPC_RATE_LIMIT`, `INDEXER_ENABLE_OBJEKTS`, …) and eRPC's provider keys `ERPC_*`, and Compose passes each to its container without the prefix.
+
+### Opening the app from another device
+
+The address is part of the build, so to open the app from a phone or a second computer, set these in `.env` to a hostname every device resolves, then rebuild web and restart the services.
+
+| Variable                                           | Value for a host named `<host>` |
+| -------------------------------------------------- | ------------------------------- |
+| `VITE_BASE_URL`                                    | `<host>:3000`                   |
+| `VITE_TYPESENSE_URL`                               | `http://<host>:8108`            |
+| `VITE_CDN_URL`                                     | `http://<host>:9000/apollo`     |
+| `R2_ENDPOINT`, for the browser's presigned uploads | `http://<host>:9000`            |
+| `VITE_CHAT_URL`, `AUTH_AUDIENCE`                   | `ws://<host>:3001`              |
+| `AUTH_ISSUER`, `ALLOWED_ORIGINS`                   | `http://<host>:3000`            |
+
+- Everything else keeps `localhost`, because only processes on the same machine read it.
+- Discord and Twitter sign-in need `http://<host>:3000/api/auth/callback/<provider>` registered as a redirect URI with each provider.
 
 ## Lint
 
 - `lint` runs `bun lint --type-aware --type-check --report-unused-disable-directives-severity=error`, so type errors and stale suppressions also fail lint. `lint:fix` is `bun run lint --fix`.
-- `bun lint` reads each workspace's `oxlint.config.ts` and applies oxlint's rules, messages and `oxlint-disable` comments. Its type-aware rules and `--type-check` use the checker behind `bun check`, so lint and typecheck report the same type errors.
+- `bun lint` reads each workspace's `oxlint.config.ts` and applies oxlint's rules, messages and `oxlint-disable` comments.
 - `bun lint` in a directory whose `package.json` has a `lint` script runs that script. Lint one file from anywhere with `bun lint --no-script --type-aware <file>`, which finds the file's workspace config.
 - The `oxlint` and `tsrs` dev dependencies serve the editor only, because `bun lint` has no language server: Zed and VS Code show lint through oxlint's, with `tsrs` as its type-aware backend. `oxlint` also types `defineConfig()` in the configs. When the editor and `bun lint` disagree on a rule, `bun lint` is the reference.
 - Unused-suppression reporting is a CLI flag in each workspace's `lint` script, because `options.reportUnusedDisableDirectives` is only read from the config the linter loads directly, and the editing hook loads every workspace config as nested.
 - Every workspace's `oxlint.config.ts` `extends` the base in `packages/lint/oxlint.config.ts`, which makes the `correctness` category errors: a warning never fails lint.
 - `extends` **replaces** the `plugins` array, so a workspace that sets `plugins` repeats the full set. `apps/web` lists the base's plugins plus `react`; trimming it to `["react"]` silently drops the rest.
 - `jsPlugins` and `rules` merge with the base, so the `anti-slop` rules still apply in workspaces that add their own JS plugins.
-- Effect workspaces add `@effect/eslint-plugin` with `@effect/dprint` off. `apps/web` adds the drizzle and TanStack plugins.
-- `no-console` allows only `console.warn` and `console.error`. `apps/web` turns it off for `main.ts`, `instrument.ts` and `scripts/**`.
 - Suppress one line with `// oxlint-disable-next-line <rule> -- <reason>`, always naming the rule and the reason. A CLI script that logs may disable `no-console` for the whole file the same way.
-- The `anti-slop` rules, what each wants instead, the `SAFETY:` comment rule and how to exempt a directory are in [`packages/lint/README.md`](../packages/lint/README.md).
+- The `anti-slop` plugin, its `SAFETY:` comment rule and how to exempt a directory are in [`packages/lint/README.md`](../packages/lint/README.md).
 
 ## Format
 
-- `bun fmt` formats TypeScript, CSS, JSON, YAML and Markdown, configured by `[fmt]` in the root `bunfig.toml`:
-  - print width 100, trailing commas
-  - imports sorted in three groups: builtin and external, then `@/**` and `@apollo/**`, then relative
-  - Tailwind classes sorted in `apps/web/**`, including inside `cn()` calls
-  - `ignorePatterns` skips `routeTree.gen.ts`, `apps/web/drizzle/` and the serial-estimation fixtures
+- `bun fmt` formats TypeScript, CSS, JSON, YAML and Markdown, configured by `[fmt]` in the root `bunfig.toml`. In `apps/web` it also sorts Tailwind classes, including inside `cn()` calls.
 - Markdown tables get realigned, so keep ASCII diagrams inside code fences.
 - Zed formats on save through `bun fmt --stdin-filepath`. VS Code has no format-on-save, only the `source.fixAll.oxc` action.
 
@@ -108,8 +113,7 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 
 - `.githooks/pre-commit` runs `bun lint --no-script --staged --type-aware --fix`, then `bun fmt --staged`; each restages the files it changes. `bun install` points `core.hooksPath` at `.githooks` through the root `prepare` script.
 - The hook blocks a commit when a staged file has a lint error `--fix` can't repair or a syntax error, or needs a fix or formatting but also has unstaged changes. Stage the rest, or `git stash --keep-index`.
-- The `PostToolUse` hook in `.claude/settings.json` formats and lint-fixes every `.ts` or `.tsx` file an agent edits, and returns the lint errors that remain.
-- That hook passes `--no-error-on-unmatched-pattern`, because `bun lint` otherwise exits 1 on a file the lint config ignores, such as a rule under `packages/lint/anti-slop/`.
+- The `PostToolUse` hook in `.claude/settings.json` passes `--no-error-on-unmatched-pattern`, because `bun lint` otherwise exits 1 on a file the lint config ignores, such as a rule under `packages/lint/anti-slop/`.
 - Neither hook passes `--type-check` or the unused-suppression flag, so type errors and stale suppressions fail `turbo lint`, not a commit or an edit.
 
 ## TypeScript
@@ -117,7 +121,6 @@ How the monorepo is wired, run locally, linted, formatted and type-checked, plus
 - Every workspace's `typecheck` is `bun check`, which reports exactly what `tsc` reports for the TypeScript 7 built into the installed Bun (`bun -p process.versions.typescript`).
 - Don't add tooling that calls `ts.createProgram()` or `emit()`: the root export of `typescript` holds only the version, and the compiler API is in `typescript/sync` and `typescript/async`.
 - `tsc` itself runs in two places: the editor (`js/ts.tsdk.path`) and `apps/indexer`'s `build` (`tsc -p tsconfig.build.json`), which TypeORM needs for its decorator metadata.
-- Every workspace extends `@apollo/typescript/tsconfig.bun.json`, which turns on `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride` and the unused-locals checks.
 
 Keep these versions in step when bumping Bun, TypeScript or turbo:
 
@@ -129,7 +132,7 @@ Keep these versions in step when bumping Bun, TypeScript or turbo:
 
 ## Effect conventions
 
-`apps/schedules` and `apps/chat` are Effect programs. The web app uses Effect only through the `ManagedRuntime` in `apps/web/src/lib/server/runtime.server.ts`, for the rate limiter and the job queue.
+`apps/schedules` and `apps/chat` are Effect programs. The web server runs Effect through the `ManagedRuntime` in `apps/web/src/lib/server/runtime.server.ts`, for the rate limiter and the job queue, and the browser runs it for the chat client (`apps/web/src/lib/client/chat.ts`).
 
 - A service is a `Context.Service` class with a `make` effect and a `static readonly layer = Layer.effect(this, this.make)`, taking its dependencies through `Layer.provide`. An app composes its layers with `Layer.mergeAll`.
 - Read config inside `make` with `Config.*` (`Config.Redacted` for secrets), so a missing variable fails at boot.
@@ -150,53 +153,35 @@ Keys and channels that more than one app touches, or that have a rule attached:
 | `trade-events`                         | pub/sub                    | web and schedules, after their transaction commits        | chat                          | `TRADE_EVENTS_CHANNEL`, `tradeUpdateMessage()` in `@apollo/trades`                                                                                              |
 | `user-events`                          | pub/sub                    | web (`publishUserEvent()`)                                | chat                          | the `UserEvent` union in `@apollo/auth/events`                                                                                                                  |
 | `trade-notifications`                  | job queue                  | web offers                                                | schedules takes               | `@apollo/queue`; only schedules runs the cleanup layer                                                                                                          |
-| `pins:v4:<md5>`                        | cache, 1 day               | web `$fetchPins`                                          | web; schedules' drain deletes | always build it with `pinCacheKey()` (`@apollo/util-server`)                                                                                                    |
+| `pins:v5:<md5>`                        | cache, 1 day               | web `$fetchPins`                                          | web; schedules' drain deletes | always build it with `pinCacheKey()` (`@apollo/util-server`)                                                                                                    |
 | `cosmo-key`                            | value, no TTL              | staff, from the admin page                                | web, schedules                | falls back to `COSMO_KEY`; never cache it in a module, because staff rotate it                                                                                  |
 | `objekt-stats`                         | cache, 2 hours             | web                                                       | web                           | schedules' `clear-objekt-stats` deletes it hourly; each app writes the key out itself (web in `apps/web/src/lib/functions/stats.ts`), so rename both or neither |
 | `processor-head`                       | value, 5 min               | schedules' `sync-processor-head`, every minute            | web system status             | the newest indexed block's ISO timestamp; `processorHeadKey` (`@apollo/util-server`); the web status read goes unavailable 5 min after the task stops           |
-| `cosmo:verify:<userId>`                | value, 5 min               | web                                                       | web                           | the pending COSMO link verification code                                                                                                                        |
 | `notification-email-cooldown:<userId>` | value, 10 min              | schedules' `send-notification-emails`, after a sent email | schedules                     | while it exists the user's rows stay unclaimed ([cooldown](trades/notification-emails.md#cooldown))                                                             |
-| `notice`                               | value, no TTL              | staff                                                     | web                           | the navbar notice                                                                                                                                               |
 | rate-limit buckets                     | Effect `RateLimiter` store | web, chat                                                 | web, chat                     | see [Rate limits](#rate-limits)                                                                                                                                 |
 
 - Every other key is web-only: `spotify:access_token` (`apps/web/src/lib/server/events/spotify.server.ts`), and read-through caches made by `remember()` in `apps/web/src/lib/server/cache.server.ts`, which `rg "remember\("` lists.
 - `remember()` lowercases its key and `clearTag()` doesn't, so a key you clear must already be lowercase.
-- When a cached value's type changes, bump the version in its key (`pins:v4`, `grid-catalog:v3`) or pass `remember()` a schema, so old entries are treated as misses.
-- A `remember()` callback returns `uncached(value)` to hand back a result without writing it. The pin cache does so for a username or address with no account, and the profile card for an address with no account and no objekts, because anonymous callers could otherwise fill Redis with one key per made-up input. An empty result for something real, such as an account with no pins, is still cached.
+- When a cached value's type changes, bump the version in its key (`pins:v5`, `grid-catalog:v3`) or pass `remember()` a schema, so old entries are treated as misses.
+- A `remember()` callback returns `uncached(value)` to hand back a result without writing it. Do so when the input names nothing real, such as an unknown username, because anonymous callers could otherwise fill Redis with one key per made-up input.
 - Every client passes `maxRetries: 100`, which lasts an outage of about three minutes, where Bun's default of 20 lasts about 30 seconds. Past its retries a client rejects every command until the app restarts, even once Redis is back.
-- While Redis is away, commands wait in the client's queue and run once it is back, so whatever awaits one waits too: a `remember()` read, a rate limit, a publish. A wait is not a miss, because every page load would then fetch the artist list from COSMO and rerun the queries the caches spare the databases.
+- While Redis is away, commands wait in the client's queue and run once it is back, so whatever awaits one waits too. A wait is not a cache miss, because every page load would then rerun the queries the caches spare the databases.
 
 ## Rate limits
 
-Web limits are fixed windows consumed through `consumeRateLimit()` in `apps/web/src/lib/server/rate-limit.server.ts`, which throws `ExpectedError("rate_limited")` once a window is spent. Better Auth routes consume theirs in `hooks.before` ([`auth.md`](auth.md#email-addresses)). Chat's limits are in [`apps/chat/CLAUDE.md`](../apps/chat/CLAUDE.md#rate-limits).
+Web limits are fixed windows consumed through `consumeRateLimit()` in `apps/web/src/lib/server/rate-limit.server.ts`, which throws `ExpectedError("rate_limited")` once a window is spent. `rg "consumeRateLimit|consumeAuthRateLimit" apps/web/src` lists every budget; these carry a rule:
 
-| Key                                 | Limit       | Consumed by                                                                                                                       |
-| ----------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `listing-post:<user>`               | 10 / 10 min | `$postListing`                                                                                                                    |
-| `listing-edit:<user>`               | 20 / 10 min | `$editListing`                                                                                                                    |
-| `listing-claim:<user>`              | 10 / 10 min | `$claimListing` and `$counterListingOffer` together, a counter spending it whichever party sends it                               |
-| `trade-cancel:<user>`               | 10 / 10 min | `$cancelTrade`                                                                                                                    |
-| `trade-cancel-request:<user>`       | 10 / 10 min | `$requestCancel`, `$withdrawCancel`, `$declineCancel` and `$agreeCancel` together, so asking and taking back can't flood the bell |
-| `trade-dispute:<user>`              | 5 / 10 min  | `$openDispute`                                                                                                                    |
-| `trade-mark-paid:<user>`            | 10 / 10 min | `$markPaid`                                                                                                                       |
-| `trade-confirm-payment:<user>`      | 10 / 10 min | `$confirmPayment`                                                                                                                 |
-| `trade-accept-substitute:<user>`    | 10 / 10 min | `$acceptSubstitute`                                                                                                               |
-| `feedback:<user>`                   | 10 / 10 min | `$leaveFeedback`                                                                                                                  |
-| `feedback-remove:<staff>`           | 30 / 10 min | `$removeFeedback` (staff)                                                                                                         |
-| `report:<user>`                     | 5 / 10 min  | `$createReport`, and chat's `Report`: one shared budget                                                                           |
-| `avatar:<user>`                     | 5 / 10 min  | `$setProfileImage`, because each call crops and uploads an image                                                                  |
-| `account-deletion:<user>`           | 3 / 1 hour  | `$requestAccountDeletion`                                                                                                         |
-| `cosmo-link-code:<user>`            | 10 / 1 hour | `$generateVerificationCode`                                                                                                       |
-| `cosmo-link-target:<cosmo user id>` | 30 / 1 hour | `$generateVerificationCode`, for every caller it would not refuse anyway                                                          |
-| `cosmo-link-verify:<user>`          | 10 / 10 min | `$verifyCosmoBio`, because each call can spend a COSMO request                                                                    |
-| `cosmo-unlink:<user>`               | 10 / 1 hour | `$unlinkCosmo`                                                                                                                    |
-| `cosmo-primary:<user>`              | 10 / 10 min | `$setPrimaryCosmo`                                                                                                                |
-| `change-email:<user>`               | 5 / 1 hour  | `POST /api/auth/change-email`, signed in                                                                                          |
-| `verification-email:<user>`         | 5 / 1 hour  | `POST /api/auth/send-verification-email`, signed in                                                                               |
-| `verification-recipient:<email>`    | 10 / 1 hour | every verification mail to that address; a spent budget skips the send silently ([`auth.md`](auth.md#email-addresses))            |
-| `user-search:<ip>`                  | 15 / 1 min  | `$searchUsers`                                                                                                                    |
-| `qr-recaptcha:<user>`               | 5 / 1 min   | `$fetchQrTicket`, because each call drives a browserless session                                                                  |
-| `qr-ticket:<user>`                  | 60 / 1 min  | `$queryQrTicket`                                                                                                                  |
+| Key                                                | Rule                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `listing-claim:<user>`                             | `$claimListing` and `$counterListingOffer` share it, whichever party counters                                                  |
+| `trade-cancel-request:<user>`                      | asking to cancel, taking it back and both answers share it, so they can't flood the bell                                       |
+| `report:<user>`                                    | `$createReport` and chat's `Report` share it: change both                                                                      |
+| `cosmo-link-target:<cosmo user id>`                | consumed only by a caller `$generateVerificationCode` would not refuse anyway ([`accounts.md`](accounts.md#verification-flow)) |
+| `change-email:<user>`, `verification-email:<user>` | Better Auth routes, consumed in `hooks.before` ([`auth.md`](auth.md#email-addresses))                                          |
+| `verification-recipient:<email>`                   | larger than the two above, and a spent budget skips the send silently ([`auth.md`](auth.md#email-addresses))                   |
+
+- Direct offers, their counters and the answers to an offer have no limit.
+- Chat's limits are in [`apps/chat/CLAUDE.md`](../apps/chat/CLAUDE.md#rate-limits).
 
 ## Sentry
 

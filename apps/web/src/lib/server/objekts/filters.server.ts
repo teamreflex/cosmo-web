@@ -1,5 +1,6 @@
 import type { SearchMatch } from "@/lib/universal/objekt-search";
 import type { IndexSort } from "@/lib/universal/sorts";
+import { REPRINT_ARTISTS, REPRINT_SEASONS, reprintLineup } from "@apollo/cosmo/reprints";
 import {
   isMemberSort,
   isMintSort,
@@ -177,6 +178,38 @@ export function withRange(filter: RangeFilter) {
     ...withSeason(filter.season),
     ...withClass(filter.class),
     ...withOnlineType(filter.on_offline),
+  );
+}
+
+/**
+ * Whether decide-reprints judges the collection's mints.
+ */
+export const isJudged = and(
+  inArray(collections.season, REPRINT_SEASONS),
+  inArray(collections.artist, REPRINT_ARTISTS),
+  eq(collections.onOffline, "online"),
+);
+
+/**
+ * Filter to the collections with a Reprint Series version, as hasReprint() decides.
+ */
+export function withReprintVersion() {
+  return and(
+    // first, since it rules most collections out at once
+    isJudged,
+    or(
+      ...reprintLineup().map(({ artist, season, specials, doubles }) =>
+        and(
+          eq(collections.artist, artist),
+          eq(collections.season, season),
+          or(
+            inArray(collections.class, ["First", "Premier"]),
+            and(eq(collections.class, "Special"), inArray(collections.collectionNo, specials)),
+            and(eq(collections.class, "Double"), inArray(collections.collectionNo, doubles)),
+          ),
+        ),
+      ),
+    ),
   );
 }
 

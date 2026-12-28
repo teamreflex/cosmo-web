@@ -1,8 +1,10 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { describe, expect, test } from "bun:test";
 import {
   allocate,
   allocateUnits,
   fillsExactly,
+  fitsWant,
   type InventoryObjekt,
   listingOfferRefusal,
   type OfferedToken,
@@ -30,6 +32,7 @@ function objekt(season: string, member: string, collectionNo: string): Inventory
     season,
     class: collectionNo.startsWith("1") ? "First" : "Double",
     onOffline: collectionNo.endsWith("Z") ? "online" : "offline",
+    version: "original",
   };
 }
 
@@ -37,6 +40,7 @@ function range(count: number, filter: Partial<RangeFilter>): TradeWant {
   return {
     kind: "range",
     count,
+    version: null,
     ranges: [
       {
         artist: [],
@@ -51,15 +55,60 @@ function range(count: number, filter: Partial<RangeFilter>): TradeWant {
   };
 }
 
-function exact(count: number, slug: string): TradeWant {
-  return { kind: "exact", count, slug };
+function exact(count: number, slug: string, version: ObjektVersion | null = null): TradeWant {
+  return { kind: "exact", count, version, slug };
 }
 
 function choice(count: number, slugs: string[]): TradeWant {
-  return { kind: "choice", count, slugs };
+  return { kind: "choice", count, options: slugs.map((slug) => ({ slug, version: null })) };
 }
 
+describe("fitsWant", () => {
+  const copy = objekt("Atom01", "JinSoul", "316Z");
+  test.each([
+    // the version the row takes, the copy's, and whether it fits
+    [null, "original", true],
+    [null, "reprint", true],
+    ["reprint", "reprint", true],
+    ["reprint", "original", false],
+    ["original", "original", true],
+    ["original", "reprint", false],
+    // a new mint nobody has judged yet could be either
+    [null, null, true],
+    ["reprint", null, false],
+    ["original", null, false],
+  ] as const)("a row taking %p and a copy that is %p: %p", (takes, version, fits) => {
+    expect(fitsWant(exact(1, copy.slug, takes), { ...copy, version })).toBe(fits);
+  });
+
+  test("an any of row takes each of its collections in that one's version", () => {
+    const other = objekt("Atom02", "Choerry", "101Z");
+    const want: TradeWant = {
+      kind: "choice",
+      count: 1,
+      options: [
+        { slug: copy.slug, version: "reprint" },
+        { slug: other.slug, version: null },
+      ],
+    };
+    expect(fitsWant(want, { ...copy, version: "reprint" })).toBe(true);
+    expect(fitsWant(want, copy)).toBe(false);
+    expect(fitsWant(want, other)).toBe(true);
+  });
+});
+
 describe("allocate", () => {
+  test("a row taking either version leaves the only original to a row that needs it", () => {
+    const original = objekt("Atom01", "JinSoul", "316Z");
+    const reprint = { ...original, tokenId: nextTokenId++, version: "reprint" as const };
+    const wants = [exact(1, original.slug), exact(1, original.slug, "original")];
+
+    expect(allocate(wants, [original, reprint])).toEqual([
+      { tokenIds: [reprint.tokenId], missing: 0 },
+      { tokenIds: [original.tokenId], missing: 0 },
+    ]);
+  });
+
   test("a choice row takes any mix of its collections, copies included", () => {
     const heejin = objekt("Atom01", "HeeJin", "101Z");
     const heejinAgain = objekt("Atom01", "HeeJin", "101Z");

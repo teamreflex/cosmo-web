@@ -22,6 +22,7 @@ function transfer(id: string, minute: number, from: string, to: string): Transfe
     transfer: {
       id,
       hash: `0x${id}`,
+      como: null,
       from,
       to,
       timestamp: new Date(BASE + minute * 60_000),
@@ -30,6 +31,7 @@ function transfer(id: string, minute: number, from: string, to: string): Transfe
       collectionId: "collection",
     },
     serial: null,
+    isReprint: false,
     collection: null,
   };
 }

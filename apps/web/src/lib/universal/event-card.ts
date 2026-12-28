@@ -111,11 +111,11 @@ export function nameSize(name: string) {
 
 /**
  * Era name size in the panel's 236px column, stepping down for long names, and for a long word
- * at DM Sans Bold's average of 0.55em a character.
+ * at DM Sans Bold's average of 0.56em a character.
  */
 export function eraNameSize(name: string) {
   const longest = Math.max(...name.split(/\s+/).map((word) => graphemes(word).length));
-  return Math.min(graphemes(name).length > 24 ? 24 : 26, Math.floor(236 / (0.55 * longest)));
+  return Math.min(graphemes(name).length > 24 ? 24 : 26, Math.floor(236 / (0.56 * longest)));
 }
 
 /**

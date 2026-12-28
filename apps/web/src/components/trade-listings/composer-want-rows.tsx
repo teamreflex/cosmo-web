@@ -271,8 +271,10 @@ function OptionRows({
                 position={index + 1}
                 count={want.count}
                 slug={want.slug}
+                version={want.version}
                 shown={display.collections.get(want.slug)}
                 stepper={stepper}
+                onVersion={(version) => setWant(index, { ...want, version })}
                 onRemove={() => remove(index)}
               />
             );
@@ -283,6 +285,7 @@ function OptionRows({
                 position={index + 1}
                 count={want.count}
                 ranges={want.ranges}
+                version={want.version}
                 error={
                   form.getFieldState(`options.${option}.${index}.ranges`, formState).error?.message
                 }
@@ -294,6 +297,7 @@ function OptionRows({
                 stepper={stepper}
                 offersNote={index === firstRange}
                 onChange={(ranges) => setWant(index, { ...want, ranges })}
+                onVersion={(version) => setWant(index, { ...want, version })}
                 onRemove={() => remove(index)}
               />
             );
@@ -303,10 +307,10 @@ function OptionRows({
                 key={field.id}
                 position={index + 1}
                 count={want.count}
-                slugs={want.slugs}
+                options={want.options}
                 collections={display.collections}
                 stepper={stepper}
-                onChange={(slugs) => setWant(index, { ...want, slugs })}
+                onChange={(options) => setWant(index, { ...want, options })}
                 onCollection={onCollection}
                 onRemove={() => remove(index)}
               />
@@ -336,7 +340,7 @@ function OptionRows({
           variant="ghost"
           size="sm"
           disabled={!roomForRow}
-          onClick={() => addRow({ kind: "choice", slugs: [], count: 1 })}
+          onClick={() => addRow({ kind: "choice", options: [], count: 1 })}
           className="border border-dashed border-input max-md:h-10 max-md:flex-1"
         >
           <IconPlus />

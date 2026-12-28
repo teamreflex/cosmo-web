@@ -5,7 +5,6 @@ Better Auth runs inside apps/web at `/api/auth/*`, configured in `apps/web/src/l
 ## Better Auth setup
 
 - Users sign in with email and password, Discord or X. Sign-up sends a verification email but doesn't require it (`requireEmailVerification: false`); only a verified address gets [notification emails](trades/notification-emails.md#who-is-mailed).
-- The Better Auth packages share one pinned version ([tooling.md](tooling.md#monorepo)).
 - The adapter comes from `@better-auth/drizzle-adapter/relations-v2` with `advanced.database.joins: true`, so a session lookup reads its user in the same query. Keep the two together: the default entry point builds relations v1 queries, which throw against the `defineRelations` schema once joins are on.
 - The adapter runs with `transaction: true`, so email sign-up, OAuth user and account creation, and a password change with session revocation each commit as one transaction. `databaseHooks` `after` callbacks run once it commits. A hook that queries `db` directly reads outside it and can't see that transaction's uncommitted writes.
 - No cookie cache is configured, so every request reads `role`, `banned` and `ban_expires` from the user row. A role change or a ban applies from the user's next request.
@@ -13,16 +12,6 @@ Better Auth runs inside apps/web at `/api/auth/*`, configured in `apps/web/src/l
 - A password reset deletes every session of the account (`revokeSessionsOnPasswordReset`), so whoever held one must sign in with the new password. Linked social accounts stay linked.
 - `trustedOrigins` holds only `baseUrl()`. A POST that carries cookies must send a matching `Origin` header, or it fails with `MISSING_OR_NULL_ORIGIN` or `INVALID_ORIGIN`.
 - OAuth access and refresh tokens are encrypted on write with AES-256-GCM, keyed by `BETTER_AUTH_SECRET` read as hex. Nothing in the repo decrypts them. The secret's format is in [`tooling.md`](tooling.md).
-- The browser client (`lib/client/auth.ts`) has no admin or api-key plugin. Staff work goes through server functions.
-
-| Plugin                            | Used for                                                                                                                                              |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `username`                        | Apollo usernames, 3 to 20 letters and digits                                                                                                          |
-| `admin(adminPluginOptions)`       | role and ban columns, the sign-in refusal for banned users, `unbanUser`                                                                               |
-| `@better-auth/api-key`            | keys for the public API routes ([API keys](#api-keys))                                                                                                |
-| `jwt`                             | chat tokens ([Chat tokens](#chat-tokens))                                                                                                             |
-| `server-only-user-fields` (local) | keeps `currency`, `displayUsername`, `discord`, `twitter` and `name` out of client writes ([Client-written user fields](#client-written-user-fields)) |
-| `tanstackStartCookies`            | sets cookies from server functions                                                                                                                    |
 
 `hooks.before` 404s two plugin route families and limits signed-in calls to two routes that send mail. Verification mail has its own per-recipient cap ([Email addresses](#email-addresses)).
 
@@ -51,12 +40,12 @@ Better Auth runs inside apps/web at `/api/auth/*`, configured in `apps/web/src/l
   * skipped once verification-recipient:<address> is spent
 ```
 
-- A verified account confirms a change from its current address before the new address is mailed. The settings toast names the address that was mailed.
+- A verified account confirms a change from its current address before the new address is mailed.
 - Both links are stateless JWTs signed with `BETTER_AUTH_SECRET`, valid for an hour and for any number of uses, bound to the user and to the address the account held when the change was requested.
-- `emailVerification.sendVerificationEmail` is the one callback every verification mail passes through: sign-up, a resend, a change of address and each opening of a confirmation link. It consumes `verification-recipient:<address>` and skips the send without throwing once that is spent, so no address gets more verification mail per window whichever route, account or IP asks, sign-up and link clicks still succeed, and the response doesn't show whether an address is known. A limiter store failure there goes to Sentry and sends nothing.
-- Better Auth catches what an email callback throws, only logs it and answers as if the mail went out; only `/send-verification-email` answers 500. `send()` in `lib/server/mail.server.tsx`, which every sender goes through, therefore reports each failure to Sentry itself.
-- `consumeAuthRateLimit()` counts signed-in HTTP calls to `/change-email` and `/send-verification-email` per account, which bounds the confirmation mail to an account's current address and refuses a looping client before the silent cap hides its sends. The per-recipient budget is larger than both, so a single account's own requests are refused by these first. Signed-out calls have only Better Auth's per-IP limit and the per-recipient cap. Every budget is in [`tooling.md`](tooling.md#rate-limits).
-- A spent per-account budget is refused with status 429, as Better Auth's per-IP limiter refuses. `getAuthErrorMessage()` (`lib/client/auth.ts`) maps any 429 to the message a rate-limited server function shows. A limiter store failure refuses the call and goes to Sentry.
+- `emailVerification.sendVerificationEmail` is the one callback every verification mail passes through. It skips the send without throwing once `verification-recipient:<address>` is spent, so sign-up and link clicks still succeed and the response doesn't show whether an address is known.
+- Better Auth logs what an email callback throws and answers as if the mail went out, except on `/send-verification-email`. `send()` in `lib/server/mail.server.tsx`, which every sender goes through, therefore reports each failure to Sentry itself.
+- `consumeAuthRateLimit()` counts signed-in calls to `/change-email` and `/send-verification-email` per account. The per-recipient budget is larger than both, so an account's own requests are refused by these first rather than hidden by the silent cap. Signed-out calls have only Better Auth's per-IP limit and the per-recipient cap.
+- A spent per-account budget is a 429, as Better Auth's own limiter answers, and `getAuthErrorMessage()` shows both alike. A limiter store failure refuses the call and goes to Sentry.
 
 ### Social sign-in can change the email
 
@@ -82,7 +71,7 @@ Better Auth's `/update-user` and `/sign-up/email` accept every user field marked
 
 - `discord` and `twitter` come only from `mapProfileToUser`, so a handle shown on a profile or listing belongs to an account the user signed in with. The `server-only-user-fields` plugin drops them from client requests. They can't be `input: false`, because Better Auth also drops `input: false` fields from `mapProfileToUser`.
 - The `username` plugin validates `displayUsername` only when a `displayUsernameValidator` is set. The `server-only-user-fields` plugin drops any `displayUsername` a client sends and copies the validated `username` into it instead.
-- `currency` follows its own rule ([Display currency](#display-currency)).
+- `currency` hints at the user's country, so only the viewer's own payload carries it. It needs an async check no Better Auth validator can run, so the `server-only-user-fields` plugin strips it from client requests and `$updateSettings` writes it after `assertSupportedCurrency()`, through `auth.api.updateUser` with headers but no request.
 - `name` and `image` are core fields, which Better Auth stores at any length because no field validator runs on them.
 - `name` is filled from the OAuth profile, so the `server-only-user-fields` plugin drops it from `/update-user`.
 - Email sign-up must send a `name`, and the form sends the username. `signUpNameSchema` refuses one over 50 characters with `INVALID_NAME`.
@@ -103,28 +92,18 @@ When a plugin adds tables or columns:
 4. Generate a migration ([`migrations.md`](migrations.md)).
 
 - `user.role` is the `user_role` pg enum, `NOT NULL DEFAULT 'user'`. It rejects Better Auth's comma-joined multi-role form.
-- The enum's values mirror `roleNames` in `@apollo/auth`. `apps/web/scripts/seed-staff.ts` types its rows with `Role`, so the two can't drift without a compile error.
+- The enum's values mirror `roleNames` in `@apollo/auth`. `$setRole` writes a `Role` into the column, so the two can't drift without a compile error.
 
 ## Roles and permissions
 
 Roles and the access-control `statement` are defined once in `packages/auth/src/index.ts` ([`packages/auth/README.md`](../packages/auth/README.md)). Each role holds every permission of the roles ranked below it.
 
-| Permission                                                                         | user | tester | moderator | admin |
-| ---------------------------------------------------------------------------------- | ---- | ------ | --------- | ----- |
-| `trade: view, read-chat, cancel, resolve-dispute, remind, remove-message, message` |      |        | x         | x     |
-| `trade: read-chat-global, write-chat-global`                                       |      |        |           | x     |
-| `feedback: remove`                                                                 |      |        | x         | x     |
-| `report: read, resolve, escalate`                                                  |      |        | x         | x     |
-| `user: ban, set-role`                                                              |      |        |           | x     |
-| `site: manage`, `audit: read`, `cosmo: history`                                    |      |        |           | x     |
-
-- A tester holds exactly what a user holds.
+- A tester holds exactly what a user holds. A moderator adds reports, disputes and feedback, and an admin everything else.
 - What `trade: read-chat`, `read-chat-global`, `message` and `write-chat-global` each open is in [`apps/chat/README.md`](../apps/chat/README.md#who-may-do-what).
 - Signed-out visitors are checked as `user`.
 - Never set `adminUserIds` in `adminPluginOptions`, because it bypasses every permission check.
 - Impersonation and session management are absent from the statement, so no role can be granted them. apps/chat also refuses impersonated sessions.
 - Better Auth types `session.user.role` as `string`. Narrow it with `parseRole()`, which maps unknown and comma-joined values to `"user"`. Rows read through Drizzle are already typed by the enum.
-- The role travels only in the viewer's own payloads (`GetAccount.role`, Better Auth's `get-session`), never on `PublicUser`.
 
 ## Where permissions are checked
 
@@ -147,7 +126,6 @@ The server function check is the authoritative one. Route guards and UI checks o
                                                 mail routes -> rate limit
 ```
 
-- Gate a staff server function with `staffMiddleware(permissions)` (`lib/server/middlewares.ts`). It adds `role` to the context.
 - Staff don't need a COSMO link. Chain `cosmoMiddleware` after `staffMiddleware` only when the handler needs the caller's primary address.
 - How `requirePermission()` gates routes is in [`tanstack.md`](tanstack.md#gating).
 - `ADMIN_SHELL_PERMISSIONS` (`components/admin/permissions.ts`) is `report: read`, so users and testers never see the admin shell.
@@ -201,16 +179,9 @@ A new staff action that changes an account's access runs `guardUserChange()` too
 - The ban reason is staff-only. The banned user only ever sees the generic `BANNED_USER` message.
 - Which reports a ban resolves is in [`moderation.md`](moderation.md).
 
-### Unban
-
-- `$unbanUser` calls the plugin's `auth.api.unbanUser` with the request headers.
-- Its audit row ([`moderation.md`](moderation.md)) and then the `unbanned` event follow the plugin call.
-
 ### Set role
 
-- Admins find the account on `/admin/accounts` through COSMO's user search. `$fetchRoleUser` maps the address to the user who linked it; an address nobody has linked has no role to change.
-- `$setRole` locks the user row `FOR NO KEY UPDATE` and reads the current role. An unchanged role is a no-op.
-- The role and a `user:set-role` audit row with `{ from, to }` commit together. `role-changed` is published after the commit.
+- Admins find the account on `/admin/accounts` through COSMO's user search, so an address nobody has linked has no role to change.
 - Open tabs keep the old role's UI until they reload, while the server already enforces the new role.
 
 ## User events
@@ -242,14 +213,6 @@ apps/chat verifies short-lived JWTs from the `jwt` plugin. The chat side (verifi
 - `/api/auth/token` responses carry `Cache-Control: no-store` (`routes/api/auth/$.ts`), so no cache between the browser and the server keeps a token.
 - The chat origin isn't a trusted origin, because chat never calls Better Auth with cookies.
 
-## Display currency
-
-`user.currency` hints at the user's country, so only the signed-in user's own payload carries it ([`accounts.md`](accounts.md#public-users)).
-
-- It is an `additionalField` with `input: true`, but only `$updateSettings` may write it. The supported-currency check is async, and Better Auth field validators must be synchronous.
-- `input: false` would refuse the field from server calls too, so the `server-only-user-fields` plugin strips `currency` from router calls to `/update-user` and `/sign-up/email` instead.
-- `$updateSettings` checks the code with `assertSupportedCurrency()`, then calls `auth.api.updateUser` with headers but no request, which the plugin lets through.
-
 ## API keys
 
 Admins issue keys for the public API routes (`routes/api/v1/**`). The admin functions are in `lib/functions/api-keys.ts`, gated by `site: manage`.
@@ -258,21 +221,14 @@ Admins issue keys for the public API routes (`routes/api/v1/**`). The admin func
 - Create a key with `auth.api.createApiKey({ body: { userId, ... } })` and no headers. Headers switch the plugin to client mode, which ignores `userId`, and `hooks.before` would 404 the call anyway.
 - List, update and delete keys with Drizzle on the `apikey` table, because the plugin's own endpoints are scoped to the caller's session. The owner column is `reference_id`.
 - `rateLimit: { enabled: false }` is deliberate. The plugin's default of 10 verifications per day per key would break polling consumers.
-- With the limiter off the plugin never increments `request_count`. A verification only stamps `last_request`, which the admin table shows as the key's last use.
 - `enableSessionForAPIKeys` is off. `verifyRequestApiKey()` (`lib/server/api-key.server.ts`) returns a boolean, so a key carries no identity or permissions into the route.
-- `verifyRequestApiKey()` reads `Authorization` (with an optional `Bearer` prefix) or `x-api-key`. It calls `auth.api.verifyApiKey`, a server-only endpoint with no HTTP path, so the route block doesn't affect it.
-
-## Lock order
-
-The lock order every multi-row write follows is in [`locking.md`](locking.md).
 
 ## Testing locally
 
-- `turbo test --filter @apollo/auth` runs the role table and the guard tests.
 - `bun run db:seed:staff` (apps/web) seeds an admin, a moderator, a member and two traders. Every password is `password` and every email is verified. Each run resets ban state.
 - The seeded member and traders get COSMO links inserted directly, without `cosmo_link_audit` rows; the admin and the moderator have none.
-- Trader B links a second account, an extra beside their primary, so local testing has a user with several links. Each run makes every seeded user's primary the one the script names.
-- curl calls to `/api/auth/*` with a cookie jar must send `Origin` set to the origin of `VITE_BASE_URL`.
+- Trader B links a second account, so local testing has a user with several links.
+- curl `POST`s to `/api/auth/*` with a cookie jar must send `Origin` set to the origin of `VITE_BASE_URL`.
 
 ## Adding a role or permission
 
