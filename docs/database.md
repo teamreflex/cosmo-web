@@ -129,11 +129,12 @@ A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-group
 
 ## Reprints
 
-`reprint_decision` says which copies are Reprint Series ones ([how it decides](cosmo.md#reprint-series)). `lib/server/objekts/reprints.server.ts` in apps/web is the only code that reads it, one of two ways:
+`reprint_decision` says which copies are Reprint Series ones ([how it decides](cosmo.md#reprint-series)). `lib/server/objekts/reprints.server.ts` in apps/web is the only code that reads it, through one of these:
 
 | Reader                                  | For                                                                                                   |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `fetchReprintIds()`, `readReprintIds()` | the copies a page over an owner's objekts returned, once they are known                               |
+| `readOwnedReprintIds()`                 | every objekt an owner has at once, which can be more ids than a statement takes as parameters         |
 | `isReprint()`, as a column              | a query that already names its tokens, such as a page of transfers                                    |
 | `objektVersion`, as a column            | the same, where a mint nobody has judged yet has to read as neither version, such as a trade's checks |
 | `withVersion()`, as a filter            | an owner's objekts in one version, such as what a want row takes                                      |

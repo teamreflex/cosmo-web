@@ -43,6 +43,31 @@ export async function readReprintIds(tokenIds: number[]) {
   return new Set(reprints.map(({ tokenId }) => Number(tokenId)));
 }
 
+// the owner's Reprint Series copies, as a query over the ones received since the sale opened
+function selectOwnedReprints(owner: string) {
+  const recent = alias(objekts, "recent");
+  return indexer
+    .select({ id: recent.id })
+    .from(recent)
+    .innerJoin(reprintDecisions, eq(reprintDecisions.tokenId, recent.id))
+    .where(
+      and(
+        eq(recent.owner, owner),
+        gte(recent.receivedAt, REPRINT_START),
+        eq(reprintDecisions.isReprint, true),
+      ),
+    );
+}
+
+/**
+ * Token ids of every Reprint Series copy the owner has, for a read of their whole account, where
+ * naming the copies as readReprintIds() does could pass more parameters than a statement takes.
+ */
+export async function readOwnedReprintIds(owner: string) {
+  const reprints = await selectOwnedReprints(owner).comment({ fn: "readOwnedReprintIds" });
+  return new Set(reprints.map(({ id }) => id));
+}
+
 /**
  * Whether a token is a Reprint Series copy, as a column for a query that reads named tokens. It
  * looks each one up by primary key: written as an `exists`, Postgres may read the whole table into
@@ -67,26 +92,22 @@ export const objektVersion = sql<ObjektVersion | null>`coalesce((select case whe
  */
 export function withVersion(owner: string, version: ObjektVersion | null) {
   if (version === null) return [];
+  if (version === "reprint") {
+    return [sql`(${objekts.id} in (${selectOwnedReprints(owner)})) is true`];
+  }
 
   const recent = alias(objekts, "recent");
-  const copies = indexer
-    .select({ id: recent.id })
-    .from(recent)
-    .leftJoin(reprintDecisions, eq(reprintDecisions.tokenId, recent.id));
-  const since = and(eq(recent.owner, owner), gte(recent.receivedAt, REPRINT_START));
-
-  if (version === "reprint") {
-    return [
-      sql`(${objekts.id} in (${copies.where(and(since, eq(reprintDecisions.isReprint, true)))})) is true`,
-    ];
-  }
   // everything but the reprints and the mints nobody has judged yet
   return [
-    sql`(${objekts.id} in (${copies
+    sql`(${objekts.id} in (${indexer
+      .select({ id: recent.id })
+      .from(recent)
+      .leftJoin(reprintDecisions, eq(reprintDecisions.tokenId, recent.id))
       .innerJoin(collections, eq(collections.id, recent.collectionId))
       .where(
         and(
-          since,
+          eq(recent.owner, owner),
+          gte(recent.receivedAt, REPRINT_START),
           or(
             eq(reprintDecisions.isReprint, true),
             and(isNull(reprintDecisions.isReprint), gte(recent.mintedAt, REPRINT_START), isJudged),
