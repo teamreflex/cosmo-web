@@ -67,7 +67,7 @@ A refresh token that has expired too means the dummy account needs a fresh login
 
 ## Share-data QR login
 
-A signed-in user lends their COSMO session once so Apollo can scrape media that public endpoints don't expose: `frontMedia` for Motion and Double objekts, `bandImageUrl` for Unit objekts. The server functions are in `apps/web/src/lib/functions/share-data.ts`.
+A signed-in user lends their COSMO session once so Apollo can scrape media that public endpoints don't expose: `frontMedia` for Motion and Double objekts, `bandImageUrl` for idntt's Special and Unit objekts. The server functions are in `apps/web/src/lib/functions/share-data.ts`.
 
 ```
 browser                       web server fns                  browserless    COSMO

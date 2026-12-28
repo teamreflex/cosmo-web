@@ -4,31 +4,33 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 
 ## Documentation
 
-Read the file for an area **before** working in it. Each app and package also has its own `README.md` or `CLAUDE.md`.
+Read the file for an area **before** working in it. Most apps and packages also have their own `README.md` or `CLAUDE.md`.
 
-| When you're working on…                                                                                                                                       | Read                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Turbo tasks, local services and `DEV_*` flags, env vars, lint, format, hooks, TypeScript 7, Effect conventions, Redis keys, rate limits, Sentry               | [`docs/tooling.md`](docs/tooling.md)                                       |
-| Looking up library documentation (TanStack, Drizzle, Effect, …)                                                                                               | [`docs/libraries.md`](docs/libraries.md)                                   |
-| Writing or running tests (`bun test`), what earns a test                                                                                                      | [`docs/testing.md`](docs/testing.md)                                       |
-| Checking a change in the browser with agent-browser: builds, emulation, drag and drop, measuring performance                                                  | [`docs/browser-testing.md`](docs/browser-testing.md)                       |
-| Queries, schema, the two databases, cross-database ids, derived types, listing an owner's objekts (`apps/web`, `packages/database`)                           | [`docs/database.md`](docs/database.md)                                     |
-| Migrations for either database, backfills, per-table autovacuum settings                                                                                      | [`docs/migrations.md`](docs/migrations.md)                                 |
-| Lock order, row locks, deadlocks between writers                                                                                                              | [`docs/locking.md`](docs/locking.md)                                       |
-| Better Auth, sign-in, staff roles and permissions, bans, user events, chat tokens, API keys, display currency                                                 | [`docs/auth.md`](docs/auth.md)                                             |
-| COSMO links, verification, unlinking, the primary, a user's profiles, addresses from earlier chains, what others see of a user, staff names, account deletion | [`docs/accounts.md`](docs/accounts.md)                                     |
-| Reports, disputes, message reports, the `/admin` content tools, staff audit                                                                                   | [`docs/moderation.md`](docs/moderation.md)                                 |
-| Routes, loaders, server functions, middleware, invalidation, import protection (`apps/web`)                                                                   | [`docs/tanstack.md`](docs/tanstack.md)                                     |
-| The public API (`routes/api/v1/**`): every route's parameters and response types, written for consumers; update it whenever one of those routes changes       | [`docs/api.md`](docs/api.md)                                               |
-| Components, Base UI gotchas, hydration gates, code splitting, forms, Tailwind/styling, i18n strings (`apps/web`)                                              | [`docs/frontend.md`](docs/frontend.md)                                     |
-| Throwing/handling errors, `ExpectedError`, error boundaries, Sentry filtering (`apps/web`)                                                                    | [`docs/errors.md`](docs/errors.md)                                         |
-| COSMO domain concepts: collections, objekts, spin, serials, grids, COMO, gravity polls                                                                        | [`docs/cosmo.md`](docs/cosmo.md)                                           |
-| Listings, the composer, feed and listing page, trades, offers, the drain's decisions, timers, feedback, the market gate                                       | [`docs/trades/overview.md`](docs/trades/overview.md)                       |
-| Which notifications are emailed, opt-out bits, the email task's outbox claim and cooldown, the `NOTIFICATION_EMAILS` flag                                     | [`docs/trades/notification-emails.md`](docs/trades/notification-emails.md) |
-| Cron tasks, job queues, the outbox drain's mechanics, trade timers                                                                                            | [`apps/schedules/CLAUDE.md`](apps/schedules/CLAUDE.md)                     |
-| The indexer processor: batches, metadata, serial numbering, hot-block rollbacks, indexer schema changes                                                       | [`apps/indexer/CLAUDE.md`](apps/indexer/CLAUDE.md)                         |
-| The chat server: access, message ordering, encryption, rate limits                                                                                            | [`apps/chat/CLAUDE.md`](apps/chat/CLAUDE.md)                               |
-| Objekt search: Typesense fields, synonyms, the `sync-typesense` task, the profile's query parser                                                              | [`docs/search.md`](docs/search.md)                                         |
+| When you're working on…                                                                                                                                                         | Read                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Turbo tasks, local services and `DEV_*` flags, env vars, lint, format, hooks, TypeScript 7, Effect conventions, Redis keys, rate limits, Sentry                                 | [`docs/tooling.md`](docs/tooling.md)                                       |
+| Looking up library documentation (TanStack, Drizzle, Effect, …)                                                                                                                 | [`docs/libraries.md`](docs/libraries.md)                                   |
+| Writing or running tests (`bun test`), what earns a test                                                                                                                        | [`docs/testing.md`](docs/testing.md)                                       |
+| Checking a change in the browser with agent-browser: builds, emulation, drag and drop, measuring performance                                                                    | [`docs/browser-testing.md`](docs/browser-testing.md)                       |
+| Queries, schema, the two databases, cross-database ids, derived types, listing an owner's objekts (`apps/web`, `packages/database`)                                             | [`docs/database.md`](docs/database.md)                                     |
+| Migrations for either database, backfills, per-table autovacuum settings                                                                                                        | [`docs/migrations.md`](docs/migrations.md)                                 |
+| Lock order, row locks, deadlocks between writers                                                                                                                                | [`docs/locking.md`](docs/locking.md)                                       |
+| Better Auth, sign-in, staff roles and permissions, bans, user events, chat tokens, API keys, display currency                                                                   | [`docs/auth.md`](docs/auth.md)                                             |
+| COSMO links, verification, unlinking, the primary, a user's profiles, addresses from earlier chains, what others see of a user, profile pictures, staff names, account deletion | [`docs/accounts.md`](docs/accounts.md)                                     |
+| Reports, disputes, message reports, the `/admin` content tools, staff audit                                                                                                     | [`docs/moderation.md`](docs/moderation.md)                                 |
+| Routes, loaders, server functions, middleware, invalidation, import protection (`apps/web`)                                                                                     | [`docs/tanstack.md`](docs/tanstack.md)                                     |
+| The public API (`routes/api/v1/**`): every route's parameters and response types, written for consumers; update it whenever one of those routes changes                         | [`docs/api.md`](docs/api.md)                                               |
+| Components, Base UI gotchas, hydration gates, code splitting, forms, Tailwind/styling, i18n strings (`apps/web`)                                                                | [`docs/frontend.md`](docs/frontend.md)                                     |
+| Throwing/handling errors, `ExpectedError`, error boundaries, Sentry filtering (`apps/web`)                                                                                      | [`docs/errors.md`](docs/errors.md)                                         |
+| COSMO domain concepts: collections, objekts, spin, serials, grids, the Reprint Series, COMO, gravity polls                                                                      | [`docs/cosmo.md`](docs/cosmo.md)                                           |
+| Listings, the composer, feed and listing page, trades, offers, payments, the drain's decisions, timers, feedback, notices                                                       | [`docs/trades/overview.md`](docs/trades/overview.md)                       |
+| Which notifications are emailed, opt-out bits, the email task's outbox claim and cooldown, the `NOTIFICATION_EMAILS` flag                                                       | [`docs/trades/notification-emails.md`](docs/trades/notification-emails.md) |
+| Cron tasks, job queues, the outbox drain's mechanics, trade timers                                                                                                              | [`apps/schedules/CLAUDE.md`](apps/schedules/CLAUDE.md)                     |
+| The indexer processor: batches, metadata, serial numbering, hot-block rollbacks, indexer schema changes                                                                         | [`apps/indexer/CLAUDE.md`](apps/indexer/CLAUDE.md)                         |
+| OpenGraph cards (`apps/web`)                                                                                                                                                    | [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md#opengraph-cards)                 |
+| The Base RPC proxy: upstreams, what a client gets, vetting an endpoint                                                                                                          | [`apps/erpc/README.md`](apps/erpc/README.md)                               |
+| The chat server: access, message ordering, encryption, rate limits                                                                                                              | [`apps/chat/CLAUDE.md`](apps/chat/CLAUDE.md)                               |
+| Objekt search: Typesense fields, synonyms, the `sync-typesense` task, the profile's query parser                                                                                | [`docs/search.md`](docs/search.md)                                         |
 
 ## Commands
 
@@ -37,7 +39,7 @@ Read the file for an area **before** working in it. Each app and package also ha
 - `--ui stream` replaces the default TUI with one plain stream; use it in non-interactive sessions.
 - `turbo i18n` compiles the web app's messages into `apps/web/src/i18n`, which typecheck needs.
 - `turbo db:generate --filter web` and `turbo db:migrate --filter web` generate and apply web database migrations; see [`docs/migrations.md`](docs/migrations.md).
-- `turbo db:seed --filter web` and `turbo db:seed:staff --filter web` seed local data and staff accounts.
+- `bun run db:seed` and `bun run db:seed:staff` in `apps/web` seed local data and staff accounts, once the Docker services are up.
 
 ## Workflow
 
@@ -55,14 +57,7 @@ Read the file for an area **before** working in it. Each app and package also ha
 
 Apollo is a blockchain explorer for MODHAUS' COSMO app: it tracks objekts (digital collectibles) and gravities (votes) from on-chain data, and the indexer is the source of truth for who owns what. Domain concepts are in [`docs/cosmo.md`](docs/cosmo.md).
 
-Users never sign in to COSMO through Apollo. A database table holds the access and refresh tokens of one dummy COSMO account, and Apollo proxies only these authenticated APIs through it:
-
-- fetching artist and member information
-- fetching gravity polls for candidate lists
-- user search
-- verifying account ownership by reading profiles
-
-The one exception is share-data: a user scans a COSMO QR code so Apollo can read objekt media it lacks from their collection. That session lives only for the one server call and is never stored.
+Users never sign in to COSMO through Apollo. Apollo reads COSMO's authenticated APIs (artists, gravities, user search, profiles for account verification) through the tokens of one dummy account ([`packages/cosmo/README.md`](packages/cosmo/README.md#credentials)). The one exception is share-data: a user scans a COSMO QR code so Apollo can read objekt media it lacks from their collection, and that session is never stored.
 
 ## Editing docs and CLAUDE.md files
 

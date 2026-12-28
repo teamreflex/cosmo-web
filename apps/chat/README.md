@@ -122,16 +122,16 @@ A stream subscribes to its trade's signal before it reads any history, so nothin
 
 Decided in `packages/chat/src/policy.ts`, from the trade and report rows the handler read; only `ReportedMessage` checks the role alone.
 
-| Action            | A party                                                        | Staff who aren't a party                                                                                                                                                 |
-| ----------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Join`            | trade is accepted, disputed, completed, cancelled or timed out | `trade: ["read-chat-global"]`, or `trade: ["read-chat"]` and an open report, else `StaffAccessRequired`                                                                  |
-| `Send`            | trade is accepted or disputed, else `ChatReadOnly`             | `trade: ["message"]` and an open report, audited under it, or `trade: ["write-chat-global"]`, audited under no report; else `StaffAccessRequired`; ended trades included |
-| `Report`          | only the other party's messages                                | never (`Forbidden`)                                                                                                                                                      |
-| `Remove`          | never (`Forbidden`)                                            | `trade: ["remove-message"]` and an open report, else `StaffAccessRequired`; audited under the report                                                                     |
-| `ReportedMessage` | never (`Forbidden`)                                            | `report: ["read"]`; the copy of a message they sent themselves is `ReportNotFound`                                                                                       |
+| Action            | A party                                                        | Staff who aren't a party                                                                                                                                                                                                     |
+| ----------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Join`            | trade is accepted, disputed, completed, cancelled or timed out | `trade: ["read-chat-global"]`, or `trade: ["read-chat"]` and an open report, else `StaffAccessRequired`                                                                                                                      |
+| `Send`            | trade is accepted or disputed, else `ChatReadOnly`             | `trade: ["message"]` and an open report, audited under it, or `trade: ["write-chat-global"]`, audited under no report; else `ChatReadOnly` under an open report and `StaffAccessRequired` without one; ended trades included |
+| `Report`          | only the other party's messages                                | never (`Forbidden`, or `MessageNotFound` without access to the chat)                                                                                                                                                         |
+| `Remove`          | never (`Forbidden`)                                            | `trade: ["remove-message"]` and an open report, audited under it; else `Forbidden` under an open report and `StaffAccessRequired` without one                                                                                |
+| `ReportedMessage` | `Forbidden` without `report: ["read"]`                         | `report: ["read"]`; the copy of a message they sent themselves is `ReportNotFound`                                                                                                                                           |
 
-- Anyone else, and any trade that isn't accepted or later, gets `ChatNotFound`, so a trade id can't be probed.
-- A staff member who is a party to the trade is treated as a party.
+- Anyone else, and a party to an offer that was never accepted, gets `ChatNotFound`, so a trade id can't be probed. Staff access doesn't depend on the trade's status.
+- A staff member who is a party to the trade is treated as a party, except by `ReportedMessage`, which checks only the role and that they didn't send the message. The web app's `aboutStaff()` is what hides such a report from them.
 - Parties are matched by user id, never by pinned address, so a deleted party's side matches no one.
 - A non-party who links any COSMO account pinned on the trade gets `ChatNotFound` whatever their role, because its party unlinked it or deleted their account, and the trade is still about the account they hold (`viewerPinned`).
 - An open report is one that is open or escalated, on the trade or one of its messages. `Remove`, and `Send` without `write-chat-global`, need one because they are audited under it. Reading isn't audited.
@@ -198,5 +198,21 @@ Chat subscribes to two channels; who publishes each user event is in [docs/auth.
 ```
 
 - Resignalling every open trade after a resubscribe means a Redis outage loses no message.
-- A user event published while the subscription was down is lost; the token's lifetime bounds how long that user's calls stay open.
 - Redis also backs the rate limiter's store.
+
+## Running locally
+
+`bun run dev` serves on :3001 with the root `.env` and `.env.local`. `DEV_CHAT=true` (with `DEV_SERVICES=true`) runs it in Docker with the other dev services instead.
+
+| Variable                                | Must be                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `MESSAGE_KEY`                           | `openssl rand -base64 32`; anything but 32 bytes stops the process at boot                  |
+| `AUTH_JWKS_URL`                         | the web app's `/api/auth/jwks`                                                              |
+| `AUTH_ISSUER`                           | the web app's base URL                                                                      |
+| `AUTH_AUDIENCE`                         | the origin of the web app's `VITE_CHAT_URL` (`ws://localhost:3001`)                         |
+| `ALLOWED_ORIGINS`                       | the web app's origins, comma-separated; a request without an `Origin` header is refused too |
+| `WEB_DATABASE_URL`, `REDIS_URL`, `PORT` | the shared web database, Redis, and the port                                                |
+
+- Set the web app's `VITE_CHAT_URL` to `ws://localhost:3001`; with it unset the web app shows no chat.
+- `CHAT_TOKEN_LIFETIME_SECONDS=60` on the web app makes token expiry and rejoins quick to see.
+- A mismatched issuer or audience makes every call `Unauthorized`.

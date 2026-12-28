@@ -29,7 +29,7 @@
 ```
 
 - The sticky free primary serves every method until another scores 50% better, switching at most once every two minutes, so consecutive blocks come from one endpoint.
-- An upstream leaves the list while more than 20% of its answers are 429s or more than 50% are errors, and returns when the 2% of traffic mirrored to it comes back clean.
+- An upstream leaves the list while more than 20% of its answers are 429s, more than 50% are errors, it takes over 10 seconds, or it trails the head by 25 blocks or 10 seconds. It returns when the 2% of traffic mirrored to it comes back clean.
 - `eth_blockNumber` and `eth_chainId` are answered by eRPC itself. The head is the second-highest among the upstreams, so it trails the real one by a few seconds.
 
 ## What a client gets

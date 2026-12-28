@@ -38,7 +38,7 @@ Run from this directory with `INDEXER_DATABASE_URL` set. The large scans stream 
 1. Change `src/`, and add a test for the case that motivated it. Export a new fixture only when no existing one walks that path.
 2. Run the tests, then `scripts/accuracy.ts` against a local copy of the indexer database to check nothing else got worse.
 3. If a rule needs the loaders to read something else, change the queries of all three ([Contract](#contract) lists them).
-4. Stored serials change only when a collection is recomputed. apps/schedules recomputes whole collections with a pending confirmation, whole physicals and coupon sets with a recent mint, and digital collections only from their recent mints up; `scripts/backfill.ts serials` recomputes everything.
+4. Stored serials change only when a collection is recomputed. `scripts/backfill.ts serials` recomputes everything; apps/schedules reaches only what its [table](../../apps/schedules/CLAUDE.md#recompute-serials) says.
 
 ## Coupon sets and claim blocks
 

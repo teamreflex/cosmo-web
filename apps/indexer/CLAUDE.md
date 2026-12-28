@@ -6,15 +6,15 @@ A Subsquid `EvmBatchProcessor` that follows MODHAUS' objekt, COMO and gravity co
 
 Every source is subscribed from `COSMO_START_BLOCK` in `src/processor.ts`, decoded in `src/parser.ts` and handled in `src/main.ts`.
 
-| Source                                                             | Kind                             | Becomes                                                             |
-| ------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------- |
-| `Addresses.OBJEKT` `Transfer`                                      | log                              | `transfer`, `objekt`, `collection`, outbox `transfer` row           |
-| `Addresses.OBJEKT` `isObjektTransferable`                          | contract read                    | `objekt.transferable` of a minted objekt                            |
-| `Addresses.OBJEKT` `batchUpdateObjektTransferability`              | [operator call](#operator-calls) | `objekt.transferable`, outbox `transferability` row                 |
-| `Addresses.COMO` `TransferSingle` / `TransferBatch`                | log                              | `como_balance`, `transfer.como` of a mint ([Mint COMO](#mint-como)) |
-| `Addresses.GRAVITY` `Voted`                                        | log                              | `vote` with `candidate_id` null                                     |
-| `Addresses.GRAVITY` `Revealed`                                     | log, then its transaction        | `vote.candidate_id` ([Reveals](#reveals))                           |
-| objekt `RoleGranted(OPERATOR_ROLE)`; all three proxies' `Upgraded` | log                              | nothing; an unreviewed one stops the indexer                        |
+| Source                                                             | Kind                             | Becomes                                                                 |
+| ------------------------------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------- |
+| `Addresses.OBJEKT` `Transfer`                                      | log                              | `transfer`, `objekt`, `collection`, outbox `transfer` row               |
+| `Addresses.OBJEKT` `isObjektTransferable`                          | contract read                    | `objekt.transferable` of a minted objekt                                |
+| `Addresses.OBJEKT` `batchUpdateObjektTransferability`              | [operator call](#operator-calls) | `objekt.transferable`, outbox `transferability` row                     |
+| `Addresses.COMO` `TransferSingle` / `TransferBatch`                | log                              | `como_balance`; a single, `transfer.como` too ([Mint COMO](#mint-como)) |
+| `Addresses.GRAVITY` `Voted`                                        | log                              | `vote` with `candidate_id` null                                         |
+| `Addresses.GRAVITY` `Revealed`                                     | log, then its transaction        | `vote.candidate_id` ([Reveals](#reveals))                               |
+| objekt `RoleGranted(OPERATOR_ROLE)`; all three proxies' `Upgraded` | log                              | nothing; an unreviewed one stops the indexer                            |
 
 - A log that can't be decoded stops the indexer (`parseOrStop` in `src/logs.ts`, fingerprint `indexer-log-decoding-failed`), and so does a reveal or operator call that can't be read. The restart fetches the batch again, which fixes a damaged RPC answer; a log that keeps failing means `src/abi` doesn't match the contract.
 - Pick an event's logs with `isEvent()`, never `event.is()`, because `.is()` also compares the number of topics and drops the logs of a contract that changed which fields are indexed.
@@ -44,7 +44,6 @@ Everything in a batch runs in one Subsquid transaction and commits together with
   |  read isObjektTransferable for the mints at the batch's last block           |
   |    any failure -> Sentry fatal, flush, THROW: the batch rolls back, the      |
   |                   process exits, the same blocks are redone on restart       |
-  |  loadCollections, loadObjekts  one read each for the chunk's stored rows     |
   |  handleCollection  create or refresh from metadata                           |
   |  handleObjekt      new: serial 0, read transferable / known: owner, received |
   |  numberNewObjekts  serial_reservation, estimates, renumber stored digital    |
@@ -54,15 +53,12 @@ Everything in a batch runs in one Subsquid transaction and commits together with
   +------------------------------------------------------------------------------+
   transferability    fetch operator bundles and receipts by hash, read the updates;
                      set objekt.transferable, insert outbox type=transferability
-  COMO balances      chunks of 2000; loadBalances reads a chunk's stored rows, applyTransfer
-                     does from -= value, to += value; skip Addresses.*
+  COMO balances      from -= value, to += value; skip Addresses.*
                           |
   [ENABLE_GRAVITY]        v
   votes              one vote row per Voted log
-  reveals            fetch each Revealed log's transaction, match its reveal call;
-                     offset + i = position in the poll's (block_number, log_index)
-                     order; reads the votes from the first position to the last and
-                     only fills a null candidate_id
+  reveals            match each Revealed log's call; offset + i = position in the poll's
+                     (block_number, log_index) order; only fills a null candidate_id
   commit: rows + height; objekt triggers update collection_stats and the leaderboard
 ```
 
@@ -91,11 +87,10 @@ The objekt contract sets `isObjektTransferable` at mint and changes it through `
 
 - The read is pinned to the batch's last block, because a batch applies its transferability updates after its transfers: the state at that block is what the batch commits, even when a mint and an update to the same token share a batch.
 - It is pinned by block hash with `requireCanonical`, so a hot block is never answered from another fork.
-- It runs while the chunk's metadata is fetched, so it adds no round trip to the chunk.
-- A chunk's mints go in one `eth_call`, so `COSMO_PARALLEL_COUNT` bounds its size; 500 calls in one `aggregate3` is known to work.
+- A chunk's mints go in one `eth_call`, so `COSMO_PARALLEL_COUNT` bounds its size.
 - `handleObjekt` throws on a token the store doesn't know whose transfer isn't a mint, because a token's first transfer is its mint and nothing else was read.
 - A stored objekt is never re-read, because one locked after its mint doesn't transfer again and so never reaches a chunk: only an operator call reports a lock.
-- A failed read throws under the [error rules](#errors), with the Sentry fingerprint `indexer-transferability-read-failed`. It is not retried here, because the processor's RPC client already retries connection errors and rate limits.
+- A failed read throws under the [error rules](#errors) (`indexer-transferability-read-failed`) and isn't retried here, because the processor's RPC client already retries connection errors and rate limits.
 
 ## Mint COMO
 
@@ -122,7 +117,6 @@ The objekt contract sets `isObjektTransferable` at mint and changes it through `
 - A successful operator user operation with any other input throws (`indexer-operator-call-decoding-failed`), because one of its unreadable calls may be an update.
 - A direct call needs a receipt because anyone can send a reverting one to the objekt contract or to an operator account.
 - A fetched transaction or receipt must come from the block the batch saw it in, so a hot block is never answered from another fork. A failed fetch throws (`indexer-transaction-fetch-failed`).
-- Updates apply in chain order: `parseOperatorCalls` sorts a block's calls by transaction index, then log index.
 - The two `addTransaction` filters are why every block is fetched with its transactions, which is most of the processor's bandwidth.
 - `ENTRY_POINTS` (`src/abi/erc4337.ts`) is EntryPoint v0.8, the only one operator accounts on Base mainnet have used. An operator account on any other EntryPoint is invisible.
 
@@ -130,8 +124,7 @@ The objekt contract sets `isObjektTransferable` at mint and changes it through `
 
 A `Revealed` log has a poll's running total of revealed votes but no candidates: those are in the calldata of the `reveal` call that emitted it.
 
-- `readReveals` fetches each log's transaction by hash, and `matchReveals` (`src/calls.ts`) looks for `reveal` calls to gravity among everything `transactionCalls` reads from its input.
-- A log claims the one call whose `tokenId`, `pollId` and `offset + data.length` equal its own values, so a reverted reveal or another poll's reveal in the same bundle is never applied.
+- `matchReveals` (`src/calls.ts`) finds the call among everything the transaction's input makes, bundles included. A log claims the one call whose ids and running total equal its own, so a reverted reveal or another poll's in the same bundle is never applied.
 - A log with no such call throws (fingerprint `indexer-reveal-decoding-failed`). That is what a new kind of wrapper around the call looks like.
 - Reveals don't depend on `OPERATORS`, because the log finds the transaction whoever sent it: gravity's operator grants aren't watched, and a new reveal-only account needs no change here.
 
@@ -146,7 +139,7 @@ The processor reads Base only through eRPC ([`apps/erpc/README.md`](../erpc/READ
 | `maxBatchCallSize` | 1           | only a lone request gets HTTP 429 when every upstream is rate limited; a batch always gets 200        |
 | `requestTimeout`   | 25 seconds  | eRPC gives up after 30 with a JSON-RPC error, so the client has to give up first                      |
 
-- The Subsquid client retries connection errors and HTTP 408, 429, 502, 503 and 504 without limit, and exits on any JSON-RPC error. The last two settings keep eRPC's failures on the side it retries.
+- The Subsquid client retries connection errors, HTTP 408, 429 and 5xx answers from a proxy without limit, and exits on a JSON-RPC error unless its message names a rate limit or a timeout. The last two settings keep eRPC's failures on the side it retries.
 - Calls from the batch handler go through `ctx._chain.client.call`, so they share the rate limit and the retries.
 - The processor trails the chain by about 10 seconds: Subsquid polls the head every 5, and eRPC reports a head a few seconds old.
 - apps/web's transfer feed serves only transfers older than `FEED_DELAY_SECONDS` (`apps/web/src/lib/server/public-api.server.ts`), which has to stay longer than the time `RPC_FINALITY` covers.
@@ -161,7 +154,7 @@ The processor reads Base only through eRPC ([`apps/erpc/README.md`](../erpc/READ
 An endpoint that answers the filtered log query before it has a block returns nothing for it, which reads the same as a block with no COSMO activity.
 
 - `assertLogsComplete` (`src/log-check.ts`) runs first in every batch and proves every block that arrived with no logs. A block that arrived with any was answered by a node that had it.
-- The header's `logsBloom` settles most of them without a request, because a bloom never misses what was logged.
+- The header's `logsBloom` settles most of them without a request.
 - An entry of `LOG_REQUESTS` the bloom can't rule out is asked again with `eth_getLogs` by block hash, which a node without that block answers with an error, never an empty list. That is about 10 requests a minute at the head.
 - A log found that way, or a check that can't finish, throws (fingerprint `indexer-log-check-failed`) and the batch is fetched again.
 - Add a log subscription to `LOG_REQUESTS` (`src/processor.ts`), never as an `addLog` of its own, because the check only covers that list.
@@ -172,19 +165,18 @@ An endpoint that answers the filtered log query before it has a block returns no
 - `ctx.store.upsert` writes every mapped column of the instance. An edit made by someone else between the processor's load and its upsert is overwritten, and image mirroring can stretch that window to minutes.
 - Outbox rows are `insert`ed, never upserted, because Postgres generates their bigserial id.
 - `collection`, `transfer`, `como_balance` and `vote` ids are `randomUUID()` stored as `varchar(36)`, because Subsquid casts ids to text and a `uuid` column breaks. `objekt.id` is the token id as varchar.
-- The chunk buffers (`Map`s in `main.ts`) start as every stored row the chunk changes, loaded up front, and let repeated tokens, collections and COMO holders in one chunk see each other's changes before the upsert.
+- A chunk buffer (the `Map`s in `main.ts`) holds only stored rows the chunk changes, because the upsert writes all of it.
 - Load a buffer after the chunk's metadata has arrived, never while it is being fetched, because an edit made between the load and the upsert is overwritten.
-- A buffer holds nothing the chunk doesn't change, because the upsert writes all of it.
 
 Who writes each `collection` column decides whether an edit survives:
 
-| Columns                                                                                                                          | Written by                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `season`, `member`, `members`, `artist`, `collection_no`, `class`, `como_amount`, `on_offline`, `thumbnail_image`, `front_image` | the processor, from metadata on every transfer: a staff edit lasts until the next transfer   |
-| `back_image`                                                                                                                     | the processor, only when metadata has one                                                    |
-| `contract`, `created_at`, `collection_id`, `slug`, `text_color`, `background_color`, `accent_color`                              | the processor on create only; staff edit the colours at `/admin/collections`                 |
-| `front_image_version`, `back_image_version`                                                                                      | `mirrorImages`, and staff re-mirrors at `/admin/collections`                                 |
-| `unobtainable`, `has_audio`, `front_media`, `band_image_url`                                                                     | staff only (`/admin/collections`, `/admin/bands`); `handleCollection` must never assign them |
+| Columns                                                                                                                          | Written by                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `season`, `member`, `members`, `artist`, `collection_no`, `class`, `como_amount`, `on_offline`, `thumbnail_image`, `front_image` | the processor, from metadata on every transfer: a staff edit lasts until the next transfer                                                                    |
+| `back_image`                                                                                                                     | the processor, only when metadata has one                                                                                                                     |
+| `contract`, `created_at`, `collection_id`, `slug`, `text_color`, `background_color`, `accent_color`                              | the processor on create only; staff edit the colours at `/admin/collections`                                                                                  |
+| `front_image_version`, `back_image_version`                                                                                      | `mirrorImages`, staff re-mirrors at `/admin/collections`, and `turbo image:mirror`                                                                            |
+| `unobtainable`, `has_audio`, `front_media`, `band_image_url`                                                                     | apps/web only: staff (`/admin/collections`, `/admin/bands`), and share-data for `front_media` and `band_image_url`; `handleCollection` must never assign them |
 
 ## Hot-block rollbacks
 
@@ -210,15 +202,13 @@ The drain spots a rolled-back transfer by its missing `transfer` row (see [`docs
 - Capture one Sentry event with a fixed `fingerprint` and the first rejection as `cause`, so every failed batch lands in one issue and alerts count batches.
 - Flush before the throw, because Subsquid exits on the way out and drops queued events: `fatal()` captures and flushes, so throw what it returns.
 - Log-and-continue is only for work that leaves nothing wrong behind: a transferability update for an unknown objekt, and image mirroring.
-- Sentry initialises only when `SENTRY_DSN` is set (`src/instrument.ts`).
 
 ## Image mirroring
 
 `mirrorImages` (`src/images.ts`) mirrors each side of a chunk's collections through `@apollo/image` (see [its README](../../packages/image/README.md)) before the collection upsert.
 
 - A side is mirrored when its source URL is non-empty and its stored version differs from `objektImageRef(...).version`.
-- Four mirrors run at a time, each capped at 60 seconds, and success sets the version on the instance the upsert writes.
-- A failure is logged and sent to Sentry (fingerprint `indexer-image-mirror-failed`); it never fails the batch.
+- Success sets the version on the instance the upsert writes, so the mirror runs before the upsert.
 - A broken source image gets a one-hour cooldown. Any other failure opens a five-minute breaker that skips all mirroring. Both live in memory only.
 - A null version makes readers fall back to COSMO's URL.
 
@@ -227,13 +217,9 @@ The drain spots a rolled-back transfer by its missing `transfer` row (see [`docs
 `numberNewObjekts` (`src/serials.ts`) numbers each chunk's new objekts with `@apollo/serial-estimation`. The model is in [`docs/cosmo.md`](../../docs/cosmo.md#serials).
 
 - Digital mints update `serial_reservation` first: a jump of `RESERVATION_MIN_GAP` or more above `frontier` opens a range, and a late mint below it splits the stored range it lands in (`splitReservation()`).
-- Only objekts minted after `SERIAL_CUTOFF` get a serial. A digital mint above its collection's cached top counts on from it; anything else is estimated from the whole collection.
 - A late digital mint shifts every stored objekt above it. `renumberStored` writes those through the store in token-id order, the order apps/schedules writes in, so overlapping row locks can't deadlock.
 - Renumbered serials are also set on the chunk's buffered instances, because the chunk's upsert would otherwise write the old serial back.
 - Stored physicals and coupon sets are never renumbered here; apps/schedules' `recompute-serials` repairs them.
-- Reads use the store's `EntityManager` (`ctx.store["em"]()`) with raw SQL, because `Store` can't select single columns or scan id ranges.
-- `objekt.id` is varchar, so `tokenIdCondition()` queries token-id ranges per digit count (`tokenIdRanges()`); only ids of equal length compare in numeric order as text.
-- `loadReservations` is one of three reservation loaders; [`packages/serial-estimation/README.md`](../../packages/serial-estimation/README.md) lists them and the steps they share.
 
 ## Outbox
 
@@ -242,7 +228,6 @@ The drain spots a rolled-back transfer by its missing `transfer` row (see [`docs
 - The processor only appends: a `transfer` row for every transfer except mints, and a `transferability` row for every known token a transferability call updated.
 - `collection_id` holds the collection slug, not its UUID. The drain doesn't read it: it clears list entries and pins by token id.
 - Ids follow processing order: within a batch, every transfer row precedes every transferability row, whatever the on-chain order.
-- `CHK_list_event_outbox_type` is `NOT VALID`: it checks each type's columns on new rows without scanning old ones.
 
 ## Trigger-maintained tables
 
@@ -256,7 +241,6 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 - The leaderboard tables exclude the `Welcome` and `Zero` classes, unobtainable collections and `Addresses.SPIN`.
 - A change to a collection's member, season, `on_offline`, class or `unobtainable` moves its owners' counts.
 - For a full reindex from the start block: disable the leaderboard triggers, reindex, truncate the three tables, then re-run the backfill in migration `1792234623962`.
-- `collection_market_stats`, `member` and `reprint_decision` belong to apps/schedules (`sync-market-stats`, `sync-members`, `decide-reprints`).
 
 ## Schema changes
 
@@ -271,7 +255,6 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 - Add check constraints on big tables as `NOT VALID`, which holds for new rows without scanning old ones (`1791627703101-Data.js`).
 - Relation properties are typed `Relation<T>`, because the models import each other circularly and the ESM build's decorator metadata otherwise throws a TDZ `ReferenceError` at startup.
 - The runner applies every pending migration in one transaction, so `CONCURRENTLY` and long backfills run by hand first and the migration ships as an idempotent record ([`docs/migrations.md`](../../docs/migrations.md#one-transaction-per-release)); `1792234623962` shows the pattern.
-- Per-table autovacuum settings are set by a migration; [`docs/migrations.md`](../../docs/migrations.md#autovacuum-settings) has the reason for each.
 
 ## Runtime quirks
 
@@ -280,8 +263,7 @@ The processor never writes these; triggers on `objekt` and `collection` do.
 - `squid_processor_base` is the processor's state schema. `squid_processor` holds the height Abstract stopped at and is never read.
 - `glob`, `lru-cache` and `path-scurry` are direct dependencies only to pin Bun-compatible versions; nothing imports them, so keep them when pruning.
 - `pg`, the driver TypeORM loads at startup, is installed only through the dev dependency `@subsquid/typeorm-codegen`, so keep that package when pruning.
-- `bun run build` uses `tsc -p tsconfig.build.json`, because the TypeORM models need decorator metadata emit.
-- `DB_NAME`, `DB_READ_USER` and `DB_READ_PASS` are required by `src/env.ts` but never read.
+- Only migration `1721359520022` reads `DB_NAME`, `DB_READ_USER` and `DB_READ_PASS`: on a fresh database it creates that read-only role, which must not exist yet.
 
 ## Where to start
 
