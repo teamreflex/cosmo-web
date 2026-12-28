@@ -10,6 +10,8 @@ services:
         limits:
           cpus: "0.125"
           memory: 1g
+    # production has jit off
+    command: postgres -c jit=off
     environment:
       - POSTGRES_DB=web
       - POSTGRES_USER=postgres
@@ -66,7 +68,8 @@ services:
         limits:
           cpus: "0.5"
           memory: 4g
-    command: postgres -c shared_buffers=644MB -c effective_cache_size=1GB -c work_mem=22MB -c maintenance_work_mem=161MB
+    # production has jit off
+    command: postgres -c shared_buffers=644MB -c effective_cache_size=1GB -c work_mem=22MB -c maintenance_work_mem=161MB -c jit=off
     environment:
       - POSTGRES_DB=indexer
       - POSTGRES_USER=postgres

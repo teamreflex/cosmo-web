@@ -10,12 +10,12 @@ import {
   postedCount,
   storedItemColumns,
   storedWants,
+  withOfferedVersion,
 } from "@/lib/server/trades/feed.server";
 import { toFeedbackRep } from "@/lib/universal/feedback";
 import {
   type ListingFeedCursor,
   listingFeedInputSchema,
-  listingFeedTotalInputSchema,
   myListingsInputSchema,
 } from "@/lib/universal/schema/listing-feed";
 import {
@@ -96,7 +96,11 @@ function toPage<T extends { id: string; bumpedAt: Date }>(rows: T[]) {
 export const $fetchListingFeed = createServerFn({ method: "GET" })
   .validator(listingFeedInputSchema)
   .handler(async ({ data }): Promise<ListingFeedPage> => {
-    const where = listingFeedWhere(data, await fetchRosters());
+    const where = listingFeedWhere(
+      data,
+      await fetchRosters(),
+      await withOfferedVersion(data.filters.offering.version),
+    );
     const rows = await db.query.tradeOffers.findMany({
       where: { RAW: (t) => inArray(t.id, pageIds(where, data.cursor)) },
       columns: {
@@ -138,17 +142,11 @@ export const $fetchListingFeed = createServerFn({ method: "GET" })
   });
 
 /**
- * How many open listings the feed's filters match, for the header.
+ * How many listings are open, which is the feed's size when nothing narrows it.
  */
-export const $fetchListingFeedTotal = createServerFn({ method: "GET" })
-  .validator(listingFeedTotalInputSchema)
-  .handler(async ({ data }) => {
-    const [row] = await db
-      .select({ total: sql<number>`count(*)::int`.mapWith(Number) })
-      .from(tradeOffers)
-      .where(listingFeedWhere(data, await fetchRosters()));
-    return row?.total ?? 0;
-  });
+export const $fetchOpenListingCount = createServerFn({ method: "GET" }).handler(() =>
+  db.$count(tradeOffers, openListing),
+);
 
 /**
  * The caller's open listings for My trades, paged as the feed is, each

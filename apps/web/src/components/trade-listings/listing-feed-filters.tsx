@@ -19,6 +19,7 @@ import ClassFilter from "../collection/filter-class";
 import FilterMemberChip from "../collection/filter-member-chip";
 import OnlineFilter from "../collection/filter-online";
 import SeasonFilter from "../collection/filter-season";
+import VersionFilter from "../collection/filter-version";
 import ResetFilters from "../collection/reset-filters";
 import CollectionFilter from "../objekt-index/collection-filter";
 import { Button } from "../ui/button";
@@ -170,6 +171,7 @@ function SideChips({
         />
       </Suspended>
       <OnlineFilter onOffline={filters.on_offline} onChange={setFilters} label={m.filter_type()} />
+      <VersionFilter version={filters.version} onChange={setFilters} />
     </>
   );
 }

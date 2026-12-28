@@ -1860,7 +1860,6 @@
   "admin_market_status_failed": "Annulé ou expiré",
   "admin_market_status_closed": "Refusée, retirée ou expirée",
   "admin_market_refresh": "Actualiser",
-  "admin_market_updated": "Mis à jour à {#time}{time}{/time}",
   "admin_market_summary_label": "Dernières 24 heures",
   "admin_market_summary_offers": "Offres envoyées",
   "admin_market_summary_claims": "Annonces réclamées",
@@ -2069,6 +2068,8 @@
   "filter_online_any_sub": "physique + digital",
   "filter_online_physical_sub": "copies physiques",
   "filter_online_digital_sub": "digital uniquement",
+  "filter_version_any": "Toutes",
+  "filter_version_any_sub": "original + Reprint Series",
   "filter_value_all": "tous",
   "filter_value_any": "indifférent",
   "filter_value_multiple": "plusieurs",
@@ -2504,16 +2505,6 @@
       "match": {
         "countPlural=one": "{formatted} annonce ouverte",
         "countPlural=other": "{formatted} annonces ouvertes"
-      }
-    }
-  ],
-  "market_listings_match_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{formatted} correspond",
-        "countPlural=other": "{formatted} correspondent"
       }
     }
   ],

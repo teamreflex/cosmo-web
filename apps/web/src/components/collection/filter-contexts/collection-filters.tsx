@@ -14,6 +14,7 @@ import FilterSearch from "../filter-search";
 import SeasonFilter from "../filter-season";
 import SortFilter from "../filter-sort";
 import TransferableFilter from "../filter-transferable";
+import VersionFilter from "../filter-version";
 import ResetFilters from "../reset-filters";
 
 type Props = {
@@ -47,6 +48,7 @@ export default function CollectionFilters({
       season: undefined,
       on_offline: undefined,
       transferable: undefined,
+      version: undefined,
       collectionNo: undefined,
     });
   }
@@ -84,6 +86,8 @@ export default function CollectionFilters({
           />
         </Suspense>
       </ErrorBoundary>
+
+      {!isSpin && <VersionFilter version={filters.version} onChange={setFilters} />}
 
       <SortFilter
         sort={filters.sort}

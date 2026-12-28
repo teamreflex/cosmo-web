@@ -1851,7 +1851,6 @@
   "admin_market_status_failed": "Cancelled or timed out",
   "admin_market_status_closed": "Declined, withdrawn or expired",
   "admin_market_refresh": "Refresh",
-  "admin_market_updated": "Updated {#time}{time}{/time}",
   "admin_market_summary_label": "Last 24 hours",
   "admin_market_summary_offers": "Offers sent",
   "admin_market_summary_claims": "Listings claimed",
@@ -2060,6 +2059,8 @@
   "filter_online_any_sub": "physical + digital",
   "filter_online_physical_sub": "printed copies",
   "filter_online_digital_sub": "online only",
+  "filter_version_any": "Any",
+  "filter_version_any_sub": "original + Reprint Series",
   "filter_value_all": "all",
   "filter_value_any": "any",
   "filter_value_multiple": "multiple",
@@ -2495,16 +2496,6 @@
       "match": {
         "countPlural=one": "{formatted} open listing",
         "countPlural=other": "{formatted} open listings"
-      }
-    }
-  ],
-  "market_listings_match_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{formatted} match",
-        "countPlural=other": "{formatted} matches"
       }
     }
   ],

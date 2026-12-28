@@ -1815,7 +1815,6 @@
   "admin_market_status_failed": "キャンセルまたは期限切れ",
   "admin_market_status_closed": "辞退・取り下げ・期限切れ",
   "admin_market_refresh": "更新",
-  "admin_market_updated": "{#time}{time}{/time}に更新",
   "admin_market_summary_label": "過去24時間",
   "admin_market_summary_offers": "送信されたオファー",
   "admin_market_summary_claims": "申し込まれた出品",
@@ -2024,6 +2023,8 @@
   "filter_online_any_sub": "フィジカル + デジタル",
   "filter_online_physical_sub": "印刷版",
   "filter_online_digital_sub": "デジタルのみ",
+  "filter_version_any": "すべて",
+  "filter_version_any_sub": "オリジナル + Reprint Series",
   "filter_value_all": "すべて",
   "filter_value_any": "指定なし",
   "filter_value_multiple": "複数",
@@ -2450,15 +2451,6 @@
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "公開中の出品 {formatted}件"
-      }
-    }
-  ],
-  "market_listings_match_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "{formatted}件が一致"
       }
     }
   ],

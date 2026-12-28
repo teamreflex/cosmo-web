@@ -33,13 +33,14 @@ import {
   withSpinMonth,
   withTransferable,
 } from "./filters.server";
-import { fetchReprintIds, withReprint } from "./reprints.server";
+import { fetchReprintIds, withReprint, withVersion } from "./reprints.server";
 
 /**
  * this is a complete shitshow because the @cosmo-spin account doesn't get emptied,
  * it just keeps growing (4.2m rows at the time of writing)
  *
- * spin gets no count and no search, and we only look at the last month of objekts it received.
+ * spin gets no count, no search and no version filter, and we only look at the last month of
+ * objekts it received.
  */
 
 const PER_PAGE = 60;
@@ -48,7 +49,8 @@ export type OwnedObjektsInput = z.infer<typeof userCollectionBackendSchema>;
 
 /**
  * One page of the owner's objekts under the collection `conditions`, the ones on the objekts
- * themselves (`onCopies`) and the request's search, with the total on page 0.
+ * themselves (`onCopies`), and the request's search, transferable and version filters, with the
+ * total on page 0.
  * `within` below is every condition on a collection, and `copyFilters` every one on an objekt,
  * which collection_owner can't answer.
  */
@@ -62,7 +64,11 @@ export async function fetchOwnedObjektsPage(
   const within = [...conditions, ...(isSpin ? [] : await searchConditions(data.search))];
 
   // the client only reads `total` from page 0, so skip the count elsewhere
-  const copyFilters = [...withTransferable(data.transferable), ...onCopies];
+  const copyFilters = [
+    ...withTransferable(data.transferable),
+    ...(isSpin ? [] : await withVersion(owner, data.version)),
+    ...onCopies,
+  ];
   const total = isSpin || data.page > 0 ? 0 : await fetchCount(owner, within, copyFilters);
   const results = await fetchObjekts(data, owner, isSpin, within, copyFilters);
 
@@ -240,7 +246,7 @@ async function fetchRankedObjekts(
    * A page holds PER_PAGE objekts, so it never spans more collections than that, and the limit
    * only tells the planner so.
    * Without it the copies below are costed for a ninth of the owner's collections, which is
-   * enough to pick a full scan of collection for the final join and to turn JIT on.
+   * enough to pick a full scan of collection for the final join.
    * The order keeps the limit from reaching into `ranked`, where it would favour a plan that
    * starts fast and probes every collection one by one.
    */

@@ -26,7 +26,7 @@ import {
   withSelectedArtists,
   withTransferable,
 } from "./filters.server";
-import { fetchReprintIds } from "./reprints.server";
+import { fetchReprintIds, withVersion } from "./reprints.server";
 
 type OwnedGroupsInput = z.infer<typeof userCollectionBackendSchema>;
 
@@ -108,12 +108,14 @@ async function fetchNewestPage(owner: string, within: (SQL | undefined)[], offse
  * Fetches one page of collection ids in sort order, with the number of collections in all.
  * The owner's collections are gathered first, one row each, so the joins a sort needs run per
  * collection and never per objekt.
+ * `copyFilters` holds the conditions on the objekts themselves.
  */
 async function fetchCollectionPage(
   data: OwnedGroupsInput,
   address: string,
   sort: ValidSort,
   offset: number,
+  copyFilters: SQL[],
 ) {
   const within = [
     ...withArtist(data.artist),
@@ -125,7 +127,7 @@ async function fetchCollectionPage(
     ...(await searchConditions(data.search)),
   ];
 
-  if (sort === "newest" && !data.transferable && !isNarrow(data)) {
+  if (sort === "newest" && copyFilters.length === 0 && !isNarrow(data)) {
     const newest = await fetchNewestPage(address, within, offset);
     if (newest) return newest;
   }
@@ -139,13 +141,13 @@ async function fetchCollectionPage(
         : undefined;
 
   /**
-   * collection_owner holds each collection's copies, but not which are transferable, when
-   * they arrived or their serials, so those read the objekts.
+   * collection_owner holds each collection's copies, but not which are transferable or
+   * reprints, when they arrived or their serials, so those read the objekts.
    * A narrow filter lists the held collections it covers first, as an array to probe the owner
    * index with, so only their copies are read and not the whole account.
    */
   const owned = (
-    data.transferable || objektKey
+    copyFilters.length > 0 || objektKey
       ? indexer
           .select({
             collectionId: sql<string>`${objekts.collectionId}`.as("collection_id"),
@@ -159,7 +161,7 @@ async function fetchCollectionPage(
               ...(isNarrow(data)
                 ? [sql`${objekts.collectionId} = any(array(${heldCollections(address, within)}))`]
                 : withCollectionsMatching(within)),
-              ...withTransferable(data.transferable),
+              ...copyFilters,
             ),
           )
           .groupBy(objekts.collectionId)
@@ -244,7 +246,12 @@ export async function fetchOwnedGroupsPage(data: OwnedGroupsInput) {
   const sort = data.sort ?? "newest";
   const address = data.address.toLowerCase();
 
-  const idsResult = await fetchCollectionPage(data, address, sort, offset);
+  const copyFilters = [
+    ...withTransferable(data.transferable),
+    ...(await withVersion(address, data.version)),
+  ];
+
+  const idsResult = await fetchCollectionPage(data, address, sort, offset, copyFilters);
   const totalCount = idsResult[0]?.totalCount ?? 0;
 
   if (idsResult.length === 0) {
@@ -287,11 +294,7 @@ export async function fetchOwnedGroupsPage(data: OwnedGroupsInput) {
     })
     .from(objekts)
     .where(
-      and(
-        eq(objekts.owner, address),
-        inArray(objekts.collectionId, collectionIds),
-        ...withTransferable(data.transferable),
-      ),
+      and(eq(objekts.owner, address), inArray(objekts.collectionId, collectionIds), ...copyFilters),
     )
     .comment({ fn: "fetchBlockchainGroupObjekts" });
 

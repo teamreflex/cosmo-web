@@ -91,6 +91,9 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 - A buy listing never matches the Offering filters, because it offers no objekt. With only the navbar's artists narrowing, it matches when one of its want rows names one of them.
 - A "Looking for" filter needs one range or one collection of one want row to hold every narrowed value, so the member of one and the season of another don't add up.
 - A range with no artist is judged by its members' artists (`rangeOfArtists()`), so a range of HeeJin never matches idntt.
+- The trade tables don't hold which version an offered copy is, so the Offering version filter first asks the indexer about every copy the open pools offer (`withOfferedVersion()`). A copy that hasn't been judged yet matches neither version.
+- The header counts every open listing, and only while nothing narrows the feed, because a count of the matches would repeat all the work of filtering, the version lookup included.
+- A version under "Looking for" matches only the wants held to that version, because nearly every want takes either.
 - What a slip shows is decided in `lib/universal/listing-slip.ts` and drawn by `components/trade-listings/slip.tsx`, whose parts the feed, My trades and the My trades skeleton share.
 
 ## The listing page

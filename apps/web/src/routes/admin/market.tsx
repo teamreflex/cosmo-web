@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
+import { openListingCountQuery } from "@/lib/queries/listing-feed";
 import { marketActivityQuery, marketSummaryQuery } from "@/lib/queries/market-activity";
 import {
   type MarketActivityFilters,
@@ -14,6 +15,7 @@ import {
   marketActivityViews,
   type MarketSnapshot,
 } from "@/lib/universal/market-activity";
+import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import * as z from "zod";
@@ -34,6 +36,7 @@ export const Route = createFileRoute("/admin/market")({
   beforeLoad: ({ context }) => requirePermission(context.role, [{ trade: ["view"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
+    void context.queryClient.query(openListingCountQuery).catch(noop);
     await Promise.all([
       context.queryClient.query(marketSummaryQuery),
       context.queryClient.infiniteQuery(marketActivityQuery(context.marketFilters)),
