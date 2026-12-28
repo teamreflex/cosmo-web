@@ -552,10 +552,13 @@ function OfferSteps({
 function groupHead({ want }: PickerRow, count: number) {
   switch (want.kind) {
     case "range":
-      return <RangeBadges count={count} ranges={want.ranges} matches={false} />;
+      return (
+        <RangeBadges count={count} ranges={want.ranges} version={want.version} matches={false} />
+      );
     case "exact":
+      return <ExactBadges count={count} name={wantLabel(want)} version={want.version} />;
     case "choice":
-      return <ExactBadges count={count} name={wantLabel(want)} />;
+      return <ExactBadges count={count} name={wantLabel(want)} version={null} />;
   }
 }
 

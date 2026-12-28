@@ -3,12 +3,6 @@ import type { reprintDecisions } from "@apollo/database/indexer/schema";
 import type { Collection } from "@apollo/database/indexer/types";
 
 /**
- * The artists and seasons with an RS.
- */
-export const REPRINT_ARTISTS = ["triples", "artms"];
-export const REPRINT_SEASONS = ["Atom01", "Binary01", "Cream01", "Divine01", "Ever01"];
-
-/**
  * How long before its reward a spin can be.
  */
 export const SPIN_WINDOW_MS = { min: 3 * 1000, max: 60 * 60 * 1000 };

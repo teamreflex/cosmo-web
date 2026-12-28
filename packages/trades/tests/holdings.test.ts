@@ -26,7 +26,7 @@ function found(
       kind: "found",
       tokenId,
       serial,
-      isReprint: false,
+      version: "original",
       owner: options.owner ?? ME,
       transferable: options.transferable ?? true,
     },

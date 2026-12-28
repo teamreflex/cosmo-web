@@ -8,6 +8,7 @@ import {
   formUnitSize,
   parsedRanges,
 } from "@/lib/universal/trade-listing-form";
+import { rangeCounts } from "@/lib/universal/trade-listings";
 import { useQueries } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { useWatch } from "react-hook-form";
@@ -41,13 +42,16 @@ export default function ComposerFooter({
     control: form.control,
     name: ["unitSize", "maxUnits", "options", "offeredPayment", "payment", "note"],
   });
+  const rangeRows = options.flat().flatMap((want) => {
+    if (want.kind !== "range") return [];
+    const ranges = parsedRanges(want.ranges);
+    return ranges === null ? [] : [{ ranges, version: want.version }];
+  });
   // the range rows count their own matches, keyed as the schema reads them; this reads the counts they cached
   const rangeMatches = useQueries({
-    queries: options.flat().flatMap((want) => {
-      const ranges = want.kind === "range" ? parsedRanges(want.ranges) : null;
-      return ranges === null ? [] : [{ ...rangeMatchCountQuery(ranges), enabled: false }];
-    }),
-    combine: (results) => results.map((result) => result.data),
+    queries: rangeRows.map(({ ranges }) => ({ ...rangeMatchCountQuery(ranges), enabled: false })),
+    combine: (results) =>
+      results.map(({ data }, index) => data && rangeCounts(data, rangeRows[index]?.version)),
   });
   const reason = blockedReason(
     composerBlock({

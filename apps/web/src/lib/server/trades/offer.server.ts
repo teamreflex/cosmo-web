@@ -298,7 +298,7 @@ export async function readOfferSerials(
   const tokens = ids.length ? await readIndexerTokens(ids) : new Map<number, TokenState>();
 
   const exact = (some: readonly string[]) =>
-    some.map((slug): TradeWant => ({ kind: "exact", slug, count: 1 }));
+    some.map((slug): TradeWant => ({ kind: "exact", slug, count: 1, version: null }));
   // every account's locks, with the live tokens among both sides' collections
   const unusableAt = await unusableTokensAt(
     [

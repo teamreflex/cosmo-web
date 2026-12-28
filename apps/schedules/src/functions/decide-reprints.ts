@@ -1,12 +1,6 @@
 import { DatabaseIndexer } from "@/db-indexer";
-import {
-  decideMints,
-  GRID_WINDOW_MS,
-  REPRINT_ARTISTS,
-  REPRINT_SEASONS,
-  SPIN_WINDOW_MS,
-} from "@/reprints";
-import { REPRINT_START } from "@apollo/cosmo/reprints";
+import { decideMints, GRID_WINDOW_MS, SPIN_WINDOW_MS } from "@/reprints";
+import { REPRINT_ARTISTS, REPRINT_SEASONS, REPRINT_START } from "@apollo/cosmo/reprints";
 import {
   collections,
   listEventOutbox,

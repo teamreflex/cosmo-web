@@ -12,7 +12,7 @@ import {
 import { db } from "../db";
 import { readCandidateSide, readPublicListing } from "./detail.server";
 import { readIndexed } from "./feed.server";
-import { readIndexerTokens, type TokenState, unusableTokens } from "./holdings.server";
+import { readIndexerTokens, type TokenState, unusableTokens, wantedCopy } from "./holdings.server";
 import { refuseTrade } from "./trade.server";
 
 /**
@@ -135,7 +135,7 @@ export async function readCounterContext(userId: string, tradeId: string): Promi
   // the claimer's tokens go to the rows afresh, since the trade doesn't store which each was for
   const tokens = terms.given.flatMap((tokenId): InventoryObjekt[] => {
     const state = indexed.states.get(tokenId);
-    return state?.kind === "found" ? [{ tokenId, ...state.attributes }] : [];
+    return state?.kind === "found" ? [{ tokenId, ...wantedCopy(state) }] : [];
   });
   const picked = allocate(scaleWants(wants, terms.units), tokens).map((row) =>
     row.tokenIds.flatMap((tokenId): ListingPick[] => {
@@ -147,7 +147,7 @@ export async function readCounterContext(userId: string, tradeId: string): Promi
             {
               tokenId,
               serial: state.serial,
-              isReprint: state.isReprint,
+              isReprint: state.version === "reprint",
               attributes: state.attributes,
               collection,
             },
@@ -169,7 +169,7 @@ export async function readCounterContext(userId: string, tradeId: string): Promi
             return (
               state?.kind === "found" &&
               isEqual(state.owner, address) &&
-              wants.some((want) => fitsWant(want, state.attributes))
+              wants.some((want) => fitsWant(want, wantedCopy(state)))
             );
           }),
           ...terms.given.filter((tokenId) => {

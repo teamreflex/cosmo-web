@@ -3,6 +3,18 @@
  */
 export const REPRINT_START = new Date("2026-12-27T15:00:00Z");
 
+/**
+ * The artists and seasons with an RS.
+ */
+export const REPRINT_ARTISTS = ["triples", "artms"];
+export const REPRINT_SEASONS = ["Atom01", "Binary01", "Cream01", "Divine01", "Ever01"];
+
+/**
+ * Which of the two a copy of a collection is.
+ */
+export const objektVersions = ["original", "reprint"] as const;
+export type ObjektVersion = (typeof objektVersions)[number];
+
 /** Collection numbers, as inclusive ranges. */
 type NumberRanges = readonly (readonly [from: number, to: number])[];
 
@@ -124,13 +136,36 @@ const REPRINTED_DOUBLES = new Map<string, NumberRanges>([
   ],
 ]);
 
+const gridSpecials = (artist: string, season: string) =>
+  artist === "triples" && season === "Atom01" ? TRIPLES_ATOM01_GRID_SPECIALS : GRID_SPECIALS;
+
+/**
+ * The Specials and Doubles hasReprint() allows in each artist's season, by collection number, for a
+ * query to filter by. Every First and Premier there is allowed too, and only digital collections.
+ */
+export function reprintLineup() {
+  const digital = (ranges: NumberRanges) =>
+    ranges.flatMap(([from, to]) =>
+      Array.from({ length: to - from + 1 }, (_, index) => `${from + index}Z`),
+    );
+
+  return REPRINT_ARTISTS.flatMap((artist) =>
+    REPRINT_SEASONS.map((season) => ({
+      artist,
+      season,
+      specials: digital(gridSpecials(artist, season)),
+      doubles: digital(REPRINTED_DOUBLES.get(`${artist} ${season}`) ?? []),
+    })),
+  );
+}
+
 type ReprintCandidate = {
   // the artist's id lowercased, as the indexer stores it
   artist: string;
   season: string;
   class: string;
   collectionNo: string;
-  onOffline: "online" | "offline";
+  onOffline: string;
 };
 
 /**
@@ -145,7 +180,7 @@ export function hasReprint({
   onOffline,
 }: ReprintCandidate) {
   const doubles = REPRINTED_DOUBLES.get(`${artist} ${season}`);
-  if (doubles === undefined || onOffline === "offline") return false;
+  if (doubles === undefined || onOffline !== "online") return false;
 
   const number = parseInt(collectionNo, 10);
   const isIn = (ranges: NumberRanges) =>
@@ -156,9 +191,7 @@ export function hasReprint({
     case "Premier":
       return true;
     case "Special":
-      return isIn(
-        artist === "triples" && season === "Atom01" ? TRIPLES_ATOM01_GRID_SPECIALS : GRID_SPECIALS,
-      );
+      return isIn(gridSpecials(artist, season));
     case "Double":
       return isIn(doubles);
     default:

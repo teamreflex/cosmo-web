@@ -13,6 +13,7 @@ import {
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ListingFeedWant, ListingOption, WantsHeading } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { totalWanted } from "@apollo/trades/composer";
 import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes } from "@apollo/trades/range";
@@ -22,6 +23,7 @@ import ExpandableObjekt from "../objekt/objekt-expandable";
 import { Badge } from "../ui/badge";
 import { RangeBadges } from "./range-want";
 import SideHeading from "./side-heading";
+import { VersionBadge, VersionTag } from "./want-version";
 
 type Props = {
   want: ListingFeedWant;
@@ -30,8 +32,9 @@ type Props = {
 /**
  * A want row's count and what it asks for, as the listing page heads an
  * exact row ("1× Atom01 KimLip 207A") or an "any of" row ("2× Any of 4
- * collections"). It flows as one line of text, so a long label wraps after
- * the count instead of leaving the count alone.
+ * collections"), with the version an exact row takes unless that's either.
+ * It flows as one line of text, so a long label wraps after the count
+ * instead of leaving the count alone.
  */
 export default function WantLabel({ want }: Props) {
   return (
@@ -39,7 +42,8 @@ export default function WantLabel({ want }: Props) {
       <WantCount count={want.count} />
       <span dir="auto" className="font-semibold">
         {wantLabel(want)}
-      </span>
+      </span>{" "}
+      {want.kind !== "choice" && <VersionBadge version={want.version} />}
     </span>
   );
 }
@@ -259,7 +263,7 @@ function WantRows({
         <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border bg-card text-sm">
           {ranges.map((want, index) => (
             <li key={index} className="px-4 py-3">
-              <RangeBadges count={want.count} ranges={want.ranges} />
+              <RangeBadges count={want.count} ranges={want.ranges} version={want.version} />
             </li>
           ))}
         </ul>
@@ -272,6 +276,7 @@ function WantRows({
                 collection={want.collection}
                 attributes={want.objekt}
                 count={want.count}
+                version={want.version}
               />
             </li>
           ))}
@@ -286,7 +291,11 @@ function WantRows({
           <CardGrid>
             {want.options.map((option) => (
               <li key={option.slug} className="flex min-w-0 flex-col gap-2">
-                <CollectionCard collection={option.collection} attributes={option} />
+                <CollectionCard
+                  collection={option.collection}
+                  attributes={option}
+                  version={option.version}
+                />
               </li>
             ))}
           </CardGrid>
@@ -307,18 +316,22 @@ function CardGrid({ children }: { children: ReactNode }) {
 }
 
 /**
- * A collection a row asks for as an objekt card, with an exact row's count
- * on the card when it asks for more than one and under the name. An "any
- * of" row's collections carry no count of their own.
+ * A collection a row asks for as an objekt card, which looks like a reprint
+ * when the row takes only those, or wears the struck out tag when it takes
+ * only originals, and says so in words under the name. An exact row's count
+ * is on the card when it asks for more than one and beside those words; an
+ * "any of" row says its count once, over its cards.
  */
 function CollectionCard({
   collection,
   attributes,
   count,
+  version,
 }: {
   collection: Objekt.Collection | null;
   attributes: ObjektAttributes;
   count?: number;
+  version: ObjektVersion | null;
 }) {
   return (
     <>
@@ -327,10 +340,13 @@ function CollectionCard({
           <div className="aspect-photocard rounded-photocard bg-muted" />
         </div>
       ) : (
-        <ExpandableObjekt collection={collection}>
+        <ExpandableObjekt collection={collection} isReprint={version === "reprint"}>
           <ObjektSidebar collection={collection} />
+          {version !== null && (
+            <VersionTag version={version} className="absolute top-[3cqi] left-[3cqi] w-[12cqi]" />
+          )}
           {count !== undefined && (
-            <ObjektCount count={count} className="absolute top-1 left-1 sm:top-2 sm:left-2" />
+            <ObjektCount count={count} className="absolute bottom-[3cqi] left-[3cqi]" />
           )}
         </ExpandableObjekt>
       )}
@@ -338,8 +354,13 @@ function CollectionCard({
         <span dir="auto" className="font-semibold break-words">
           {objektName(collection, attributes)}
         </span>
-        {count !== undefined && (
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">×{count}</span>
+        {(count !== undefined || version !== null) && (
+          <span className="flex flex-wrap items-center gap-2">
+            {count !== undefined && (
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">×{count}</span>
+            )}
+            <VersionBadge version={version} />
+          </span>
         )}
       </span>
     </>

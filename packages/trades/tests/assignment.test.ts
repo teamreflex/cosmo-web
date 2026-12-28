@@ -28,15 +28,16 @@ function objekt(
     season: attributes.season,
     class: attributes.class,
     onOffline: attributes.onOffline,
+    version: "original",
   };
 }
 
 function exact(count: number, slug: string): TradeWant {
-  return { kind: "exact", count, slug };
+  return { kind: "exact", count, version: null, slug };
 }
 
 function range(count: number, filter: Parameters<typeof rangeFilterSchema.parse>[0]): TradeWant {
-  return { kind: "range", count, ranges: [rangeFilterSchema.parse(filter)] };
+  return { kind: "range", count, version: null, ranges: [rangeFilterSchema.parse(filter)] };
 }
 
 function attributesOf(...objekts: readonly InventoryObjekt[]) {

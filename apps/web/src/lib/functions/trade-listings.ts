@@ -412,7 +412,10 @@ export const $counterListingOffer = createServerFn({ method: "POST" })
   });
 
 /**
- * How many collections each range row matches, in total and per range, in the rows' order, for the composer's preview and the listing page (every option's rows), in one indexer statement. POST although it only reads, because a listing's rows can hold more values than fit in a URL.
+ * How many collections each range row matches, in total and per range, and how many of those have
+ * a Reprint Series version, in the rows' order, for the composer's preview and the listing page
+ * (every option's rows). POST although it only reads, because a listing's rows can hold more values
+ * than fit in a URL.
  */
 export const $fetchRangeMatchCounts = createServerFn({ method: "POST" })
   .validator(

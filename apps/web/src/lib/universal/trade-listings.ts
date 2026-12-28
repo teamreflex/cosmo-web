@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { validOnlineTypes } from "@apollo/cosmo/types/common";
 import {
   type ListingOfferMode,
@@ -14,6 +15,7 @@ import {
   offerUnits,
   type TradeWant,
   unitsLeft,
+  type WantedCopy,
 } from "@apollo/trades/allocate";
 import {
   firstRefusal,
@@ -32,6 +34,7 @@ import {
   type NextStep,
   type TradeParts,
 } from "@apollo/trades/lifecycle";
+import { versionSchema } from "@apollo/trades/listing";
 import {
   fromNumeric,
   type ListingPayment,
@@ -109,17 +112,23 @@ const storedRangeSchema = z
  */
 export const storedWantSchema = z.discriminatedUnion("kind", [
   z
-    .object({ kind: z.literal("exact"), count: z.int(), ...collectionValues })
-    .transform(({ kind, count, ...objekt }) => ({ kind, count, objekt })),
+    .object({
+      kind: z.literal("exact"),
+      count: z.int(),
+      version: versionSchema,
+      ...collectionValues,
+    })
+    .transform(({ kind, count, version, ...objekt }) => ({ kind, count, version, objekt })),
   z.object({
     kind: z.literal("range"),
     count: z.int(),
+    version: versionSchema,
     ranges: z.array(storedRangeSchema).min(1),
   }),
   z.object({
     kind: z.literal("choice"),
     count: z.int(),
-    options: z.array(z.object(collectionValues)),
+    options: z.array(z.object({ ...collectionValues, version: versionSchema })),
   }),
   // no amount when the listing only takes offers on its payment
   z.object({
@@ -263,23 +272,41 @@ export function takesOffers(options: readonly Parameters<typeof acceptanceOf>[0]
  * once however many of its ranges match it, and `perRange` holds each
  * range's own count, in the row's order.
  */
-export type RangeMatchCounts = { total: number; perRange: number[] };
+export type RangeCounts = { total: number; perRange: number[] };
+
+/**
+ * A range row's counts (RangeCounts), of every collection and of only the
+ * ones with a Reprint Series version.
+ */
+export type RangeMatchCounts = RangeCounts & { reprinted: RangeCounts };
+
+/**
+ * The counts for the version the row takes: nearly every collection has
+ * originals, but only some have reprints.
+ */
+export function rangeCounts(
+  counts: RangeMatchCounts,
+  version: ObjektVersion | null | undefined,
+): RangeCounts {
+  return version === "reprint" ? counts.reprinted : counts;
+}
 
 /**
  * A stored want objekts fill, as allocation and the assignment check read
  * it.
  */
 export function toTradeWant(want: ObjektWant): TradeWant {
+  const { count } = want;
   switch (want.kind) {
     case "exact":
-      return { kind: "exact", slug: want.objekt.slug, count: want.count };
+      return { kind: "exact", slug: want.objekt.slug, count, version: want.version };
     case "range":
-      return { kind: "range", ranges: want.ranges, count: want.count };
+      return { kind: "range", ranges: want.ranges, count, version: want.version };
     case "choice":
       return {
         kind: "choice",
-        slugs: want.options.map((option) => option.slug),
-        count: want.count,
+        options: want.options.map(({ slug, version }) => ({ slug, version })),
+        count,
       };
   }
 }
@@ -334,7 +361,10 @@ export type ListingFeedWant =
       collection: Objekt.Collection | null;
     })
   | (Omit<Extract<StoredWant, { kind: "choice" }>, "options"> & {
-      options: (ObjektAttributes & { collection: Objekt.Collection | null })[];
+      options: (ObjektAttributes & {
+        version: ObjektVersion | null;
+        collection: Objekt.Collection | null;
+      })[];
     })
   | Extract<StoredWant, { kind: "range" }>;
 
@@ -471,6 +501,7 @@ type IndexedToken =
   | Extract<TokenOwnership, { kind: "missing" }>
   | (Extract<TokenOwnership, { kind: "found" }> & {
       attributes: ObjektAttributes;
+      version: ObjektVersion | null;
     });
 
 /**
@@ -610,10 +641,11 @@ export function poolItems<TItem extends Pick<ListingItem, "availability">>(listi
 }
 
 /**
- * The collections a want row takes, as fitsWant() matches them: any a range
- * row's `ranges` cover, or the ones an exact or "any of" row's `slugs` name.
+ * Some of what a want row takes, as fitsWant() matches it: objekts of any
+ * collection its `ranges` cover or its `slugs` name, in one version, null for
+ * either. An "any of" row has one for each version its collections ask for.
  */
-export type WantMatch = { ranges: RangeFilter[]; slugs: string[] };
+export type WantMatch = { ranges: RangeFilter[]; slugs: string[]; version: ObjektVersion | null };
 
 /**
  * A copy the viewer picked to give, with the collection values the picks
@@ -628,13 +660,24 @@ export type ListingPick = {
 };
 
 /**
+ * A pick as a want row judges it (fitsWant()). A row that takes one version
+ * lists only copies known to be it, so a copy nobody has judged yet reads as
+ * an original here only on a row that takes either.
+ */
+export function pickedCopy({ attributes, isReprint }: ListingPick): WantedCopy {
+  return { ...attributes, version: isReprint ? "reprint" : "original" };
+}
+
+/**
  * The viewer's side of one want row: how many usable copies of the
  * collections it fits they own and how many it is short once every row
- * draws on them.
+ * draws on them, and which of an "any of" row's collections they have such
+ * a copy of (`held`, by slug, empty for any other row).
  */
 export type CandidateRow = {
   owned: number;
   missing: number;
+  held: string[];
 };
 
 /**
@@ -825,7 +868,7 @@ function failedOfferCheck(
       given: offer.given.map((tokenId): OfferedToken => {
         const state = tokens.states.get(tokenId);
         return state?.kind === "found"
-          ? { kind: "found", tokenId, ...state.attributes }
+          ? { kind: "found", tokenId, ...state.attributes, version: state.version }
           : { kind: "missing", tokenId };
       }),
       payment: offer.payment,

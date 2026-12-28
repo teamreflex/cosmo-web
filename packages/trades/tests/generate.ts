@@ -1,3 +1,4 @@
+import { objektVersions } from "@apollo/cosmo/reprints";
 import type { TradeWant } from "../src/allocate";
 import { MAX_RANGE_CLAUSES, rangesSchema } from "../src/range";
 
@@ -59,24 +60,35 @@ export function generateCase(random: Random) {
     Array.from({ length: random.int(0, 8) }, () => ({
       ...collection,
       tokenId: tokenId++,
+      version: random.pick([...objektVersions, null]),
     })),
   );
 
   const wants: TradeWant[] = [];
+  // most rows take either version
+  const pickVersion = () => random.pick([null, null, ...objektVersions]);
   for (let row = random.int(1, 4); row > 0; row--) {
     const kind = random.pick(["exact", "range", "choice"] as const);
+    const version = pickVersion();
     if (kind === "exact") {
       const slug = random.pick(collections).slug;
       if (wants.some((want) => want.kind === "exact" && want.slug === slug)) {
         continue;
       }
-      wants.push({ kind: "exact", slug, count: random.int(1, 4) });
+      wants.push({ kind: "exact", slug, count: random.int(1, 4), version });
       continue;
     }
     if (kind === "choice") {
       const slugs = [...new Set(random.some(collections).map(({ slug }) => slug))];
       if (slugs.length >= 2) {
-        wants.push({ kind: "choice", slugs, count: random.int(1, 4) });
+        wants.push({
+          kind: "choice",
+          options: slugs.map((slug) => ({
+            slug,
+            version: pickVersion(),
+          })),
+          count: random.int(1, 4),
+        });
       }
       continue;
     }
@@ -94,6 +106,7 @@ export function generateCase(random: Random) {
         kind: "range",
         ranges: ranges.data,
         count: random.int(1, 5),
+        version,
       });
     }
   }

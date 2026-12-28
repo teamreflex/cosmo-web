@@ -205,11 +205,11 @@ export function ObjektCount({ count, className }: ObjektCountProps) {
 /**
  * COSMO's tag for a Reprint Series copy, sized by the card its `@container` is the width of.
  */
-export function ObjektReprintTag({ className }: PropsWithClassName<{}>) {
+export function ObjektReprintTag({ className, alt = "RS" }: PropsWithClassName<{ alt?: string }>) {
   return (
     <img
       src="/reprint-tag.png"
-      alt="RS"
+      alt={alt}
       className={cn("pointer-events-none aspect-5/4 w-[12cqi]", className)}
     />
   );

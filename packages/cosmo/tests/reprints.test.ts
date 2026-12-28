@@ -1,5 +1,5 @@
-import { describe, expect, it } from "bun:test";
-import { hasReprint } from "../src/reprints";
+import { describe, expect, it, test } from "bun:test";
+import { hasReprint, reprintLineup } from "../src/reprints";
 
 describe("hasReprint", () => {
   it.each([
@@ -31,4 +31,16 @@ describe("hasReprint", () => {
       );
     },
   );
+});
+
+test("reprintLineup names exactly the Specials and Doubles hasReprint allows", () => {
+  const numbers = Array.from({ length: 500 }, (_, index) => `${index}Z`);
+  for (const { artist, season, specials, doubles } of reprintLineup()) {
+    const allowed = (className: string) =>
+      numbers.filter((collectionNo) =>
+        hasReprint({ artist, season, class: className, collectionNo, onOffline: "online" }),
+      );
+    expect(specials).toEqual(allowed("Special"));
+    expect(doubles).toEqual(allowed("Double"));
+  }
 });

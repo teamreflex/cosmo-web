@@ -1,8 +1,11 @@
 import { indexer } from "@/lib/server/db/indexer";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import { hasReprint, REPRINT_START } from "@apollo/cosmo/reprints";
-import { reprintDecisions } from "@apollo/database/indexer/schema";
-import { and, eq, inArray, sql, type SQLWrapper } from "drizzle-orm";
+import type { WantMatch } from "@/lib/universal/trade-listings";
+import { hasReprint, type ObjektVersion, REPRINT_START } from "@apollo/cosmo/reprints";
+import { collections, objekts, reprintDecisions } from "@apollo/database/indexer/schema";
+import { and, eq, gte, inArray, isNull, lt, or, sql, type SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { isJudged, withCollectionsMatching, withWantMatch } from "./filters.server";
 
 /**
  * Which of the copies are Reprint Series ones, by token id.
@@ -48,6 +51,69 @@ export async function readReprintIds(tokenIds: number[]) {
  */
 export const isReprint = (tokenId: SQLWrapper) =>
   sql<boolean>`coalesce((select ${reprintDecisions.isReprint} from ${reprintDecisions} where ${reprintDecisions.tokenId} = ${tokenId}), false)`;
+
+/**
+ * Which version an objekt is, as a column for a query that names its objekts and joins their
+ * collections: what decide-reprints stored, looked up by primary key as isReprint() is, else
+ * original. Null for the few minutes before it has judged a mint, when it could be either.
+ */
+export const objektVersion = sql<ObjektVersion | null>`coalesce((select case when ${reprintDecisions.isReprint} then 'reprint' else 'original' end from ${reprintDecisions} where ${reprintDecisions.tokenId} = ${objekts.id}), case when ${lt(objekts.mintedAt, REPRINT_START)} or not (${isJudged}) then 'original' end)`;
+
+/**
+ * Filter a query over an owner's objekts to one version, as objektVersion tells them. It reads the
+ * owner's copies received since the sale opened once, through their index, and leaves the rest of
+ * the account alone: `is true` keeps that a hashed filter, as in withCollectionsMatching(), where
+ * a lookup per objekt is costed for the whole account and turns JIT on.
+ */
+export function withVersion(owner: string, version: ObjektVersion | null) {
+  if (version === null) return [];
+
+  const recent = alias(objekts, "recent");
+  const copies = indexer
+    .select({ id: recent.id })
+    .from(recent)
+    .leftJoin(reprintDecisions, eq(reprintDecisions.tokenId, recent.id));
+  const since = and(eq(recent.owner, owner), gte(recent.receivedAt, REPRINT_START));
+
+  if (version === "reprint") {
+    return [
+      sql`(${objekts.id} in (${copies.where(and(since, eq(reprintDecisions.isReprint, true)))})) is true`,
+    ];
+  }
+  // everything but the reprints and the mints nobody has judged yet
+  return [
+    sql`(${objekts.id} in (${copies
+      .innerJoin(collections, eq(collections.id, recent.collectionId))
+      .where(
+        and(
+          since,
+          or(
+            eq(reprintDecisions.isReprint, true),
+            and(isNull(reprintDecisions.isReprint), gte(recent.mintedAt, REPRINT_START), isJudged),
+          ),
+        ),
+      )})) is not true`,
+  ];
+}
+
+/**
+ * Filter an owner's objekts, already held to the collections some `matches` cover, to the version
+ * each match takes of its own.
+ */
+export function withMatchVersions(owner: string, matches: readonly WantMatch[]) {
+  const [only, ...others] = matches;
+  if (only !== undefined && others.length === 0) return withVersion(owner, only.version);
+
+  const each = or(
+    ...matches.map(({ ranges, slugs, version }) =>
+      and(
+        ...withCollectionsMatching([withWantMatch(ranges, slugs)]),
+        ...withVersion(owner, version),
+      ),
+    ),
+  );
+  return each === undefined ? [] : [each];
+}
 
 /**
  * The objekt with whether it is one of the reprints.
