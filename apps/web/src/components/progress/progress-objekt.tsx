@@ -12,7 +12,8 @@ type Props = {
 };
 
 // no collection gets both badges, because nothing unobtainable is reprinted
-const BADGE = "absolute top-1 left-1 rounded-full bg-black p-1 sm:top-2 sm:left-2";
+const BADGE = "absolute top-1 left-1 rounded-full bg-black p-0.5 lg:top-2 lg:left-2 lg:p-1";
+const BADGE_ICON = "size-3 text-white lg:size-4";
 
 export default function ProgressObjekt({ objekt }: Props) {
   return (
@@ -25,7 +26,7 @@ export default function ProgressObjekt({ objekt }: Props) {
     >
       {objekt.collection.unobtainable && (
         <div className={BADGE}>
-          <IconStar className="size-4 fill-white text-white" />
+          <IconStar className={cn(BADGE_ICON, "fill-white")} />
         </div>
       )}
       {hasReprint(objekt.collection) && (
@@ -35,7 +36,7 @@ export default function ProgressObjekt({ objekt }: Props) {
             className={BADGE}
             aria-label={m.progress_has_reprint()}
           >
-            <IconSparkles className="size-4 text-white" />
+            <IconSparkles className={BADGE_ICON} />
           </TooltipTrigger>
           <TooltipContent>{m.progress_has_reprint()}</TooltipContent>
         </Tooltip>
