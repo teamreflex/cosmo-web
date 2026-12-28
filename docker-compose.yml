@@ -234,7 +234,7 @@ services:
       - "8108:8108"
     environment:
       - TYPESENSE_ENABLE_CORS=true
-      - TYPESENSE_CORS_DOMAINS=http://localhost:3000
+      - TYPESENSE_CORS_DOMAINS=http://${VITE_BASE_URL}
     volumes:
       - typesense-data:/data
     command: "--data-dir /data --api-key=dev-local-key-do-not-use-in-production --api-port=8108 --enable-leader-election=false"

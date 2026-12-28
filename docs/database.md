@@ -15,18 +15,17 @@ What each `@apollo/database` subpath exports: [packages/database/README.md](../p
 
 ## How apps connect
 
-| App                                   | Web DB client                                              | Indexer DB client                                                 | Pool               |
-| ------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- | ------------------ |
-| apps/web                              | `db` in `@/lib/server/db` (`DATABASE_URL`)                 | `indexer` in `@/lib/server/db/indexer` (`INDEXER_DATABASE_URL`)   | 15 web, 25 indexer |
-| apps/web drizzle-kit and `migrate.ts` | `DATABASE_URL_UNPOOLED`                                    | -                                                                 | 1                  |
-| apps/schedules                        | `DatabaseWeb` from `@apollo/services` (`WEB_DATABASE_URL`) | `DatabaseIndexer` in `src/db-indexer.ts` (`INDEXER_DATABASE_URL`) | 1 each             |
-| apps/chat                             | `DatabaseWeb`                                              | -                                                                 | 10                 |
-| apps/indexer                          | -                                                          | TypeORM store (`DB_URL`)                                          |                    |
+| App                                   | Web DB client                                                           | Indexer DB client                                                 | Pool               |
+| ------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------ |
+| apps/web                              | `db` in `@/lib/server/db` (`DATABASE_URL`)                              | `indexer` in `@/lib/server/db/indexer` (`INDEXER_DATABASE_URL`)   | 15 web, 25 indexer |
+| apps/web drizzle-kit and `migrate.ts` | `DATABASE_URL_UNPOOLED`                                                 | -                                                                 | 1                  |
+| apps/schedules                        | `DatabaseWeb` from `@apollo/services/database-web` (`WEB_DATABASE_URL`) | `DatabaseIndexer` in `src/db-indexer.ts` (`INDEXER_DATABASE_URL`) | 1 each             |
+| apps/chat                             | `DatabaseWeb`                                                           | -                                                                 | 10                 |
+| apps/indexer                          | -                                                                       | TypeORM store (`DB_URL`)                                          |                    |
 
 - apps/web uses the promise driver `drizzle-orm/bun-sql`, because Bun SQL reuses each statement's server-side parse and the Drizzle Postgres driver only reuses `.prepare()`d ones. The Effect apps use the Drizzle Postgres driver's Effect entry, `drizzle-orm/postgres/effect`.
-- Every client names its connections in `pg_stat_activity`: web with `application_name` on its URL, the Effect apps with `applicationName` on the client layer.
-- Inside an Effect transaction, `db` calls join the transaction; the rule is in the Effect conventions of [docs/tooling.md](tooling.md).
-- Locally the pooled URLs go through pgbouncer in transaction mode and the unpooled one straight to Postgres ([docs/tooling.md](tooling.md) lists the ports). Both drivers use named prepared statements there, because the local pgbouncer ports aren't ones the Drizzle Postgres driver detects as a pooler, and pgbouncer's `MAX_PREPARED_STATEMENTS` is what lets that work under transaction pooling.
+- Every client but the processor and `migrate.ts` names its connections in `pg_stat_activity`: web with `application_name` on its URL, the Effect apps with `applicationName` on the client layer.
+- Locally the pooled URLs go through pgbouncer in transaction mode and the unpooled one straight to Postgres ([docs/tooling.md](tooling.md) lists the ports). Bun SQL sends named prepared statements through it, which work under transaction pooling only because of pgbouncer's `MAX_PREPARED_STATEMENTS`.
 
 ## Who writes what
 
@@ -35,9 +34,9 @@ What each `@apollo/database` subpath exports: [packages/database/README.md](../p
 | apps/indexer processor                                     | chain tables and `serial_reservation`; appends to `list_event_outbox`                                                         | -                                                                              |
 | triggers on `objekt`, `collection`, `progress_leaderboard` | `collection_stats`, `collection_owner`, `progress_leaderboard`, `progress_histogram`                                          | -                                                                              |
 | apps/web                                                   | collection fields (staff edits, share-data media), `serial_confirmation`                                                      | everything                                                                     |
-| apps/schedules                                             | `member`, `collection_market_stats`, `objekt.serial`, purge of drained outbox rows                                            | the outbox drain, trade timers, notifications, price and FX stats, gravities   |
+| apps/schedules                                             | `member`, `collection_market_stats`, `reprint_decision`, `objekt.serial`, purge of drained outbox rows                        | the outbox drain, trade timers, notifications, price and FX stats, gravities   |
 | apps/chat                                                  | -                                                                                                                             | `trade_messages`, `report_messages`, `reports`, `notifications`, `staff_audit` |
-| scripts, run by hand                                       | `packages/image/scripts/mirror.ts`, `packages/serial-estimation/scripts/*`, `apps/schedules/scripts/simulate.ts` (local only) | -                                                                              |
+| scripts, run by hand                                       | `packages/image/scripts/mirror.ts`, `packages/serial-estimation/scripts/*`, `apps/schedules/scripts/simulate.ts` (local only) | `list_drain_cursor`, by `simulate init`                                        |
 
 - The processor never writes the trigger-kept tables. Reindexing around the triggers is in [apps/indexer/CLAUDE.md](../apps/indexer/CLAUDE.md).
 - Who writes serials, and when: [docs/cosmo.md](cosmo.md).
@@ -46,7 +45,7 @@ What each `@apollo/database` subpath exports: [packages/database/README.md](../p
 
 - A web server function that touches both reads the indexer first, then opens the web transaction and routes every web call through `tx`. A web transaction held open across an indexer round trip only holds its locks longer.
 - `drain-outbox` is the exception: it locks `list_drain_cursor` inside its web transaction and then reads the outbox past it, because the cursor lock is what makes each batch apply exactly once ([apps/schedules/CLAUDE.md](../apps/schedules/CLAUDE.md)).
-- Trade rows copy the indexer's collection values (`slug`, `artist`, `member`, `collection_no`, `season`, `class`, `on_offline`), so the trade feed filters without crossing databases.
+- Trade rows copy the indexer's collection values (`slug`, `artist`, `member`, `members`, `collection_no`, `season`, `class`, `on_offline`), so the trade feed filters without crossing databases.
 - `member` and `collection_market_stats` live in the indexer DB although apps/schedules writes them, so the web app's member and market sorts join them to `collection` in one query.
 - Rows read from one database reach a query on the other as one typed array per column, `unnest(${sql.param(ids)}::uuid[], …)`, which the driver encodes natively; `fetchListPage()` and `sync-market-stats` are the pattern.
 
@@ -54,20 +53,20 @@ What each `@apollo/database` subpath exports: [packages/database/README.md](../p
 
 The same idea has different names and types in each database, and using the wrong one matches nothing, with no error.
 
-| Concept         | Indexer DB                                                                                                                                    | Web DB                                                                                                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Collection key  | `collection.id`, a uuid string, which every `collection_id` column holds except `list_event_outbox`'s                                         | `collection_id` columns hold the slug (`objekt_list_entries`, `collection_data`, `notifications`, `collection_price_stats`, `collection_price_history`); trade tables call it `slug` |
-| Collection name | `collection.collection_id` is `"<Season> <Member> <CollectionNo>"`; `collection.slug` is `slugifyObjekt(collection_id)`                       | -                                                                                                                                                                                    |
-| Objekt token id | text in `objekt.id`, `list_event_outbox.token_id` and `serial_confirmation.token_id`; integer in `transfer.token_id` and `serial_reservation` | integer everywhere (`pins`, `binder_entries`, `locked_objekts`, `trade_offer_items`, `notifications`) except text in `objekt_list_entries.token_id`                                  |
-| Address         | lowercase `varchar`, lowercased with `addr()` on write                                                                                        | `citext`: compares case-insensitively, but keeps the case it was stored with                                                                                                         |
-| Artist          | `collection.artist` holds COSMO's artist id lowercased (`triples`), as the processor writes it                                                | the same lowercased id in the trade tables; COSMO's own id (`tripleS`, a `ValidArtist`) in `events.artist`, `eras.artist` and `gravities.artist`                                     |
+| Concept         | Indexer DB                                                                                                                                                     | Web DB                                                                                                                                                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Collection key  | `collection.id`, a uuid string, which every `collection_id` column holds except `list_event_outbox`'s                                                          | `collection_id` columns hold the slug (`objekt_list_entries`, `collection_data`, `notifications`, `collection_price_stats`, `collection_price_history`); trade tables call it `slug` |
+| Collection name | `collection.collection_id` is `"<Season> <Member> <CollectionNo>"`; `collection.slug` is `slugifyObjekt(collection_id)`                                        | -                                                                                                                                                                                    |
+| Objekt token id | text in `objekt.id`, `transfer.token_id`, `list_event_outbox.token_id`, `serial_confirmation.token_id` and `reprint_decision`; integer in `serial_reservation` | integer everywhere (`pins`, `binder_entries`, `locked_objekts`, `trade_offer_items`, `notifications`) except text in `objekt_list_entries.token_id`                                  |
+| Address         | lowercase `varchar`, lowercased with `addr()` on write                                                                                                         | `citext`: compares case-insensitively, but keeps the case it was stored with                                                                                                         |
+| Artist          | `collection.artist` holds COSMO's artist id lowercased (`triples`), as the processor writes it; `member.artist_id` holds COSMO's own (`tripleS`)               | the same lowercased id in the trade tables; COSMO's own id (`tripleS`, a `ValidArtist`) in `events.artist`, `eras.artist` and `gravities.artist`                                     |
 
 - Convert token ids at the boundary: `String(tokenId)` into an indexer query, `Number(row.id)` out of one (`readIndexerTokens()` in `apps/web/src/lib/server/trades/holdings.server.ts`).
 - Trade inputs cap token ids at 2^31 - 1 (`tokenIdSchema` in `packages/trades/src/listing.ts`), the integer columns' limit.
 - `objekt.id` compares as text, so only ids of equal length sort in numeric order: read a token-id range one digit count at a time (`tokenIdRanges()` in `packages/serial-estimation`).
 - A range of short ids also holds every longer id that begins with one of them (`'1200'` to `'1299'` holds `'12345678'`), and a scan walks them all. Read it as a range only where `readsAlone()` says no such id exists, and look the ids up one by one elsewhere.
 - Compare a web address with an indexer address through `addr()` or `isEqual()` from `@apollo/util`, because `===` fails on case.
-- Lowercase an artist id into an indexer or trade query, and get COSMO's id back from a stored one with `toUiArtist()` (`@apollo/cosmo/types/common`), because `tripleS` never equals `triples`.
+- Lowercase an artist id to compare it with `collection.artist` or a trade table, and get COSMO's id back from a stored one with `toUiArtist()` (`@apollo/cosmo/types/common`), because `tripleS` never equals `triples`.
 - `vote.token_id` and `como_balance.token_id` are gravity and COMO token ids, unrelated to objekt ids.
 - `collection.slug` and `collection.collection_id` never change, because web rows, the processor's upsert and the R2 media keys all look collections up by them. Collection edit handlers (`$updateCollection`) write only the editable fields.
 
@@ -112,26 +111,33 @@ A profile's objekt and grouped pages (`owned-objekts.server.ts` and `owned-group
 | objekts | newest, oldest, serial                   | walk the owner's index in sort order and stop after the page                | `objekt`                                       |
 | objekts | collection number, member, copies, mints | rank the owner's collections, then fetch the copies of those the page spans | `collection_owner`, then `objekt` for the page |
 | grouped | collection number, member, copies, mints | one row per collection the owner holds                                      | `collection_owner`                             |
-| grouped | newest, oldest, serial                   | one pass over the owner's objekts, grouped by collection                    | `objekt`                                       |
+| grouped | newest                                   | group the owner's newest objekts, or every copy when those fall short       | `collection_owner`, then `objekt`              |
+| grouped | oldest, serial                           | group every copy, or only those a narrow filter covers                      | `objekt`                                       |
 | count   | any                                      | the sum of the owner's copies                                               | `collection_owner`                             |
 
-- Collection filters and the search never join `collection` to an owner's rows. `withCollectionsMatching()` wraps them as `(collection_id in (select ...)) is true`, a hashed filter, because a join lets the planner reorder around its guess at how many of the owner's rows match, which is off by orders of magnitude for a large account.
-- Those `collection_owner` reads are index-only: `idx_collection_owner_copies` carries `copies`, because one owner's rows are scattered across the table and visiting them costs a large account a page read per collection.
-- `idx_objekt_owner_received` and `idx_objekt_owner_collection` hold every column of `objekt`, so a page by arrival and the copies of a ranked page are read without visiting the table. A column added to `objekt` goes in both indexes, or each of those pages visits the table once per objekt.
-- The serial sort walks `idx_objekt_owner_serial` for the page's ids and joins their rows, because that index doesn't hold every column.
-- With `copies` in an index, the triggers' `copies` updates are never heap-only: each writes an entry to both of the table's indexes, about twice the WAL of a heap-only update, a cost taken for those reads.
-- `collection_owner` can't tell which copies are transferable, so under that filter the count, the ranking and the grouped page count the owner's objekts instead.
-- The spin account lists only the last month of objekts it received, and has no count, grouped page or [search](search.md#profile-search).
-- `collection_owner` has no rows for spin, so its ranking counts that month's objekts.
-- Spin fetches a page's copies in a second pass over its month, never one collection at a time, because it holds thousands of old copies of a collection and a probe by collection reads them all.
-- A sort by a collection column keeps each collection's copies together, which is what lets a page be cut from a running sum of copies. A sort that interleaves collections belongs on the index walk, with an owner index that leads with its key.
+- Never join `collection` to an owner's objekts, because the planner then reorders around its guess at how many rows match, which is off by orders of magnitude for a large account. `withCollectionsMatching()` wraps the filters as a hashed `(collection_id in (select ...)) is true` instead.
+- `heldCollections()` may join `collection`, because `collection_owner` has one row per collection.
+- A narrow filter probes `idx_objekt_owner_collection` with the held collections as one array, because a hashed filter still reads every row the owner has. A broad one keeps the hash: sorting thousands of ids into that array costs more than the rows it skips.
+- `idx_objekt_owner_received` and `idx_objekt_owner_collection` hold every column of `objekt`, so those pages never visit the table. A column added to `objekt` goes in both indexes.
+- `idx_collection_owner_copies` carries `copies` for the same reason. The cost is that the triggers' `copies` updates are never heap-only.
+- `collection_owner` can't tell which copies are transferable or reprints, so under those filters the count, the ranking and the grouped page count the owner's objekts instead.
+- The spin account lists only the last month of objekts it received, and has no count, grouped page or [search](search.md#profile-search). Its ranked pages read that month in one pass, never one collection at a time, because it holds thousands of old copies of a collection.
 - Time a change to these queries on a large account under both plan modes ([Benchmarking queries](#benchmarking-queries)).
+
+## Reprints
+
+`reprint_decision` says which copies are Reprint Series ones ([how it decides](cosmo.md#reprint-series)). `lib/server/objekts/reprints.server.ts` holds every read apps/web makes of it, and each reader's docblock says which queries it is for.
+
+- Never join the table into a query over an owner's objekts, or look it up per row there. Ask about the copies a page returned, once they are known (`fetchReprintIds()`), or filter with `withVersion()`.
+- `isReprint()` is a scalar subquery, not an `exists`, because Postgres may answer an `exists` by hashing the whole table.
+- `objektVersion` is null for a mint `decide-reprints` hasn't judged yet, which has to read as neither version.
+- Pins are looked up outside their day-long cache, because an objekt can be pinned before it has been judged.
 
 ## Schema conventions (web DB)
 
 - Timestamp columns use `mode: "date"`. `drizzle-orm/bun-sql` throws on reading a `timestamptz` column in string mode, and string mode's Postgres text breaks older Safari. `mode` only affects JS, so changing it needs no migration, but it changes every consumer's type.
 - A `Date` read from the database becomes an ISO string at a JSON boundary, such as a `remember()` cache without a schema, so wire types that get cached hold `toISOString()` strings, as `Objekt.Token.acquiredAt` does.
-- `createdAt` and `createdTimestamp()` from `@apollo/database/custom` make `timestamp` columns without a time zone, holding UTC. Trades, notifications and `list_drain_cursor` use `timestamptz`.
+- `createdAt` and `createdTimestamp()` from `@apollo/database/custom` make `timestamp` columns without a time zone, holding UTC. Trades, notifications, `list_drain_cursor` and an event's start and end use `timestamptz`.
 - Raw SQL that reads a zoneless column as an instant converts it with `at time zone 'utc'`, as `sync-market-stats` does.
 - CHECK constraints live in the Drizzle schema, never in hand-written SQL, because drizzle-kit only knows what the snapshot holds. Several encode a per-row state machine (`trade_offers_*_chk`, `notifications_subject_chk`, `trade_listing_wants_shape_chk`).
 - A check that lists enum values inlines them with `sqlValues()`, because drizzle-kit can't parameterise a check.
@@ -156,11 +162,11 @@ To time a query cold without restarting the shared Postgres container, empty Pos
 3. Run the query with `EXPLAIN (ANALYZE, BUFFERS)`.
 
 - Compare buffer hits and reads as well as execution time, because fast local disks can hide slow I/O.
-- Bun SQL caches prepared statements by query text, so apps/web and apps/schedules run a statement under a custom plan or a generic one, depending on what its connection ran before.
+- Bun SQL caches prepared statements by query text, so apps/web runs a statement under a custom plan or a generic one, depending on what its connection ran before. The Effect apps' statements are unnamed and planned on every call.
 - For a query keyed by owner the two plans can differ by orders of magnitude on a large account, so time it under both: connect straight to Postgres as a role with `plan_cache_mode = force_custom_plan`, then as one with `force_generic_plan` (`ALTER ROLE ... SET`).
 - `psql` with literal values only ever shows the custom plan.
 - The processor's TypeORM plans every call with its parameters, so a processor query only needs the custom plan.
-- The database has half a CPU, so queries timed back to back spend each other's quota and stall. Pause about 100 ms before each timed run.
+- Compose caps the local indexer database at half a CPU and the web one at an eighth, so queries timed back to back spend each other's quota and stall. Pause about 100 ms before each timed run.
 - Try scratch tables and column changes in a throwaway schema and clean up with `DROP SCHEMA … CASCADE`, because `DROP COLUMN` on a real table leaves the dropped column in the table's definition.
 
 ## Where to start

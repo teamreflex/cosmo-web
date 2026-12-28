@@ -12,14 +12,23 @@ Conventions for the React side of `apps/web`.
 
 ## Objekt card overlays
 
-The chips in a card's corners, and the sheet the top-left one unfolds into, live in `components/objekt/overlay/`.
+The chips in a card's corners, and the sheet the top-left one unfolds into, live in `components/objekt/overlay/`. What opens and closes a sheet, and where the keyboard's focus goes, is decided in `useOverlaySheet()`, whose comments give the reasons.
 
-- Their sizes are the `--spacing-overlay-*` tokens in `styles/tailwind.css`, which are `cqi` lengths, so a chip scales with its card. Whatever renders one sits inside an `@container` the card's width, because without one `cqi` falls back to the viewport and the chip takes its largest size.
-- `OverlaySheet` takes its closed width from its `cells` and `facts` counts, a bar's width from its `SheetStatusTick` cell and its `SheetStatus` words as measured (`--status-width`), and its open height from the active pane's measured content (`--pane-height`), because a transition can't run to `fit-content` or `auto`. A header control added without raising `cells` is clipped.
-- A sheet's panes mount once `useOverlaySheet()` reports `armed`, the first pointer or focus on that card's chip, so a grid of closed chips renders no rows, lists or mutations.
-- What opens and closes a sheet, and where the keyboard's focus goes, is decided in `useOverlaySheet()`, whose comments give the reasons.
-- That hook finds a header's controls by attribute: `data-sheet-focus` marks one that can take the focus, and `data-sheet-lead` one whose press doesn't keep a hover-opened sheet open.
-- An overlay lays out by its card's width, not the viewport's, at the `card-wide` (170px) and `card-mid` (95px) container breakpoints in `styles/tailwind.css`: under `card-wide` a sheet's actions are icon cells with one-word labels, and under `card-mid` the labels go too. Cards run from about 78px wide (eight columns at the `md` breakpoint) to about 444px (three columns on the widest container), and a phone's are 84 to 121px.
+- Sizes are the `--spacing-overlay-*` tokens in `styles/tailwind.css`, in `cqi`, so a chip scales with its card. Whatever renders one sits inside an `@container` the card's width, because without one `cqi` falls back to the viewport.
+- `OverlaySheet` takes its closed width from its `cells` and `facts` counts, because a transition can't run to `fit-content`. A header control added without raising `cells` is clipped.
+- A sheet's panes mount once `useOverlaySheet()` reports `armed`, so a grid of closed chips renders no rows, lists or mutations.
+- An overlay lays out by its card's width, not the viewport's, at the `card-wide` and `card-mid` container breakpoints. Cards run from about 78px wide to about 444px.
+
+## Objekt effects
+
+COSMO's own card effect for the Reprint Series, the star lift, drawn with WebGL over the flippable card (`components/objekt/objekt-flippable.tsx`). The shader and its motion live in `lib/client/objekt-effects/`.
+
+- A page may hold only a handful of WebGL contexts, so an effect is for one card at a time: a grid plays it only on the card under the mouse, and pooled renderers move between cards.
+- Compiling a shader can take the graphics driver a second or more, so renderers outlive their card, and nothing asks for the result until `KHR_parallel_shader_compile` says it is ready. `preloadObjektEffect()` starts it from whatever is about to show the effect.
+- The canvas draws past the card, so a face never clips itself: its contents sit in `FACE_CLIP` wrappers with the canvas between the photo and what is printed over it. What surrounds the card in a scroll container clips its x overflow, or the canvas makes it scroll sideways on a phone.
+- The shader has two versions. The full one redraws the photo, which it can only read from a host that sends CORS headers. `OVERLAY` is see-through, for a video, a back drawn by `ObjektBack`, or a photo that failed to load.
+- A copy's `isReprint` is undefined where nothing looked it up ([where it comes from](database.md#reprints)), so such a copy can still be a reprint.
+- The button that previews a collection's reprint version, and the badge on progress, only mean that a reprint exists (`hasReprint()`). The button isn't labelled RS, because people took that as saying their own copy was one.
 
 ## UI stack and Base UI
 

@@ -21,6 +21,8 @@ export type SpinOutcome = (typeof spinOutcomes)[number];
 export type TransferObjekt = {
   transfer: Transfer;
   serial: number | null;
+  // whether it is a Reprint Series copy
+  isReprint: boolean;
   collection: Collection | null;
 };
 

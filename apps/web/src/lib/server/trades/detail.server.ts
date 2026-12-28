@@ -3,7 +3,14 @@ import { tradingColumns } from "@apollo/auth/market-ban";
 import { cosmoAccounts, tradeOfferItems, tradeOffers } from "@apollo/database/web/schema";
 import { listingTakenUnits } from "@apollo/database/web/sql";
 import type { TradeOfferItem, TradeOfferStatus, TradeSide } from "@apollo/database/web/types";
-import { allocateUnits, fitsWant, offerUnits, type UnitsRoom } from "@apollo/trades/allocate";
+import {
+  allocateUnits,
+  fitsWant,
+  offerUnits,
+  singleVersionWants,
+  type TradeWant,
+  type UnitsRoom,
+} from "@apollo/trades/allocate";
 import { MAX_TOTAL_WANTED } from "@apollo/trades/caps";
 import type { TokenFlags } from "@apollo/trades/holdings";
 import { nextStep, tradeParts, tradeState } from "@apollo/trades/lifecycle";
@@ -632,6 +639,20 @@ async function readPosterSide(listing: {
   };
 }
 
+// how many usable copies the account has of each collection the row takes, by slug, before the cap
+function ownedBySlug(want: TradeWant, inventory: Awaited<ReturnType<typeof readCandidates>>) {
+  const singles = singleVersionWants(want);
+  return new Map(
+    inventory
+      .filter(({ version, attributes }) =>
+        singles.some(
+          (single) => version === single.version && fitsWant(single, { ...attributes, version }),
+        ),
+      )
+      .map((copy) => [copy.attributes.slug, copy.owned]),
+  );
+}
+
 /**
  * What the account `address` can give for each of a listing's options: the
  * most units it can take giving it, bounded by the free pool or a buy
@@ -655,27 +676,28 @@ export async function readCandidateSide(
   const claimable = options.map((option) => tradeOption(option).wants);
   // no claim takes more than MAX_TOTAL_WANTED copies, of one collection or all
   const inventory = await readCandidates(address, claimable.flat(), MAX_TOTAL_WANTED, unusable);
-  // one entry per collection: its values and every usable copy, before the cap
-  const owned = new Map(
-    inventory.map((copy) => [copy.collectionId, { ...copy.attributes, owned: copy.owned }]),
-  );
+  // a copy read for its own version and for either counts once, as the version it is
+  const copies = [
+    ...new Map(
+      inventory
+        .toSorted((a, b) => Number(a.version !== null) - Number(b.version !== null))
+        .map(({ tokenId, version, attributes }) => [tokenId, { tokenId, version, ...attributes }]),
+    ).values(),
+  ];
 
   return claimable.map((wants) => {
-    const { units, allocation } = allocateUnits(
-      wants,
-      inventory.map((copy) => ({ tokenId: copy.tokenId, ...copy.attributes })),
-      room,
-    );
+    const { units, allocation } = allocateUnits(wants, copies, room);
     return {
       units,
-      rows: wants.map((want, index): CandidateRow => ({
-        owned: sum(
-          [...owned.values()].filter((collection) => fitsWant(want, collection)),
-          (collection) => collection.owned,
-        ),
-        // allocate() answers every want, in order
-        missing: allocation[index]?.missing ?? want.count,
-      })),
+      rows: wants.map((want, index): CandidateRow => {
+        const owned = ownedBySlug(want, inventory);
+        return {
+          owned: sum([...owned.values()], (copies) => copies),
+          // allocate() answers every want, in order
+          missing: allocation[index]?.missing ?? want.count,
+          held: want.kind === "choice" ? [...owned.keys()] : [],
+        };
+      }),
     };
   });
 }

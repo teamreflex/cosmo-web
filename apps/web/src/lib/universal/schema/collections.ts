@@ -36,3 +36,21 @@ export const updateCollectionSchema = z
   });
 
 export type UpdateCollectionInput = z.infer<typeof updateCollectionSchema>;
+
+export const collectionColorFields = ["textColor", "backgroundColor", "accentColor"] as const;
+
+export type CollectionColorField = (typeof collectionColorFields)[number];
+
+export const collectionColorChangeSchema = z.object({
+  field: z.enum(collectionColorFields),
+  color: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-f]{6}$/i),
+});
+
+export type CollectionColorChange = z.infer<typeof collectionColorChangeSchema>;
+
+export const updateCollectionColorsSchema = collectionColorChangeSchema.extend({
+  ids: z.array(z.uuid()).min(1),
+});

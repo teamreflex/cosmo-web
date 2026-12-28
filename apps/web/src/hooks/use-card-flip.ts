@@ -1,4 +1,5 @@
 import { animate, useMotionValue, useReducedMotion } from "motion/react";
+import type { MotionValue } from "motion/react";
 import { useCallback, useEffect, useRef } from "react";
 import type { DragEvent, KeyboardEvent, PointerEvent, RefObject } from "react";
 
@@ -32,6 +33,9 @@ type CardFlip = {
   backRef: RefObject<HTMLDivElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
   edgeRef: RefObject<SVGPathElement | null>;
+  /** Degrees turned, unbounded: every 180 shows the other face. */
+  rotation: MotionValue<number>;
+  tilt: MotionValue<number>;
   handlers: {
     onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
     onPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
@@ -273,6 +277,8 @@ export function useCardFlip(): CardFlip {
     backRef,
     svgRef,
     edgeRef,
+    rotation,
+    tilt,
     handlers: {
       onPointerDown,
       onPointerMove,

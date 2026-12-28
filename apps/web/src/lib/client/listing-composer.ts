@@ -104,6 +104,8 @@ export function blockedReason(
       return m.listing_composer_reason_choice();
     case "choice_repeated":
       return m.listing_composer_reason_choice_repeated();
+    case "exact_repeated":
+      return m.listing_composer_reason_exact_repeated();
     case "ratio":
       return m.listing_composer_reason_ratio(ratio);
     case "note":

@@ -11,6 +11,7 @@ export const tradeErrorCodes = [
   "listing_unavailable",
   "listing_want_unknown",
   "listing_range_empty",
+  "listing_want_not_reprinted",
   "listing_bump_too_soon",
   "listing_full",
   "listing_units_taken",

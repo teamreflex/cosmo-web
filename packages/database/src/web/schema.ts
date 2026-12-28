@@ -1,3 +1,4 @@
+import { objektVersions } from "@apollo/cosmo/reprints";
 import { inArray, isNull, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -71,6 +72,8 @@ export const tradeSide = pgEnum("trade_side", tradeSides);
 export const tradeCanceller = pgEnum("trade_canceller", tradeCancellers);
 export const tradeItemKind = pgEnum("trade_item_kind", tradeItemKinds);
 export const tradeWantKind = pgEnum("trade_want_kind", tradeWantKinds);
+
+export const objektVersion = pgEnum("objekt_version", objektVersions);
 export const tradeMessageKind = pgEnum("trade_message_kind", tradeMessageKinds);
 export const listingOfferMode = pgEnum("listing_offer_mode", listingOfferModes);
 export const paymentMethod = pgEnum("payment_method", paymentMethods);
@@ -949,6 +952,8 @@ export const tradeListingWants = pgTable(
     // the option the row belongs to, 0 for a listing with one
     option: smallint("option").notNull().default(0),
     count: smallint("count"),
+    // the only version an exact or range row takes, null for either
+    version: objektVersion("version"),
     slug: varchar("slug", { length: 255 }),
     artist: varchar("artist", { length: 32 }),
     member: varchar("member", { length: 32 }),
@@ -974,8 +979,8 @@ export const tradeListingWants = pgTable(
       sql`CASE ${t.kind}
         WHEN 'exact' THEN coalesce(${t.count}, 0) > 0 AND num_nulls(${t.slug}, ${t.artist}, ${t.member}, ${t.members}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}) = 0 AND cardinality(${t.members}) > 0 AND num_nonnulls(${t.amount}, ${t.currency}) = 0
         WHEN 'range' THEN coalesce(${t.count}, 0) > 0 AND num_nonnulls(${t.slug}, ${t.artist}, ${t.member}, ${t.members}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}, ${t.amount}, ${t.currency}) = 0
-        WHEN 'choice' THEN coalesce(${t.count}, 0) > 0 AND num_nonnulls(${t.slug}, ${t.artist}, ${t.member}, ${t.members}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}, ${t.amount}, ${t.currency}) = 0
-        ELSE coalesce(${t.amount}, 1) > 0 AND ${t.currency} IS NOT NULL AND num_nonnulls(${t.count}, ${t.slug}, ${t.artist}, ${t.member}, ${t.members}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}) = 0
+        WHEN 'choice' THEN coalesce(${t.count}, 0) > 0 AND num_nonnulls(${t.version}, ${t.slug}, ${t.artist}, ${t.member}, ${t.members}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}, ${t.amount}, ${t.currency}) = 0
+        ELSE coalesce(${t.amount}, 1) > 0 AND ${t.currency} IS NOT NULL AND num_nonnulls(${t.count}, ${t.version}, ${t.slug}, ${t.artist}, ${t.member}, ${t.members}, ${t.season}, ${t.class}, ${t.onOffline}, ${t.collectionNo}) = 0
       END`,
     ),
   ],
@@ -1027,6 +1032,8 @@ export const tradeListingWantOptions = pgTable(
     class: varchar("class", { length: 8 }).notNull(),
     onOffline: varchar("on_offline", { length: 16 }).notNull(),
     collectionNo: varchar("collection_no", { length: 8 }).notNull(),
+    // the only version the row takes of this collection, null for either
+    version: objektVersion("version"),
   },
   (t) => [primaryKey({ columns: [t.wantId, t.slug] })],
 );

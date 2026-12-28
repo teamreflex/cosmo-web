@@ -60,6 +60,7 @@ export default function CounterOfferSheet({ trade, open, onOpenChange }: Props) 
                 {
                   tokenId: item.tokenId,
                   serial: item.serial,
+                  isReprint: item.isReprint,
                   slug: item.collection.slug,
                   collection: item.collection,
                 },
@@ -202,7 +203,10 @@ function CounterColumns({ tradeId, original, picks, onToggle }: CounterColumnsPr
   const { data: matches } = useSuspenseQuery(counterMatchesQuery(tradeId));
   const offered = (side: OfferSide) =>
     Object.fromEntries(
-      [...original[side].values()].map(({ slug, tokenId, serial }) => [slug, { tokenId, serial }]),
+      [...original[side].values()].map(({ slug, tokenId, serial, isReprint }) => [
+        slug,
+        { tokenId, serial, isReprint },
+      ]),
     );
 
   return (

@@ -47,6 +47,8 @@ export function formatTradeError(code: string): string | null {
       return m.trade_error_listing_want_unknown();
     case "listing_range_empty":
       return m.trade_error_listing_range_empty();
+    case "listing_want_not_reprinted":
+      return m.trade_error_listing_want_not_reprinted();
     case "listing_bump_too_soon":
       return m.trade_error_listing_bump_too_soon();
     case "listing_full":

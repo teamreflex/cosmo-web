@@ -388,6 +388,7 @@
   "trade_error_listing_unavailable": "This listing can't be accepted right now.",
   "trade_error_listing_want_unknown": "One of the objekts you're looking for doesn't exist.",
   "trade_error_listing_range_empty": "One of your ranges doesn't match any objekts.",
+  "trade_error_listing_want_not_reprinted": "One of the objekts you want as RS only doesn't have an RS version.",
   "trade_error_claim_assignment_invalid": "The objekts you picked don't fit this listing. Refresh and pick again.",
   "trade_error_claim_token_unavailable": "One of the objekts you picked can no longer be traded.",
   "trade_error_trade_not_found": "This trade couldn't be found.",
@@ -1624,6 +1625,24 @@
   "admin_latest_collections": "Latest Collections",
   "admin_latest_prev": "Previous page",
   "admin_latest_next": "Next page",
+  "admin_latest_select_page": "Select page",
+  "admin_collection_select": "Select {collectionId}",
+  "admin_collection_colors_field": "Field",
+  "admin_collection_colors_color": "Color",
+  "admin_collection_colors_copy": "Copy the color from the open collection",
+  "admin_collection_colors_apply": "Apply",
+  "admin_collection_colors_pending": "Pending changes",
+  "admin_collection_colors_pending_empty": "No pending changes",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} collection updated",
+        "countPlural=other": "{count} collections updated"
+      }
+    }
+  ],
   "admin_collection_section_identity": "Identity",
   "admin_collection_section_appearance": "Appearance",
   "admin_collection_section_attributes": "Attributes",
@@ -2147,6 +2166,7 @@
   "progress_hide_complete": "Hide completed seasons",
   "progress_season_total": "Season total",
   "progress_not_released": "Not released",
+  "progress_has_reprint": "Has a Reprint Series version",
   "progress_bonus_title": "Unobtainable objekts owned",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "Grid",
@@ -2513,6 +2533,7 @@
   "aria_add_sale_price": "Add price for {collection}",
   "aria_play_audio": "Play audio",
   "aria_pause_audio": "Pause audio",
+  "aria_show_reprint": "Show Reprint Series version",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2759,6 +2780,10 @@
   "listing_composer_range_or_full": "A range row can hold at most {max} ranges.",
   "listing_composer_range_remove": "Remove range {position}",
   "listing_range_or": "or",
+  "listing_version": "Version",
+  "listing_version_either": "Either",
+  "listing_version_reprint": "RS only",
+  "listing_version_original": "Original only",
   "listing_composer_post": "Create",
   "listing_composer_save": "Save",
   "listing_composer_posted": "Listing posted",
@@ -2788,6 +2813,7 @@
   "listing_composer_choice_full": "An “Any of” row can name at most {max} collections.",
   "listing_composer_reason_choice": "Each “Any of” row needs at least two collections.",
   "listing_composer_reason_choice_repeated": "Each set of collections can only be asked for once.",
+  "listing_composer_reason_exact_repeated": "Two rows ask for the same version of one objekt. Raise its count instead.",
   "listing_composer_reason_ratio": "Each trade takes {unitSize} of your objekts but you're offering {offered}. Lower the ratio or add more.",
   "listing_composer_choice_add_label": "Add a collection",
   "listing_composer_search_picked": "Added. Select it to remove it.",

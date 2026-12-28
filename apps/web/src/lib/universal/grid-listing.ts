@@ -43,7 +43,7 @@ export function gridListingTerms(
           ? []
           : others.length === 0
             ? [{ kind: "exact", slug: only, count: 1 }]
-            : [{ kind: "choice", slugs: wanted, count: 1 }],
+            : [{ kind: "choice", options: wanted.map((slug) => ({ slug })), count: 1 }],
       ],
       note: "",
     },

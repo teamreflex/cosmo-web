@@ -385,6 +385,7 @@
   "trade_error_listing_unavailable": "この出品は現在承諾できません。",
   "trade_error_listing_want_unknown": "探しているオブジェクトの一つが存在しません。",
   "trade_error_listing_range_empty": "範囲の一つに一致するオブジェクトがありません。",
+  "trade_error_listing_want_not_reprinted": "RSのみで探しているオブジェクトの一つに、RS版がありません。",
   "trade_error_claim_assignment_invalid": "選んだオブジェクトがこの出品に合いません。再読み込みして選び直してください。",
   "trade_error_claim_token_unavailable": "選んだオブジェクトの一つがトレードできなくなりました。",
   "trade_error_trade_not_found": "この取引が見つかりませんでした。",
@@ -1593,6 +1594,23 @@
   "admin_latest_collections": "最新コレクション",
   "admin_latest_prev": "前のページ",
   "admin_latest_next": "次のページ",
+  "admin_latest_select_page": "ページを選択",
+  "admin_collection_select": "{collectionId}を選択",
+  "admin_collection_colors_field": "項目",
+  "admin_collection_colors_color": "色",
+  "admin_collection_colors_copy": "開いているコレクションの色をコピー",
+  "admin_collection_colors_apply": "適用",
+  "admin_collection_colors_pending": "適用前の変更",
+  "admin_collection_colors_pending_empty": "適用前の変更はありません",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "{count}件のコレクションを更新しました"
+      }
+    }
+  ],
   "admin_collection_section_identity": "基本情報",
   "admin_collection_section_appearance": "外観",
   "admin_collection_section_attributes": "属性",
@@ -2110,6 +2128,7 @@
   "progress_hide_complete": "達成済みシーズンを非表示",
   "progress_season_total": "シーズン合計",
   "progress_not_released": "未リリース",
+  "progress_has_reprint": "Reprint Series版あり",
   "progress_bonus_title": "所持している入手不可Objekt",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "グリッド",
@@ -2468,6 +2487,7 @@
   "aria_add_sale_price": "{collection}に価格を追加",
   "aria_play_audio": "音声を再生",
   "aria_pause_audio": "音声を一時停止",
+  "aria_show_reprint": "Reprint Series版を表示",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2701,6 +2721,10 @@
   "listing_composer_range_or_full": "範囲の行に指定できる範囲は{max}件までです。",
   "listing_composer_range_remove": "範囲{position}を削除",
   "listing_range_or": "または",
+  "listing_version": "バージョン",
+  "listing_version_either": "両方可",
+  "listing_version_reprint": "RSのみ",
+  "listing_version_original": "オリジナルのみ",
   "listing_composer_post": "作成",
   "listing_composer_save": "保存",
   "listing_composer_posted": "出品しました",
@@ -2729,6 +2753,7 @@
   "listing_composer_choice_full": "「いずれか」の行に指定できるコレクションは{max}件までです。",
   "listing_composer_reason_choice": "「いずれか」の行にはそれぞれコレクションが2件以上必要です。",
   "listing_composer_reason_choice_repeated": "同じコレクションの組み合わせは一度しか指定できません。",
+  "listing_composer_reason_exact_repeated": "同じオブジェクトの同じバージョンが2行あります。代わりに数を増やしてください。",
   "listing_composer_reason_ratio": "1回のトレードであなたのオブジェクトを{unitSize}個使いますが、出品しているのは{offered}個です。比率を下げるか、オブジェクトを追加してください。",
   "listing_composer_choice_add_label": "コレクションを追加",
   "listing_composer_search_picked": "追加済み。選ぶと外します。",

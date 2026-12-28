@@ -20,19 +20,12 @@ export default function ObjektAudio({ playing, onToggle }: Props) {
   }
 
   return (
-    <div
-      className={cn(
-        "group absolute top-0 left-0 isolate flex h-7 w-7 gap-2 rounded-br-photocard p-1 transition-all sm:h-9 sm:w-9 sm:p-2",
-        "bg-(--objekt-background-color) text-(--objekt-text-color)",
-      )}
+    <button
+      className="transition-all hover:scale-110 focus:outline-none"
+      onClick={handleClick}
+      aria-label={playing ? m.aria_pause_audio() : m.aria_play_audio()}
     >
-      <button
-        className="z-50 flex items-center place-self-end transition-all hover:scale-110 focus:outline-none"
-        onClick={handleClick}
-        aria-label={playing ? m.aria_pause_audio() : m.aria_play_audio()}
-      >
-        <IconWaveSine className={cn("h-5 w-5", playing && "animate-audio-pulse")} />
-      </button>
-    </div>
+      <IconWaveSine className={cn("h-5 w-5", playing && "animate-audio-pulse")} />
+    </button>
   );
 }

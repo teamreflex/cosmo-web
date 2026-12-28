@@ -33,6 +33,7 @@ import {
   withSpinMonth,
   withTransferable,
 } from "./filters.server";
+import { fetchReprintIds, withReprint } from "./reprints.server";
 
 /**
  * this is a complete shitshow because the @cosmo-spin account doesn't get emptied,
@@ -46,30 +47,36 @@ const PER_PAGE = 60;
 export type OwnedObjektsInput = z.infer<typeof userCollectionBackendSchema>;
 
 /**
- * One page of the owner's objekts under the collection `conditions` and the request's search,
- * with the total on page 0.
- * `within` below is both, as conditions on a collection.
+ * One page of the owner's objekts under the collection `conditions`, the ones on the objekts
+ * themselves (`onCopies`) and the request's search, with the total on page 0.
+ * `within` below is every condition on a collection, and `copyFilters` every one on an objekt,
+ * which collection_owner can't answer.
  */
 export async function fetchOwnedObjektsPage(
   data: OwnedObjektsInput,
   conditions: (SQL | undefined)[],
+  onCopies: SQL[] = [],
 ) {
   const isSpin = isEqual(data.address, Addresses.SPIN);
   const owner = data.address.toLowerCase();
   const within = [...conditions, ...(isSpin ? [] : await searchConditions(data.search))];
 
   // the client only reads `total` from page 0, so skip the count elsewhere
-  const total = isSpin || data.page > 0 ? 0 : await fetchCount(owner, data, within);
-  const results = await fetchObjekts(data, owner, isSpin, within);
+  const copyFilters = [...withTransferable(data.transferable), ...onCopies];
+  const total = isSpin || data.page > 0 ? 0 : await fetchCount(owner, within, copyFilters);
+  const results = await fetchObjekts(data, owner, isSpin, within, copyFilters);
 
   const hasNext = results.length === PER_PAGE;
   const nextStartAfter = hasNext ? data.page + 1 : undefined;
+
+  const copies = results.map((row) => Objekt.fromRow(row.objekts, row.collections));
+  const reprints = await fetchReprintIds(copies);
 
   return {
     total,
     hasNext,
     nextStartAfter,
-    objekts: results.map((row) => Objekt.fromRow(row.objekts, row.collections)),
+    objekts: copies.map((copy) => withReprint(copy, reprints)),
   };
 }
 
@@ -92,6 +99,7 @@ async function fetchObjekts(
   owner: string,
   isSpin: boolean,
   within: (SQL | undefined)[],
+  copyFilters: SQL[],
 ): Promise<QueryResult[]> {
   /**
    * Serial sorts on the spin account cause catastrophic query plans (the planner walks the
@@ -101,13 +109,13 @@ async function fetchObjekts(
    */
   const sort = supportedSort(data.sort, isSpin ? collectionSorts : profileSorts);
   if (isCountSort(sort) || isCollectionOrderSort(sort)) {
-    return await fetchRankedObjekts(data, owner, isSpin, sort, within);
+    return await fetchRankedObjekts(data, owner, isSpin, sort, within, copyFilters);
   }
 
   const matching = and(
     eq(objekts.owner, owner),
     ...withCollectionsMatching(within),
-    ...withTransferable(data.transferable),
+    ...copyFilters,
     ...withSpinMonth(isSpin, objekts.receivedAt),
   );
 
@@ -159,17 +167,18 @@ async function fetchRankedObjekts(
   isSpin: boolean,
   sort: CountSort | CollectionOrderSort,
   within: (SQL | undefined)[],
+  copyFilters: SQL[],
 ): Promise<QueryResult[]> {
   const start = data.page * PER_PAGE;
   const end = start + PER_PAGE;
 
   /**
    * collection_owner holds each collection's copies, but not how many of them are
-   * transferable, so that filter counts the objekts themselves.
+   * transferable or reprints, so those filters count the objekts themselves.
    * So does spin, which has no rows there and lists only its last month.
    */
   const owned = indexer.$with("owned").as(
-    data.transferable || isSpin
+    copyFilters.length > 0 || isSpin
       ? indexer
           .select({
             collectionId: sql<string>`${objekts.collectionId}`.as("collection_id"),
@@ -180,7 +189,7 @@ async function fetchRankedObjekts(
             and(
               eq(objekts.owner, owner),
               ...withCollectionsMatching(within),
-              ...withTransferable(data.transferable),
+              ...copyFilters,
               ...withSpinMonth(isSpin, objekts.receivedAt),
             ),
           )
@@ -272,7 +281,7 @@ async function fetchRankedObjekts(
         and(
           eq(objekts.owner, owner),
           sql`(${objekts.collectionId} in (select "collection_id" from ${spannedCte})) is true`,
-          ...withTransferable(data.transferable),
+          ...copyFilters,
           ...withSpinMonth(isSpin, objekts.receivedAt),
         ),
       )
@@ -303,11 +312,7 @@ async function fetchRankedObjekts(
     })
     .from(objekts)
     .where(
-      and(
-        eq(objekts.owner, owner),
-        eq(objekts.collectionId, spanned.collectionId),
-        ...withTransferable(data.transferable),
-      ),
+      and(eq(objekts.owner, owner), eq(objekts.collectionId, spanned.collectionId), ...copyFilters),
     )
     .as("copies");
 
@@ -346,37 +351,32 @@ function rankOrder(sort: CountSort | CollectionOrderSort, copies: SQLWrapper) {
 
 /**
  * Fetch the count of objekts from the database: the copies collection_owner holds, or the
- * objekts themselves when only transferable ones count.
+ * objekts themselves when only some of a collection's copies count.
  */
 async function fetchCount(
   owner: string,
-  filters: OwnedObjektsInput,
   within: (SQL | undefined)[],
+  copyFilters: SQL[],
 ): Promise<number> {
-  const [results] = filters.transferable
-    ? await indexer
-        .select({ count: sql<number>`count(*)` })
-        .from(objekts)
-        .where(
-          and(
-            eq(objekts.owner, owner),
-            ...withCollectionsMatching(within),
-            ...withTransferable(filters.transferable),
-          ),
-        )
-        .comment({ fn: "fetchObjektsCount" })
-    : await indexer
-        .select({
-          count: sql<number>`coalesce(sum(${collectionOwners.copies}), 0)`,
-        })
-        .from(collectionOwners)
-        .where(
-          and(
-            eq(collectionOwners.owner, owner),
-            ...withCollectionsMatching(within, collectionOwners.collectionId),
-          ),
-        )
-        .comment({ fn: "fetchObjektsCount" });
+  const [results] =
+    copyFilters.length > 0
+      ? await indexer
+          .select({ count: sql<number>`count(*)` })
+          .from(objekts)
+          .where(and(eq(objekts.owner, owner), ...withCollectionsMatching(within), ...copyFilters))
+          .comment({ fn: "fetchObjektsCount" })
+      : await indexer
+          .select({
+            count: sql<number>`coalesce(sum(${collectionOwners.copies}), 0)`,
+          })
+          .from(collectionOwners)
+          .where(
+            and(
+              eq(collectionOwners.owner, owner),
+              ...withCollectionsMatching(within, collectionOwners.collectionId),
+            ),
+          )
+          .comment({ fn: "fetchObjektsCount" });
 
   return Number(results?.count ?? 0);
 }

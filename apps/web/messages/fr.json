@@ -388,6 +388,7 @@
   "trade_error_listing_unavailable": "Cette annonce ne peut pas être acceptée pour le moment.",
   "trade_error_listing_want_unknown": "L'un des objekts que vous recherchez n'existe pas.",
   "trade_error_listing_range_empty": "L'une de vos plages ne correspond à aucun objekt.",
+  "trade_error_listing_want_not_reprinted": "L'un des objekts que vous voulez en RS seul n'a pas de version RS.",
   "trade_error_claim_assignment_invalid": "Les objekts choisis ne correspondent pas à cette annonce. Actualisez et choisissez à nouveau.",
   "trade_error_claim_token_unavailable": "L'un des objekts choisis ne peut plus être échangé.",
   "trade_error_trade_not_found": "Cet échange est introuvable.",
@@ -1633,6 +1634,24 @@
   "admin_latest_collections": "Dernières collections",
   "admin_latest_prev": "Page précédente",
   "admin_latest_next": "Page suivante",
+  "admin_latest_select_page": "Sélectionner la page",
+  "admin_collection_select": "Sélectionner {collectionId}",
+  "admin_collection_colors_field": "Champ",
+  "admin_collection_colors_color": "Couleur",
+  "admin_collection_colors_copy": "Copier la couleur de la collection ouverte",
+  "admin_collection_colors_apply": "Appliquer",
+  "admin_collection_colors_pending": "Modifications en attente",
+  "admin_collection_colors_pending_empty": "Aucune modification en attente",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} collection mise à jour",
+        "countPlural=other": "{count} collections mises à jour"
+      }
+    }
+  ],
   "admin_collection_section_identity": "Identité",
   "admin_collection_section_appearance": "Apparence",
   "admin_collection_section_attributes": "Attributs",
@@ -2156,6 +2175,7 @@
   "progress_hide_complete": "Masquer les saisons complétées",
   "progress_season_total": "Total de la saison",
   "progress_not_released": "Non sorti",
+  "progress_has_reprint": "Existe en version Reprint Series",
   "progress_bonus_title": "Objekts inobtenables possédés",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "Grid",
@@ -2522,6 +2542,7 @@
   "aria_add_sale_price": "Ajouter un prix pour {collection}",
   "aria_play_audio": "Lire l'audio",
   "aria_pause_audio": "Mettre l'audio en pause",
+  "aria_show_reprint": "Afficher la version Reprint Series",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2768,6 +2789,10 @@
   "listing_composer_range_or_full": "Une ligne de plages peut contenir au plus {max} plages.",
   "listing_composer_range_remove": "Supprimer la plage {position}",
   "listing_range_or": "ou",
+  "listing_version": "Version",
+  "listing_version_either": "Toutes",
+  "listing_version_reprint": "RS seul",
+  "listing_version_original": "Original seul",
   "listing_composer_post": "Créer",
   "listing_composer_save": "Enregistrer",
   "listing_composer_posted": "Annonce publiée",
@@ -2797,6 +2822,7 @@
   "listing_composer_choice_full": "Une ligne « Au choix » peut contenir au plus {max} collections.",
   "listing_composer_reason_choice": "Chaque ligne « Au choix » doit contenir au moins deux collections.",
   "listing_composer_reason_choice_repeated": "Chaque ensemble de collections ne peut être demandé qu'une fois.",
+  "listing_composer_reason_exact_repeated": "Deux lignes demandent la même version d'un objekt. Augmentez plutôt sa quantité.",
   "listing_composer_reason_ratio": "Chaque échange prend {unitSize} de vos objekts, mais vous n'en proposez que {offered}. Baissez le ratio ou ajoutez-en.",
   "listing_composer_choice_add_label": "Ajouter une collection",
   "listing_composer_search_picked": "Ajoutée. Sélectionnez-la pour la retirer.",

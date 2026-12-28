@@ -24,6 +24,7 @@ A platform for exploring objekts & gravities from [MODHAUS](https://www.mod-haus
 - `apps/indexer`: Subsquid blockchain indexer for cataloging Modhaus objekt collections
 - `apps/schedules`: Scheduled tasks and queue workers
 - `apps/chat`: Trade chat over Effect RPC on a websocket, with encrypted messages
+- `apps/erpc`: eRPC config, the proxy the indexer and schedules reach Base through
 - `apps/typesense`: Dockerfile for building Typesense with `curl` available
 - `apps/proxy`: mitmproxy addons for intercepting COSMO app traffic
 - `packages/auth`: Staff roles and permissions, and the account guards
@@ -43,7 +44,7 @@ A platform for exploring objekts & gravities from [MODHAUS](https://www.mod-haus
 
 ## Requirements
 
-- [Bun](https://bun.sh/) 1.3.3+
+- [Bun](https://bun.sh/) 1.5.0+
 - [Postgres](https://www.postgresql.org/)
 - [Redis](https://redis.io/) or [Valkey](https://valkey.io/)
 - [Typesense](https://typesense.org/)
@@ -59,6 +60,8 @@ git clone git@github.com:teamreflex/cosmo-web.git
 cd cosmo-web
 bun install
 cp .env.example .env
+# fill in the empty variables apps/web/src/lib/env/server.ts requires;
+# BETTER_AUTH_SECRET is `openssl rand -hex 32`
 turbo i18n
 # also starts the Docker services DEV_* in .env selects
 turbo dev --filter web

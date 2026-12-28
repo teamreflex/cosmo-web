@@ -231,7 +231,8 @@ async function purgeAccount(tx: WebTx, userId: string) {
   /**
    * The user's list and binder entries would go with the user row, but are
    * deleted here in the drain-outbox task's table order (list entries, pins,
-   * binder entries), before the offers, so the two never deadlock.
+   * binder entries), before the offers. A drain batch holding one of these rows
+   * can still deadlock with the user row's lock (docs/locking.md).
    */
   await tx
     .delete(objektListEntries)

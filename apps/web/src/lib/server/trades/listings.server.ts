@@ -16,7 +16,6 @@ import type {
   TradeOfferStatus,
   TradeSide,
 } from "@apollo/database/web/types";
-import type { InventoryObjekt } from "@apollo/trades/allocate";
 import { firstRefusal } from "@apollo/trades/holdings";
 import {
   editUnitsRefusal,
@@ -27,6 +26,7 @@ import {
 } from "@apollo/trades/lifecycle";
 import type { ListingInput } from "@apollo/trades/listing";
 import { type ListingPayment, type PaymentTerms, toNumeric } from "@apollo/trades/payment";
+import type { ObjektAttributes } from "@apollo/trades/range";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { TradeErrorCode } from "../../universal/errors/trades";
@@ -319,11 +319,14 @@ export function refuseEdit<TListing extends { status: TradeOfferStatus }>(
   if (refusal !== null) throw new ExpectedError(refusal);
 }
 
+// an objekt the listing offers, with the values its item copies
+type PoolObjekt = ObjektAttributes & { tokenId: number };
+
 type CheckedTerms = {
   kind: "checked";
   tokenIds: number[];
   holdings: TokenHoldings;
-  offered: InventoryObjekt[];
+  offered: PoolObjekt[];
   options: { wants: ResolvedWant[]; payment: ListingPayment | null }[];
   payment: PaymentTerms | null;
   editedListing: string | undefined;
@@ -443,7 +446,7 @@ const distinct = (values: string[]) => [...new Set(values)];
 /**
  * The listing-level arrays: every value any offered objekt has, deduped.
  */
-export function listingArrays(offered: InventoryObjekt[]) {
+export function listingArrays(offered: PoolObjekt[]) {
   return {
     slugs: distinct(offered.map((token) => token.slug)),
     artists: distinct(offered.map((token) => token.artist)),
@@ -464,11 +467,13 @@ function wantRow(listingId: string, option: number, want: ResolvedWant): NewTrad
         option,
         kind: "exact",
         count: want.count,
+        version: want.version,
         ...want.objekt,
       };
     case "range":
+      return { listingId, option, kind: "range", count: want.count, version: want.version };
     case "choice":
-      return { listingId, option, kind: want.kind, count: want.count };
+      return { listingId, option, kind: "choice", count: want.count };
   }
 }
 

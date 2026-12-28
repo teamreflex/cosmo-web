@@ -42,8 +42,12 @@ const hoverQuery = "(hover: hover)";
 
 const heading = "text-xs font-medium text-muted-foreground";
 
-// the link's own page shows it as active, where it has nowhere further to lead
-const activeClass = "data-[status=active]:border-cosmo data-[status=active]:text-foreground";
+/**
+ * The link's own page shows it as active, where it has nowhere further to lead.
+ * The chevron is hidden there, so the end padding matches the start.
+ */
+const activeClass =
+  "data-[status=active]:border-cosmo data-[status=active]:pe-3 data-[status=active]:text-foreground md:data-[status=active]:pe-2.5";
 
 type Props = {
   address: string;

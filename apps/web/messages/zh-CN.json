@@ -385,6 +385,7 @@
   "trade_error_listing_unavailable": "此挂单目前无法接受。",
   "trade_error_listing_want_unknown": "你寻找的某张 Objekt 不存在。",
   "trade_error_listing_range_empty": "你的某个范围没有匹配任何 Objekt。",
+  "trade_error_listing_want_not_reprinted": "你只要 RS 版的某张 Objekt 没有 RS 版本。",
   "trade_error_claim_assignment_invalid": "你选择的 Objekt 不符合此挂单。请刷新后重新选择。",
   "trade_error_claim_token_unavailable": "你选择的某张 Objekt 已无法交换。",
   "trade_error_trade_not_found": "未找到此交换。",
@@ -1595,6 +1596,23 @@
   "admin_latest_collections": "最新卡款",
   "admin_latest_prev": "上一页",
   "admin_latest_next": "下一页",
+  "admin_latest_select_page": "选择本页",
+  "admin_collection_select": "选择 {collectionId}",
+  "admin_collection_colors_field": "字段",
+  "admin_collection_colors_color": "颜色",
+  "admin_collection_colors_copy": "复制已打开卡款的颜色",
+  "admin_collection_colors_apply": "应用",
+  "admin_collection_colors_pending": "待应用的更改",
+  "admin_collection_colors_pending_empty": "没有待应用的更改",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已更新 {count} 个卡款"
+      }
+    }
+  ],
   "admin_collection_section_identity": "基本信息",
   "admin_collection_section_appearance": "外观",
   "admin_collection_section_attributes": "属性",
@@ -2112,6 +2130,7 @@
   "progress_hide_complete": "隐藏已完成的季度",
   "progress_season_total": "季度合计",
   "progress_not_released": "未发行",
+  "progress_has_reprint": "有 Reprint Series 版本",
   "progress_bonus_title": "持有的无法获得 Objekt",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "网格",
@@ -2470,6 +2489,7 @@
   "aria_add_sale_price": "为 {collection} 添加价格",
   "aria_play_audio": "播放音频",
   "aria_pause_audio": "暂停音频",
+  "aria_show_reprint": "显示 Reprint Series 版本",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -2703,6 +2723,10 @@
   "listing_composer_range_or_full": "每个范围行最多可包含 {max} 个范围。",
   "listing_composer_range_remove": "移除第 {position} 个范围",
   "listing_range_or": "或",
+  "listing_version": "版本",
+  "listing_version_either": "均可",
+  "listing_version_reprint": "仅 RS",
+  "listing_version_original": "仅原版",
   "listing_composer_post": "发布",
   "listing_composer_save": "保存",
   "listing_composer_posted": "挂单已发布",
@@ -2731,6 +2755,7 @@
   "listing_composer_choice_full": "每个“任选”行最多可包含 {max} 个卡款。",
   "listing_composer_reason_choice": "每个“任选”行至少需要两个卡款。",
   "listing_composer_reason_choice_repeated": "每组卡款只能请求一次。",
+  "listing_composer_reason_exact_repeated": "有两行请求了同一张 Objekt 的同一版本，请改为增加数量。",
   "listing_composer_reason_ratio": "每次交换需要你的 {unitSize} 张 Objekt，但你只提供了 {offered} 张。请调低比例或添加更多。",
   "listing_composer_choice_add_label": "添加卡款",
   "listing_composer_search_picked": "已添加，再次选择可移除。",

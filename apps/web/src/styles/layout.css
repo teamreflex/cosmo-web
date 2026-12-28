@@ -115,3 +115,22 @@
     }
   }
 }
+
+/*
+ * the rainbow border of a Reprint Series objekt, as MODHAUS draws it: `rs-rim` is a ring laid over
+ * the card, and `rs-rim-glow` a soft halo reaching 3px past it. The card clips its overflow, so the
+ * halo goes behind it as a sibling. Both take their position and radius from the element.
+ */
+@utility rs-rim {
+  padding: 2px;
+  background: conic-gradient(#ff6fbf, #ffc56a, #9dff7a, #5fd8ff, #7f8cff, #d88cff, #ff6fbf);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+@utility rs-rim-glow {
+  background: conic-gradient(#ff8fcf, #ffd48a, #b6ff9e, #7fe3ff, #9fa8ff, #e3a3ff, #ff8fcf);
+  filter: blur(4px);
+  opacity: 0.35;
+}

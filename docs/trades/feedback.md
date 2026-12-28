@@ -1,25 +1,6 @@
-# Listing limits, feedback and notices
+# Feedback, limits and notices
 
-Windows are constants in `packages/trades/src/timers.ts`, listing limits in `caps.ts`, and range limits in `range.ts`; read them from there, since the market notice and the composer do.
-
-## Listing limits
-
-| Limit                                                 | Constant              | Value           |
-| ----------------------------------------------------- | --------------------- | --------------- |
-| tokens in one listing's pool, and picked by one claim | `MAX_POOL`            | 100             |
-| tokens on one side of a direct offer                  | `MAX_OFFERED`         | 50              |
-| options the claimer picks from                        | `MAX_LISTING_OPTIONS` | 3               |
-| want rows per option                                  | `MAX_WANT_ROWS`       | 10              |
-| objekts one row asks for                              | `MAX_PER_ROW`         | 20              |
-| objekts per option's unit, and per claim              | `MAX_TOTAL_WANTED`    | 30              |
-| collections in a choice row                           | `MAX_CHOICE_OPTIONS`  | 30 (at least 2) |
-| values in one range column                            | `MAX_RANGE_VALUES`    | 64              |
-| ranges in one range row                               | `MAX_RANGE_CLAUSES`   | 4 (at least 1)  |
-| note length                                           | `MAX_NOTE_LENGTH`     | 500             |
-
-## Rate limits
-
-The limits on posting, editing, claiming, cancelling, disputing and rating are in the table in [docs/tooling.md](../tooling.md#rate-limits). Direct offers, their counters and offer answers have none ([offers.md](offers.md)).
+Windows are constants in `packages/trades/src/timers.ts`, listing limits in `caps.ts` and range limits in `range.ts`, each with a comment saying what it bounds. Read them from there, as the market notice and the composer do.
 
 ## Ratings
 
@@ -37,30 +18,26 @@ The limits on posting, editing, claiming, cancelling, disputing and rating are i
 
 Ratings show on `/@{username}/feedback`, with badges on listings and trades, each summed over the addresses a user links now.
 
-- The feedback page reads the profile's pool (`feedbackPool()`, a CTE in each of its two statements): every address its user links, or the address alone when nobody does, so each of their profiles shows the same list and totals.
-- An entry on the feedback page names the account it was for while the pool holds more than one.
-- A badge beside a named user (on the feed, a listing or trade page) is their total from `readUserReps()`: one grouped statement per page, run once the page's rows are known. A rater's score on the feedback page is the same sum, taken laterally in the entries statement (`readFeedbackEntries()`).
+- The feedback page reads the profile's pool (`feedbackPool()`): every address its user links, or the address alone when nobody does, so each of their profiles shows the same list and totals.
+- A badge beside a named user (on the feed, a listing or trade page) is their total from `readUserReps()`, one grouped statement per page.
 - The share positive is taken from the summed counts, never averaged over the addresses' shares.
 
 ## The profile chip
 
 The profile header links to the feedback page with a chip (`components/feedback/profile-feedback-chip.tsx`) that reads the profile's pool.
 
-- It shows each rating's count until the pool has `FEEDBACK_ESTABLISHED` positive and negative ratings, then the share positive, because one negative swings a short history's share too far.
-- It tags the profile "new" while its pool has fewer than `FEEDBACK_NEW_RATINGS` visible ratings and the first is under `FEEDBACK_NEW_DAYS` old (`feedbackReadsNew()`). `$fetchFeedbackSummary` decides it on the server, because a clock read during render could differ between the server's HTML and hydration.
-- Its hover card opens only on a pointer that hovers; on a touch screen a tap follows the link.
+- It shows counts until the pool is large enough for a share positive to mean something (`FEEDBACK_ESTABLISHED`), because one negative swings a short history's share too far.
+- The "new" tag is decided on the server (`$fetchFeedbackSummary`), because a clock read during render could differ between the server's HTML and hydration.
 
 ## Notices
 
 The market has two dismissable notices, each remembered per browser in an httpOnly cookie of its name (`lib/functions/market-notice.ts`).
 
-| Notice                | Shown                                                                                                                                                                                       | Dismissed by                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `market-notice`       | a stepped guide to trading in an alert dialog on `/market`, `/market/collections` and listing pages until the visitor accepts it, signed out or not (`components/market/market-notice.tsx`) | "Start trading" on its last step |
-| `range-offers-notice` | the composer's dialog before a listing starts taking offers ([listings.md](listings.md#the-composer))                                                                                       | its "Don't show this again" box  |
+| Notice                | Shown                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `market-notice`       | a guide to trading on the market and listing pages, signed out or not (`components/market/market-notice.tsx`) |
+| `range-offers-notice` | the composer's dialog before a listing starts taking offers ([listings.md](listings.md#the-composer))         |
 
-- `$dismissNotice` sets the notice's cookie to its version in `NOTICE_VERSIONS` for a year (`useDismissNotice()` in `hooks/use-dismiss-notice.ts`).
-- The `/market` route reads every notice cookie on the server in one call (`$fetchDismissedNotices`, `dismissedNoticesQuery`), so SSR renders the dialog open or closed without a flash.
 - Bumping a notice's version in `NOTICE_VERSIONS` shows it to everyone again.
-- The `?` beside the market title (`MarketNoticeButton()`) reopens the market notice's guide on `/market` and `/market/collections` with Done in place of "Start trading", leaving the cookie alone.
-- The market notice's numbers come from `CLAIM_WINDOW` and `FEEDBACK_WINDOW_DAYS`, so its copy can't drift from the rules it describes.
+- The `/market` route reads every notice cookie on the server in one call (`dismissedNoticesQuery`), so SSR renders the dialog open or closed without a flash.
+- The guide's numbers come from `CLAIM_WINDOW` and `FEEDBACK_WINDOW_DAYS`, so its copy can't drift from the rules it describes.

@@ -17,6 +17,7 @@ import type { OfferAccountSerials, OfferSerials } from "../../universal/trades";
 import { requireHeldAddress } from "../cosmo-accounts.server";
 import { db, type WebTx } from "../db";
 import { tradePair } from "../objekts/lists.server";
+import { readReprintIds } from "../objekts/reprints.server";
 import {
   readCandidates,
   readIndexerTokens,
@@ -297,7 +298,7 @@ export async function readOfferSerials(
   const tokens = ids.length ? await readIndexerTokens(ids) : new Map<number, TokenState>();
 
   const exact = (some: readonly string[]) =>
-    some.map((slug): TradeWant => ({ kind: "exact", slug, count: 1 }));
+    some.map((slug): TradeWant => ({ kind: "exact", slug, count: 1, version: null }));
   // every account's locks, with the live tokens among both sides' collections
   const unusableAt = await unusableTokensAt(
     [
@@ -326,6 +327,7 @@ export async function readOfferSerials(
       1,
       unusable,
     );
+    const reprints = await readReprintIds(best.map((copy) => copy.tokenId));
     return pickSerials(
       side,
       sideNamed,
@@ -335,7 +337,13 @@ export async function readOfferSerials(
       new Map(
         best.map((copy) => [
           copy.attributes.slug,
-          [{ tokenId: copy.tokenId, serial: copy.serial }],
+          [
+            {
+              tokenId: copy.tokenId,
+              serial: copy.serial,
+              isReprint: reprints.has(copy.tokenId),
+            },
+          ],
         ]),
       ),
     );

@@ -46,6 +46,7 @@ import {
   readSharedTokenFlags,
   readWebTokenFlags,
   type TokenState,
+  wantedCopy,
 } from "./holdings.server";
 import type { ListingActor } from "./listings.server";
 import { partyLinksColumns, posterBlocked, posterRefusal, unheldRefusal } from "./poster.server";
@@ -243,7 +244,7 @@ export async function preflightClaim(sender: ClaimSender, input: ClaimRequest): 
     !validateAssignment(
       scaleWants(terms.wants, input.units),
       input.rows,
-      new Map(found.map((state) => [state.tokenId, state.attributes])),
+      new Map(found.map((state) => [state.tokenId, wantedCopy(state)])),
     )
   ) {
     refuse("claim_assignment_invalid");

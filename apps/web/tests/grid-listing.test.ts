@@ -41,7 +41,7 @@ describe("gridListingTerms", () => {
       [
         {
           kind: "choice",
-          slugs: ["atom02-heejin-119z", "atom02-heejin-120z"],
+          options: [{ slug: "atom02-heejin-119z" }, { slug: "atom02-heejin-120z" }],
           count: 1,
         },
       ],
@@ -66,7 +66,7 @@ describe("gridListingTerms", () => {
       [
         {
           kind: "choice",
-          slugs: ["atom02-heejin-118z", "atom02-heejin-118a"],
+          options: [{ slug: "atom02-heejin-118z" }, { slug: "atom02-heejin-118a" }],
           count: 1,
         },
       ],

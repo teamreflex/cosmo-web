@@ -5,6 +5,7 @@ import { type ArtistValues, rangeArtistUnused, setRangeArtists } from "@apollo/t
 import {
   choicesDistinct,
   type editListingInputSchema,
+  exactsDistinct,
   type ListingInput,
   type listingInputSchema,
   optionKey,
@@ -33,7 +34,7 @@ import {
   hasRatio,
   listingPaymentTerms,
   poolItems,
-  type RangeMatchCounts,
+  type RangeCounts,
   type TradeListing,
 } from "./trade-listings";
 
@@ -117,13 +118,19 @@ export function listingToFormValues(
               kind: "exact",
               slug: want.objekt.slug,
               count: want.count,
+              version: want.version,
             };
           case "range":
-            return { kind: "range", ranges: want.ranges, count: want.count };
+            return {
+              kind: "range",
+              ranges: want.ranges,
+              count: want.count,
+              version: want.version,
+            };
           case "choice":
             return {
               kind: "choice",
-              slugs: want.options.map((option) => option.slug),
+              options: want.options.map(({ slug, version }) => ({ slug, version })),
               count: want.count,
             };
         }
@@ -402,6 +409,23 @@ function sentRanges(
 }
 
 /**
+ * Why the rows naming collections hold Post back: an "any of" row naming
+ * fewer than two, or the same set or one collection asked for twice in the
+ * same version in one option.
+ */
+function namedBlock(options: ListingFormValues["options"]) {
+  const choices = options.map((wants) =>
+    wants.flatMap((want) => (want.kind === "choice" ? [want] : [])),
+  );
+  if (choices.flat().some((want) => want.options.length < 2)) return "choice";
+  if (!choices.every(choicesDistinct)) return "choice_repeated";
+  const exacts = options.map((wants) =>
+    wants.flatMap((want) => (want.kind === "exact" ? [want] : [])),
+  );
+  return exacts.every(exactsDistinct) ? null : "exact_repeated";
+}
+
+/**
  * Why the composer holds Post and Save back, for what it can tell before
  * the server refuses it, in the order the form reads. A listing offers
  * objekts unless it buys (`maxUnits`). `refused` counts the offered
@@ -440,7 +464,7 @@ export function composerBlock({
   payment: ListingFormValues["payment"];
   unitSize: number | undefined;
   maxUnits: number | undefined;
-  rangeMatches: readonly (RangeMatchCounts | undefined)[];
+  rangeMatches: readonly (RangeCounts | undefined)[];
   rosters: ReadonlyMap<string, readonly string[]>;
   note: string;
 }) {
@@ -452,10 +476,10 @@ export function composerBlock({
   const unpaid = paymentBlock({ options, offeredPayment, payment });
   if (unpaid !== null) return unpaid;
   const rows = options.map((wants) =>
-    wants.flatMap((want) => (want.kind === "range" ? [want.ranges] : [])),
+    wants.flatMap((want) => (want.kind === "range" ? [want] : [])),
   );
   // every range of every range row of every option
-  const ranges = rows.flatMap((option) => option.flat());
+  const ranges = rows.flat().flatMap((row) => row.ranges);
   if (!ranges.every(rangeIsNarrowed)) return "range";
   if (ranges.some(rangeOverCap)) return "range_too_many";
   if (ranges.some((filter) => rangeArtistUnused(filter, rosters))) {
@@ -464,16 +488,15 @@ export function composerBlock({
   if (rangeMatches.some((counts) => counts?.perRange.includes(0))) {
     return "range_empty";
   }
-  const sent = rows.map((option) => option.map((row) => sentRanges(row, rosters)));
-  if (sent.flat().some((row) => !isDistinct(row.map(rangeKey)))) {
+  const sent = rows.map((option) =>
+    option.map((row) => ({ version: row.version, ranges: sentRanges(row.ranges, rosters) })),
+  );
+  if (sent.flat().some((row) => !isDistinct(row.ranges.map(rangeKey)))) {
     return "range_duplicate";
   }
   if (!sent.every(rangesDistinct)) return "range_repeated";
-  const choices = options.map((wants) =>
-    wants.flatMap((want) => (want.kind === "choice" ? [want.slugs] : [])),
-  );
-  if (choices.flat().some((slugs) => slugs.length < 2)) return "choice";
-  if (!choices.every(choicesDistinct)) return "choice_repeated";
+  const named = namedBlock(options);
+  if (named !== null) return named;
   /**
    * Two options asking for the same thing, compared as the schema compares
    * them (optionKey()): slugs and amounts as it reads them, ranges as
@@ -486,14 +509,25 @@ export function composerBlock({
           wants.map((want): OptionWant => {
             switch (want.kind) {
               case "exact":
-                return { ...want, slug: want.slug.trim().toLowerCase() };
+                return {
+                  ...want,
+                  version: want.version ?? null,
+                  slug: want.slug.trim().toLowerCase(),
+                };
               case "choice":
                 return {
                   ...want,
-                  slugs: want.slugs.map((slug) => slug.trim().toLowerCase()),
+                  options: want.options.map(({ slug, version }) => ({
+                    slug: slug.trim().toLowerCase(),
+                    version: version ?? null,
+                  })),
                 };
               case "range":
-                return { ...want, ranges: sentRanges(want.ranges, rosters) };
+                return {
+                  ...want,
+                  version: want.version ?? null,
+                  ranges: sentRanges(want.ranges, rosters),
+                };
               case "payment":
                 return {
                   kind: want.kind,

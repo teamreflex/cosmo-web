@@ -46,7 +46,8 @@ How `apps/web` uses TanStack Start, Router and Query. Library APIs are in their 
 - `handleRedirects: true` lets a `redirect()` thrown inside a query or mutation navigate.
 - Vite plugin order: `devtools()` before `tanstackStart()`, because the devtools source-line injection must match between SSR and client or dev hydration fails. `sentryVitePlugin` stays last so it sees the final bundle.
 - A new external image, media, script or `connect` origin goes in `buildContentSecurityPolicy()` in `apps/web/main.ts`. Vite dev serves no CSP, so a missing origin only breaks a production build.
-- `maxRequestBodySize` in `apps/web/main.ts` is 1 MB, because uploads go to the bucket by presigned URL and never through the app. A larger body gets a 413 from Bun before any route runs, and only in a production build, as Vite dev sets no limit.
+- `maxRequestBodySize` in `apps/web/main.ts` is 1 MB, because uploads go to the bucket by presigned URL and never through the app. Vite dev sets no limit, so a 413 only shows in a production build.
+- `main.ts` and `migrate.ts` may import only packages, because the Dockerfile copies neither's imports from `src`. A helper moved there works in `turbo preview` and crashes the container at boot.
 
 ## Routes
 
@@ -57,7 +58,7 @@ How `apps/web` uses TanStack Start, Router and Query. Library APIs are in their 
 - `validateSearch` uses Zod with `.default().catch()`, so a bad URL falls back instead of erroring. Shared parsers are in `lib/universal/parsers.ts`.
 - Filters live in the URL, not component state (`hooks/use-cosmo-filters.ts`). Arrays serialise as CSV (`?member=HeeJin,SeoYeon`) through `stringifySearch()`, and each field's `castToArray()` splits them back.
 - `head` uses `defineHead()` from `lib/meta.ts` (title, canonical, `denyRobots`, embeds).
-- Per-route `staleTime`: 15 min on public landing and list routes; `Infinity` on admin routes and `gravity/$artist/$id`.
+- Per-route `staleTime`: 15 min on public landing and list routes; `Infinity` on `gravity/$artist/$id` and most admin routes.
 - `ssr: "data-only"` runs the loader on the server and renders the component only on the client (`routes/@{$username}/trades.tsx`, which groups transfers by date on the client).
 
 ### Gating
@@ -120,12 +121,12 @@ A prefetch only helps when the component subscribes with exactly the key the loa
 ## API routes
 
 - `routes/api/**` are HTTP routes declared with `server: { handlers: { GET } }`.
-- They parse params with Zod, return `Response.json`, and set caching through `cacheHeaders()`.
+- They parse params with Zod. Public ones set caching through `cacheHeaders()`. A `routes/api/v1/**` route never does, because its answer is only for a caller with a key.
 - The `s-maxage` from `cacheHeaders()` does nothing on a new route until the CDN has a cache rule for that path.
 - `routes/api/v1/**` is the public API: every route authenticates with `verifyRequestApiKey()` ([auth.md](auth.md)).
 - [api.md](api.md) documents the public API for the people who call it. A change to a v1 route's path, parameters or response updates its input and output types there in the same change.
 - The `Api*` response types in `lib/server/public-api.server.ts` are a contract with code outside the repo, so they only ever gain fields.
-- `routes/api/v1/transfers.ts` pages transfers oldest first and holds back the newest `FEED_DELAY_SECONDS`, because the indexer can still roll those blocks back ([Hot-block rollbacks](../apps/indexer/CLAUDE.md#hot-block-rollbacks)) and a consumer keeps whatever a page gave it.
+- `routes/api/v1/transfers.ts` holds back the newest `FEED_DELAY_SECONDS`, because a consumer keeps whatever a page gave it and the indexer can still roll those blocks back ([`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#rpc)).
 - It reads the indexer's `idx_transfer_timestamp_id`; without that index every page sorts the whole `transfer` table.
 
 ## Mutations and invalidation
@@ -137,10 +138,10 @@ A prefetch only helps when the component subscribes with exactly the key the loa
   |     -> invalidateQueries({ queryKey: the query holding it })
   |        router.invalidate() as well when a loader returns it directly
   |
-  +- who is signed in (email sign-in, sign-out, account deletion)
+  +- who is signed in (email sign-in, account deletion, a session found ended)
   |     -> removeViewerQueries(queryClient)
   |        invalidate or zero currentAccountQuery, then router.invalidate()
-  |        (OAuth sign-in reloads the page instead)
+  |        (OAuth sign-in and sign-out reload the page instead)
   |
   +- domain data under a key prefix (tradesKey, tradeListingKey, ["admin", ...])
   |     -> invalidateQueries({ queryKey: prefix }) through a hook that fans out

@@ -549,10 +549,10 @@ export const $openDispute = createServerFn({ method: "POST" })
  * The sender of a trade's payment says they paid it, under the same gate as
  * a confirmation: an accepted trade before its deadline passes the drain's
  * watermark, or a disputed one. It only records the mark and its timeline
- * event: it settles nothing, notifies no one, and changes nothing a cancel
- * or completion goes by. Only the deadline counts it, disputing a trade
- * whose payment was marked paid rather than timing it out. A payment
- * marks paid once, and not once its recipient confirmed it.
+ * event: it settles nothing and notifies no one. From then on neither party
+ * can cancel alone, and the deadline disputes the trade rather than timing
+ * it out (isDelivered()). A payment marks paid once, and not once its
+ * recipient confirmed it.
  */
 export const $markPaid = createServerFn({ method: "POST" })
   .validator(markPaidInputSchema)

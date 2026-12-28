@@ -1,5 +1,5 @@
 diff --git a/lib/client.js b/lib/client.js
-index 876ad9245d33a1e67fe4494da89b6a2f8df06245..847fac17c478ee38776dcfe15212ebaa70fcba3c 100644
+index 890b0b2a644f279fa807ed1c8f2e519032fc6d0e..c18ee53a6498a0f85070fe619efc16e910e904eb 100644
 --- a/lib/client.js
 +++ b/lib/client.js
 @@ -121,7 +121,9 @@ class HttpClient {
@@ -11,5 +11,5 @@ index 876ad9245d33a1e67fe4494da89b6a2f8df06245..847fac17c478ee38776dcfe15212ebaa
 +            // Bun (which replaces node-fetch with native fetch) the option means
 +            // "gzip the request body", producing requests JSON-RPC servers reject
              timeout: options.httpTimeout ?? this.httpTimeout,
-             stream: options.stream
-         };
+             stream: options.stream,
+             size: options.maxResponseSize ?? 0

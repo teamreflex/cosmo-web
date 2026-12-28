@@ -1,6 +1,8 @@
 import { m } from "@/i18n/messages";
 import type { ComposerShown } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
+import type { ListingFormWant } from "@/lib/universal/trade-listing-form";
+import { hasReprint } from "@apollo/cosmo/reprints";
 import { MAX_CHOICE_OPTIONS } from "@apollo/trades/caps";
 import { IconPlus, IconX } from "@tabler/icons-react";
 import { type ReactNode, useState } from "react";
@@ -8,15 +10,19 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import ComposerExactSearch from "./composer-exact-search";
 import { RemovableTile, TileCaption } from "./composer-offered";
+import { VersionMenu } from "./want-version";
+
+// the row's collections, each with the version it takes
+type Options = Extract<ListingFormWant, { kind: "choice" }>["options"];
 
 type Props = {
   /** the row's place among the wants, from 1, naming its remove button */
   position: number;
   count: number;
-  slugs: readonly string[];
+  options: Options;
   collections: ReadonlyMap<string, ComposerShown>;
   stepper: ReactNode;
-  onChange: (slugs: string[]) => void;
+  onChange: (options: Options) => void;
   onCollection: (collection: Objekt.Collection) => void;
   onRemove: () => void;
 };
@@ -26,29 +32,33 @@ type Props = {
  * collections as cards, each removable, and a slot that opens the
  * collection search. A new row starts with the search open. The search
  * stays open as collections are picked, picking one the row names takes it
- * out again, and it closes once the row names MAX_CHOICE_OPTIONS.
+ * out again, and it closes once the row names MAX_CHOICE_OPTIONS. A
+ * collection with a Reprint Series version says which of the two it takes.
  */
 export default function ComposerChoiceRow({
   position,
   count,
-  slugs,
+  options,
   collections,
   stepper,
   onChange,
   onCollection,
   onRemove,
 }: Props) {
+  const slugs = options.map((option) => option.slug);
   const [searching, setSearching] = useState(slugs.length === 0);
   const full = slugs.length >= MAX_CHOICE_OPTIONS;
 
+  const remove = (slug: string) => onChange(options.filter((option) => option.slug !== slug));
+
   function toggle(collection: Objekt.Collection) {
     if (slugs.includes(collection.slug)) {
-      onChange(slugs.filter((slug) => slug !== collection.slug));
+      remove(collection.slug);
       return;
     }
     if (full) return;
     onCollection(collection);
-    onChange([...slugs, collection.slug]);
+    onChange([...options, { slug: collection.slug }]);
     if (slugs.length + 1 >= MAX_CHOICE_OPTIONS) setSearching(false);
   }
 
@@ -77,16 +87,30 @@ export default function ComposerChoiceRow({
       </div>
 
       <ul className="flex flex-wrap items-start gap-3">
-        {slugs.map((slug) => {
+        {options.map(({ slug, version }) => {
           const shown = collections.get(slug);
+          const collection = shown?.collection ?? null;
           return (
             <li key={slug} className="flex w-16 flex-col gap-1.5 md:w-20">
               <RemovableTile
                 shown={shown ?? { name: slug, serial: null, collection: null }}
                 blocked={null}
-                onRemove={() => onChange(slugs.filter((picked) => picked !== slug))}
+                onRemove={() => remove(slug)}
               />
               {shown !== undefined && <TileCaption shown={shown} />}
+              {shown !== undefined && collection !== null && hasReprint(collection) && (
+                <VersionMenu
+                  objekt={shown.name}
+                  version={version ?? null}
+                  onChange={(next) =>
+                    onChange(
+                      options.map((option) =>
+                        option.slug === slug ? { slug, version: next } : option,
+                      ),
+                    )
+                  }
+                />
+              )}
             </li>
           );
         })}

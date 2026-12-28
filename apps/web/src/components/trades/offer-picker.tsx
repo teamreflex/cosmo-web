@@ -199,6 +199,7 @@ function PickableCard({
     const card = {
       tokenId: pick.tokenId,
       serial: pick.serial,
+      isReprint: pick.isReprint,
       slug,
       collection,
     };
@@ -219,6 +220,7 @@ function PickableCard({
     <SelectableCard
       collection={collection}
       serial={pick?.serial}
+      isReprint={pick?.isReprint}
       picked={here !== undefined}
       blocked={
         pick === null

@@ -238,14 +238,15 @@ function ObjektGrid<
 
         const virtualized =
           position === null
-            ? {}
+            ? { className: "hover:z-10" }
             : {
                 style: {
                   transform: `translateY(${position.top}px)`,
                   left: `${position.left}px`,
                   width: `${laneWidth}px`,
                 },
-                className: "absolute top-0",
+                // raised under the pointer, because a reprint's glow reaches over its neighbours
+                className: "absolute top-0 hover:z-10",
               };
 
         // render pin
@@ -431,6 +432,7 @@ function PinObjektCard({
   return (
     <ExpandableObjekt
       collection={objekt.collection}
+      isReprint={objekt.objekt.isReprint}
       selectionKey={tokenKey(objekt.objekt.tokenId)}
       priority={true}
       eager={eager}

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  addExactWant,
   type ArtistValues,
+  type ComposerExactWant,
   type ComposerRange,
   rangeArtistUnused,
   setRangeArtists,
@@ -24,6 +26,29 @@ const values: ArtistValues = new Map([
     },
   ],
 ]);
+
+describe("addExactWant", () => {
+  const row = (version: ComposerExactWant["version"], count = 1): ComposerExactWant => ({
+    kind: "exact",
+    slug: "atom01-jinsoul-316z",
+    count,
+    version,
+  });
+
+  test("raises the row that takes either version", () => {
+    expect(addExactWant([row("reprint"), row(null)], "atom01-jinsoul-316z")).toEqual({
+      wants: [row("reprint"), row(null, 2)],
+      index: 1,
+    });
+  });
+
+  test("adds a row beside one held to a version", () => {
+    expect(addExactWant([row("reprint")], "atom01-jinsoul-316z")).toEqual({
+      wants: [row("reprint"), { kind: "exact", slug: "atom01-jinsoul-316z", count: 1 }],
+      index: 1,
+    });
+  });
+});
 
 describe("setRangeArtists", () => {
   test("picking an artist from any keeps every other column", () => {

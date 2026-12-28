@@ -1,5 +1,6 @@
 import { getVariantGradient, getVariantRibbon } from "@/components/objekt/variant-gradients";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
@@ -11,11 +12,19 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { startTransition, useState } from "react";
 
 type Props = {
-  selectedSlug: string;
-  onSelect: (slug: string) => void;
+  openSlug: string;
+  onOpen: (slug: string) => void;
+  /** the collections ticked for a bulk edit, by id, which can span pages */
+  selection: ReadonlyMap<string, Collection>;
+  onSelectionChange: (selection: ReadonlyMap<string, Collection>) => void;
 };
 
-export default function LatestCollections({ selectedSlug, onSelect }: Props) {
+export default function LatestCollections({
+  openSlug,
+  onOpen,
+  selection,
+  onSelectionChange,
+}: Props) {
   const [page, setPage] = useState(0);
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useSuspenseInfiniteQuery(latestCollectionsQuery());
@@ -36,12 +45,35 @@ export default function LatestCollections({ selectedSlug, onSelect }: Props) {
     });
   }
 
+  function handleToggle(collection: Collection) {
+    const next = new Map(selection);
+    if (!next.delete(collection.id)) {
+      next.set(collection.id, collection);
+    }
+    onSelectionChange(next);
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">{m.admin_latest_collections()}</h2>
 
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={current.collections.every((collection) => selection.has(collection.id))}
+            onClick={() =>
+              onSelectionChange(
+                new Map([
+                  ...selection,
+                  ...current.collections.map((collection) => [collection.id, collection] as const),
+                ]),
+              )
+            }
+          >
+            {m.admin_latest_select_page()}
+          </Button>
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {pageIndex * current.perPage + 1}&ndash;
             {pageIndex * current.perPage + current.collections.length}
@@ -77,8 +109,10 @@ export default function LatestCollections({ selectedSlug, onSelect }: Props) {
           <CollectionChip
             key={collection.id}
             collection={collection}
-            isSelected={collection.slug === selectedSlug}
-            onSelect={() => onSelect(collection.slug)}
+            isOpen={collection.slug === openSlug}
+            onOpen={() => onOpen(collection.slug)}
+            isSelected={selection.has(collection.id)}
+            onToggle={() => handleToggle(collection)}
           />
         ))}
       </div>
@@ -104,12 +138,16 @@ export function LatestCollectionsSkeleton() {
 
 function CollectionChip({
   collection,
+  isOpen,
+  onOpen,
   isSelected,
-  onSelect,
+  onToggle,
 }: {
   collection: Collection;
+  isOpen: boolean;
+  onOpen: () => void;
   isSelected: boolean;
-  onSelect: () => void;
+  onToggle: () => void;
 }) {
   const background = collection.backgroundColor || "#333";
   const variantGradient = getVariantGradient(collection);
@@ -120,38 +158,48 @@ function CollectionChip({
   const ribbonBackground = variantRibbon ?? background;
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      title={collection.collectionId}
-      className={cn(
-        "flex h-18 overflow-hidden rounded-sm border border-border transition-shadow hover:shadow-md",
-        isSelected && "border-cosmo ring-2 ring-cosmo/25",
-      )}
-    >
-      <img
-        src={getObjektFrontImageUrl(collection, "xs")}
-        alt={collection.collectionId}
-        width={48}
-        height={72}
-        decoding="async"
-        className="h-full w-12 shrink-0 object-cover object-top"
-      />
-      <div
-        className="relative flex min-w-0 flex-1 flex-col items-start justify-between px-2 py-1.5 dark:[&>*]:[text-shadow:_0_1px_2px_rgba(0,0,0,0.9)]"
-        style={{ background: tileBackground }}
+    <div className="relative">
+      <button
+        type="button"
+        onClick={onOpen}
+        title={collection.collectionId}
+        className={cn(
+          "flex h-18 w-full overflow-hidden rounded-sm border border-border transition-shadow hover:shadow-md",
+          isOpen && "border-cosmo ring-2 ring-cosmo/25",
+          isSelected && "ring-2 ring-foreground",
+        )}
       >
-        <div className="text-xxs font-bold tracking-widest text-foreground uppercase">
-          {collection.season}
+        <img
+          src={getObjektFrontImageUrl(collection, "xs")}
+          alt={collection.collectionId}
+          width={48}
+          height={72}
+          decoding="async"
+          className="h-full w-12 shrink-0 object-cover object-top"
+        />
+        <div
+          className="relative flex min-w-0 flex-1 flex-col items-start justify-between px-2 py-1.5 dark:[&>*]:[text-shadow:_0_1px_2px_rgba(0,0,0,0.9)]"
+          style={{ background: tileBackground }}
+        >
+          <div className="text-xxs font-bold tracking-widest text-foreground uppercase">
+            {collection.season}
+          </div>
+          <div className="max-w-full truncate font-cosmo text-sm leading-none font-black text-foreground uppercase">
+            {collection.member}
+          </div>
+          <div className="font-mono text-xs text-foreground tabular-nums">
+            {collection.collectionNo}
+          </div>
         </div>
-        <div className="max-w-full truncate font-cosmo text-sm leading-none font-black text-foreground uppercase">
-          {collection.member}
-        </div>
-        <div className="font-mono text-xs text-foreground tabular-nums">
-          {collection.collectionNo}
-        </div>
-      </div>
-      <div className="w-3 shrink-0" style={{ background: ribbonBackground }} />
-    </button>
+        <div className="w-3 shrink-0" style={{ background: ribbonBackground }} />
+      </button>
+
+      <Checkbox
+        aria-label={m.admin_collection_select({ collectionId: collection.collectionId })}
+        checked={isSelected}
+        onCheckedChange={onToggle}
+        className="absolute right-5 bottom-2 border-foreground/70 bg-background/60"
+      />
+    </div>
   );
 }

@@ -26,6 +26,7 @@ function found(
       kind: "found",
       tokenId,
       serial,
+      version: "original",
       owner: options.owner ?? ME,
       transferable: options.transferable ?? true,
     },
@@ -38,8 +39,8 @@ describe("pickSerials (UNIT-10)", () => {
     [
       X,
       [
-        { tokenId: 50, serial: 900 },
-        { tokenId: 51, serial: 12 },
+        { tokenId: 50, serial: 900, isReprint: false },
+        { tokenId: 51, serial: 12, isReprint: false },
       ],
     ],
   ]);
@@ -54,7 +55,7 @@ describe("pickSerials (UNIT-10)", () => {
         noFlags,
         candidates,
       ),
-    ).toEqual({ [X]: { tokenId: 11, serial: 4 } });
+    ).toEqual({ [X]: { tokenId: 11, serial: 4, isReprint: false } });
   });
 
   test("a live named token falls back to the best candidate", () => {
@@ -67,7 +68,7 @@ describe("pickSerials (UNIT-10)", () => {
         { locked: new Set(), live: new Set([10]) },
         candidates,
       ),
-    ).toEqual({ [X]: { tokenId: 50, serial: 900 } });
+    ).toEqual({ [X]: { tokenId: 50, serial: 900, isReprint: false } });
   });
 
   test("no usable named token and no candidate gives null", () => {
@@ -93,7 +94,7 @@ describe("pickSerials (UNIT-10)", () => {
         noFlags,
         new Map(),
       ),
-    ).toEqual({ [X]: { tokenId: 10, serial: 3 } });
+    ).toEqual({ [X]: { tokenId: 10, serial: 3, isReprint: false } });
   });
 });
 

@@ -19,6 +19,7 @@ import {
   type WantMatch,
 } from "@/lib/universal/trade-listings";
 import type { TradeNamedItem, TradePartyName } from "@/lib/universal/trades";
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { toUiArtist, type ValidArtist, validOnlineTypes } from "@apollo/cosmo/types/common";
 import { type PaymentMethod, paymentMethods, type TradeSide } from "@apollo/database/web/types";
 import { rangeSummaryColumns, totalWanted } from "@apollo/trades/composer";
@@ -155,6 +156,7 @@ export function takesAmount(listing: { payment: Pick<ListingPayment, "mode"> | n
 export function namedItem(item: {
   tokenId: number;
   serial: number | null;
+  isReprint: boolean;
   collection: Objekt.Collection | null;
   attributes: Pick<ObjektAttributes, "slug">;
 }): TradeNamedItem {
@@ -162,6 +164,7 @@ export function namedItem(item: {
     tokenId: item.tokenId,
     slug: item.attributes.slug,
     serial: item.serial,
+    isReprint: item.isReprint,
     collection: item.collection,
   };
 }
@@ -274,10 +277,22 @@ export function wantLabel(want: ListingFeedWant) {
 }
 
 /**
- * A want row with its count, "5× Atom02 · ARTMS · First".
+ * The only version a want row takes, in the composer's words.
+ */
+export function versionLabel(version: ObjektVersion) {
+  return version === "reprint" ? m.listing_version_reprint() : m.listing_version_original();
+}
+
+/**
+ * A want row with its count, "5× Atom02 · ARTMS · First", and the version
+ * it's held to, "1× Atom01 JinSoul 316Z (RS only)".
  */
 function wantText(want: ListingFeedWant) {
-  return `${want.count}× ${wantLabel(want)}`;
+  const text = `${want.count}× ${wantLabel(want)}`;
+  // an "any of" row's collections each have their own, and aren't named here
+  return want.kind === "choice" || want.version === null
+    ? text
+    : `${text} (${versionLabel(want.version)})`;
 }
 
 /**
@@ -412,6 +427,8 @@ export function rangeMember(ranges: readonly RangeFilter[]): string | null {
 export type ComposerShown = {
   name: string;
   serial: number | null;
+  /** undefined for a collection, or a copy nobody looked up */
+  isReprint?: boolean;
   collection: Objekt.Collection | null;
 };
 
@@ -437,6 +454,7 @@ export function listingComposerDisplay(listing: TradeListing): ComposerDisplay {
         {
           name: objektName(item.collection, item.attributes),
           serial: item.serial,
+          isReprint: item.isReprint,
           collection: item.collection,
         },
       ]),
@@ -689,7 +707,7 @@ function rangesColumn<TValue extends string>(
  * The values a want row's picker offers in its filter panel and artist
  * switch: every value of the row's ranges or collections, with a range
  * row's column open when any of its ranges leaves it open. What the picker
- * lists comes from wantMatch().
+ * lists comes from wantMatches().
  */
 export function wantScope(want: ListingFeedWant): PickerScope {
   if (want.kind === "range") {
@@ -729,17 +747,23 @@ export function wantScope(want: ListingFeedWant): PickerScope {
 }
 
 /**
- * The collections a want row takes, as fitsWant() matches them: a range
- * row's ranges, or an exact or "any of" row's collections by slug.
+ * What a want row takes, as fitsWant() matches it: a range row's ranges, or
+ * an exact or "any of" row's collections by slug, together for each version.
  */
-export function wantMatch(want: ListingFeedWant): WantMatch {
+export function wantMatches(want: ListingFeedWant): WantMatch[] {
   switch (want.kind) {
     case "range":
-      return { ranges: want.ranges, slugs: [] };
+      return [{ ranges: want.ranges, slugs: [], version: want.version }];
     case "choice":
-      return { ranges: [], slugs: want.options.map((option) => option.slug) };
+      return [...Map.groupBy(want.options, (option) => option.version)].map(
+        ([version, options]) => ({
+          ranges: [],
+          slugs: options.map((option) => option.slug),
+          version,
+        }),
+      );
     case "exact":
-      return { ranges: [], slugs: [want.objekt.slug] };
+      return [{ ranges: [], slugs: [want.objekt.slug], version: want.version }];
   }
 }
 
@@ -751,6 +775,7 @@ export function listingPick({ collection, objekt: token }: Objekt.Objekt): Listi
   return {
     tokenId: token.tokenId,
     serial: token.serial,
+    isReprint: token.isReprint ?? false,
     attributes: {
       slug: collection.slug,
       artist: collection.artist,
@@ -771,6 +796,7 @@ export function pickShown(pick: ListingPick): ComposerShown & { tokenId: number 
     tokenId: pick.tokenId,
     name: objektName(pick.collection, pick.attributes),
     serial: pick.serial,
+    isReprint: pick.isReprint,
     collection: pick.collection,
   };
 }

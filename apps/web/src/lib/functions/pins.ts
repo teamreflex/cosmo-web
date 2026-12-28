@@ -1,6 +1,7 @@
 import { remember, uncached } from "@/lib/server/cache.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
+import { fetchReprintIds, withReprint } from "@/lib/server/objekts/reprints.server";
 import { COLLAGE_SIZE, pinTokenIds, toProfilePins } from "@/lib/universal/binders";
 import type { ProfilePin } from "@/lib/universal/binders";
 import { Objekt } from "@/lib/universal/objekt-conversion";
@@ -14,7 +15,8 @@ import * as z from "zod";
 /**
  * Fetch all pins for the given user, pinned objekts and pinned binders
  * together in pin order.
- * Cached for 1 day.
+ * Cached for 1 day, except which are reprints: that is decided minutes after an objekt's mint, by
+ * when it may already be pinned and cached.
  */
 export const $fetchPins = createServerFn({ method: "GET" })
   .validator(z.object({ username: z.string() }))
@@ -22,7 +24,7 @@ export const $fetchPins = createServerFn({ method: "GET" })
     const tag = pinCacheKey(data.username);
     const ttl = 60 * 60 * 24; // 1 day
 
-    return await remember(tag, ttl, async () => {
+    const pins = await remember(tag, ttl, async () => {
       const column = isAddress(data.username) ? "address" : "username";
 
       const account = await db.query.cosmoAccounts.findFirst({
@@ -91,4 +93,11 @@ export const $fetchPins = createServerFn({ method: "GET" })
         ),
       );
     });
+
+    const reprints = await fetchReprintIds(
+      pins.flatMap((pin) => (pin.kind === "objekt" ? [pin.objekt] : [])),
+    );
+    return pins.map((pin) =>
+      pin.kind === "objekt" ? { ...pin, objekt: withReprint(pin.objekt, reprints) } : pin,
+    );
   });
