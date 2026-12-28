@@ -57,7 +57,7 @@ export default function UserBans({ user, named }: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-3 border-t px-4 py-3.5">
+    <section className="flex flex-col gap-3 border-t px-4 py-3">
       {named && <StaffUserName user={user} className="self-start text-sm font-medium" />}
       {user.ban !== null && <ActiveBan user={user} scope="full" until={user.ban.until} />}
       {user.marketBan !== null && (

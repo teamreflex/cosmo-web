@@ -210,7 +210,7 @@ export default function BanUserDialog({ open, onOpenChange, report, user, scopes
                   {scopes.map((value) => (
                     <label
                       key={value}
-                      className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border px-3 py-2.5 has-data-checked:border-cosmo/60 has-data-checked:bg-cosmo/10"
+                      className="flex panel-choice items-start gap-2.5 px-3 py-2.5"
                     >
                       <RadioGroupItem value={value} className="mt-0.5" />
                       <span className="flex flex-col gap-0.5">
