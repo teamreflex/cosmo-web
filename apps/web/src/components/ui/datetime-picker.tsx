@@ -10,8 +10,8 @@ import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { useRef, useState } from "react";
 
 type DateTimePickerProps = {
-  value?: Date;
-  onChange?: (date: Date | undefined | null) => void;
+  value?: Date | null;
+  onChange?: (date: Date | null) => void;
   className?: string;
   disabled?: boolean;
   timezone?: string;
@@ -48,7 +48,7 @@ export function DateTimePicker({
   // Handle date selection from calendar
   function handleDateSelect(date: Date | undefined) {
     if (!date) {
-      onChange?.(undefined);
+      onChange?.(null);
       return;
     }
     // Preserve existing time if we have one

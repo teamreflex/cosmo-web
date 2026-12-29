@@ -3,10 +3,10 @@ import { reportReasonLabel } from "@/lib/client/reports";
 import { partyName } from "@/lib/client/trade-listings";
 import { itemName, tradeTimeFormat } from "@/lib/client/trades";
 import { env } from "@/lib/env/client";
-import type { TradeView as Trade } from "@/lib/universal/trades";
+import { tradeOwedAtDeadline, type TradeView as Trade } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
 import type { TradeCanceller, TradeSide } from "@apollo/database/web/types";
-import { otherSide, owedAtDeadline } from "@apollo/trades/lifecycle";
+import { otherSide } from "@apollo/trades/lifecycle";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import {
   IconAlertTriangle,
@@ -236,7 +236,7 @@ function DisputedAlert({ trade, side }: { trade: Trade; side: TradeSide | null }
                 objekts: m.trade_page_disputed_deadline,
                 payment: m.trade_page_disputed_deadline_payment,
                 both: m.trade_page_disputed_deadline_both,
-              }[owedAtDeadline(trade.state.items)]({ appName })
+              }[tradeOwedAtDeadline(trade, dispute.at)]({ appName })
             : event.by === side
               ? m.trade_page_disputed_you({
                   reason: reportReasonLabel(event.reason),

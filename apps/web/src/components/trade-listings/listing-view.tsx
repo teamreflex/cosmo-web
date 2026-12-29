@@ -392,6 +392,8 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
           tradeId={role.tradeId}
           deadlineAt={role.deadlineAt}
           size={role.size}
+          nextStep={role.nextStep}
+          unpaid={role.unpaid}
         />
       );
     case "offerer":

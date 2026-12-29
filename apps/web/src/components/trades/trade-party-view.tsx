@@ -260,10 +260,7 @@ function ActionStrip({
   const sends = owing && (waiting > 0 || arrived);
   // a payment the viewer still pays, beside their objekts or alone
   const payment =
-    trade.payment?.status === "waiting" &&
-    trade.payment.sender === side &&
-    trade.stage === "trade" &&
-    !trade.deadlinePassed
+    owing && trade.payment?.status === "waiting" && trade.payment.sender === side
       ? trade.payment
       : null;
   const pay =

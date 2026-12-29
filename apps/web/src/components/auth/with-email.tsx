@@ -1,13 +1,12 @@
+import { useFinishSignIn } from "@/hooks/use-finish-sign-in";
 import { m } from "@/i18n/messages";
 import { authClient, getAuthErrorMessage } from "@/lib/client/auth";
 import { formatError, LocalizedError } from "@/lib/client/errors";
-import { currentAccountQuery, removeViewerQueries } from "@/lib/queries/core";
 import { signInSchema } from "@/lib/universal/schema/auth";
 import { track } from "@/lib/utils";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconLoader2 } from "@tabler/icons-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -22,8 +21,7 @@ type Props = {
 };
 
 export default function WithEmail(props: Props) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
+  const finishSignIn = useFinishSignIn();
   const mutation = useMutation({
     mutationFn: async (data: z.infer<typeof signInSchema>) => {
       const result = await authClient.signIn.email({
@@ -52,12 +50,7 @@ export default function WithEmail(props: Props) {
     mutation.mutate(data, {
       onSuccess: async () => {
         track("sign-in");
-        removeViewerQueries(queryClient);
-        await queryClient.invalidateQueries({
-          queryKey: currentAccountQuery.queryKey,
-        });
-        await router.invalidate();
-        void router.navigate({ href: props.callbackURL ?? "/" });
+        await finishSignIn(props.callbackURL);
         props.onSuccess();
       },
       onError: (error) => {

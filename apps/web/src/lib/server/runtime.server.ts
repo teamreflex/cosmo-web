@@ -11,5 +11,5 @@ export const Runtime = ManagedRuntime.make(
   Layer.mergeAll(
     RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreRedis())),
     TradeNotificationsQueue.layer,
-  ).pipe(Layer.provide(BunRedis.layer({ url: env.REDIS_URL }))),
+  ).pipe(Layer.provide(BunRedis.layer({ url: env.REDIS_URL, maxRetries: 100 }))),
 );

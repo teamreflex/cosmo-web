@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { uploadToPresignedUrl } from "@/lib/client/upload";
@@ -24,7 +25,7 @@ import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconPlus } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import DeleteEra from "./delete-era";
@@ -112,12 +113,12 @@ export default function EraDialog({ era, children }: Props) {
   function handleAlbumSelect(album: SpotifyAlbum) {
     setSelectedAlbum(album);
     form.setValue("spotifyAlbumId", album.id);
-    form.setValue("spotifyAlbumArt", album.images[0]?.url);
+    form.setValue("spotifyAlbumArt", album.images[0]?.url ?? null);
     form.setValue("name", album.name);
     const slug = slugify(album.name);
     form.setValue("slug", slug);
     selectedImageRef.current = null;
-    form.setValue("imageUrl", undefined);
+    form.setValue("imageUrl", null);
     setCurrentImageUrl(undefined);
 
     // Try to match album artist to available artists
@@ -132,8 +133,8 @@ export default function EraDialog({ era, children }: Props) {
 
   function handleAlbumClear() {
     setSelectedAlbum(null);
-    form.setValue("spotifyAlbumId", undefined);
-    form.setValue("spotifyAlbumArt", undefined);
+    form.setValue("spotifyAlbumId", null);
+    form.setValue("spotifyAlbumArt", null);
   }
 
   function handleImageSelect(file: File | null) {
@@ -142,7 +143,7 @@ export default function EraDialog({ era, children }: Props) {
 
   function handleImageClear() {
     selectedImageRef.current = null;
-    form.setValue("imageUrl", undefined);
+    form.setValue("imageUrl", null);
     setCurrentImageUrl(undefined);
   }
 
@@ -206,7 +207,9 @@ export default function EraDialog({ era, children }: Props) {
             <DialogFooter className="mt-6">
               {era && (
                 <div className="mr-auto">
-                  <DeleteEra eraId={era.id} onSuccess={() => setOpen(false)} />
+                  <Suspense fallback={<Skeleton className="h-9 w-9.5" />}>
+                    <DeleteEra eraId={era.id} onSuccess={() => setOpen(false)} />
+                  </Suspense>
                 </div>
               )}
 

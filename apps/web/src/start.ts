@@ -5,11 +5,16 @@ import {
 import { createCsrfMiddleware, createStart } from "@tanstack/react-start";
 import { errorMaskingMiddleware, sessionMiddleware } from "./lib/server/middlewares";
 import { expectedErrorSerializationAdapter } from "./lib/universal/errors/serialization";
+import { baseUrl } from "./lib/utils";
 
 /**
- * Add CSRF middleware to server functions.
+ * Add CSRF middleware to server functions. A browser that sends no
+ * Sec-Fetch-Site, such as Safari before 16.4, is checked by its Origin or
+ * Referer against the site's own address, because the request's URL is http
+ * behind the proxy.
  */
 const csrfMiddleware = createCsrfMiddleware({
+  origin: baseUrl(),
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 

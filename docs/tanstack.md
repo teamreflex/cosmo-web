@@ -36,7 +36,7 @@ How `apps/web` uses TanStack Start, Router and Query. Library APIs are in their 
 | File                    | What it sets up                                                                                                                                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/start.ts`          | Sentry request and function middleware, the error-masking function middleware ([errors.md](errors.md)), CSRF middleware for server functions only, the session request middleware, the `ExpectedError` serialization adapter |
-| `src/server.ts`         | The server entry: Paraglide's locale middleware wrapped in Sentry's fetch wrapper                                                                                                                                            |
+| `src/server.ts`         | The server entry: Paraglide's locale middleware wrapped in Sentry's fetch wrapper; imports the server env schema so a bad env stops the server at startup                                                                    |
 | `src/router.tsx`        | `getRouter()`: the `QueryClient` (default `staleTime` 5 min), router defaults, CSV `stringifySearch`, the CSP nonce, a lazy import of client Sentry, the SSR-query integration                                               |
 | `src/routes/__root.tsx` | `staleTime: Infinity`, so its loader reruns only on `router.invalidate()`; prefetches the account, artists, filter data, notice, system status and a signed-in viewer's unread count                                         |
 | `main.ts`               | The production server (`bun run start`, `turbo preview`): static files, `/health`, the per-request CSP, the request body limit                                                                                               |
@@ -124,6 +124,7 @@ A prefetch only helps when the component subscribes with exactly the key the loa
 - They parse params with Zod. Public ones set caching through `cacheHeaders()`. A `routes/api/v1/**` route never does, because its answer is only for a caller with a key.
 - The `s-maxage` from `cacheHeaders()` does nothing on a new route until the CDN has a cache rule for that path.
 - `routes/api/v1/**` is the public API: every route authenticates with `verifyRequestApiKey()` ([auth.md](auth.md)).
+- Start answers a method that a route has no handler for by rendering the page, with a 200. Every v1 route therefore has an `ANY` handler from `methodNotAllowed()`, and `routes/api/v1/$.ts` answers unknown paths, so consumers always get JSON.
 - [api.md](api.md) documents the public API for the people who call it. A change to a v1 route's path, parameters or response updates its input and output types there in the same change.
 - The `Api*` response types in `lib/server/public-api.server.ts` are a contract with code outside the repo, so they only ever gain fields.
 - `routes/api/v1/transfers.ts` holds back the newest `FEED_DELAY_SECONDS`, because a consumer keeps whatever a page gave it and the indexer can still roll those blocks back ([`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#rpc)).
@@ -138,7 +139,7 @@ A prefetch only helps when the component subscribes with exactly the key the loa
   |     -> invalidateQueries({ queryKey: the query holding it })
   |        router.invalidate() as well when a loader returns it directly
   |
-  +- who is signed in (email sign-in, account deletion, a session found ended)
+  +- who is signed in (email sign-in or sign-up, account deletion, a session found ended)
   |     -> removeViewerQueries(queryClient)
   |        invalidate or zero currentAccountQuery, then router.invalidate()
   |        (OAuth sign-in and sign-out reload the page instead)

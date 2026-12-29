@@ -12,6 +12,12 @@ export const authClient = createAuthClient({
   plugins: [usernameClient(), inferAdditionalFields<typeof auth>(), jwtClient()],
 });
 
+/**
+ * Where a verification or email change link leads once opened. It goes on to the home page, or
+ * says why the link can't be used.
+ */
+export const VERIFY_EMAIL_CALLBACK_URL = "/auth/error?flow=verify-email";
+
 type ErrorInput = {
   code?: string | undefined;
   message?: string | undefined;

@@ -10,7 +10,7 @@ import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { cn } from "@/lib/utils";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Suspense, use, useMemo, useState } from "react";
+import { Suspense, use, useState } from "react";
 import { browser, flushSync } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { ObjektCount, ObjektNewIndicator, ObjektReprintTag, ObjektSidebar } from "./common";
@@ -22,11 +22,10 @@ import { CornerOverlay, OverlayIcon, OverlayIconButton } from "./overlay/corner-
 interface Props {
   group: Objekt.Group;
   gridColumns: number;
-  showLocked: boolean;
   priority?: boolean;
 }
 
-export default function GroupedObjekt({ group, showLocked, priority = false }: Props) {
+export default function GroupedObjekt({ group, priority = false }: Props) {
   const hasSelected = useObjektSelection(
     useShallow((state) => state.hasSelected(group.objekts.map((o) => tokenKey(o.tokenId)))),
   );
@@ -36,7 +35,6 @@ export default function GroupedObjekt({ group, showLocked, priority = false }: P
   return (
     <Detail
       group={group}
-      showLocked={showLocked}
       hasSelected={hasSelected}
       lastAcquiredAt={lastAcquiredAt}
       priority={priority}
@@ -46,7 +44,6 @@ export default function GroupedObjekt({ group, showLocked, priority = false }: P
 
 type DetailProps = {
   group: Objekt.Group;
-  showLocked: boolean;
   hasSelected: boolean;
   /** when the most recent copy in the group was received, in ms */
   lastAcquiredAt: number;
@@ -55,7 +52,6 @@ type DetailProps = {
 
 function Detail({
   group: { collection, objekts },
-  showLocked,
   hasSelected,
   lastAcquiredAt,
   priority,
@@ -63,10 +59,6 @@ function Detail({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  const tokens = useMemo(
-    () => objekts.filter((o) => (o.nonTransferableReason ? showLocked : true)),
-    [objekts, showLocked],
-  );
   // one reprint marks the whole stack, as in COSMO
   const isReprint = objekts.some((o) => o.isReprint);
 
@@ -94,7 +86,7 @@ function Detail({
           open={open}
           onOpenChange={setOpen}
         >
-          <DetailContent collection={collection} tokens={tokens} isReprint={isReprint} />
+          <DetailContent collection={collection} tokens={objekts} isReprint={isReprint} />
         </DetailDialog>
       )}
     </>

@@ -23,7 +23,7 @@ import {
 import type { CounterParent } from "@/lib/universal/trades";
 import { cn } from "@/lib/utils";
 import type { TradeSide } from "@apollo/database/web/types";
-import { otherSide } from "@apollo/trades/lifecycle";
+import { type NextStep, otherSide } from "@apollo/trades/lifecycle";
 import type { TradePayment } from "@apollo/trades/payment";
 import { CLAIM_WINDOW, OFFER_WINDOW } from "@apollo/trades/timers";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
@@ -138,19 +138,24 @@ export function TimeLeft({ deadline }: { deadline: Date }) {
 
 /**
  * The claimer's live trade from the listing: how long it has left, its
- * size and what to send to whom, or that a dispute froze it, with the way
- * to the trade.
+ * size and what they still have to do, or that a dispute froze it, with the
+ * way to the trade.
  */
 export function ClaimerCard({
   listing,
   tradeId,
   deadlineAt,
   size,
+  nextStep,
+  unpaid,
 }: {
   listing: TradeListing;
   tradeId: string;
   deadlineAt: Date | null;
   size: TradeRatio;
+  nextStep: NextStep | null;
+  /** the payment the claimer still has to mark paid */
+  unpaid: TradePayment | null;
 }) {
   const poster = posterName(listing);
 
@@ -173,7 +178,9 @@ export function ClaimerCard({
               ratio: ({ children }) => <span className="font-semibold">{children}</span>,
             }}
           />{" "}
-          {deadlineAt === null ? m.listing_detail_claim_disputed() : claimerNext(size, poster)}
+          {deadlineAt === null
+            ? m.listing_detail_claim_disputed()
+            : claimerNext(nextStep, unpaid, poster)}
         </span>
         <span className="text-muted-foreground">{m.listing_detail_claimer_more()}</span>
       </p>
@@ -182,27 +189,20 @@ export function ClaimerCard({
 }
 
 /**
- * What a claimer still has to do, worded by what they send: objekts in the
- * COSMO app, a payment outside Apollo, or both.
+ * What a claimer still has to do, worded by what is left: objekts to send in
+ * the COSMO app, a payment to make outside Apollo, or both, then a payment to
+ * confirm, or nothing but waiting on the poster.
  */
-function claimerNext(size: TradeRatio, poster: string) {
+function claimerNext(step: NextStep | null, unpaid: TradePayment | null, poster: string) {
+  if (step === null) return m.listing_detail_claimer_waiting({ poster });
+  if (step.kind === "confirm") return m.listing_detail_claimer_confirm({ poster });
   const appName = env.VITE_APP_NAME;
-  const paid = size.payment?.sender === "to" ? size.payment : null;
-  if (paid === null) {
-    return m.listing_detail_claimer_body({ count: size.get, poster, appName });
-  }
-  const amount =
-    paid.amount === null
-      ? m.listing_payment_your_offer()
-      : formatAmount(paid.amount, paid.currency);
-  return size.get === 0
+  const count = step.kind === "send" ? step.count : 0;
+  if (unpaid === null) return m.listing_detail_claimer_body({ count, poster, appName });
+  const amount = formatAmount(unpaid.amount, unpaid.currency);
+  return count === 0
     ? m.listing_detail_claimer_pay({ poster, amount, appName })
-    : m.listing_detail_claimer_body_pay({
-        count: size.get,
-        poster,
-        amount,
-        appName,
-      });
+    : m.listing_detail_claimer_body_pay({ count, poster, amount, appName });
 }
 
 type OffererProps = {

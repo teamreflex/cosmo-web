@@ -115,6 +115,7 @@ Where a party can't cancel alone, Cancel asks the other party to agree (`askToCa
 - A deadline is judged against the drain's watermark, `list_drain_cursor.chain_time`, never `now()` (`isTimedOut()`). A transfer stamped before the deadline but drained late still counts, because the watermark only reaches the deadline once that transfer is drained.
 - With no watermark yet, nothing times out.
 - A trade where nothing was done times out, and its picks stay in the listing's pool. One where something was done or marked paid and something is still owed is disputed, because a side may be out of pocket.
+- The dispute's wording and its report's title say what was owed when the dispute began (`owedAtDeadline()`), so finishing something during the dispute doesn't change them.
 - A pending offer expires on `now()` instead ([offers.md](offers.md#windows)).
 - A fill or break closes a listing without locking its offers, so a later pass ends them, and `$acceptOffer` refuses such an offer `listing_closed` until then. The claimer's are declined with `offer_declined`, the poster's own counters withdrawn unannounced.
 

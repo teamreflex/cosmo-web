@@ -75,7 +75,6 @@ export default function BlockchainGroups(props: Props) {
       ItemComponent={BlockchainGroupsGridItem}
       itemComponentProps={{
         gridColumns: props.gridColumns,
-        showLocked: props.showLocked,
       }}
       pins={pins}
       hidePins={usingFilters}

@@ -263,16 +263,15 @@ export const auth = betterAuth({
          * Tells apps/chat to close the user's sockets whenever a live session
          * ends: sign-out, revoked sessions, a password change or reset and a
          * ban. An expired row is skipped, since chat refuses its session
-         * anyway. A Redis failure is reported rather than thrown, because the
-         * session is already gone and the chat token's lifetime bounds any
-         * open stream.
+         * anyway. When the event is lost to a Redis failure, the chat token's
+         * lifetime bounds any open stream.
          */
         async after(session) {
           if (session.expiresAt > new Date()) {
             await publishUserEvent({
               type: "disconnect",
               userId: session.userId,
-            }).catch(captureException);
+            });
           }
         },
       },

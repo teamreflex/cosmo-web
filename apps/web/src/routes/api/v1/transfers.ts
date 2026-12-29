@@ -2,6 +2,7 @@ import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import {
   artistSchema,
   fetchTransferFeed,
+  methodNotAllowed,
   transferCursorSchema,
 } from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/api/v1/transfers")({
 
         return Response.json(await fetchTransferFeed(parsed.data));
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

@@ -22,7 +22,7 @@ export const MAX_LISTING_OPTIONS = 3;
 // the most objekts one want row can ask for
 export const MAX_PER_ROW = 20;
 
-// the most objekts one option of a listing can ask for across its rows
+// the most objekts one option can ask for across its rows, and the most objekts or units one claim takes
 export const MAX_TOTAL_WANTED = 30;
 
 // the longest note a listing can carry, matching its column

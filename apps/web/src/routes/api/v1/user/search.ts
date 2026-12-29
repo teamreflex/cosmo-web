@@ -1,4 +1,5 @@
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
+import { methodNotAllowed } from "@/lib/server/public-api.server";
 import { searchUsers } from "@/lib/server/user-search.server";
 import { userSearchSchema } from "@/lib/universal/schema/cosmo";
 import { createFileRoute } from "@tanstack/react-router";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/api/v1/user/search")({
 
         return Response.json(await searchUsers(parsed.data.query, request.signal));
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

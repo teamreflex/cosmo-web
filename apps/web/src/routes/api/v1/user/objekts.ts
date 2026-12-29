@@ -4,6 +4,7 @@ import {
   artistSchema,
   fetchUserObjekts,
   memberFilterSchema,
+  methodNotAllowed,
   resolveUser,
 } from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
@@ -48,6 +49,7 @@ export const Route = createFileRoute("/api/v1/user/objekts")({
           }),
         } satisfies ApiObjektList);
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

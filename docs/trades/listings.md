@@ -112,7 +112,7 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
 - `listing` is public, so it never says who holds a claim, only that an objekt is in a trade. Once the listing is filled it names the COSMO account behind the latest completed trade.
 - Every listing-page query sits under `tradeListingKey`, which `removeViewerQueries()` clears on an account change. The route sets `preload: false`, because a candidate's answer reads their holdings.
 - A candidate's holdings are read at the account the query names. One they no longer hold, as from a stale tab, falls back to their primary.
-- `stop` says what stops every claim right now (`listingStop()`): `blocked` is a fault on the poster's side, and `busy` means live trades hold the rest.
+- `stop` says what stops every claim right now (`listingStop()`): `blocked` is a fault on the poster's side, and `busy` means live trades hold the rest. A pool too small even with its blocked objekts is `busy`, because only a live trade keeps such a listing open.
 - The poster's Offers tab, the offerer's panel and `$acceptOffer` share one verdict (`offerRefusal()`), so the page shows what accepting would answer.
 - `fitsWant()` decides which objekts fit a want row, for the picker, claims, offers and counters alike. The picker's query (`rangeFilterObjektsQuery`) and the holdings reads (`readCandidates()`) repeat it as SQL.
 - `poolStanding()` tells the poster where each objekt is. For one that left the pool it reads the newest trade that held it live when it left, so an objekt traded once, offered again and then moved out reads as gone.

@@ -105,6 +105,7 @@ Decides which objekts are Reprint Series. The rule and what it assumes are in [`
 - A hot-block rollback deletes the `transfer` row but not its outbox row ([`apps/indexer/CLAUDE.md`](../indexer/CLAUDE.md#hot-block-rollbacks)), so a null `transfer.hash` on the left join means rolled back.
 - The watermark (`chain_time`) moves only when rows are drained. A quiet chain leaves it behind the clock, and trade deadlines wait for it.
 - Pin caches are busted under both the address and the username `pinCacheKey()`, because the web app reads pins under either. Owners of pinned binders whose first page or cover changed are busted too.
+- `applyPlan()` keeps what belongs to the token's current owner, because a new owner can add an objekt as soon as it is indexed, up to a minute before the drain reaches its transfer. A list entry, binder slot or cover is theirs when they link the account holding the token; a pin only on that account's own address.
 
 ### Purge
 

@@ -1,5 +1,6 @@
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import { db } from "@/lib/server/db";
+import { methodNotAllowed } from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/api/v1/user/by-addresses")({
 
         return Response.json({ accounts });
       },
+      ANY: methodNotAllowed("POST"),
     },
   },
 });

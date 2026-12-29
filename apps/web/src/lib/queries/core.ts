@@ -41,8 +41,8 @@ export const currentAccountQuery = queryOptions({
  * Removes the staff data (every query keyed under "admin"), the viewer's
  * account-deletion and COSMO unlink checks, their notifications, the listing
  * pages and their trades, whose answers depend on who is signed in although
- * their keys don't name them. Email sign-in, account deletion and a chat that finds the session
- * ended call it, so the next account on the tab never reads the previous one's cache. Sign-out
+ * their keys don't name them. Email sign-in and sign-up, account deletion and a chat that finds the
+ * session ended call it, so the next account on the tab never reads the previous one's cache. Sign-out
  * reloads the page instead.
  */
 export function removeViewerQueries(queryClient: QueryClient) {

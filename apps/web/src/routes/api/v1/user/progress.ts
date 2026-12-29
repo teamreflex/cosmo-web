@@ -1,5 +1,10 @@
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
-import { artistSchema, getProgress, resolveUser } from "@/lib/server/public-api.server";
+import {
+  artistSchema,
+  getProgress,
+  methodNotAllowed,
+  resolveUser,
+} from "@/lib/server/public-api.server";
 import { createFileRoute } from "@tanstack/react-router";
 import * as z from "zod";
 
@@ -39,6 +44,7 @@ export const Route = createFileRoute("/api/v1/user/progress")({
 
         return Response.json(await getProgress(resolved.address, query));
       },
+      ANY: methodNotAllowed("GET, HEAD"),
     },
   },
 });

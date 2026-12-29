@@ -79,7 +79,7 @@ function itemDetail(item: NotificationItem): string | null {
     case "trade_deadline_extended":
       return item.deadlineAt === null
         ? null
-        : `${sendYourSide[item.youSend.part]} by ${formatTime(item.deadlineAt)}.`;
+        : sendYourSide[item.youSend.part](formatTime(item.deadlineAt));
     case "trade_cancel_requested":
       return item.deadlineAt === null
         ? "Open the trade to agree or keep it."
@@ -99,12 +99,13 @@ function itemDetail(item: NotificationItem): string | null {
   }
 }
 
-// what the recipient does before the deadline: send, pay outside Apollo, or both
+// what the recipient does before the deadline: send, pay outside Apollo and mark it paid, or both
 const sendYourSide = {
-  send: "Send your side",
-  pay: "Pay",
-  send_pay: "Send your side and pay",
-} as const satisfies Record<TradePart, string>;
+  send: (deadline) => `Send your side by ${deadline}.`,
+  pay: (deadline) => `Pay by ${deadline}, then press “Mark paid” on the trade page.`,
+  send_pay: (deadline) =>
+    `Send your side and pay by ${deadline}, then press “Mark paid” on the trade page.`,
+} satisfies Record<TradePart, (deadline: string) => string>;
 
 /**
  * One notification: its line, what to do by when, both sides of its trade unless it is a bare

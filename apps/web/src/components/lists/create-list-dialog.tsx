@@ -55,6 +55,8 @@ export default function CreateListDialog(props: Props) {
       if (!old) return old;
       return { ...old, objektLists: [...old.objektLists, result] };
     });
+    // the pair is stored on the have list, so a want list created with one changes that list too
+    void queryClient.invalidateQueries({ queryKey: currentAccountQuery.queryKey });
 
     void queryClient.invalidateQueries({
       queryKey: listShelfQuery(result.userId).queryKey,
@@ -81,13 +83,15 @@ export default function CreateListDialog(props: Props) {
         <Tabs value={tab} onValueChange={(v) => setTab(listTypeSchema.parse(v))}>
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="regular">{m.list_type_regular()}</TabsTrigger>
-            <TabsTrigger value="sale">{m.list_type_sale()}</TabsTrigger>
-            <LiveTypeTrigger value="have" enabled={cosmo !== undefined}>
+            <LinkedTypeTrigger value="sale" enabled={cosmo !== undefined}>
+              {m.list_type_sale()}
+            </LinkedTypeTrigger>
+            <LinkedTypeTrigger value="have" enabled={cosmo !== undefined}>
               {m.list_type_have()}
-            </LiveTypeTrigger>
-            <LiveTypeTrigger value="want" enabled={cosmo !== undefined}>
+            </LinkedTypeTrigger>
+            <LinkedTypeTrigger value="want" enabled={cosmo !== undefined}>
               {m.list_type_want()}
-            </LiveTypeTrigger>
+            </LinkedTypeTrigger>
           </TabsList>
 
           {listTypes.map((type) => (
@@ -101,7 +105,8 @@ export default function CreateListDialog(props: Props) {
   );
 }
 
-function LiveTypeTrigger({
+// the tab of a list type that needs a linked COSMO account, off with a tooltip saying so
+function LinkedTypeTrigger({
   value,
   enabled,
   children,

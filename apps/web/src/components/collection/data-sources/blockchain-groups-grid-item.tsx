@@ -7,21 +7,12 @@ type Props = {
   id: string;
   priority: boolean;
   gridColumns: number;
-  showLocked: boolean;
 };
 
 export const BlockchainGroupsGridItem = memo(function BlockchainGroupsGridItem({
   item,
   priority,
   gridColumns,
-  showLocked,
 }: Props) {
-  return (
-    <GroupedObjekt
-      group={item}
-      gridColumns={gridColumns}
-      showLocked={showLocked}
-      priority={priority}
-    />
-  );
+  return <GroupedObjekt group={item} gridColumns={gridColumns} priority={priority} />;
 });

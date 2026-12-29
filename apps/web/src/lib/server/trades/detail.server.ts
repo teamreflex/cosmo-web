@@ -322,6 +322,8 @@ function readClaimerTrade(listingId: string, claimerId: string) {
       id: true,
       status: true,
       proposedBy: true,
+      cancelledBy: true,
+      cancelRequestedBy: true,
       parentId: true,
       toAddress: true,
       listingOption: true,
@@ -329,7 +331,7 @@ function readClaimerTrade(listingId: string, claimerId: string) {
       deadlineAt: true,
       expiresAt: true,
     },
-    extras: { parentKind: parentKindExtra },
+    extras: { parentKind: parentKindExtra, watermark: watermarkExtra },
     with: {
       items: { orderBy: { id: "asc" } },
       toUser: {
@@ -760,11 +762,20 @@ export async function readListingViewer(
     };
   }
   if (trade !== undefined && standing.role === "claimer") {
+    const state = tradeState(trade, trade.items);
+    const owesPayment = state.items.some(
+      (item) => item.kind === "payment" && item.sender === "to" && item.stage === "unpaid",
+    );
     return {
       role: "claimer",
       tradeId: trade.id,
       deadlineAt: trade.status === "disputed" ? null : trade.deadlineAt,
       size: tradeSize(trade),
+      nextStep: nextStep(state, "to", {
+        deadlinePassed:
+          trade.deadlineAt !== null && deadlinePassed(state, trade.deadlineAt, trade.watermark),
+      }),
+      unpaid: owesPayment ? tradePayment(trade.items) : null,
     };
   }
 

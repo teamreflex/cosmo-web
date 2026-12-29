@@ -9,7 +9,7 @@ import { Suspense } from "react";
 
 type Props = {
   selectedAlbum: SpotifyAlbum | null;
-  spotifyAlbumId?: string;
+  spotifyAlbumId?: string | null;
   onClear: () => void;
 };
 

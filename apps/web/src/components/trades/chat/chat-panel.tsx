@@ -552,8 +552,8 @@ const COUNTER_FROM = MAX_MESSAGE_LENGTH * 0.9;
 
 /**
  * Sends on Enter (Shift+Enter for a new line). The text stays until the
- * message is sent, which then scrolls into view, and the counter shows as
- * the limit nears. Staff are reminded that both parties read what they
+ * message is sent, which clears only what was sent and scrolls the message
+ * into view, and the counter shows as the limit nears. Staff are reminded that both parties read what they
  * write.
  */
 function Composer({
@@ -588,7 +588,8 @@ function Composer({
         },
       });
       if (Exit.isSuccess(exit)) {
-        setText("");
+        // what was typed while it sent stays
+        setText((current) => (current.startsWith(text) ? current.slice(text.length) : current));
         setFailure(null);
         // at the end, the scroller follows the message in when it arrives
         scrollToEnd();

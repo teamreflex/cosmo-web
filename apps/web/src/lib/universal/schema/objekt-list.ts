@@ -1,3 +1,6 @@
+import { m } from "@/i18n/messages";
+import { getLocale } from "@/i18n/runtime";
+import { MAX_PAYMENT_AMOUNT } from "@apollo/trades/payment";
 import * as z from "zod";
 import { currencySchema } from "./currency";
 
@@ -120,8 +123,23 @@ export const addObjektsToWantListSchema = z.object({
     .max(MAX_OBJEKT_SELECTIONS),
 });
 
-const SALE_PRICE_ERROR = "Price must be greater than 0";
-export const salePriceSchema = z.number().positive(SALE_PRICE_ERROR).nullable();
+/**
+ * A sale price keeps to the amounts a trade's payment takes, because the
+ * market stats jobs multiply every price by its currency's rate in one query,
+ * which fails for all of them when one leaves the range of a `real`.
+ */
+const MIN_SALE_PRICE = 0.01;
+const MAX_SALE_PRICE = MAX_PAYMENT_AMOUNT / 100;
+const salePriceError = () =>
+  m.list_sale_price_invalid({
+    min: MIN_SALE_PRICE.toLocaleString(getLocale()),
+    max: MAX_SALE_PRICE.toLocaleString(getLocale()),
+  });
+export const salePriceSchema = z
+  .number()
+  .min(MIN_SALE_PRICE, { error: salePriceError })
+  .max(MAX_SALE_PRICE, { error: salePriceError })
+  .nullable();
 
 export const addObjektsToSaleListSchema = z.object({
   objektListId: z.uuid(),
@@ -169,7 +187,7 @@ export const saleListFormSchema = z.object({
         price: z.number().nullable(),
       })
       .refine((row) => !row.selected || salePriceSchema.safeParse(row.price).success, {
-        error: SALE_PRICE_ERROR,
+        error: salePriceError,
         path: ["price"],
       }),
   ),

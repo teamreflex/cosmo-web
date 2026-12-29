@@ -201,19 +201,23 @@ export function tradedIds(address: string, chains: Map<string, ChainItem[]>) {
 
 /**
  * The page's transfers that a row is listed at. A spin's reward renders
- * inside its spin, and a chain or mint batch renders once, at its newest
+ * inside its spin, or as a mint of its own when the filters leave the spin
+ * out of the stream. A chain or mint batch renders once, at its newest
  * transfer in the stream: every page computes the same one, so a group split
- * across pages never renders twice.
+ * across pages never renders twice. `pairs` is spin id -> reward id.
  */
 export function rowTransfers<T extends ChainItem>(
   page: T[],
   groups: Map<string, ChainItem[]>,
-  rewardIds: Set<string>,
+  pairs: Map<string, string>,
   inStream: Set<string>,
 ) {
+  const inSpinRow = new Set(
+    [...pairs].flatMap(([spinId, rewardId]) => (inStream.has(spinId) ? [rewardId] : [])),
+  );
   return page.filter((t) => {
     const { id } = t.transfer;
-    if (rewardIds.has(id)) return false;
+    if (inSpinRow.has(id)) return false;
 
     const anchor = groups.get(id)?.findLast((m) => inStream.has(m.transfer.id));
     return (anchor ?? t).transfer.id === id;

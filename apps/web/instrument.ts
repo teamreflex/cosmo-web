@@ -44,6 +44,8 @@ if (process.env.VITE_SENTRY_DSN !== undefined) {
     },
     debug: false,
     tracesSampleRate: 0,
+    // how Start stops work on a request whose visitor left
+    ignoreErrors: ["AbortError: The connection was closed."],
     beforeSend(event, hint) {
       if (
         isExpectedError(hint.originalException) ||

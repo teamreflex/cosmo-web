@@ -57,10 +57,40 @@ type Props =
     };
 
 export default function LinkCosmo({ trigger, label, disabled }: Props) {
+  const invalidateLinks = useInvalidateLinks();
   const [open, setOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [linked, setLinked] = useState(false);
+
+  /**
+   * The refresh after a link waits for the dialog to close, because pages stop rendering this
+   * component once an account is linked, which would take the last step off the screen.
+   */
+  function handleClose() {
+    setOpen(false);
+    if (linked) {
+      setLinked(false);
+      toast.success(m.link_cosmo_success());
+      void invalidateLinks();
+    }
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next, details) => {
+        // the check can't be called back, so the dialog waits for its answer
+        if (checking) {
+          details.cancel();
+          return;
+        }
+        if (next) {
+          setOpen(true);
+        } else {
+          handleClose();
+        }
+      }}
+    >
       {trigger === undefined ? (
         <DialogTrigger
           render={<Button variant="cosmo" className="max-sm:h-11" />}
@@ -81,25 +111,24 @@ export default function LinkCosmo({ trigger, label, disabled }: Props) {
           </DialogDescription>
         </DialogHeader>
 
-        <LinkCosmoWizard onClose={() => setOpen(false)} />
+        <LinkCosmoWizard
+          onCheckingChange={setChecking}
+          onLinked={() => setLinked(true)}
+          onClose={handleClose}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
 type LinkCosmoWizardProps = {
+  onCheckingChange: (checking: boolean) => void;
+  onLinked: () => void;
   onClose: () => void;
 };
 
-function LinkCosmoWizard({ onClose }: LinkCosmoWizardProps) {
-  const invalidateLinks = useInvalidateLinks();
+function LinkCosmoWizard({ onCheckingChange, onLinked, onClose }: LinkCosmoWizardProps) {
   const [state, setState] = useState<WizardState>({ step: "info" });
-
-  function handleClose() {
-    toast.success(m.link_cosmo_success());
-    void invalidateLinks();
-    onClose();
-  }
 
   function getProfileImage(user: SearchedCosmoUser, artistId: ValidArtist): string | undefined {
     return user.userProfiles.find((p) => p.artistId === artistId)?.image.thumbnail;
@@ -139,8 +168,10 @@ function LinkCosmoWizard({ onClose }: LinkCosmoWizardProps) {
       {state.step === "code" && (
         <CodeStep
           code={state.code}
+          onCheckingChange={onCheckingChange}
           onSuccess={() => {
             track("cosmo-link");
+            onLinked();
             setState({
               step: "success",
               artistId: state.artistId,
@@ -155,7 +186,7 @@ function LinkCosmoWizard({ onClose }: LinkCosmoWizardProps) {
         <SuccessStep
           nickname={state.user.nickname}
           profileImage={getProfileImage(state.user, state.artistId)}
-          onClose={handleClose}
+          onClose={onClose}
         />
       )}
     </div>
@@ -287,14 +318,17 @@ function SearchStep({ artistId, onContinue }: SearchStepProps) {
 
 type CodeStepProps = {
   code: string;
+  onCheckingChange: (checking: boolean) => void;
   onSuccess: () => void;
   onBack: () => void;
 };
 
-function CodeStep({ code, onSuccess, onBack }: CodeStepProps) {
+function CodeStep({ code, onCheckingChange, onSuccess, onBack }: CodeStepProps) {
   const [copied, setCopied] = useState(false);
   const { mutate, isPending, error } = useMutation({
     mutationFn: $verifyCosmoBio,
+    onMutate: () => onCheckingChange(true),
+    onSettled: () => onCheckingChange(false),
     onError(err) {
       if (err.message === "EXPIRED" || err.message === "INVALID") {
         toast.error(m.link_cosmo_error_expired());

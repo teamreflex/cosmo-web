@@ -13,11 +13,11 @@ export const createEraSchema = z.object({
   name: z.string().min(1).max(128),
   description: z.string().optional(),
   artist: z.string().min(1).max(32),
-  spotifyAlbumId: z.string().max(64).optional(),
-  spotifyAlbumArt: z.url().max(255).optional(),
-  imageUrl: z.url().max(255).optional(),
-  startDate: z.date().optional(),
-  endDate: z.date().optional(),
+  spotifyAlbumId: z.string().max(64).nullish(),
+  spotifyAlbumArt: z.url().max(255).nullish(),
+  imageUrl: z.url().max(255).nullish(),
+  startDate: z.date().nullish(),
+  endDate: z.date().nullish(),
 });
 
 export const updateEraSchema = createEraSchema.partial().extend({
@@ -39,10 +39,10 @@ export const createEventSchema = z.object({
   artist: z.string().min(1).max(32),
   eventType: eventTypeSchema,
   eraId: z.uuid(),
-  twitterUrl: z.url().max(255).optional(),
-  discordUrl: z.url().max(255).optional(),
-  startDate: z.date().optional(),
-  endDate: z.date().optional(),
+  twitterUrl: z.url().max(255).nullish(),
+  discordUrl: z.url().max(255).nullish(),
+  startDate: z.date().nullish(),
+  endDate: z.date().nullish(),
   imageUrl: z.url().max(255).nullish(),
   seasons: z.array(z.string()).default([]),
 });

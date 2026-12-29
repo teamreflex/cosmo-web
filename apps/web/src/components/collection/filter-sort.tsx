@@ -17,18 +17,18 @@ type Props = {
 };
 
 const sublabelMap = {
-  newest: m.filter_sort_newest_sub(),
-  oldest: m.filter_sort_oldest_sub(),
-  noAscending: m.filter_sort_no_ascending_sub(),
-  noDescending: m.filter_sort_no_descending_sub(),
-  serialAsc: m.filter_sort_serial_asc_sub(),
-  serialDesc: m.filter_sort_serial_desc_sub(),
-  memberAsc: m.filter_sort_member_asc_sub(),
-  memberDesc: m.filter_sort_member_desc_sub(),
-  duplicatesDesc: m.filter_sort_duplicates_desc_sub(),
-  mintsAsc: m.filter_sort_mints_asc_sub(),
-  mintsDesc: m.filter_sort_mints_desc_sub(),
-} satisfies Record<ValidSort, string>;
+  newest: m.filter_sort_newest_sub,
+  oldest: m.filter_sort_oldest_sub,
+  noAscending: m.filter_sort_no_ascending_sub,
+  noDescending: m.filter_sort_no_descending_sub,
+  serialAsc: m.filter_sort_serial_asc_sub,
+  serialDesc: m.filter_sort_serial_desc_sub,
+  memberAsc: m.filter_sort_member_asc_sub,
+  memberDesc: m.filter_sort_member_desc_sub,
+  duplicatesDesc: m.filter_sort_duplicates_desc_sub,
+  mintsAsc: m.filter_sort_mints_asc_sub,
+  mintsDesc: m.filter_sort_mints_desc_sub,
+} satisfies Record<ValidSort, () => string>;
 
 export default function SortFilter(props: Props) {
   const value = supportedSort(props.sort, props.sorts);
@@ -36,7 +36,7 @@ export default function SortFilter(props: Props) {
   const options: SingleSelectOption<ValidSort>[] = props.sorts.map((sort) => ({
     value: sort,
     label: sortLabel(sort),
-    sublabel: sublabelMap[sort],
+    sublabel: sublabelMap[sort](),
   }));
 
   function handleChange(newValue: ValidSort) {

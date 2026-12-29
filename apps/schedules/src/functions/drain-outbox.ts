@@ -12,12 +12,14 @@ import {
   type TradeEventRow,
   type TradeNotification,
 } from "@/trades";
-import { listEventOutbox, transfers } from "@apollo/database/indexer/schema";
+import { listEventOutbox, objekts, transfers } from "@apollo/database/indexer/schema";
 import {
   binderEntries,
   binders,
+  cosmoAccounts,
   listDrainCursor,
   objektListEntries,
+  objektLists,
   pins,
   tradeOfferItems,
   tradeOffers,
@@ -33,7 +35,21 @@ import {
   toChainRow,
 } from "@apollo/trades/transfers";
 import { pinCacheKey } from "@apollo/util-server";
-import { and, asc, eq, gt, inArray, isNull, lt, lte, max, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  max,
+  not,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { Data, Effect } from "effect";
 import { Redis } from "effect/persistence";
 import type { ScheduledTask } from "../task";
@@ -128,8 +144,8 @@ const processBatch = Effect.gen(function* () {
 });
 
 /**
- * Drain the indexer outbox, deleting live have-list entries, pins and
- * binder entries for every objekt that left the sender's address, applying
+ * Drain the indexer outbox, deleting the list entries, pins and binder
+ * entries that every objekt that moved left with its earlier owners, applying
  * each row to the trades and listings holding its token, and recording the
  * newest chain time drained. Loops back-to-back while the
  * last batch saturated the limit, so backlog catches up within a single tick
@@ -165,7 +181,11 @@ const lockCursor = (tx: WebTx) =>
 
 /**
  * Delete the entries, pins and binder slots of every cleared token, and
- * collect the pin cache keys those deletes make stale.
+ * collect the pin cache keys those deletes make stale. Whoever owns the
+ * token now keeps theirs: a list entry or binder slot when they link the
+ * account that holds it, whichever one that is, and a pin on that account's
+ * own profile. They may have added it before the drain reached its transfer,
+ * or moved it between their own accounts.
  */
 const applyPlan = (tx: WebTx, plan: BatchPlan) =>
   Effect.gen(function* () {
@@ -175,19 +195,55 @@ const applyPlan = (tx: WebTx, plan: BatchPlan) =>
     }
     const numericTokenIds = tokenIds.map(Number);
 
+    const indexerDb = yield* DatabaseIndexer;
+    const owned = yield* indexerDb
+      .select({ tokenId: objekts.id, owner: objekts.owner })
+      .from(objekts)
+      .where(inArray(objekts.id, tokenIds));
+    const holders = sql`unnest(${sql.param(owned.map((objekt) => Number(objekt.tokenId)))}::int[], ${sql.param(owned.map((objekt) => objekt.owner))}::citext[]) AS holder (token_id, address)`;
+    const heldByUser = (tokenId: SQL, userId: SQL) =>
+      sql`EXISTS (SELECT 1 FROM ${holders} INNER JOIN ${cosmoAccounts} ON ${cosmoAccounts.address} = holder.address WHERE holder.token_id = ${tokenId} AND ${cosmoAccounts.userId} = ${userId})`;
+
     // partial unique index on (tokenId, objektListId) makes this an index lookup
-    yield* tx.delete(objektListEntries).where(inArray(objektListEntries.tokenId, tokenIds));
+    yield* tx
+      .delete(objektListEntries)
+      .where(
+        and(
+          inArray(objektListEntries.tokenId, tokenIds),
+          not(
+            heldByUser(
+              sql`${objektListEntries.tokenId}::int`,
+              sql`(SELECT ${objektLists.userId} FROM ${objektLists} WHERE ${objektLists.id} = ${objektListEntries.objektListId})`,
+            ),
+          ),
+        ),
+      );
 
     const deletedPins = yield* tx
       .delete(pins)
-      .where(inArray(pins.tokenId, numericTokenIds))
+      .where(
+        and(
+          inArray(pins.tokenId, numericTokenIds),
+          sql`NOT EXISTS (SELECT 1 FROM ${holders} WHERE holder.token_id = ${pins.tokenId} AND holder.address = ${pins.address})`,
+        ),
+      )
       .returning({ address: pins.address });
 
     // objekts can only be placed by their owner, so a transfer out
     // empties the pocket. other entries keep their page and slot.
     const deletedBinderEntries = yield* tx
       .delete(binderEntries)
-      .where(inArray(binderEntries.tokenId, numericTokenIds))
+      .where(
+        and(
+          inArray(binderEntries.tokenId, numericTokenIds),
+          not(
+            heldByUser(
+              sql`${binderEntries.tokenId}`,
+              sql`(SELECT ${binders.userId} FROM ${binders} WHERE ${binders.id} = ${binderEntries.binderId})`,
+            ),
+          ),
+        ),
+      )
       .returning({
         binderId: binderEntries.binderId,
         page: binderEntries.page,
@@ -197,7 +253,12 @@ const applyPlan = (tx: WebTx, plan: BatchPlan) =>
     const clearedCovers = yield* tx
       .update(binders)
       .set({ coverTokenId: null, updatedAt: new Date() })
-      .where(inArray(binders.coverTokenId, numericTokenIds))
+      .where(
+        and(
+          inArray(binders.coverTokenId, numericTokenIds),
+          not(heldByUser(sql`${binders.coverTokenId}`, sql`${binders.userId}`)),
+        ),
+      )
       .returning({ id: binders.id });
 
     if (deletedBinderEntries.length > 0) {

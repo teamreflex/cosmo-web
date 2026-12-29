@@ -955,35 +955,31 @@ describe("nextStep (UNIT-05)", () => {
 });
 
 /**
- * A deadline dispute's wording follows what is owed; a trade without a
- * payment always reads as objekts owed, main's wording.
+ * A deadline dispute's wording follows what was owed when it began, whatever
+ * is done during it.
  */
 describe("owedAtDeadline", () => {
+  const disputedAt = new Date("2026-11-21T00:00:00Z");
+  const before = new Date("2026-11-20T23:59:59Z");
+  const after = new Date("2026-11-21T00:00:01Z");
+
   test.each([
-    ["a swap with one side unsent", [objekt("from", true), objekt("to")], "objekts"],
-    ["a swap with everything arrived", [objekt("from", true), objekt("to", true)], "objekts"],
-    ["a sale with the objekt sent", sale(true), "payment"],
-    ["a sale with the payment marked paid", sale(true, false, true), "payment"],
-    ["a sale with the payment confirmed", sale(false, true), "objekts"],
-    ["a sale with both still owed", sale(), "both"],
-    [
-      "a buy listing's trade with the objekt sent",
-      [objekt("to", true), payment("from")],
-      "payment",
-    ],
-    [
-      "objekts and the claimer's payment, all unsent",
-      [objekt("from"), objekt("to"), payment("to")],
-      "both",
-    ],
-    [
-      "the poster paying on top, the payment confirmed",
-      [objekt("from", true), objekt("to"), payment("from", true)],
-      "objekts",
-    ],
-  ] satisfies [string, TradeItemState[], DeadlineOwed][])("%s", (_, items, expected) => {
-    expect(owedAtDeadline(items)).toBe(expected);
-  });
+    ["a swap with one side unsent", [before, null], undefined, "objekts"],
+    ["a sale with the objekt sent", [before], null, "payment"],
+    ["a sale with the payment confirmed", [null], before, "objekts"],
+    ["a sale with both still owed", [null], null, "both"],
+    ["a payment confirmed during the dispute", [before], after, "payment"],
+    ["an objekt arriving during the dispute", [after], null, "both"],
+  ] satisfies [string, (Date | null)[], Date | null | undefined, DeadlineOwed][])(
+    "%s",
+    (_, objekts, payment, expected) => {
+      const items = [
+        ...objekts.map((doneAt) => ({ kind: "objekt" as const, doneAt })),
+        ...(payment === undefined ? [] : [{ kind: "payment" as const, doneAt: payment }]),
+      ];
+      expect(owedAtDeadline(items, disputedAt)).toBe(expected);
+    },
+  );
 });
 
 describe("tradeItemState", () => {
