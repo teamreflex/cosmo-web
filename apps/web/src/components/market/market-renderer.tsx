@@ -7,6 +7,7 @@ import ObjektTotalSlot from "../objekt/objekt-total-slot";
 import VirtualizedObjektGrid from "../objekt/virtualized-objekt-grid";
 import NewListingButton from "../trade-listings/new-listing-button";
 import MyTradesButton from "../trades/my-trades-button";
+import MarketBanAlert from "./market-ban-alert";
 import MarketFilters from "./market-filters";
 import { MarketGridItem } from "./market-grid-item";
 import MarketHeader from "./market-header";
@@ -35,6 +36,7 @@ export default function MarketRenderer() {
       </FiltersContainer>
 
       <div className="container flex flex-col">
+        <MarketBanAlert className="my-2" />
         <VirtualizedObjektGrid
           options={options}
           gridColumns={gridColumns}

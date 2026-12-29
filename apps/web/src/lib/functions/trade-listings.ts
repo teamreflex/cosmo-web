@@ -32,7 +32,6 @@ import {
   lockPoster,
   ownListing,
   paymentColumns,
-  posterRow,
   readRecentBumps,
   recheckTokens,
   refuseEdit,
@@ -47,7 +46,7 @@ import {
   lockPartyTrade,
   notifyUsers,
   partyTrade,
-  refusePoster,
+  refuseTrader,
 } from "@/lib/server/trades/trade.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import { postListingInputSchema, tradeListingInputSchema } from "@/lib/universal/schema/trades";
@@ -57,6 +56,7 @@ import {
   poolItems,
   type TradeListing,
 } from "@/lib/universal/trade-listings";
+import { tradingColumns } from "@apollo/auth/market-ban";
 import {
   lockedObjekts,
   tradeListingWants,
@@ -157,7 +157,7 @@ export const $editListing = createServerFn({ method: "POST" })
       window: "10 minutes",
     });
 
-    refusePoster((await posterRow(db, userId))[0]);
+    refuseTrader(await db.query.user.findFirst({ where: { id: userId }, columns: tradingColumns }));
     const [own] = await ownListing(db, userId, data.listingId);
     refuseEdit(own);
     // the listing's own account, which nothing rewrites once it's posted
@@ -385,13 +385,7 @@ export const $counterListingOffer = createServerFn({ method: "POST" })
     });
     const counterId = await db.transaction(async (tx) => {
       // both users, then the offer, then the listing (docs/locking.md)
-      const { users, trade, by } = await lockPartyTrade(
-        tx,
-        userId,
-        tradeId,
-        parties,
-        "no key update",
-      );
+      const { users, trade, by } = await lockPartyTrade(tx, userId, tradeId, parties, "starts");
       const next = answerOffer(trade, { type: "counter", by });
       const { toAddress } = await recheckClaim(tx, sender, preflight, users);
       refuseUnchangedCounter(trade, preflight);

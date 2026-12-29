@@ -1,5 +1,6 @@
-import { cosmoLinkRefusal, isBanActive } from "@apollo/auth/guard";
+import { cosmoLinkRefusal } from "@apollo/auth/guard";
 import type { CosmoLinkOwner, CosmoLinkRefusal } from "@apollo/auth/guard";
+import { tradingRefusal } from "@apollo/auth/market-ban";
 import { CosmoApiError, CosmoDecodeError } from "@apollo/cosmo/errors";
 import { runCosmo } from "@apollo/cosmo/runtime";
 import { fetchByNickname } from "@apollo/cosmo/server/user";
@@ -492,7 +493,7 @@ type UnlinkOutcome =
  * Unlink one of the user's COSMO accounts. The pending offers pinned to the
  * address are read first, so the user and every counterparty can be locked
  * together `FOR NO KEY UPDATE` in id order (docs/locking.md). Under the lock
- * an actively banned user is refused, since unlinking frees the address, and
+ * a user banned from the app or the market is refused, since unlinking frees the address, and
  * live trades and open listings at the address block it. An offer from a user
  * the lock missed refuses with a retry. Then the link goes, with its history
  * row; the user's entries for its tokens, the address's pins, locks and
@@ -529,7 +530,7 @@ export async function unlinkCosmo(userId: string, address: string): Promise<Unli
     if (caller === undefined) {
       throw new ExpectedError("not_signed_in");
     }
-    if (isBanActive(caller)) {
+    if (tradingRefusal(caller) !== null) {
       throw new ExpectedError("cosmo_unlink_banned");
     }
 

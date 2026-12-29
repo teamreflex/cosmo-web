@@ -24,8 +24,8 @@ Apollo matches people who want to swap objekts and records each swap, but never 
     +-- every item done (sent, another copy accepted, payment confirmed) --> completed
     +-- a party cancels before anything starts, or both agree to ----------> cancelled
     +-- the deadline passes with nothing done or marked paid --------------> timed_out
-    +-- a dispute, a ban, or the deadline with anything done or marked paid -+
-                                                                             v
+    +-- a dispute, an app ban, or the deadline with anything done or marked paid -+
+                                                                                  v
   trade: disputed                 the clock stops; transfers are still recorded
     +-- staff complete, cancel or extend (back to accepted), or both parties agree to cancel
 ```

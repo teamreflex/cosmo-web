@@ -49,6 +49,15 @@ export type AdminAuditRow = {
 };
 
 /**
+ * A ban staff placed on a user, with its length in seconds (null when permanent), or lifted.
+ * `staff` is null once the staff member's account is deleted.
+ */
+export type BanHistoryEntry = { id: number; createdAt: Date; staff: StaffUser | null } & (
+  | { action: "user:ban" | "user:market-ban"; expiresIn: number | null; reason: string }
+  | { action: "user:unban" | "user:market-unban" }
+);
+
+/**
  * A null user is a deleted staff member.
  */
 export type AuditStaffMember = {

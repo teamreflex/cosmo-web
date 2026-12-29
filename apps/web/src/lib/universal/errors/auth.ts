@@ -3,6 +3,7 @@ export const authErrorCodes = [
   "cosmo_not_linked",
   "cosmo_not_held",
   "forbidden",
+  "market_banned",
   "EXPIRED",
   "INVALID",
   "NOT_FOUND",

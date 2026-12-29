@@ -1,3 +1,4 @@
+import type { MarketBan } from "@apollo/auth/market-ban";
 import type { CollectionDataSource } from "@apollo/util";
 
 export type PublicUser = {
@@ -22,6 +23,8 @@ export type CurrentUser = PublicUser & {
   currency: string;
   // opt-out bitmask over EMAIL_NOTIFICATION_BITS in @apollo/trades/notifications
   emailNotifications: number;
+  // stops them starting trades; null when no market ban is in force
+  marketBan: MarketBan | null;
 };
 
 /**

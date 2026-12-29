@@ -14,8 +14,9 @@ A listing offers a pool of the poster's tokens in units, or, as a buy listing, a
     |   |   |
     |   |   +-- poster withdraws, or deletes their account -----------> withdrawn
     |   |       (pending offers end; live trades carry on)
-    |   +------ poster is banned ------------------------------------> removed
-    |           (pending offers end; accepted trades are disputed)
+    |   +------ poster is banned, from the app or the market --------> removed
+    |           (pending offers end; accepted trades are disputed by a ban from the app
+    |           and carry on under a market ban)
     |
     +-- after any of its trades ends, or the drain drops a pool token:
         listingClosing(units, pool, live, completed, completedUnits)

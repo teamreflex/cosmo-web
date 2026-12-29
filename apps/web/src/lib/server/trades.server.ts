@@ -126,15 +126,16 @@ type OfferCloser =
  * pending offers, then the listings, are locked in id order first
  * (docs/locking.md), as the outbox drain locks them to turn offers stale and
  * break listings, since a multi-row update locks in scan order. Accepted and
- * disputed trades are left alone: they block deletion and unlinking, and a
- * ban disputes them first. Returns the ids of the offers it ended.
+ * disputed trades are left alone: they block deletion and unlinking, a ban
+ * from the app disputes the accepted ones first, and they carry on under a
+ * market ban. Returns the ids of the offers it ended.
  */
 export async function closeOpenOffers(tx: WebTx, userId: string, closer: OfferCloser) {
   const listing = listingTransition(closer.by === "staff" ? "remove" : "withdraw");
   const withdraw = offerTransition("withdraw");
   const decline = offerTransition("decline");
   const party = closer.by === "unlink" ? addressParty(userId, closer.address) : tradeParty(userId);
-  // only open listings; their live trades carry on, which a deletion waits for and a ban disputes
+  // only open listings: a deletion waits for their live trades, and a ban from the app disputes them
   const openListings = and(
     eq(tradeOffers.fromUserId, userId),
     eq(tradeOffers.kind, "listing"),

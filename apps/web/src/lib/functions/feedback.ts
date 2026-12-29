@@ -44,7 +44,13 @@ export const $leaveFeedback = createServerFn({ method: "POST" })
 
     const parties = await partyTrade(userId, data.tradeId);
     await db.transaction(async (tx) => {
-      const { users, trade, by } = await lockPartyTrade(tx, userId, data.tradeId, parties);
+      const { users, trade, by } = await lockPartyTrade(
+        tx,
+        userId,
+        data.tradeId,
+        parties,
+        "continues",
+      );
       const other = otherSide(by);
       const counterpartId = other === "from" ? trade.fromUserId : trade.toUserId;
       const opening = feedbackOpening({

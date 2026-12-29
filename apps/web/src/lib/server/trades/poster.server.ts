@@ -1,4 +1,5 @@
-import { isBanActive } from "@apollo/auth/guard";
+import { tradingRefusal } from "@apollo/auth/market-ban";
+import type { TradingState } from "@apollo/auth/market-ban";
 import { isEqual } from "@apollo/util";
 import { holdsAddress } from "../../universal/cosmo-accounts";
 import type { AuthErrorCode } from "../../universal/errors/auth";
@@ -38,23 +39,21 @@ export const partyLinksColumns = {
 } as const;
 
 /**
- * Whether the poster's account stops the listing from being claimed at
- * all: the poster is gone (null) or banned, or none of their COSMO links
- * (`cosmoAccounts`, read with partyLinksColumns) holds `fromAddress`. The
- * listing page disables Accept on the same verdict that refuses the claim,
- * and on too few free objekts (listingStop()).
+ * Whether the poster's account stops the listing from being claimed at all: the poster is gone
+ * (null) or banned, from the app or the market, or none of their COSMO links (`cosmoAccounts`, read
+ * with partyLinksColumns) holds `fromAddress`.
+ * The listing page disables Accept on the same verdict that refuses the claim, and on too few free
+ * objekts (listingStop()).
  */
 export function posterBlocked(
-  poster: {
-    banned: boolean;
-    banExpires: Date | null;
-    cosmoAccounts: readonly { address: string }[];
-  } | null,
+  poster: (TradingState & { cosmoAccounts: readonly { address: string }[] }) | null,
   fromAddress: string,
   now = new Date(),
 ) {
   return (
-    poster === null || isBanActive(poster, now) || !holdsAddress(poster.cosmoAccounts, fromAddress)
+    poster === null ||
+    tradingRefusal(poster, now) !== null ||
+    !holdsAddress(poster.cosmoAccounts, fromAddress)
   );
 }
 

@@ -10,7 +10,7 @@ import type {
 } from "@/lib/universal/account-deletion";
 import { ExpectedError } from "@/lib/universal/errors/expected";
 import type { DeletionProof } from "@/lib/universal/schema/account";
-import { isBanActive } from "@apollo/auth/guard";
+import { tradingRefusal } from "@apollo/auth/market-ban";
 import * as authSchema from "@apollo/database/auth";
 import {
   binderEntries,
@@ -109,8 +109,9 @@ type DeletionOutcome =
 /**
  * Delete the account once the proof checks out. The user row is locked first,
  * so a ban, a blocker or a new email can't appear between the checks and the
- * delete, and a blocked deletion leaves the token for a later attempt. An actively banned user can't delete their account, since
- * deleting unlinks their COSMO account for anyone to link again.
+ * delete, and a blocked deletion leaves the token for a later attempt.
+ * A user banned from the app or the market can't delete their account, since deleting unlinks their
+ * COSMO account, which they could link to a fresh one and trade again.
  */
 export async function deleteAccount(
   { userId, sessionCreatedAt }: { userId: string; sessionCreatedAt: Date },
@@ -122,6 +123,8 @@ export async function deleteAccount(
         email: authSchema.user.email,
         banned: authSchema.user.banned,
         banExpires: authSchema.user.banExpires,
+        marketBannedAt: authSchema.user.marketBannedAt,
+        marketBanExpires: authSchema.user.marketBanExpires,
         avatar: authSchema.user.avatar,
       })
       .from(authSchema.user)
@@ -130,7 +133,7 @@ export async function deleteAccount(
     if (!caller) {
       throw new ExpectedError("not_signed_in");
     }
-    if (isBanActive(caller)) {
+    if (tradingRefusal(caller) !== null) {
       throw new ExpectedError("account_deletion_banned");
     }
 

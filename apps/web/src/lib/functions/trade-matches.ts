@@ -23,7 +23,7 @@ import {
   tradeIdInputSchema,
 } from "@/lib/universal/schema/trades";
 import type { OfferSerials } from "@/lib/universal/trades";
-import { isBanActive } from "@apollo/auth/guard";
+import { tradingRefusal } from "@apollo/auth/market-ban";
 import { objektListEntries, objektLists } from "@apollo/database/web/schema";
 import type { TradeSide } from "@apollo/database/web/types";
 import { tradeListingId } from "@apollo/trades/lifecycle";
@@ -37,7 +37,7 @@ import { alias } from "drizzle-orm/pg-core";
  * the partner must hold something in this anchor (or want it, depending on
  * anchor type) AND must want something the current user already holds (or
  * holds something the current user wants). Anchor must be trade-active, and
- * a banned user is never a partner.
+ * a user banned from the app or the market is never a partner.
  */
 export const $findTradePartnersForList = createServerFn({ method: "GET" })
   .validator(findTradePartnersSchema)
@@ -106,8 +106,8 @@ export const $findTradePartnersForList = createServerFn({ method: "GET" })
 
     const identityByUserId = new Map<string, { username: string; user: PublicUser }>();
     for (const cosmo of cosmos) {
-      // a banned user can't be offered a trade, so they aren't a partner
-      if (!cosmo.userId || !cosmo.user || isBanActive(cosmo.user)) continue;
+      // a user with either ban can't be offered a trade, so they aren't a partner
+      if (!cosmo.userId || !cosmo.user || tradingRefusal(cosmo.user) !== null) continue;
       identityByUserId.set(cosmo.userId, {
         username: cosmo.username,
         user: toPublicUser(cosmo.user),

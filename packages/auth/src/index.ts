@@ -20,7 +20,7 @@ export const statement = {
   ],
   feedback: ["remove"],
   report: ["read", "resolve", "escalate"],
-  user: ["ban", "set-role"],
+  user: ["ban", "market-ban", "set-role"],
   site: ["manage"],
   audit: ["read"],
   cosmo: ["history"],

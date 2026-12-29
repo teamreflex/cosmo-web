@@ -87,6 +87,10 @@ const rows = [
     expected: { user: false, tester: false, moderator: false, admin: true },
   },
   {
+    permissions: { user: ["market-ban"] },
+    expected: { user: false, tester: false, moderator: false, admin: true },
+  },
+  {
     permissions: { user: ["set-role"] },
     expected: { user: false, tester: false, moderator: false, admin: true },
   },

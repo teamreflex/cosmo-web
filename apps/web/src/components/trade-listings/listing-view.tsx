@@ -36,6 +36,7 @@ import { useLocation } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import LinkCosmo from "../auth/link-cosmo";
 import SignIn from "../auth/sign-in";
+import MarketBanAlert from "../market/market-ban-alert";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import AccountPicker from "./account-picker";
@@ -62,8 +63,9 @@ import WithdrawListingDialog from "./withdraw-listing-dialog";
 
 /**
  * Who is looking at the listing, as the page needs it: how a closed listing
- * ended, the server's answer, and for anyone else `picker`, or `refused`
- * when the poster's side or busy trades stop Accept (ListingStop).
+ * ended, the server's answer, and for anyone else `picker`, `banned` when a
+ * market ban stops them trading, or `refused` when the poster's side or busy
+ * trades stop Accept (ListingStop).
  */
 export type ListingRole =
   | { role: "closed"; state: ClosedListingState; tradeId: string | null }
@@ -71,6 +73,7 @@ export type ListingRole =
   | { role: "unlinked" }
   | Extract<ListingViewer, { role: "poster" | "claimer" | "offerer" }>
   | { role: "picker"; viewer: Candidate }
+  | { role: "banned" }
   | { role: "refused"; reason: "blocked" }
   | { role: "refused"; reason: "busy" };
 
@@ -400,6 +403,8 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
       ) : (
         <OffererCard listing={listing} offer={role} />
       );
+    case "banned":
+      return <MarketBanAlert />;
     case "refused": {
       if (role.reason === "busy") {
         return (

@@ -48,6 +48,9 @@ export const user = pgTable(
     banned: boolean("banned").notNull().default(false),
     banReason: text("ban_reason"),
     banExpires: timestamp("ban_expires", { mode: "date" }),
+    // market-ban plugin
+    marketBannedAt: timestamp("market_banned_at", { mode: "date", withTimezone: true }),
+    marketBanExpires: timestamp("market_ban_expires", { mode: "date", withTimezone: true }),
   },
   (t) => [
     index("user_username_idx").on(t.username),

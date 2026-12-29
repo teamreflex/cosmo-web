@@ -3,6 +3,7 @@ import {
   createDeletionToken,
   deleteAccount,
 } from "@/lib/server/account-deletion.server";
+import { toCurrentUser } from "@/lib/server/auth.server";
 import { db } from "@/lib/server/db";
 import { sendAccountDeletionEmail } from "@/lib/server/mail.server";
 import { authenticatedMiddleware } from "@/lib/server/middlewares";
@@ -16,13 +17,18 @@ import { hasDeliverableEmail } from "@apollo/auth/guard";
 import { createServerFn } from "@tanstack/react-start";
 
 /**
- * Whether the caller may delete their account and how they confirm it, or
- * what blocks it.
+ * Whether the caller may delete their account and how they confirm it, or what blocks it.
+ * A market-banned caller is refused before anything that blocks it is listed, since settling those
+ * trades wouldn't let them delete it. A fully banned one has no session to ask with.
  */
 export const $checkAccountDeletion = createServerFn({ method: "GET" })
   .middleware([authenticatedMiddleware])
   .handler(async ({ context }): Promise<DeletionAvailability> => {
     const { user, session } = context.session;
+    if (toCurrentUser(user).marketBan !== null) {
+      throw new ExpectedError("account_deletion_banned");
+    }
+
     const check = await canDeleteAccount(db, user.id);
     return check.status === "blocked"
       ? check
@@ -33,14 +39,15 @@ export const $checkAccountDeletion = createServerFn({ method: "GET" })
   });
 
 /**
- * Email the caller a link to confirm their account's deletion, unless
- * something blocks it. Accounts without a deliverable email are refused; they
- * delete on a fresh session instead.
+ * Email the caller a link to confirm their account's deletion, unless they are banned from the
+ * market or something blocks it.
+ * Accounts without a deliverable email are refused; they delete on a fresh session instead.
  */
 export const $requestAccountDeletion = createServerFn({ method: "POST" })
   .middleware([authenticatedMiddleware])
   .handler(async ({ context }): Promise<RequestDeletionResult> => {
-    const { id: userId, email } = context.session.user;
+    const { user } = context.session;
+    const { id: userId, email } = user;
 
     await consumeRateLimit({
       key: `account-deletion:${userId}`,
@@ -50,6 +57,9 @@ export const $requestAccountDeletion = createServerFn({ method: "POST" })
 
     if (!hasDeliverableEmail(email)) {
       throw new ExpectedError("account_deletion_no_email");
+    }
+    if (toCurrentUser(user).marketBan !== null) {
+      throw new ExpectedError("account_deletion_banned");
     }
 
     const check = await canDeleteAccount(db, userId);

@@ -1,4 +1,5 @@
 import type { Role } from "@apollo/auth";
+import { liftedMarketBan } from "@apollo/auth/market-ban";
 import * as webSchema from "@apollo/database/web/schema";
 import { hashPassword } from "better-auth/crypto";
 import { SQL } from "bun";
@@ -120,6 +121,7 @@ async function seedStaff() {
         banned: false,
         banReason: null,
         banExpires: null,
+        ...liftedMarketBan,
         updatedAt: now,
       };
 

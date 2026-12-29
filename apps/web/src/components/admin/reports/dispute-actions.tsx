@@ -26,6 +26,7 @@ import { adminReportsQueryFilter } from "@/lib/queries/reports";
 import { tradesKey } from "@/lib/queries/trades";
 import type { AdminReportDetail, ReportTargetTrade } from "@/lib/universal/reports";
 import { staffExtendTradeInputSchema } from "@/lib/universal/schema/trades";
+import { tradeSides } from "@apollo/database/web/types";
 import { EXTEND_HOURS, extendedDeadline } from "@apollo/trades/timers";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
@@ -52,7 +53,7 @@ type Props = {
 
 /**
  * Settles a disputed trade, which also resolves its report: extend its
- * deadline (not while a party is banned), complete it once confirmed, or
+ * deadline (not while a party is banned from the app), complete it once confirmed, or
  * cancel it, with an optional note both parties read on its timeline. Each
  * action names this report, so it is refused if the trade has moved on since
  * the detail loaded.
@@ -114,7 +115,7 @@ export default function DisputeActions({ report, trade }: Props) {
 
   const { deadlineAt, dispute, listingId } = view;
   // a banned party can't sign in to finish the trade, so the server refuses an extend
-  const partyBanned = trade.from?.banActive === true || trade.to?.banActive === true;
+  const partyBanned = tradeSides.some((side) => trade[side]?.ban != null);
   const completeHint =
     listingId === null ? m.admin_dispute_complete_hint_offer() : m.admin_dispute_complete_hint();
 
