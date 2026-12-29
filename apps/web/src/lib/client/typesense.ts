@@ -67,15 +67,18 @@ export async function getTypesenseResults({
 }
 
 /**
- * Collections matching a free-text search such as "KimLip 201Z", best
- * match first. Unlike the index search it reads collection numbers.
+ * Collections matching a free-text search such as "KimLip 201Z" or "JinSoul First", best match
+ * first. Unlike the index search it reads collection numbers and classes. A result's score adds up
+ * the fields it matches in, because a grid's Special names the First class in its description and
+ * would outrank the Firsts on its best field alone.
  */
 export async function searchCollections(query: string) {
   const result = await typesense.collections("collections").documents().search(
     {
       q: query,
-      query_by: "members,collectionNo,season,shortCode,description",
-      query_by_weights: "3,3,2,1,1",
+      query_by: "members,collectionNo,season,class,shortCode,description",
+      query_by_weights: "3,3,2,2,1,1",
+      text_match_type: "sum_score",
       sort_by: "_text_match:desc,createdAt:desc",
       per_page: 20,
     },

@@ -39,9 +39,17 @@ export default function ComposerExactSearch({ picked, onPick, onClose }: Props) 
   });
   const results = (search.data ?? []).map(Objekt.fromIndexer);
 
+  /**
+   * The result Enter picks, kept with the results it was highlighted in so that new ones start at
+   * their first. Left to itself, cmdk can hold on to a result that is gone, and Enter does nothing.
+   */
+  const [highlight, setHighlight] = useState({ results: search.data, slug: "" });
+
   return (
     <Command
       shouldFilter={false}
+      value={highlight.results === search.data ? highlight.slug : (results[0]?.slug ?? "")}
+      onValueChange={(slug) => setHighlight({ results: search.data, slug })}
       className="h-auto rounded-md! border border-border bg-background"
       onKeyDown={(event) => {
         // closes the search, not the composer around it

@@ -47,11 +47,11 @@ imported = some {        imported unchanged, so the retry and the
 
 `apps/web/src/lib/client/typesense.ts` queries the `collections` collection with the search-only key. Every field it names must be declared in `setupTypesenseCollection()` (`apps/schedules/src/search/setup.ts`) with the right flags:
 
-| Web uses it in | Fields                                                          | Needs in `setupTypesenseCollection()` |
-| -------------- | --------------------------------------------------------------- | ------------------------------------- |
-| `query_by`     | `members`, `description`, `season`, `shortCode`, `collectionNo` | `index: true`, string                 |
-| `filter_by`    | `artist`, `members`, `season`, `class`, `collectionNo`          | `index: true`                         |
-| `sort_by`      | `createdAt`, `collectionNo`, `memberSortOrder`                  | numeric, or `sort: true` on a string  |
+| Web uses it in | Fields                                                                   | Needs in `setupTypesenseCollection()` |
+| -------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+| `query_by`     | `members`, `description`, `season`, `class`, `shortCode`, `collectionNo` | `index: true`, string                 |
+| `filter_by`    | `artist`, `members`, `season`, `class`, `collectionNo`                   | `index: true`                         |
+| `sort_by`      | `createdAt`, `collectionNo`, `memberSortOrder`                           | numeric, or `sort: true` on a string  |
 
 - A renamed or de-indexed field fails at query time in the browser, not at type-check time.
 - `members` is a `string[]` holding every member a collection names ([cosmo.md](cosmo.md#members)), so `members:[…]` matches a Unit collection under each of its members.
