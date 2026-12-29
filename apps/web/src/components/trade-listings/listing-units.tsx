@@ -37,7 +37,7 @@ export default function ListingUnits({ ratio, picks, poster = false, amount }: P
         });
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-border bg-card px-4 py-3 md:py-3.5 lg:col-span-full">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3 panel px-4 py-3 lg:col-span-full">
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5 text-sm">
         {/* the stepper's group label reads it out */}
         <span aria-hidden className="font-semibold">

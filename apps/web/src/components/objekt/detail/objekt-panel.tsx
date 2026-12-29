@@ -4,6 +4,8 @@ import FlippableObjekt from "../objekt-flippable";
 
 type Props = {
   collection: Objekt.Collection;
+  /** whether to show the card as its Reprint Series version */
+  isReprint?: boolean;
   isDesktop: boolean;
 };
 
@@ -12,7 +14,7 @@ type Props = {
  * the member name and collection line underneath. The parent sets
  * --objekt-width to size the card.
  */
-export default function ObjektPanel({ collection, isDesktop }: Props) {
+export default function ObjektPanel({ collection, isReprint, isDesktop }: Props) {
   return (
     <ObjektGradient
       collection={collection}
@@ -20,14 +22,12 @@ export default function ObjektPanel({ collection, isDesktop }: Props) {
       data-desktop={isDesktop}
     >
       <div className="w-full max-w-(--objekt-width)">
-        <FlippableObjekt collection={collection}>
+        <FlippableObjekt collection={collection} isReprint={isReprint}>
           <ObjektSidebar collection={collection} />
         </FlippableObjekt>
       </div>
       <div className="text-center">
-        <div className="font-cosmo text-xl leading-none font-black tracking-wide uppercase">
-          {collection.member}
-        </div>
+        <div className="title text-xl">{collection.member}</div>
         <div className="mt-1 text-xxs font-medium tracking-widest text-muted-foreground uppercase">
           {collection.artist} · {collection.season} · {collection.collectionNo} · {collection.class}
         </div>

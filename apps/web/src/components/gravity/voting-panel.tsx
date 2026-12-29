@@ -17,7 +17,7 @@ export default function VotingPanel(props: Props) {
   return (
     <div className="flex flex-col gap-2">
       {/* the rankings panel sits alongside this one, and the two share a height */}
-      <div className="flex min-h-36 flex-col items-center justify-center gap-1.5 rounded-lg border border-border bg-card p-6 text-center">
+      <div className="flex min-h-36 flex-col items-center justify-center gap-1.5 panel p-6 text-center">
         <IconLock className="size-6 text-muted-foreground" />
 
         <p className="text-sm font-medium">{m.gravity_votes_sealed()}</p>

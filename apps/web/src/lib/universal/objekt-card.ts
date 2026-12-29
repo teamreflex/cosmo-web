@@ -5,7 +5,7 @@ import { fitDisplay } from "./og-card";
  * Bump whenever the card's look changes. It's part of the image URL, so
  * Discord and Cloudflare fetch the new design instead of a cached copy.
  */
-export const OBJEKT_CARD_VERSION = 1;
+export const OBJEKT_CARD_VERSION = 2;
 
 /**
  * Image path for a collection's OpenGraph card, which its objekt link unfurls with.
@@ -23,6 +23,7 @@ export type ObjektCardBack = {
   /** The artist's id, lowercase, as the indexer stores it. */
   artist: string;
   member: string;
+  members: string[];
   class: string;
   season: string;
 };

@@ -61,13 +61,13 @@ export default function FeedbackSummary({
   return (
     <section
       aria-label={m.feedback_page_score()}
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)_17.5rem] lg:gap-0 lg:p-0"
+      className="flex flex-col gap-4 panel p-4 lg:grid lg:grid-cols-[13.75rem_minmax(0,1fr)_17.5rem] lg:gap-0 lg:p-0"
     >
-      <div className="flex items-end justify-between gap-3 lg:flex-col lg:items-start lg:justify-start lg:border-r lg:border-border lg:p-5">
+      <div className="flex items-end justify-between gap-3 lg:flex-col lg:items-start lg:justify-start lg:border-r lg:border-border lg:p-4">
         <div className="flex flex-col gap-2.5">
           <span className={eyebrow}>{m.feedback_page_score()}</span>
-          <span className="font-mono text-4xl leading-none font-bold tabular-nums lg:text-[2.75rem]">
-            <span className="font-sans">{score.sign}</span>
+          <span className="text-4xl leading-none font-bold tabular-nums">
+            {score.sign}
             {score.digits}
           </span>
         </div>
@@ -101,7 +101,7 @@ function RatingFilter({ summary, value }: { summary: Summary; value: FeedbackSea
   const pips = summary.total < PIP_LIMIT;
 
   return (
-    <div className="flex flex-col gap-3 lg:border-r lg:border-border lg:p-5">
+    <div className="flex flex-col gap-3 lg:border-r lg:border-border lg:p-4">
       <div className="flex items-baseline justify-between gap-3">
         <span className={eyebrow}>{m.feedback_page_rating()}</span>
         <span className="text-xs text-muted-foreground tabular-nums">
@@ -189,7 +189,7 @@ function RoleFilter({ summary, value }: { summary: Summary; value: FeedbackSearc
 
   if (ratedRoles(summary).length < 2 && value === "all") {
     return (
-      <div className="flex flex-col gap-2.5 lg:p-5">
+      <div className="flex flex-col gap-2.5 lg:p-4">
         <span className={eyebrow}>{m.feedback_page_roles()}</span>
         {feedbackRoles.map((role) => {
           const count = summary.roles[role];
@@ -216,7 +216,7 @@ function RoleFilter({ summary, value }: { summary: Summary; value: FeedbackSearc
 
   const counts = { all: summary.total, ...summary.roles };
   return (
-    <div className="flex flex-col gap-2 lg:p-5">
+    <div className="flex flex-col gap-2 lg:p-4">
       <span className={eyebrow}>{m.feedback_page_roles()}</span>
       <ToggleGroup
         aria-label={m.feedback_page_roles()}

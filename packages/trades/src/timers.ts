@@ -18,6 +18,24 @@ export const OFFER_WINDOW = 72 * 60 * 60 * 1000;
 // how long after a listing is posted or bumped its poster must wait to bump it again, judged by the database's clock
 export const BUMP_COOLDOWN = 24 * 60 * 60 * 1000;
 
+// the most listings one poster can bump in any BUMP_WINDOW
+export const MAX_BUMPS = 5;
+
+/**
+ * The span MAX_BUMPS counts over, judged by the database's clock. Never longer than BUMP_COOLDOWN,
+ * because a listing keeps only its latest bump, so a longer count would miss earlier ones.
+ */
+export const BUMP_WINDOW = 8 * 60 * 60 * 1000;
+
+/**
+ * When a poster who has used all MAX_BUMPS gets one back, given their bumps in the last
+ * BUMP_WINDOW, latest first. Null while they have one left.
+ */
+export function bumpLimitEnd(bumps: readonly Date[]) {
+  const earliest = bumps[MAX_BUMPS - 1];
+  return earliest === undefined ? null : new Date(earliest.getTime() + BUMP_WINDOW);
+}
+
 // the drain's row in `list_drain_cursor`, whose `chain_time` is the watermark
 export const DRAIN_CURSOR_NAME = "outbox-drain";
 

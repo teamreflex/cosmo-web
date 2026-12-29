@@ -112,7 +112,7 @@
   "auth_sign_in_description": "登录你的 {appName} 账号",
   "auth_create_account": "创建账号",
   "auth_sign_in_with_discord": "使用 Discord 登录",
-  "auth_sign_in_with_twitter": "使用 Twitter 登录",
+  "auth_sign_in_with_x": "使用 X 登录",
   "auth_forgot_password": "忘记密码",
   "auth_reset_password": "重置密码",
   "auth_send_reset_link": "发送重置链接",
@@ -146,7 +146,7 @@
   "auth_error_protected_user": "此账号受保护，任何人都无法封禁它或更改其角色。",
   "auth_error_verification_not_found": "未在你的 COSMO 简介中找到验证码。",
   "auth_sign_in_error_title": "无法登录",
-  "auth_sign_in_error_email_required": "你的 Twitter 账号没有已验证的邮箱地址。请在 Twitter 设置中添加邮箱后重新登录。",
+  "auth_sign_in_error_email_required": "你的 X 账号没有已验证的邮箱地址。请在 X 设置中添加邮箱后重新登录。",
   "auth_sign_in_error_email_not_found": "你的 Discord 账号没有邮箱地址。请在 Discord 设置中添加邮箱后重新登录。",
   "auth_sign_in_error_unknown": "登录时出现问题，请重试。",
   "auth_sign_in_error_account_not_linked": "已有 {appName} 账号使用此邮箱地址。请用你平时的方式登录，然后在账号设置的“{section}”中关联此账号。",
@@ -374,7 +374,8 @@
   "trade_error_listing_not_found": "未找到此挂单。",
   "trade_error_listing_own": "你不能接受自己的挂单。",
   "trade_error_listing_closed": "此挂单已关闭。",
-  "trade_error_listing_bump_too_soon": "挂单每 24 小时只能顶一次。",
+  "trade_error_listing_bump_too_soon": "挂单每 {hours} 小时只能顶一次。",
+  "trade_error_listing_bump_limit": "每 {hours} 小时最多可顶 {max} 个挂单。",
   "trade_error_listing_full": "此挂单目前无法再接受这么多。",
   "trade_error_listing_units_taken": "此挂单的交易已占用这么多。",
   "trade_error_listing_kind_fixed": "有交易的挂单不能在求购和提供 Objekt 之间切换。",
@@ -384,6 +385,7 @@
   "trade_error_listing_unavailable": "此挂单目前无法接受。",
   "trade_error_listing_want_unknown": "你寻找的某张 Objekt 不存在。",
   "trade_error_listing_range_empty": "你的某个范围没有匹配任何 Objekt。",
+  "trade_error_listing_want_not_reprinted": "你只要 RS 版的某张 Objekt 没有 RS 版本。",
   "trade_error_claim_assignment_invalid": "你选择的 Objekt 不符合此挂单。请刷新后重新选择。",
   "trade_error_claim_token_unavailable": "你选择的某张 Objekt 已无法交换。",
   "trade_error_trade_not_found": "未找到此交换。",
@@ -606,8 +608,8 @@
   "trade_page_timeline": "时间线",
   "trade_page_event_accepted_you": "你接受了 {#b}{name}{/b} 的挂单。",
   "trade_page_event_accepted_them": "{#b}{name}{/b} 接受了你的挂单。",
-  "trade_page_event_sent_to_you": "你收到了 {#b}{objekt}{/b}。",
-  "trade_page_event_sent_by_you": "{#b}{name}{/b} 收到了 {#b}{objekt}{/b}。",
+  "trade_page_event_sent_you": "你发送了 {#b}{objekt}{/b}。",
+  "trade_page_event_sent_them": "{#b}{name}{/b} 发送了 {#b}{objekt}{/b}。",
   "trade_page_event_completed": "交换完成",
   "trade_page_event_completed_staff": "{appName} 工作人员完成了此交换。",
   "trade_page_event_cancelled_you": "你取消了此交换。",
@@ -617,8 +619,8 @@
   "trade_page_event_cancel_requested_them": "{#b}{name}{/b} 请求取消此交换。",
   "trade_page_event_cancel_request_withdrawn_you": "你撤回了取消请求。",
   "trade_page_event_cancel_request_withdrawn_them": "{#b}{name}{/b} 撤回了取消请求。",
-  "trade_page_event_cancel_request_declined_you": "你选择继续交换。",
-  "trade_page_event_cancel_request_declined_them": "{#b}{name}{/b} 选择继续交换。",
+  "trade_page_event_cancel_request_declined_you": "你拒绝了取消请求。",
+  "trade_page_event_cancel_request_declined_them": "{#b}{name}{/b} 拒绝了取消请求。",
   "trade_page_event_cancel_request_cleared": "由于交换已有进展，取消请求已失效。",
   "trade_page_event_cancel_agreed_you": "你同意了取消，此交换已取消。",
   "trade_page_event_cancel_agreed_them": "{#b}{name}{/b} 同意了取消，此交换已取消。",
@@ -953,7 +955,9 @@
   "listing_detail_withdrawn": "挂单已撤下",
   "listing_detail_bump": "顶一下",
   "listing_detail_bump_in": "{time}后可再顶",
+  "listing_detail_bump_limit_in": "已达上限 · {time}",
   "listing_detail_bumped": "挂单已顶到最前",
+  "listing_detail_bumps_left": "剩余次数：{left} / {max}",
   "listing_detail_closed_filled": "已与 {#user}{username}{/user} 完成交换。",
   "listing_detail_view_trade": "查看交换",
   "listing_detail_closed_filled_unknown": "已完成交换。",
@@ -1484,7 +1488,7 @@
   "_comment_linked_accounts": "Linked accounts strings",
   "linked_accounts_unlink": "取消关联 {provider}",
   "linked_accounts_link": "关联 {provider}",
-  "linked_accounts_twitter": "Twitter",
+  "linked_accounts_x": "X",
   "_comment_admin": "Admin panel strings",
   "admin_title": "{appName} 管理后台",
   "admin_home": "首页",
@@ -1594,6 +1598,23 @@
   "admin_latest_collections": "最新卡款",
   "admin_latest_prev": "上一页",
   "admin_latest_next": "下一页",
+  "admin_latest_select_page": "选择本页",
+  "admin_collection_select": "选择 {collectionId}",
+  "admin_collection_colors_field": "字段",
+  "admin_collection_colors_color": "颜色",
+  "admin_collection_colors_copy": "复制已打开卡款的颜色",
+  "admin_collection_colors_apply": "应用",
+  "admin_collection_colors_pending": "待应用的更改",
+  "admin_collection_colors_pending_empty": "没有待应用的更改",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已更新 {count} 个卡款"
+      }
+    }
+  ],
   "admin_collection_section_identity": "基本信息",
   "admin_collection_section_appearance": "外观",
   "admin_collection_section_attributes": "属性",
@@ -1626,7 +1647,7 @@
   "admin_event_type": "活动类型",
   "admin_event_era": "时期",
   "admin_event_description": "描述",
-  "admin_event_twitter_url": "Twitter 公告链接",
+  "admin_event_x_url": "X 公告链接",
   "admin_event_discord_url": "Discord 服务器链接",
   "admin_event_start_date": "开始日期",
   "admin_event_end_date": "结束日期",
@@ -1796,7 +1817,6 @@
   "admin_market_status_failed": "已取消或已超时",
   "admin_market_status_closed": "已拒绝、已撤回或已过期",
   "admin_market_refresh": "刷新",
-  "admin_market_updated": "更新于 {#time}{time}{/time}",
   "admin_market_summary_label": "过去 24 小时",
   "admin_market_summary_offers": "已发送报价",
   "admin_market_summary_claims": "已认领挂单",
@@ -2005,6 +2025,8 @@
   "filter_online_any_sub": "实体 + 数字",
   "filter_online_physical_sub": "实体印刷卡",
   "filter_online_digital_sub": "仅线上",
+  "filter_version_any": "全部",
+  "filter_version_any_sub": "原版 + Reprint Series",
   "filter_value_all": "全部",
   "filter_value_any": "任意",
   "filter_value_multiple": "多个",
@@ -2065,6 +2087,7 @@
   "progress_hide_complete": "隐藏已完成的季度",
   "progress_season_total": "季度合计",
   "progress_not_released": "未发行",
+  "progress_has_reprint": "有 Reprint Series 版本",
   "progress_bonus_title": "持有的无法获得 Objekt",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "网格",
@@ -2106,7 +2129,7 @@
   "grid_help_desc_5": "提高某一期的目标，即可规划多个网格并查看所需的卡片总数。每次完成仍会随机获得一张 Special，因此完成两个网格并不保证能获得两种。",
   "_comment_transfer": "Transfer strings",
   "transfer_unknown": "未知",
-  "transfer_cosmo_spin": "COSMO Spin",
+  "transfer_cosmo_spin": "COSMO spin",
   "transfer_from": "发送方",
   "transfer_to": "接收方",
   "transfer_date_header": "日期",
@@ -2415,7 +2438,7 @@
   "aria_close_search": "关闭搜索",
   "aria_delete_era": "删除时期",
   "aria_github": "GitHub",
-  "aria_twitter": "Twitter",
+  "aria_x": "X",
   "aria_discord": "Discord",
   "aria_flip_objekt": "翻转 Objekt",
   "aria_view_objekt": "查看 Objekt",
@@ -2423,21 +2446,13 @@
   "aria_add_sale_price": "为 {collection} 添加价格",
   "aria_play_audio": "播放音频",
   "aria_pause_audio": "暂停音频",
+  "aria_show_reprint": "显示 Reprint Series 版本",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "{formatted} 条开放中的挂单"
-      }
-    }
-  ],
-  "market_listings_match_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "{formatted} 个匹配"
       }
     }
   ],
@@ -2655,6 +2670,10 @@
   "listing_composer_range_or_full": "每个范围行最多可包含 {max} 个范围。",
   "listing_composer_range_remove": "移除第 {position} 个范围",
   "listing_range_or": "或",
+  "listing_version": "版本",
+  "listing_version_either": "均可",
+  "listing_version_reprint": "仅 RS",
+  "listing_version_original": "仅原版",
   "listing_composer_post": "发布",
   "listing_composer_save": "保存",
   "listing_composer_posted": "挂单已发布",
@@ -2684,6 +2703,7 @@
   "listing_composer_choice_full": "每个“任选”行最多可包含 {max} 个卡款。",
   "listing_composer_reason_choice": "每个“任选”行至少需要两个卡款。",
   "listing_composer_reason_choice_repeated": "每组卡款只能请求一次。",
+  "listing_composer_reason_exact_repeated": "有两行请求了同一张 Objekt 的同一版本，请改为增加数量。",
   "listing_composer_reason_ratio": "每次交换需要你的 {unitSize} 张 Objekt，但你只提供了 {offered} 张。请调低比例或添加更多。",
   "listing_composer_choice_add_label": "添加卡款",
   "listing_composer_search_picked": "已添加，再次选择可移除。",
@@ -2704,6 +2724,7 @@
   "listing_composer_ratio_label": "每次交换中你提供的 Objekt",
   "listing_composer_ratio_fewer": "每次交换少提供一张",
   "listing_composer_ratio_more": "每次交换多提供一张",
+  "listing_composer_ratio_all": "全部 {offered} 张",
   "listing_composer_ratio_get_label": "每次交换中你得到的 Objekt",
   "listing_composer_ratio_get_fewer": "每次交换少要一些",
   "listing_composer_ratio_get_more": "每次交换多要一些",
@@ -2782,20 +2803,15 @@
   "listing_composer_ratio_each": "每次交换是你提供的 Objekt 中的 {#b}{give}{/b} 张，换你想要的 {#b}{get}{/b} 张。",
   "listing_composer_ratio_times": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "input wanted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "你提供了 {offered} 张，对方最多可交换 {count} 次，并自选要拿你的哪几张。设为 {offered} : {wanted} 即可一次换完全部。"
+        "countPlural=other": "你提供了 {offered} 张，对方最多可交换 {count} 次，并自选要拿你的哪几张。选择“全部 {offered} 张”即可一次换完全部。"
       }
     }
   ],
   "listing_composer_ratio_bundle": "对方一次换走全部 {offered} 张，随后挂单关闭。调低后，对方可以每次换几张，并自选要拿你的哪几张。",
-  "listing_composer_ratio_held": "目前每次交换会换走全部 {offered} 张。再调高一次，之后添加的也会一并换走。",
+  "listing_composer_ratio_held": "目前每次交换会换走全部 {offered} 张。选择“全部 {offered} 张”，之后添加的也会一并换走。",
   "listing_detail_you_give_total": "你给出 · {count}",
   "listing_detail_poster_blocked_title": "目前没有人能接受此挂单。",
   "listing_detail_poster_blocked_body": "你提供的某张 Objekt 已被锁定、无法转移，或已离开你的账号。",
@@ -3279,15 +3295,6 @@
   "listing_offer_step_window_buying": "接受后，你有 {hours} 小时发送；{poster} 付款。",
   "listing_detail_offer_footer_with_payment": "如果 {poster} 接受，交换随即开始，双方有 48 小时发送和付款。",
   "listing_composer_ratio_each_offer": "每次交换是你提供的 Objekt 中的 {#b}{give}{/b} 张。",
-  "listing_composer_ratio_times_offer": [
-    {
-      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "你提供了 {offered} 张，对方最多可交换 {count} 次，并自选要拿你的哪几张。设为 {offered} 即可一次换完全部。"
-      }
-    }
-  ],
   "listing_composer_footer_offers": "{offered} · 接受报价",
   "listing_offer_amount_invalid": "请输入大于 0、最多两位小数、不超过 {max} 的金额。",
   "listing_offer_amount_total": "{count} × {amount} = {total}",

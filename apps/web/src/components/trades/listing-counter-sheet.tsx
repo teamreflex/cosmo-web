@@ -117,7 +117,7 @@ export default function ListingCounterSheet({
               }
             }}
             fallbackRender={({ error, resetErrorBoundary }) => (
-              <div className="flex flex-wrap items-center gap-3 px-4 py-6 md:px-5">
+              <div className="flex flex-wrap items-center gap-3 px-4 py-6">
                 <p className="text-sm text-muted-foreground">
                   {error instanceof Error
                     ? formatCounterError(error, [], counter)
@@ -148,7 +148,7 @@ export default function ListingCounterSheet({
 
 function CounterSkeleton() {
   return (
-    <div className="flex flex-col gap-4 px-4 py-4 md:px-5">
+    <div className="flex flex-col gap-4 px-4 py-4">
       <Skeleton className="h-16 w-full" />
       <div className="grid gap-4 md:grid-cols-2">
         <Skeleton className="h-48 w-full" />
@@ -162,6 +162,7 @@ function CounterSkeleton() {
 type Named = {
   tokenId: number;
   serial: number | null;
+  isReprint: boolean;
   collection: Objekt.Collection | null;
   attributes: ObjektAttributes;
 };
@@ -324,7 +325,7 @@ function CounterForm({
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-2 py-3 sm:p-4 md:px-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-2 py-3 sm:p-4">
         {diff !== null && (
           <ChangeSummary
             diff={diff}
@@ -362,7 +363,7 @@ function CounterForm({
           />
         </div>
       </div>
-      <div className="flex shrink-0 border-t border-border px-4 py-3 md:px-5 md:py-3.5">
+      <div className="flex shrink-0 border-t border-border px-4 py-3">
         <OfferBar
           counts={{
             kind: "listing",
@@ -492,7 +493,7 @@ function PoolSide({
 }) {
   const pooled = listing.units.kind === "pool";
   return (
-    <section className="flex min-w-0 flex-col gap-3.5">
+    <section className="flex min-w-0 flex-col gap-3">
       <SideHeading
         tone={poster ? "have" : "want"}
         title={
@@ -553,7 +554,7 @@ function RowsSide({
   payment: ReactNode;
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3.5">
+    <section className="flex min-w-0 flex-col gap-3">
       <SideHeading
         tone={poster ? "want" : "have"}
         title={

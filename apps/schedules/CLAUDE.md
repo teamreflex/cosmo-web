@@ -6,33 +6,21 @@ One long-running Bun process, built with Effect, that runs Apollo's cron tasks a
 
 - `src/main.ts` provides `servicesLayer` and `queueWorkers`, forks one fiber per `SCHEDULED_TASKS` entry, then waits on `Effect.never`, because returning would interrupt the task fibers.
 - Every service layer builds at boot, so a missing env var stops the whole process, the drain included. `bun run task` fails the same way.
-- Env files are loaded by the package scripts' `--env-file` flags, never by code.
 
 ## Services
 
-All of them are merged into `servicesLayer` (`src/services.ts`), which `main.ts` and `src/run-task.ts` both provide.
+Every service is merged into `servicesLayer` (`src/services.ts`), which `main.ts` and `src/run-task.ts` both provide. A task that needs a new one adds it there and to the closed requirement union of `ScheduledTask` in `src/task.ts`.
 
-| Service                | From                            | What to know                                                                                                                                                                                                                                                                                                                                               |
-| ---------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DatabaseWeb`, `WebTx` | `@apollo/services/database-web` | built once as `webDatabaseLayer`, with one connection                                                                                                                                                                                                                                                                                                      |
-| `DatabaseIndexer`      | `src/db-indexer.ts`             | one connection                                                                                                                                                                                                                                                                                                                                             |
-| `Redis.Redis`          | `@apollo/services/redis`        | queues, caches and `trade-events`                                                                                                                                                                                                                                                                                                                          |
-| `ProxiedToken`         | `src/proxied-token.ts`          | the newest `cosmo_tokens` row; an expired access JWT is refreshed through `refreshV3()` into a new row                                                                                                                                                                                                                                                     |
-| `CosmoKey`             | `src/cosmo-key.ts`              | the Redis `cosmo-key` value set from the admin cache page, else `COSMO_KEY`                                                                                                                                                                                                                                                                                |
-| `Exchangerate`         | `src/exchangerate.ts`           | its errors drop the HTTP client error, because the request URL embeds the API key                                                                                                                                                                                                                                                                          |
-| `Chain`                | `src/chain.ts`                  | Base through eRPC at `RPC_ENDPOINT`; `blockTimestamp()`. One JSON-RPC request per HTTP call, never a batch, because only a lone request shows eRPC's rate limit as HTTP 429 ([`apps/erpc/README.md`](../erpc/README.md#what-a-client-gets)). A 429, a 5xx or a connection error is retried 3 times inside the call's 25 seconds; a JSON-RPC error fails it |
-| `Mailer`               | `src/mailer.ts`                 | `enabled` mirrors `NOTIFICATION_EMAILS`. Only while it is on does the service also have `send()` (SES through `@apollo/mail`), `config` (the values templates render with), `appUrl()` (links) and `cdnUrl` (objekt images). Never `send()` inside a web transaction, because it would hold the one connection through an SES call                         |
-| `Discord`              | `src/discord.ts`                | `alertDispute()` reads the trade's parties and items through `DatabaseWeb` and `DatabaseIndexer`, then posts to `DISCORD_DISPUTE_WEBHOOK_URL`, or does nothing while it is unset; never call it inside a web transaction. It logs failures instead of failing, and never logs the HTTP error, because its URL is the webhook's secret                      |
-| `Typesense`            | `src/typesense.ts`              | `client` is built without a request, so boot needs only its env vars; `imported` is what `sync-typesense` has imported in this process                                                                                                                                                                                                                     |
-| `MarketSync`           | `src/market-sync.ts`            | `synced` is the write count and start time of the last `sync-market-stats` run in this process, which decides whether the next one is skipped                                                                                                                                                                                                              |
-
-A task that needs a new service adds it to the closed requirement union of `ScheduledTask` in `src/task.ts` and to `servicesLayer`.
+- `Chain` (`src/chain.ts`) sends one JSON-RPC request per HTTP call, never a batch, because only a lone request shows eRPC's rate limit as HTTP 429 ([`apps/erpc/README.md`](../erpc/README.md#what-a-client-gets)).
+- `Exchangerate` and `Discord` never pass on or log the HTTP client error, because its URL holds the API key or the webhook's secret.
+- Never call `Mailer.send()` or `Discord.alertDispute()` inside a web transaction, because it would hold the one connection through the request.
+- `Mailer` has `send()` only while `NOTIFICATION_EMAILS` is on.
+- `Typesense` builds its client without a request, so a Typesense outage never stops the boot.
 
 ## One connection per database
 
 - The web client has `max: 1`. Every task fiber and the queue worker share it, so the process runs one web statement at a time.
 - `db.transaction` holds that connection until it commits or rolls back, so every other web query in the process waits for it.
-- A `db` call inside a transaction runs on the transaction's connection and commits or rolls back with it, because the driver finds the transaction in the fiber's context.
 - Reuse `webDatabaseLayer` everywhere. A second `DatabaseWeb.layer()` call opens a second client ([`docs/tooling.md`](../../docs/tooling.md) explains why).
 - The indexer client also has one connection, so each statement of an indexer job delays every other indexer read in the process; `recompute-serials` pauses between collections to let them through.
 
@@ -48,22 +36,12 @@ A task that needs a new service adds it to the closed requirement union of `Sche
 
 ## Tasks
 
-| Task                          | Data flow                               | What to know                                                                                                                                                                                                                                                           |
-| ----------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `drain-outbox`                | indexer → web, Redis                    | see [drain-outbox](#drain-outbox)                                                                                                                                                                                                                                      |
-| `trade-timers`                | web, Redis                              | see [trade-timers](#trade-timers)                                                                                                                                                                                                                                      |
-| `send-notification-emails`    | web, Redis, SES                         | see [docs/trades/notification-emails.md](../../docs/trades/notification-emails.md)                                                                                                                                                                                     |
-| `sync-market-stats`           | web → indexer `collection_market_stats` | see [sync-market-stats](#sync-market-stats)                                                                                                                                                                                                                            |
-| `sync-processor-head`         | indexer → RPC → Redis                   | stores the newest `hot_block` height's timestamp, else finalized `status.height`'s, because `status.height` trails the head by `RPC_FINALITY` blocks; the key is in [docs/tooling.md](../../docs/tooling.md#redis)                                                     |
-| `apply-serial-confirmations`  | indexer                                 | re-estimates every collection holding a `serial_confirmation` its objekt doesn't match yet                                                                                                                                                                             |
-| `sync-typesense`              | indexer, web → Typesense                | see [docs/search.md](../../docs/search.md)                                                                                                                                                                                                                             |
-| `sync-gravities`              | COSMO → web                             | only inserts gravities not stored yet and never updates stored ones; a failed poll fetch skips the rest of that artist, a failed insert skips that gravity                                                                                                             |
-| `clear-objekt-stats`          | Redis                                   | `DEL objekt-stats` ([docs/tooling.md](../../docs/tooling.md#redis))                                                                                                                                                                                                    |
-| `chat-retention`              | web                                     | nulls the `body` of `text` messages `CHAT_RETENTION_DAYS` after their trade ended, decrypting nothing; what survives is in [`apps/chat/README.md`](../chat/README.md)                                                                                                  |
-| `sync-collection-price-stats` | web                                     | one transaction, which computes every price into a temporary table and writes 500 collections a statement from it; skips while `fx_rates` is empty, because it would evict every collection; the day's last run is that UTC date's `collection_price_history` snapshot |
-| `sync-fx-rates`               | API → web `fx_rates`                    | stores the inverse of the API's USD-base rate (`rate_to_usd` is USD per unit), upserted on `(date, currency)`                                                                                                                                                          |
-| `sync-members`                | COSMO → indexer `member`                | upserted on `name`; fails with `NoMembersError` when COSMO returns none                                                                                                                                                                                                |
-| `recompute-serials`           | indexer                                 | `runAtBoot: false`; collections with an objekt minted in the last 25 h; see [recompute-serials](#recompute-serials)                                                                                                                                                    |
+Schedules and purposes are in [`README.md`](README.md#tasks). `sync-typesense` is described in [docs/search.md](../../docs/search.md), `send-notification-emails` in [docs/trades/notification-emails.md](../../docs/trades/notification-emails.md), and the rest with rules of their own below.
+
+- `sync-processor-head` stores the newest `hot_block` height's timestamp, because the finalized `status.height`, its fallback while there are none, trails the head by `RPC_FINALITY` blocks.
+- `sync-gravities` only inserts gravities not stored yet and never updates stored ones. A failed poll fetch skips the rest of that artist, and a failed insert only that gravity.
+- `sync-collection-price-stats` skips while `fx_rates` is empty, because an empty rate table would evict every collection. The day's last run is that UTC date's `collection_price_history` snapshot.
+- `sync-fx-rates` stores the inverse of the API's USD-base rate: `rate_to_usd` is USD per unit.
 
 ## sync-market-stats
 
@@ -73,7 +51,28 @@ A run is skipped when nothing was written to `objekt_list_entries`, `objekt_list
 - The counters move only after a commit, up to 10 seconds later on a connection that goes idle, so an edit can wait for the run after next. They are read before the aggregate, so a write racing a run is caught by the next one.
 - A run is never skipped for more than an hour, which covers what the counters can't show: a collection indexed after it was listed, or a restored indexer DB.
 - It also skips while `fx_rates` is empty, because an empty rate table would empty `/market`.
-- Rows that didn't change are not rewritten.
+
+## decide-reprints
+
+Decides which objekts are Reprint Series. The rule and what it assumes are in [`docs/cosmo.md`](../../docs/cosmo.md#reprint-series); `decideMints()` in `src/reprints.ts` is the rule in code, pure and tested.
+
+```
+  transfer: mints from the newest decided one on, oldest first, 500 a batch until caught up
+        |  digital, 01 season, 2 minutes behind the newest indexed transfer
+        |  transfer.como: 0 is a spin reward; null stops the run
+        |
+        +-- transfer to Addresses.SPIN, unclaimed  -- 0 COMO -------> spun
+        +-- outbox transferability = false ---------- Special ------> grid
+        v
+  insert reprint_decision   is_reprint, decided_by, como, spun_token_id
+```
+
+- Its position is the newest `minted_at` in the table. To redo decisions, delete every row from a time on, never a few in the middle, because the task never looks behind the newest and later rewards copy earlier ones.
+- A redo can't judge a grid older than 7 days, because the drain has [purged](#purge) its locks by then: the Special becomes `unknown`. The same happens to grids the task falls that far behind on.
+- A mint waits until a transfer 2 minutes newer is indexed. Measured against the clock instead, a processor catching up would let the task pass a second before all of its mints and locks are stored.
+- A mint with a null `como` fails its batch before anything is stored, and every run after it. That is a mint stored before the column existed, so its COMO has to be set by hand. Never skip one or read it as 0, because every reward spun from it would copy a wrong answer.
+- A spin is claimed once, by `spun_token_id`'s unique constraint.
+- The outbox has no account, so a grid lock's comes from `objekt.owner`, which a lock keeps from changing.
 
 ## recompute-serials
 
@@ -87,58 +86,30 @@ A run is skipped when nothing was written to `objekt_list_entries`, `objekt_list
 
 - The daily run never reads a digital serial below that lowest mint. One left wrong there stays until `scripts/backfill.ts serials` in `packages/serial-estimation` recomputes the collection, which is also how a rule change reaches stored digital serials.
 - The 49 hours cover two runs, so a serial the first run lost to the processor's upsert of a stale objekt is written again by the next.
-- The mints of those 49 hours are read an hour per statement, and the highest token id among the newest mints bounds every read, so objekts minted during a run wait for the next one.
+- A digital read stops at the highest token id among the newest mints, so objekts minted during a run wait for the next one. Whole reads have no upper bound.
 - Serials are written 100 per statement with a pause after each, because a changed serial rewrites the objekt's entry in every index.
-- It is idempotent: every run estimates from what is stored.
 
-`loadReservation()` finds other collections' objekts in a physical's reserved ranges, which decides its chunks:
+`loadReservation()` finds other collections' objekts in a physical's reserved ranges, which decides its chunks. Its docblock says how each kind of range is read.
 
-| Range                                                                | Read                                                                                                                                                                                 |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| not cut into chunks (`isChunked()`)                                  | nothing: it is one chunk whoever else is in it                                                                                                                                       |
-| ids that sort together (`readsAlone()`)                              | one count from the primary key alone; only a count above what the collection holds there is followed by a count of both from their indexes, then a lookup of the ids between its own |
-| ids with longer ids sorting between them, or spanning two id lengths | probed id by id, 500 a statement                                                                                                                                                     |
-
-- The follow-up counts every objekt in the range and the collection's own in one statement, so both see the same objekts: one of its own scanned since the collection was read would otherwise look like another collection's.
 - No lookup reads a primary-key range and filters out the collection's own objekts, because that visits the table for every id in range, and with a `LIMIT` it can be planned as a scan of the whole table.
 - Why a range of short ids can't be read as a range is in [`docs/database.md`](../../docs/database.md#identifiers-across-the-databases).
 
 ## drain-outbox
 
-`README.md` draws the pipeline and its transaction boundary. What the drain decides for each trade, listing and offer is in [`docs/trades/drain.md`](../../docs/trades/drain.md).
+`README.md` draws the pipeline and its transaction boundary. What the drain decides for each trade, listing and offer is in [`docs/trades/drain.md`](../../docs/trades/drain.md), and its lock order in [`docs/locking.md`](../../docs/locking.md).
 
-### Exactly-once
-
-- `lockCursor()` locks `list_drain_cursor` row `outbox-drain` `FOR UPDATE` first, and the batch is read past its `seq`.
-- The list, pin and binder deletes, the trade writes and the cursor advance commit in one web transaction. A crash rolls all of them back, and an overlapping run waits on the cursor lock, then reads past the new `seq`.
-- The outbox read goes through the indexer connection, outside the web transaction.
+- The deletes, the trade writes and the cursor advance commit in one web transaction. A crash rolls all of them back, and an overlapping run waits on the cursor lock, then reads past the new `seq`.
 - The pin cache `DEL` and the `trade-events` `PUBLISH` run after the commit and are not retried if Redis fails, because the rows are already past the cursor. Keep them after the commit: subscribers must never hear of writes that can still roll back.
-
-### Outbox contract
-
 - Only one writer appends to `list_event_outbox`, committing in id order: the processor, or locally `bun run simulate` with the processor off. The drain reads `id > seq` and never looks back, so a lower id committed late is skipped forever.
 - A row `parseOutboxRow()` can't narrow fails the batch with `MalformedOutboxRowError`, and every retry reads the same row. Until someone fixes it, lists stop clearing, trades stop completing and the watermark stalls.
-- A hot-block rollback deletes the `transfer` row but not its outbox row ([`apps/indexer/CLAUDE.md`](../indexer/CLAUDE.md)), so a null `transfer.hash` on the left join means rolled back. What the drain does with such a row is in [`docs/trades/drain.md`](../../docs/trades/drain.md).
-
-### Watermark
-
-- The cursor's `chain_time` is set to `greatest(chain_time, newest timestamp in the batch)`. It skips the initial null and never moves backwards.
-- It moves only when rows are drained. A quiet chain leaves it behind the clock, and trade deadlines wait for it.
-
-### Lists, pins and binders
-
-- `planBatch()` in `src/outbox.ts` is pure and tested. It collects every transferred token, and `applyPlan()` deletes their list entries, pins and binder entries and clears binder covers on them.
+- A hot-block rollback deletes the `transfer` row but not its outbox row ([`apps/indexer/CLAUDE.md`](../indexer/CLAUDE.md#hot-block-rollbacks)), so a null `transfer.hash` on the left join means rolled back.
+- The watermark (`chain_time`) moves only when rows are drained. A quiet chain leaves it behind the clock, and trade deadlines wait for it.
 - Pin caches are busted under both the address and the username `pinCacheKey()`, because the web app reads pins under either. Owners of pinned binders whose first page or cover changed are busted too.
-
-### Trades
-
-- `applyTrades()` runs in the same transaction, after `applyPlan()`, taking its locks in the order [`docs/locking.md`](../../docs/locking.md) gives for the drain.
-- Its candidate read is unlocked; `lockLiveTrades()` drops a trade that ended since.
 
 ### Purge
 
 - `purgeOutbox()` deletes rows older than 7 days whose id is at or below the applied `seq`. Keep both conditions, because age alone would delete rows a long drain outage never applied.
-- An empty batch warns when the cursor is past the outbox's max id, which means the indexer DB was restored or replaced. It still purges.
+- An empty batch warns when the cursor is past the outbox's max id, which means the indexer DB was restored or replaced.
 - Changing the outbox's columns needs the release order in [`docs/migrations.md`](../../docs/migrations.md#order-for-outbox-changes).
 
 ## trade-timers
@@ -161,21 +132,16 @@ A run is skipped when nothing was written to `objekt_list_entries`, `objekt_list
 ```
 
 - Passes 1 and 2 scan for due offers before opening their transaction, so a minute with nothing due opens none. The scan is unlocked, so every guarded `UPDATE` re-checks its condition; an offer answered in the meantime is left alone.
-- Due-row queries spell `kind = 'trade' AND status = '<literal>'` as raw SQL, so `trade_offers_expiry_idx` and `trade_offers_deadline_idx` serve them.
-- Pass 2 locks no listing, because a listing never reopens.
 - Pass 3 closes each listing only after all its due trades have ended, since one live trade keeps it open. Its posters need no extra lock: each is a trade's `from` party, already locked.
-- Pass 3 posts each `deadline_passed` dispute to Discord after its commit ([`docs/moderation.md`](../../docs/moderation.md#disputes)).
 - Pass 3 logs an error and stops while the watermark is null. It logs an error and carries on when the watermark trails the clock by more than 10 minutes, which usually means the drain is stuck.
 - What each outcome means for the trade and who is notified: [`docs/trades/lifecycle.md`](../../docs/trades/lifecycle.md).
 
 ## Shared trade helpers (`src/trades.ts`)
 
-- `lockUsers()`, `lockLiveTrades()` and `lockListings()` each take their locks in one statement ordered by id.
 - `endTrade()` and `disputeAtDeadline()` die (`Effect.die`) when their guarded update matches nothing, since the caller holds the lock.
 - `endTrade()` returns its trade's listings instead of closing them. The caller runs `closeSpentListings()` once its batch has ended every trade, and inserts the `listing_closed` notifications it returns.
 - `insertTradeNotifications()` skips recipients `lockUsers()` didn't return and recipients with an active ban.
-- `banActive` is the SQL mirror of `isBanActive()` ([`packages/auth/README.md`](../../packages/auth/README.md)); change both together.
-- The web app has its own copies of these writes on the promise driver (`apps/web/src/lib/server/trades/`). A change to one side's trade writes usually needs the other.
+- The web app has its own trade writes on the promise driver (`apps/web/src/lib/server/trades/`). What the two share when a trade ends, and what to change in both, is in [`docs/trades/lifecycle.md`](../../docs/trades/lifecycle.md#ending-a-trade).
 
 ## Queues
 
@@ -208,10 +174,9 @@ A run is skipped when nothing was written to `objekt_list_entries`, `objekt_list
 
 ## Running locally
 
-- `turbo dev --filter schedules` runs it in watch mode and starts the docker services. `bun run dev` here does the same without them.
 - A host run reaches the chain only while the `erpc` service is up (`docker compose up erpc`), because only the `processor` and `schedules` containers start it; without it every task that uses `Chain` fails each tick.
 - Stop every other copy (dev, or the compose `schedules` service that `DEV_SCHEDULES=true` starts) before `bun run task drain-outbox`, `trade-timers` or `send-notification-emails`, or that copy picks up the rows first.
-- `bun test` covers the pure planners: the drain's (`tests/outbox.test.ts`) and the notification emails' (`tests/notification-emails.test.ts`). The drain's DB paths are checked by simulating the chain; its trade decisions are tested in `packages/trades` (`turbo test --filter @apollo/trades`).
+- `bun test` covers the pure planners. The drain's DB paths are checked by simulating the chain, and its trade decisions are tested in `packages/trades`.
 
 ### Simulating the chain
 
@@ -220,7 +185,6 @@ The processor stays off, and `bun run simulate` (`scripts/simulate.ts`) writes c
 - `simulate init` sets the cursor's `seq` to the outbox's max id. Run it after restoring either database, or the drain skips the simulated rows. It doesn't touch `chain_time`.
 - `simulate transfer --token <id> --to <address> [--at <iso>]` moves the objekt and appends a `transfer` row and its outbox row. `--at` sets the chain timestamp (default now).
 - `simulate transferability --token <id> --transferable <true|false>` flips the objekt and appends a `transferability` outbox row.
-- Each command writes in one indexer transaction and journals the objekt's previous state in the `simulate` schema.
 - `simulate reset` reverts every simulated row from the journal. Web-side effects of drained rows stay, and the outbox sequence stays advanced, so a later row never reuses an id the drain has passed.
 - Seed the watermark: simulate a transfer of an objekt in no list or trade to `0x000000000000000000000000000000000000dEaD`, then `bun run task drain-outbox`.
 - Simulate a hot-block rollback: delete the `transfer` row an outbox row names before draining.
@@ -239,5 +203,6 @@ Move a deadline behind the watermark or an expiry into the past, then `bun run t
 - What the drain does to trades: `packages/trades/src/transfers.ts` first, then `applyTrades()` and `breakOffers()` in `src/functions/drain-outbox.ts`.
 - Timer behaviour: `src/functions/trade-timers.ts`, `transition()` and `offerTransition()` in `packages/trades/src/lifecycle.ts`, and `src/trades.ts`.
 - New background job from the web app: `packages/queue`, then `src/queues/`.
+- What makes an objekt Reprint Series: `decideMints()` in `src/reprints.ts`, then the reads in `src/functions/decide-reprints.ts`.
 - Search fields, synonyms and what `sync-typesense` imports: [docs/search.md](../../docs/search.md).
 - Who gets a notification email and what it says: `planEmails()` in `src/notification-emails.ts` (pure), with the wording and layout in `@apollo/mail`; the claim, release and send are in `src/functions/send-notification-emails.tsx` ([docs/trades/notification-emails.md](../../docs/trades/notification-emails.md)).

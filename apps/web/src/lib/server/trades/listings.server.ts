@@ -33,25 +33,25 @@ import {
   type OfferEvent,
   offerTransition,
 } from "@apollo/trades/lifecycle";
-import type { ListingInput } from "@apollo/trades/listing";
+import { choiceRepeats, type ListingInput } from "@apollo/trades/listing";
 import { type ListingPayment, type PaymentTerms, toNumeric } from "@apollo/trades/payment";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import type { ObjektAttributes } from "@apollo/trades/range";
+import { BUMP_WINDOW, MAX_BUMPS } from "@apollo/trades/timers";
+import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { ExpectedError } from "../../universal/errors/expected";
 import type { TradeErrorCode } from "../../universal/errors/trades";
-import {
-  storedObjektItemSchema,
-  type TokenRefusal,
-  wantTerms,
-} from "../../universal/trade-listings";
+import { type TokenRefusal, wantTerms } from "../../universal/trade-listings";
 import { requireLinkedAddress } from "../cosmo-accounts.server";
 import { db, type DbOrTx, type WebTx } from "../db";
 import { assertSupportedCurrency } from "../objekts/fx.server";
 import {
+  readIndexerTokens,
   readTokenStates,
   readWebTokenFlags,
   type ResolvedWant,
   resolveWants,
   type TokenHoldings,
+  wantedCopy,
 } from "./holdings.server";
 import { type LockedUser, lockParties, notifyEach, refusePoster } from "./trade.server";
 
@@ -312,6 +312,30 @@ export function ownListing(executor: DbOrTx, userId: string, listingId: string) 
 }
 
 /**
+ * The user's bumps in the last BUMP_WINDOW, latest first and at most MAX_BUMPS of them, closed
+ * listings' included. A listing's one `bumped_at` is enough because BUMP_WINDOW is never longer
+ * than BUMP_COOLDOWN. Posting sets it too, but a listing posted in that span can't have been bumped
+ * yet, so only older ones count.
+ */
+export async function readRecentBumps(executor: DbOrTx, userId: string) {
+  const since = sql`now() - make_interval(secs => ${BUMP_WINDOW / 1000})`;
+  const rows = await executor
+    .select({ bumpedAt: tradeOffers.bumpedAt })
+    .from(tradeOffers)
+    .where(
+      and(
+        eq(tradeOffers.kind, "listing"),
+        eq(tradeOffers.fromUserId, userId),
+        lte(tradeOffers.createdAt, since),
+        gt(tradeOffers.bumpedAt, since),
+      ),
+    )
+    .orderBy(desc(tradeOffers.bumpedAt))
+    .limit(MAX_BUMPS);
+  return rows.map(({ bumpedAt }) => bumpedAt);
+}
+
+/**
  * The listing a composer read names as the one it edits, once it's the
  * caller's, so the read can exempt its own trades as Save does. Someone
  * else's listing is not found.
@@ -337,6 +361,9 @@ export function refuseEdit<TListing extends { status: TradeOfferStatus }>(
   if (refusal !== null) throw new ExpectedError(refusal);
 }
 
+// an objekt the listing offers, with the values its item copies
+type PoolObjekt = ObjektAttributes & { tokenId: number };
+
 // an option, and how many trades fill it (`needed` over the row's count), null for no end of them
 type CheckedOption = {
   wants: ResolvedWant[];
@@ -348,7 +375,7 @@ type CheckedTerms = {
   kind: "checked";
   tokenIds: number[];
   holdings: TokenHoldings;
-  offered: InventoryObjekt[];
+  offered: PoolObjekt[];
   options: CheckedOption[];
   payment: PaymentTerms | null;
   editedListing: string | undefined;
@@ -439,15 +466,40 @@ export async function refuseUnitsChange(
 }
 
 /**
- * How many objekts the listing's completed trades gave toward what it needs, as receivedTotal()
- * counts them, read once the edit holds the listing, since a trade may complete while it waits.
+ * Whether the listing closes once it has everything it asks for, and how many objekts its completed
+ * trades gave toward that, as receivedTotal() counts them. Read once the edit holds the listing,
+ * since a trade may complete while it waits.
  */
 export async function readReceived(tx: WebTx, listingId: string) {
   const wants = await tx
-    .select({ received: wantGiven(tradeListingWants, ["completed"]) })
+    .select({
+      needed: tradeListingWants.needed,
+      received: wantGiven(tradeListingWants, ["completed"]),
+    })
     .from(tradeListingWants)
     .where(eq(tradeListingWants.listingId, listingId));
-  return sum(wants, (want) => want.received);
+  return {
+    closes: wants.some((want) => want.needed !== null),
+    received: sum(wants, (want) => want.received),
+  };
+}
+
+/**
+ * The edited terms of a listing that closed once it had everything, and still should. Terms whose
+ * one trade takes the whole pool leave their options without a goal (closingTrades()), since that
+ * trade closes a new listing. This one may have a live trade bringing what the poster asks for
+ * after its own objekts left the pool, so each option keeps needing one trade, but for an "any of"
+ * row that takes copies, which no goal allows.
+ */
+export function keepNeeds(terms: CheckedTerms): CheckedTerms {
+  return {
+    ...terms,
+    options: terms.options.map((option) =>
+      option.wants.length === 0 || option.wants.some((want) => choiceRepeats(want, 1))
+        ? option
+        : { ...option, trades: option.trades ?? 1 },
+    ),
+  };
 }
 
 /**
@@ -480,7 +532,7 @@ const distinct = (values: string[]) => [...new Set(values)];
 /**
  * The listing-level arrays: every value any offered objekt has, deduped.
  */
-export function listingArrays(offered: InventoryObjekt[]) {
+export function listingArrays(offered: PoolObjekt[]) {
   return {
     slugs: distinct(offered.map((token) => token.slug)),
     artists: distinct(offered.map((token) => token.artist)),
@@ -499,14 +551,23 @@ function wantRow(
   want: ResolvedWant,
   trades: number | null,
 ): NewTradeListingWant {
-  const row = {
-    listingId,
-    option,
-    kind: want.kind,
-    count: want.count,
-    needed: trades === null ? null : want.count * trades,
-  };
-  return want.kind === "exact" ? { ...row, ...want.objekt } : row;
+  const needed = trades === null ? null : want.count * trades;
+  switch (want.kind) {
+    case "exact":
+      return {
+        listingId,
+        option,
+        kind: "exact",
+        count: want.count,
+        needed,
+        version: want.version,
+        ...want.objekt,
+      };
+    case "range":
+      return { listingId, option, kind: "range", count: want.count, needed, version: want.version };
+    case "choice":
+      return { listingId, option, kind: "choice", count: want.count, needed };
+  }
 }
 
 /**
@@ -624,21 +685,15 @@ export async function linkTokens(
 }
 
 /**
- * Points the claimers' tokens on the listing's live trades at the want rows an edit just inserted
- * (`wantIds`, from insertTerms()), as creditTokens() fits them, so a listing that closes once it
- * has everything it asks for still counts what those trades bring. The caller holds the trades'
- * locks, and the rows they pointed at are gone, which left them null.
+ * The claimers' tokens on the trades, by trade, as want rows judge them. The indexer has their
+ * versions, so an edit reads them before its transaction; a trade's items never change.
  */
-export async function creditLiveTrades(
-  tx: WebTx,
+export async function readGivenTokens(
   trades: readonly ListingTrade[],
-  terms: CheckedTerms,
-  wantIds: readonly (readonly number[])[],
-) {
-  if (trades.length === 0 || terms.options.every((option) => option.trades === null)) {
-    return;
-  }
-  const items = await tx.query.tradeOfferItems.findMany({
+): Promise<ReadonlyMap<string, InventoryObjekt[]>> {
+  if (trades.length === 0) return new Map();
+  const items = await db.query.tradeOfferItems.findMany({
+    columns: { offerId: true, tokenId: true },
     where: {
       offerId: { in: trades.map(({ id }) => id) },
       sender: "to",
@@ -646,16 +701,37 @@ export async function creditLiveTrades(
     },
     orderBy: { id: "asc" },
   });
+  const states = await readIndexerTokens(items.flatMap(({ tokenId }) => tokenId ?? []));
+  return new Map(
+    [...Map.groupBy(items, ({ offerId }) => offerId)].map(([offerId, given]) => [
+      offerId,
+      given.flatMap(({ tokenId }) => {
+        const state = tokenId === null ? undefined : states.get(tokenId);
+        return state?.kind === "found" ? [{ tokenId: state.tokenId, ...wantedCopy(state) }] : [];
+      }),
+    ]),
+  );
+}
+
+/**
+ * Points the claimers' tokens on the listing's live trades (`given`, from readGivenTokens()) at the
+ * want rows an edit just inserted (`wantIds`, from insertTerms()), as creditTokens() fits them, so
+ * a listing that closes once it has everything it asks for still counts what those trades bring.
+ * The caller holds the trades' locks, and the rows they pointed at are gone, which left them null.
+ */
+export async function creditLiveTrades(
+  tx: WebTx,
+  trades: readonly ListingTrade[],
+  given: ReadonlyMap<string, InventoryObjekt[]>,
+  terms: CheckedTerms,
+  wantIds: readonly (readonly number[])[],
+) {
+  if (trades.length === 0 || terms.options.every((option) => option.trades === null)) {
+    return;
+  }
   const credited = creditTokens(
     terms.options.map((option) => neededWants(option.wants.map(wantTerms), option.trades)),
-    trades.map(({ id, option }) => ({
-      option,
-      tokens: items.flatMap((item) => {
-        if (item.offerId !== id) return [];
-        const { tokenId, attributes } = storedObjektItemSchema.parse(item);
-        return [{ tokenId, ...attributes }];
-      }),
-    })),
+    trades.map(({ id, option }) => ({ option, tokens: given.get(id) ?? [] })),
   );
   for (const [wantId, tokens] of Map.groupBy(
     credited,

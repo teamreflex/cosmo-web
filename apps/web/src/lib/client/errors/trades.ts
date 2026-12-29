@@ -16,7 +16,7 @@ import {
   refusedOfferToken,
   type TokenRefusalReason,
 } from "@/lib/universal/trade-listings";
-import { REMINDER_GAP_HOURS } from "@apollo/trades/timers";
+import { BUMP_COOLDOWN, BUMP_WINDOW, MAX_BUMPS, REMINDER_GAP_HOURS } from "@apollo/trades/timers";
 import { padSerial } from "@apollo/util";
 
 /**
@@ -47,8 +47,15 @@ export function formatTradeError(code: string): string | null {
       return m.trade_error_listing_want_unknown();
     case "listing_range_empty":
       return m.trade_error_listing_range_empty();
+    case "listing_want_not_reprinted":
+      return m.trade_error_listing_want_not_reprinted();
     case "listing_bump_too_soon":
-      return m.trade_error_listing_bump_too_soon();
+      return m.trade_error_listing_bump_too_soon({ hours: BUMP_COOLDOWN / 3_600_000 });
+    case "listing_bump_limit":
+      return m.trade_error_listing_bump_limit({
+        max: MAX_BUMPS,
+        hours: BUMP_WINDOW / 3_600_000,
+      });
     case "listing_full":
       return m.trade_error_listing_full();
     case "listing_units_taken":

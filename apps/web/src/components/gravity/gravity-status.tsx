@@ -34,7 +34,7 @@ function getStatusConfig() {
       text: m.gravity_status_counting(),
     },
     finalized: {
-      icon: <IconCircleCheck className="size-4 text-green-500" />,
+      icon: <IconCircleCheck className="size-4 text-success" />,
       text: m.gravity_status_complete(),
     },
   } as const;

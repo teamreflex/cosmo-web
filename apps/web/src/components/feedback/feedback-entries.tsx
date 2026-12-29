@@ -26,18 +26,18 @@ export default function FeedbackEntries({ address, ownerName, search, viewer, sh
   const rows = query.data.pages.flatMap((page) => page.rows);
 
   return rows.length === 0 ? (
-    <Empty className="rounded-lg border">
+    <Empty className="panel-slot">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconFilterOff />
         </EmptyMedia>
-        <EmptyTitle className="text-base">{m.feedback_page_no_match()}</EmptyTitle>
+        <EmptyTitle>{m.feedback_page_no_match()}</EmptyTitle>
         <EmptyDescription>{m.feedback_page_no_match_body()}</EmptyDescription>
       </EmptyHeader>
     </Empty>
   ) : (
     <>
-      <div className="overflow-clip rounded-lg border border-border bg-card">
+      <div className="overflow-clip panel">
         <FeedbackEntriesHeader showRole={showRole} />
         {rows.map((entry) => (
           <FeedbackEntry

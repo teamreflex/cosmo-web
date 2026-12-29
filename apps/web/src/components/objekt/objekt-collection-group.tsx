@@ -1,5 +1,6 @@
 import { useImageLoaded } from "@/hooks/use-image-loaded";
 import { useMetadataDialog } from "@/hooks/use-metadata-dialog";
+import { useMouseHover } from "@/hooks/use-mouse-hover";
 import { useObjektImage } from "@/hooks/use-objekt-image";
 import { tokenKey, useObjektSelection } from "@/hooks/use-objekt-selection";
 import { m } from "@/i18n/messages";
@@ -12,9 +13,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Suspense, use, useMemo, useState } from "react";
 import { browser, flushSync } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
-import { ObjektCount, ObjektNewIndicator, ObjektSidebar } from "./common";
+import { ObjektCount, ObjektNewIndicator, ObjektReprintTag, ObjektSidebar } from "./common";
 import DetailContent from "./detail/detail-content";
 import DetailDialog from "./detail/detail-dialog";
+import ObjektReprintFrame from "./objekt-reprint-frame";
 import { CornerOverlay, OverlayIcon, OverlayIconButton } from "./overlay/corner-overlay";
 
 interface Props {
@@ -65,11 +67,14 @@ function Detail({
     () => objekts.filter((o) => (o.nonTransferableReason ? showLocked : true)),
     [objekts, showLocked],
   );
+  // one reprint marks the whole stack, as in COSMO
+  const isReprint = objekts.some((o) => o.isReprint);
 
   return (
     <>
       <RootObjekt
         collection={collection}
+        isReprint={isReprint}
         count={objekts.length}
         hasSelected={hasSelected}
         lastAcquiredAt={lastAcquiredAt}
@@ -89,7 +94,7 @@ function Detail({
           open={open}
           onOpenChange={setOpen}
         >
-          <DetailContent collection={collection} tokens={tokens} />
+          <DetailContent collection={collection} tokens={tokens} isReprint={isReprint} />
         </DetailDialog>
       )}
     </>
@@ -98,6 +103,7 @@ function Detail({
 
 type RootObjektProps = {
   collection: Objekt.Collection;
+  isReprint: boolean;
   count: number;
   hasSelected: boolean;
   /** when the most recent copy in the group was received, in ms */
@@ -110,6 +116,7 @@ type RootObjektProps = {
 
 function RootObjekt({
   collection,
+  isReprint,
   count,
   hasSelected,
   lastAcquiredAt,
@@ -122,6 +129,7 @@ function RootObjekt({
 
   const imageProps = useObjektImage(collection);
   const { preload } = useMetadataDialog();
+  const { isHovered, hoverHandlers } = useMouseHover();
 
   function prefetch() {
     // warm the sheet and the image it shows, and mount the detail dialog
@@ -131,16 +139,31 @@ function RootObjekt({
     img.src = getObjektFrontImageUrl(collection, "grid");
   }
 
+  const overlay = (
+    <>
+      <ObjektSidebar collection={collection} />
+      <RootObjektOverlay
+        collection={collection}
+        isReprint={isReprint}
+        count={count}
+        lastAcquiredAt={lastAcquiredAt}
+      />
+    </>
+  );
+
   return (
     <div className="@container">
       <div
         role="button"
+        {...(isReprint && hoverHandlers)}
         style={{
           "--objekt-background-color": collection.backgroundColor,
           "--objekt-text-color": collection.textColor,
         }}
         className={cn(
           "group/objekt relative aspect-photocard touch-manipulation overflow-hidden rounded-photocard bg-secondary outline outline-transparent transition-[transform,translate,box-shadow,outline-color] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:outline-(--objekt-background-color)",
+          // the reprint effect draws past the card, with an outline of its own
+          isHovered && "overflow-visible hover:outline-transparent",
           hasSelected && "outline-2 outline-foreground hover:outline-foreground",
         )}
       >
@@ -149,7 +172,10 @@ function RootObjekt({
           onPointerOver={prefetch}
           onLoad={onLoad}
           onClick={onClick}
-          className={cn("w-full transition-opacity", isLoaded === false && "opacity-0")}
+          className={cn(
+            "w-full rounded-photocard transition-opacity",
+            isLoaded === false && "opacity-0",
+          )}
           {...imageProps}
           width={291}
           height={450}
@@ -158,8 +184,13 @@ function RootObjekt({
           fetchPriority={priority ? "high" : "auto"}
         />
 
-        <ObjektSidebar collection={collection} />
-        <RootObjektOverlay collection={collection} count={count} lastAcquiredAt={lastAcquiredAt} />
+        {isReprint ? (
+          <ObjektReprintFrame collection={collection} isHovered={isHovered}>
+            {overlay}
+          </ObjektReprintFrame>
+        ) : (
+          overlay
+        )}
       </div>
     </div>
   );
@@ -167,18 +198,24 @@ function RootObjekt({
 
 type RootObjektOverlayProps = {
   collection: Objekt.Collection;
+  isReprint: boolean;
   count: number;
   /** when the most recent copy in the group was received, in ms */
   lastAcquiredAt: number;
 };
 
-function RootObjektOverlay({ collection, count, lastAcquiredAt }: RootObjektOverlayProps) {
+function RootObjektOverlay({
+  collection,
+  isReprint,
+  count,
+  lastAcquiredAt,
+}: RootObjektOverlayProps) {
   const { open } = useMetadataDialog();
   const queryClient = useQueryClient();
 
   function handleClick() {
     queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
-    open(collection.slug);
+    open(collection.slug, { isReprint });
   }
 
   return (
@@ -198,11 +235,16 @@ function RootObjektOverlay({ collection, count, lastAcquiredAt }: RootObjektOver
         </OverlayIconButton>
       </CornerOverlay>
 
-      <ObjektCount count={count}>
+      <div className="pointer-events-none absolute bottom-0 left-[calc(var(--spacing-overlay-bar)+0.25rem)] flex h-overlay-bar items-center">
+        <ObjektCount count={count} />
+      </div>
+
+      <div className="absolute top-1 left-1 flex items-center gap-1 sm:top-2 sm:left-2">
         <Suspense fallback={null}>
           <GroupNewIndicator lastAcquiredAt={lastAcquiredAt} />
         </Suspense>
-      </ObjektCount>
+        {isReprint && <ObjektReprintTag />}
+      </div>
     </div>
   );
 }

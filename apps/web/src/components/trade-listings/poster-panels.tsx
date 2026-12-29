@@ -152,7 +152,7 @@ function OfferGroup({ title, children }: { title: string; children: ReactNode })
       <h3 className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {title}
       </h3>
-      <ul className="flex flex-col gap-3.5">{children}</ul>
+      <ul className="flex flex-col gap-3">{children}</ul>
     </section>
   );
 }
@@ -334,11 +334,11 @@ function TradeSection({ title, trades }: { title: string; trades: ListingTrade[]
       <h2 className="text-xxs font-medium tracking-widest text-muted-foreground uppercase">
         {title}
       </h2>
-      <ul className="flex flex-col overflow-clip rounded-lg border bg-card text-sm">
+      <ul className="flex flex-col overflow-clip panel text-sm">
         {trades.map((trade) => (
           <li
             key={trade.tradeId}
-            className="border-border/60 transition-colors not-first:border-t hover:bg-secondary/50"
+            className="border-border transition-colors not-first:border-t hover:bg-secondary/50"
           >
             <TradeRow trade={trade} />
           </li>
@@ -430,10 +430,10 @@ function TradeState({
 
 function PanelEmpty({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return (
-    <Empty className="rounded-lg border">
+    <Empty className="panel-slot">
       <EmptyHeader>
         <EmptyMedia variant="icon">{icon}</EmptyMedia>
-        <EmptyTitle className="text-base">{title}</EmptyTitle>
+        <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{body}</EmptyDescription>
       </EmptyHeader>
     </Empty>

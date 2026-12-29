@@ -16,7 +16,7 @@ import { eventBySlugQuery, eventObjektsQuery } from "@/lib/queries/events";
 import { eventCardPath } from "@/lib/universal/event-card";
 import { OG_CARD_SIZE } from "@/lib/universal/og-card";
 import { MetadataDialogProvider } from "@/providers/metadata-dialog-provider";
-import { IconAlertCircle } from "@tabler/icons-react";
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -167,7 +167,7 @@ function ErrorComponent() {
 function NotFoundComponent() {
   return (
     <main className="container flex w-full flex-col items-center justify-center gap-2 py-12">
-      <IconAlertCircle className="h-24 w-24" />
+      <IconAlertTriangle className="h-24 w-24" />
       <p className="text-sm font-semibold">{m.events_error_not_found()}</p>
       <p className="w-64 text-center text-sm text-balance">
         {m.events_error_not_found_description()}

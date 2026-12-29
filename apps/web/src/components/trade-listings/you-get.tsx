@@ -19,7 +19,7 @@ import {
 } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
 import { formatSerial } from "@apollo/util";
-import { ObjektSidebar } from "../objekt/common";
+import { ObjektReprintTag, ObjektSidebar } from "../objekt/common";
 import ExpandableObjekt from "../objekt/objekt-expandable";
 import SelectableCard, { OfferPill } from "./selectable-card";
 import SideHeading from "./side-heading";
@@ -238,6 +238,7 @@ export function PoolGrid({
               <SelectableCard
                 collection={item.collection}
                 serial={item.serial ?? undefined}
+                isReprint={item.isReprint}
                 picked={unavailable === null && picked.has(item.tokenId)}
                 blocked={unavailable}
                 full={false}
@@ -271,8 +272,9 @@ function ItemCard({
             <div className="aspect-photocard rounded-photocard bg-muted" />
           </div>
         ) : (
-          <ExpandableObjekt collection={item.collection}>
+          <ExpandableObjekt collection={item.collection} isReprint={item.isReprint}>
             <ObjektSidebar collection={item.collection} serial={item.serial ?? undefined} />
+            {item.isReprint && <ObjektReprintTag className="absolute top-[3cqi] left-[3cqi]" />}
           </ExpandableObjekt>
         )}
       </div>

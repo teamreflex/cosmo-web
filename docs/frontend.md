@@ -12,14 +12,23 @@ Conventions for the React side of `apps/web`.
 
 ## Objekt card overlays
 
-The chips in a card's corners, and the sheet the top-left one unfolds into, live in `components/objekt/overlay/`.
+The chips in a card's corners, and the sheet the top-left one unfolds into, live in `components/objekt/overlay/`. What opens and closes a sheet, and where the keyboard's focus goes, is decided in `useOverlaySheet()`, whose comments give the reasons.
 
-- Their sizes are the `--spacing-overlay-*` tokens in `styles/tailwind.css`, which are `cqi` lengths, so a chip scales with its card. Whatever renders one sits inside an `@container` the card's width, because without one `cqi` falls back to the viewport and the chip takes its largest size.
-- `OverlaySheet` takes its closed width from its `cells` and `facts` counts, a bar's width from its `SheetStatusTick` cell and its `SheetStatus` words as measured (`--status-width`), and its open height from the active pane's measured content (`--pane-height`), because a transition can't run to `fit-content` or `auto`. A header control added without raising `cells` is clipped.
-- A sheet's panes mount once `useOverlaySheet()` reports `armed`, the first pointer or focus on that card's chip, so a grid of closed chips renders no rows, lists or mutations.
-- What opens and closes a sheet, and where the keyboard's focus goes, is decided in `useOverlaySheet()`, whose comments give the reasons.
-- That hook finds a header's controls by attribute: `data-sheet-focus` marks one that can take the focus, and `data-sheet-lead` one whose press doesn't keep a hover-opened sheet open.
-- An overlay lays out by its card's width, not the viewport's, at the `card-wide` (170px) and `card-mid` (95px) container breakpoints in `styles/tailwind.css`: under `card-wide` a sheet's actions are icon cells with one-word labels, and under `card-mid` the labels go too. Cards run from about 78px wide (eight columns at the `md` breakpoint) to about 444px (three columns on the widest container), and a phone's are 84 to 121px.
+- Sizes are the `--spacing-overlay-*` tokens in `styles/tailwind.css`, in `cqi`, so a chip scales with its card. Whatever renders one sits inside an `@container` the card's width, because without one `cqi` falls back to the viewport.
+- `OverlaySheet` takes its closed width from its `cells` and `facts` counts, because a transition can't run to `fit-content`. A header control added without raising `cells` is clipped.
+- A sheet's panes mount once `useOverlaySheet()` reports `armed`, so a grid of closed chips renders no rows, lists or mutations.
+- An overlay lays out by its card's width, not the viewport's, at the `card-wide` and `card-mid` container breakpoints. Cards run from about 78px wide to about 444px.
+
+## Objekt effects
+
+COSMO's own card effect for the Reprint Series, the star lift, drawn with WebGL over the flippable card (`components/objekt/objekt-flippable.tsx`). The shader and its motion live in `lib/client/objekt-effects/`.
+
+- A page may hold only a handful of WebGL contexts, so an effect is for one card at a time: a grid plays it only on the card under the mouse, and pooled renderers move between cards.
+- Compiling a shader can take the graphics driver a second or more, so renderers outlive their card, and nothing asks for the result until `KHR_parallel_shader_compile` says it is ready. `preloadObjektEffect()` starts it from whatever is about to show the effect.
+- The canvas draws past the card, so a face never clips itself: its contents sit in `FACE_CLIP` wrappers with the canvas between the photo and what is printed over it. What surrounds the card in a scroll container clips its x overflow, or the canvas makes it scroll sideways on a phone.
+- The shader has two versions. The full one redraws the photo, which it can only read from a host that sends CORS headers. `OVERLAY` is see-through, for a video, a back drawn by `ObjektBack`, or a photo that failed to load.
+- A copy's `isReprint` is undefined where nothing looked it up ([where it comes from](database.md#reprints)), so such a copy can still be a reprint.
+- The button that previews a collection's reprint version, and the badge on progress, only mean that a reprint exists (`hasReprint()`). The button isn't labelled RS, because people took that as saying their own copy was one.
 
 ## UI stack and Base UI
 
@@ -47,10 +56,11 @@ Base UI behaviours that bite:
 
 Output that differs between server and browser, such as the viewer's timezone or clock, renders only in the browser. Pick the gate by what it wraps:
 
-- A leaf component calls `use(browser(reason))` from `react-dom` inside its own `<Suspense fallback>` (`components/ui/timestamp.tsx`), and so does a wrapper in front of a lazy component that must not load on the server (`BrowserChatPanel` in `components/trades/trade-view.tsx`). The server sends the fallback and React renders the leaf while hydrating.
+- A leaf component calls `use(browser(reason))` from `react-dom` inside its own `<Suspense fallback>` (`components/ui/timestamp.tsx`), and so does a wrapper in front of a lazy component that must not load on the server (`BrowserChatPanel` in `components/trades/trade-layout.tsx`). The server sends the fallback and React renders the leaf while hydrating.
 - Without that tight `<Suspense>`, `browser()` bails out to the nearest boundary above, which can drop a whole section from the server HTML.
 - Inline JSX uses TanStack Router's `<ClientOnly fallback>` (`components/lists/list-header.tsx`). Its children are still built on the server, so keep them cheap.
 - `useHydrated()` (`hooks/use-hydrated.ts`) is only for values that aren't JSX, such as a string a chart library draws (`components/gravity/timeline-chart.tsx`). It re-renders its whole component after hydration, so call it in the smallest one.
+- A context near the root never changes value as the page hydrates, because React then hydrates every `<Suspense>` under it in one blocking task that freezes a phone. Each component that needs such a value subscribes for itself (`useMediaQuery()` in `hooks/use-media-query.ts`, which is desktop on the server).
 - `browser()` bailouts go to `onBrowserBailout`, not `onError`, so they never reach Sentry.
 - Dialog and sheet contents never render on the server, because Base UI mounts portals in the browser, so they need no gate.
 - A component that reads a sibling DOM node on its first render (`components/portal.tsx`) keeps a `useEffect` + `setState` mount gate instead, because after a client navigation `useHydrated()` is already true before the target exists. Disable `react/set-state-in-effect` on that line.
@@ -76,7 +86,7 @@ The shell and every route file's loader ship to every page ([tanstack.md](tansta
 ## Client state
 
 - Filters and other shareable view state live in URL search params ([tanstack.md](tanstack.md#routes)).
-- Per-page context lives in `providers/` (binder viewer, metadata dialog, theme, media query).
+- Per-page context lives in `providers/` (binder viewer, metadata dialog, theme).
 - A profile's target account, pins and locks are read from their queries through `hooks/use-profile.ts`. Its hooks take the query options from the `/@{$username}` layout's route context, so they throw anywhere else.
 - `src/store.ts` is the one zustand store, for recent user searches.
 
@@ -98,7 +108,7 @@ Validation messages:
 
 ## Tailwind
 
-Tailwind v4, configured CSS-first in `styles/tailwind.css`, with shadcn tokens in `styles/shadcn.css` and custom utilities such as `container` and `right-window-edge` in `styles/layout.css`.
+Tailwind v4, configured CSS-first in `styles/tailwind.css`, with shadcn tokens in `styles/shadcn.css`, layout utilities such as `container`, `page` and `right-window-edge` in `styles/layout.css`, and the boxes a page is built from in `styles/surfaces.css` ([design.md](design.md)).
 
 - Use v4 syntax: `bg-(--my-var)`, not `bg-[var(--my-var)]`, and `oklch` colours.
 - `@theme inline` collapses `var()` chains at build time. A token that must be overridable at runtime goes in a non-inline `@theme` block; check the built CSS references your token.
@@ -108,13 +118,15 @@ Tailwind v4, configured CSS-first in `styles/tailwind.css`, with shadcn tokens i
 
 Typography:
 
+- Page titles and names (a member, a season, a list, a binder) take the `title` utility with a size beside it, `text-xl md:text-2xl` for a page. It sets COSMO's display face, Halvar, which has one weight and no Korean, Japanese or Chinese. Its `font-bold` is for the system font those fall back to.
+- What heads a section, a panel, a dialog or an empty state is `text-base font-semibold`. `CardTitle`, `DialogTitle`, `SheetTitle`, `DrawerTitle` and `EmptyTitle` already are, so don't size them.
 - Font size and tracking come from the theme scale, never arbitrary values like `text-[11px]` or `tracking-[0.14em]`. Round an in-between design value to the nearest step.
 - Sizes are `text-xxs` (10px, defined in `styles/tailwind.css`), `text-xs`, `text-sm`, `text-base` and up. Tracking is `tracking-wide`, `tracking-wider` or `tracking-widest`.
 - A new custom size needs a `--text-*` token and an entry in the `font-size` class group of `createCn` in `lib/utils.ts`. Without the entry, `cn()` reads the class as a text colour and drops it when a colour class follows.
 - A custom `--spacing-*` token needs an entry in `createCn`'s `theme.spacing`. Without it, `cn()` keeps the token's class beside the size it should replace (`w-overlay-cell w-0`) and stylesheet order picks the winner.
 - The only arbitrary sizes allowed are computed ones with no scale step: `text-[clamp(...)]`, `text-[length:...]` and `text-[0px]`.
 - Small uppercase labels above a value: `text-xxs font-medium tracking-widest text-muted-foreground uppercase`.
-- `font-mono` is for numbers and codes (prices, serials, counts, ranks like "#2 of 3"). Labels, headings, links and buttons stay sans, even when uppercase.
+- `font-mono` is for numbers and codes (prices, serials, counts, ranks like "#2 of 3") at text size. A headline number, `text-2xl` and up, is sans with `tabular-nums`. Labels, headings, links and buttons stay sans, even when uppercase.
 
 Prices:
 
@@ -127,6 +139,7 @@ Paraglide JS, with six locales (`en ko ja fr zh-CN zh-TW`) and `en` as the base.
 
 - Every user-visible string is an `m.key()` from `@/i18n/messages`, with the key added to all six `apps/web/messages/*.json` files.
 - Paraglide falls back to English at run time for a missing key, so only `tests/messages.test.ts` catches it. That test also fails a plural that uses categories the locale lacks, and a key no file under `src` names literally as `m.key`.
+- English labels, buttons and headings capitalise the first word and names only ("Add to list", "COMO calendar"). A sentence that quotes a label copies its capitals.
 - Plurals use a `countPlural` selector; copy the shape of an existing plural message.
 - A count is formatted with `formatCount()` (`lib/client/number.ts`), because a bare `toLocaleString()` uses the server's locale in the HTML and the browser's after it, not the app's.
 - A link inside a sentence is markup in every locale (`"ask in the {#link}{appName} Discord{/link}"`), rendered with `<ParaglideMessage message={m.key} inputs={...} markup={{ link: ... }} />` from `@inlang/paraglide-js-react`. Don't split the sentence into several messages, because translators need to move the link.

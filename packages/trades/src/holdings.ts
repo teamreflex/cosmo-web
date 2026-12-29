@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { addr } from "@apollo/util";
 
 /**
@@ -97,16 +98,20 @@ export function firstRefusal(
 }
 
 /**
- * A token's ownership with its serial, once the indexer knows it.
+ * A token's ownership with its serial and version, once the indexer knows it. The version is null
+ * until a new mint has been judged.
  */
 export type SerialOwnership =
   | Extract<TokenOwnership, { kind: "missing" }>
-  | (Extract<TokenOwnership, { kind: "found" }> & { serial: number });
+  | (Extract<TokenOwnership, { kind: "found" }> & {
+      serial: number;
+      version: ObjektVersion | null;
+    });
 
 /**
  * The copy an offer would trade for one collection.
  */
-export type SerialPick = { tokenId: number; serial: number };
+export type SerialPick = { tokenId: number; serial: number; isReprint: boolean };
 
 /**
  * The copy of each collection an offer would take from one address: the
@@ -129,7 +134,7 @@ export function pickSerials(
       (named.get(slug) ?? []).flatMap((tokenId): SerialPick[] => {
         const state = states.get(tokenId);
         return state?.kind === "found" && tokenRefusal(state, address, flags) === null
-          ? [{ tokenId, serial: state.serial }]
+          ? [{ tokenId, serial: state.serial, isReprint: state.version === "reprint" }]
           : [];
       })[0] ??
         candidates.get(slug)?.[0] ??

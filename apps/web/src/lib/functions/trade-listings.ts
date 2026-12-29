@@ -25,6 +25,7 @@ import {
   editedListing,
   endListingOffers,
   insertTerms,
+  keepNeeds,
   listingArrays,
   listingRefusal,
   listingTrades,
@@ -34,7 +35,9 @@ import {
   ownListing,
   paymentColumns,
   posterRow,
+  readGivenTokens,
   readReceived,
+  readRecentBumps,
   recheckTokens,
   refuseEdit,
   refuseUnitsChange,
@@ -44,6 +47,7 @@ import {
   answerOffer,
   endTrade,
   insertTradeEvent,
+  lockParties,
   lockPartyTrade,
   notifyUsers,
   partyTrade,
@@ -77,7 +81,7 @@ import {
   tradeTokenStatesInputSchema,
 } from "@apollo/trades/listing";
 import { rangesSchema } from "@apollo/trades/range";
-import { BUMP_COOLDOWN } from "@apollo/trades/timers";
+import { BUMP_COOLDOWN, MAX_BUMPS } from "@apollo/trades/timers";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import * as z from "zod";
@@ -173,6 +177,7 @@ export const $editListing = createServerFn({ method: "POST" })
     if (terms.kind === "token_unavailable") return terms;
     const seen = await listingTrades(db, userId, data.listingId, ["pending"]);
     const seenTrades = await listingTrades(db, userId, data.listingId, liveTradeStatuses);
+    const given = await readGivenTokens(data.closes ? seenTrades : []);
 
     const { result, ended } = await db.transaction(
       async (tx): Promise<{ result: ListingWriteResult; ended: string[] }> => {
@@ -189,10 +194,8 @@ export const $editListing = createServerFn({ method: "POST" })
         await refuseUnitsChange(tx, listing, data.units);
         const locked = new Set([...trades, ...offers].map(({ id }) => id));
         const now = await listingTrades(tx, userId, data.listingId, openTradeStatuses);
-        if (
-          now.some(({ id }) => !locked.has(id)) ||
-          (await readReceived(tx, data.listingId)) !== data.received
-        ) {
+        const needs = await readReceived(tx, data.listingId);
+        if (now.some(({ id }) => !locked.has(id)) || needs.received !== data.received) {
           throw new ExpectedError("listing_updated");
         }
         const refusal = await recheckTokens(tx, address, terms);
@@ -212,8 +215,9 @@ export const $editListing = createServerFn({ method: "POST" })
           .delete(tradeOfferItems)
           .where(and(eq(tradeOfferItems.offerId, data.listingId), isNull(tradeOfferItems.leftAt)));
         await tx.delete(tradeListingWants).where(eq(tradeListingWants.listingId, data.listingId));
-        const wantIds = await insertTerms(tx, data.listingId, terms);
-        await creditLiveTrades(tx, trades, terms, wantIds);
+        const edited = needs.closes && data.closes ? keepNeeds(terms) : terms;
+        const wantIds = await insertTerms(tx, data.listingId, edited);
+        await creditLiveTrades(tx, trades, given, edited, wantIds);
         return {
           result: { kind: "saved", listingId: data.listingId },
           ended: await endListingOffers(tx, actor.userId, offers, users, "edit"),
@@ -272,36 +276,46 @@ export const $withdrawListing = createServerFn({ method: "POST" })
 
 /**
  * Move the caller's open listing to the top of the feed, at most once per
- * BUMP_COOLDOWN since it was posted or last bumped, judged by the
- * database's clock. Anyone else's listing, and any trade row, is not found
- * whatever its status; the poster's own closed listing says so.
+ * BUMP_COOLDOWN since it was posted or last bumped, and at most MAX_BUMPS of
+ * their listings in any BUMP_WINDOW, judged by the database's clock. A poster
+ * out of bumps is refused for that first, whichever listing they name. Then
+ * anyone else's listing, and any trade row, is not found whatever its status;
+ * the poster's own closed listing says so. Returns how many bumps they have
+ * left.
  */
 export const $bumpListing = createServerFn({ method: "POST" })
   .validator(listingIdInputSchema)
   .middleware([authenticatedMiddleware])
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
-    const [bumped] = await db
-      .update(tradeOffers)
-      .set({
-        bumpedAt: sql`now()`,
-        // a bump changes nothing a claim judges, so claims made on the listing as it was still land
-        updatedAt: sql`${tradeOffers.updatedAt}`,
-      })
-      .where(
-        and(
-          eq(tradeOffers.id, data.listingId),
-          eq(tradeOffers.kind, "listing"),
-          eq(tradeOffers.fromUserId, userId),
-          eq(tradeOffers.status, "open"),
-          sql`${tradeOffers.bumpedAt} <= now() - make_interval(secs => ${BUMP_COOLDOWN / 1000})`,
-        ),
-      )
-      .returning({ id: tradeOffers.id });
-    if (bumped) return;
+    return db.transaction(async (tx) => {
+      // a poster's bumps run one at a time, so two at once can't both take their last
+      await lockParties(tx, [userId], "no key update");
+      const { length: used } = await readRecentBumps(tx, userId);
+      if (used >= MAX_BUMPS) throw new ExpectedError("listing_bump_limit");
 
-    const [listing] = await ownListing(db, userId, data.listingId);
-    throw new ExpectedError(listingRefusal(listing) ?? "listing_bump_too_soon");
+      const [bumped] = await tx
+        .update(tradeOffers)
+        .set({
+          bumpedAt: sql`now()`,
+          // a bump changes nothing a claim judges, so claims made on the listing as it was still land
+          updatedAt: sql`${tradeOffers.updatedAt}`,
+        })
+        .where(
+          and(
+            eq(tradeOffers.id, data.listingId),
+            eq(tradeOffers.kind, "listing"),
+            eq(tradeOffers.fromUserId, userId),
+            eq(tradeOffers.status, "open"),
+            sql`${tradeOffers.bumpedAt} <= now() - make_interval(secs => ${BUMP_COOLDOWN / 1000})`,
+          ),
+        )
+        .returning({ id: tradeOffers.id });
+      if (bumped) return { left: MAX_BUMPS - used - 1 };
+
+      const [listing] = await ownListing(tx, userId, data.listingId);
+      throw new ExpectedError(listingRefusal(listing) ?? "listing_bump_too_soon");
+    });
   });
 
 /**
@@ -424,7 +438,10 @@ export const $counterListingOffer = createServerFn({ method: "POST" })
   });
 
 /**
- * How many collections each range row matches, in total and per range, in the rows' order, for the composer's preview and the listing page (every option's rows), in one indexer statement. POST although it only reads, because a listing's rows can hold more values than fit in a URL.
+ * How many collections each range row matches, in total and per range, and how many of those have
+ * a Reprint Series version, in the rows' order, for the composer's preview and the listing page
+ * (every option's rows). POST although it only reads, because a listing's rows can hold more values
+ * than fit in a URL.
  */
 export const $fetchRangeMatchCounts = createServerFn({ method: "POST" })
   .validator(

@@ -20,7 +20,7 @@ export default function ComposerBuyUnits({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-cosmo/30 bg-cosmo/5 px-4 py-4 md:px-5"
+      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-cosmo/30 bg-cosmo/5 px-4 py-4"
     >
       <div className="flex shrink-0 flex-col gap-1">
         <span

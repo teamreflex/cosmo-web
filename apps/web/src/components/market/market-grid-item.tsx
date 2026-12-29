@@ -26,7 +26,10 @@ export const MarketGridItem = memo(function MarketGridItem({ item, priority }: P
     <>
       <ExpandableObjekt collection={collection} priority={priority} onClick={() => setOpen(true)}>
         <ObjektSidebar collection={collection} />
-        <ObjektCount count={item.listingCount} />
+        <ObjektCount
+          count={item.listingCount}
+          className="absolute top-1 left-1 sm:top-2 sm:left-2"
+        />
         <PriceOverlay
           collection={collection}
           label={m.market_from()}

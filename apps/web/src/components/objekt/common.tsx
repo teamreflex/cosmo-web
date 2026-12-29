@@ -183,33 +183,47 @@ export function ObjektCardFace({
   );
 }
 
-type ObjektCountProps = PropsWithChildren<{
+type ObjektCountProps = PropsWithClassName<{
   count: number;
 }>;
 
 /**
- * Top-left corner of a card: the copy count when there is more than one,
- * followed by any other badges.
+ * How many copies or listings a card stands for, when there is more than one.
  */
-export function ObjektCount({ count, children }: ObjektCountProps) {
+export function ObjektCount({ count, className }: ObjektCountProps) {
+  if (count <= 1) return null;
+
   return (
-    <div className="absolute top-1 left-1 flex flex-row items-center gap-1 sm:top-2 sm:left-2">
-      {count > 1 && (
-        <span className="rounded-full bg-black px-2 py-px text-sm font-semibold text-white">
-          {count}
-        </span>
-      )}
-      {children}
-    </div>
+    <span
+      className={cn("rounded-full bg-black px-2 py-px text-sm font-semibold text-white", className)}
+    >
+      {count}
+    </span>
   );
 }
 
-export function ObjektNewIndicator(props: PropsWithClassName<{}>) {
+/**
+ * COSMO's tag for a Reprint Series copy, sized by the card its `@container` is the width of.
+ */
+export function ObjektReprintTag({ className, alt = "RS" }: PropsWithClassName<{ alt?: string }>) {
+  return (
+    <img
+      src="/reprint-tag.png"
+      alt={alt}
+      className={cn("pointer-events-none aspect-5/4 w-[12cqi]", className)}
+    />
+  );
+}
+
+/**
+ * The badge for a recently received copy, sized to sit beside ObjektReprintTag.
+ */
+export function ObjektNewIndicator({ className }: PropsWithClassName<{}>) {
   return (
     <span
       className={cn(
-        "h-fit w-fit rounded-full bg-cosmo/80 px-2 py-[3px] text-xs font-semibold text-white",
-        props.className,
+        "flex h-[clamp(0.75rem,8cqi,1.25rem)] w-fit items-center rounded-[3cqi] bg-violet-800/90 px-[clamp(0.1875rem,2cqi,0.375rem)] text-[clamp(0.5625rem,4.8cqi,0.6875rem)] leading-none font-semibold text-white lowercase",
+        className,
       )}
     >
       {m.common_new()}

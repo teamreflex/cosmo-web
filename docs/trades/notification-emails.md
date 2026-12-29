@@ -37,10 +37,8 @@
 - The minute's wait lets a writer's transaction commit its whole burst, so the burst is claimed together.
 - The claim locks its rows `FOR NO KEY UPDATE SKIP LOCKED` and never waits, so it can't deadlock with `$markNotificationsRead`, which updates the same user's rows in another order. A skipped row is claimed by the next run.
 - Overlapping runs (two processes) send each row once: the second claim skips the rows the first holds, and finds them stamped once it commits. A retry by `createResilientTask()` finds the sent rows stamped.
-- A failed read between the claim and the sends releases every row the run could mail before the run fails, because the retry's claim skips stamped rows.
-- A refused send, or one SES doesn't answer within 30 s, releases only that email's rows and the run moves on, because failing the run would leave every later user's claimed rows stamped and unsent.
+- A failed read between the claim and the sends releases every row the run could mail before the run fails, because the retry's claim skips stamped rows. A refused send, or one SES doesn't answer within 30 s, releases only that email's rows and the run moves on.
 - A timed-out send that SES did deliver is mailed again on the next run, as a duplicate.
-- Rows stay stamped and unsent only when the process dies between the claim and the send, or a release fails too, which is logged.
 - `read_at` is judged at the claim. A row read in the bell after the claim is still mailed.
 
 ## Cooldown
@@ -55,8 +53,8 @@
 - The types with a bit follow the rules below. [Staff reminders](#staff-reminders) have their own.
 - `user.email_notifications` is an opt-out mask: a set bit turns that type's email off, so the default 0 mails every type with a bit.
 - `EMAIL_NOTIFICATION_BITS` pins each type's bit. Never reorder it, reuse a retired bit or derive bits from `notificationTypes` indexes, because a stored mask would silently change meaning.
-- Categories exist only in the UI. Each switch on `/account#notifications` (`components/auth/account/notifications.tsx`) sets or clears its group of bits with `setCategoryEnabled()`, and shows on only while none of them is set, since a client can write any mask in bounds ([auth.md](../auth.md#client-written-user-fields)).
-- Only `email_verified` recipients are mailed. The account page is the only place that asks a user to verify: until then the switches are disabled beside the verify button, or a note to add an email when `hasDeliverableEmail()` refuses the stored one.
+- Categories exist only in the UI. A switch on `/account#notifications` shows on only while none of its group's bits is set, since a client can write any mask in bounds ([auth.md](../auth.md#client-written-user-fields)).
+- Only `email_verified` recipients are mailed, and the account page is the only place that asks a user to verify.
 - A recipient with an active ban (`isBanActive()`) is not mailed.
 - A `trade_cancel_requested` row is mailed only while its trade is accepted or disputed and `cancel_requested_by` is still the asker's side, because the asker can withdraw it, the recipient can answer it, or the trade can end before the row is claimed.
 - `NOTIFICATION_EMAILS` ([env](../../apps/schedules/README.md#environment)) is the kill switch, read by `Mailer`. While it is false the task still claims and stamps rows but mails none, so turning it on never mails a backlog, and `Mailer` reads no mail env, so the process boots without it.
@@ -76,21 +74,19 @@
 
 - The bare item (`trade_reminder_bare` in `@apollo/mail`) names no party and shows nothing of the trade, because an address that was never verified may not be its user's.
 - An unverified address `hasDeliverableEmail()` refuses is dropped in `planEmails()`, because SES would refuse it and the released row would be tried again every minute until it aged out.
-- A reminder waits out the recipient's [cooldown](#cooldown) like any other row.
 
 ## The email
 
-- `planEmails()` turns each row into a typed `NotificationItem` (`@apollo/mail`) carrying data, not copy: the other party, what the recipient gets and sends, and its type's facts (an offer's expiry, a send deadline, whether an accepted offer was a counter or a counter answered one, whether staff acted, a dispute's outcome). Each type's wording and the subject live in [`packages/mail`](../../packages/mail/README.md), as plain English strings, not Paraglide messages.
+- `planEmails()` turns each row into a typed `NotificationItem` carrying data, not copy. Wording and layout live in [`packages/mail`](../../packages/mail/README.md), as plain English strings, not Paraglide messages.
+- Items are listed most urgent first (`URGENCY`), and the subject and inbox preview are the first one's.
 - A request to cancel names its trade's deadline only while the trade is accepted, because a disputed trade's deadline has stopped.
-- The task reads each claimed trade's `trade_offer_items` and their objekts and collections from the indexer, so an item sums up both sides and shows their thumbnails; an objekt the indexer doesn't know is left out.
-- The subject is the most urgent item's (`URGENCY`: a moderator's reminder first, then a started 48 h send deadline), with " (+N more)" when the email covers more rows; the same item's line is the inbox preview.
-- Items are listed most urgent first, each with a button to `/trade/<id>`. The footer links to `/account#notifications`, the only opt-out, since the mail is transactional and carries no `List-Unsubscribe` header.
+- The footer links to `/account#notifications`, the only opt-out, since the mail is transactional and carries no `List-Unsubscribe` header.
 - Times are shown in UTC and say so, because users' timezones aren't stored.
-- The other party is named as the bell names a trade's counterparty: the COSMO username of the account the trade pinned for them, shortened when it is an address (`accountName()` in `@apollo/util`), or "Deleted user". The bell names a notification's actor by their primary instead, and a null `actor_id` means staff acted.
+- The other party is named by the account the trade pinned for them, as the bell names a trade's counterparty. A null `actor_id` means staff acted.
 
 ## Testing locally
 
-1. Run `turbo db:migrate --filter web` and `turbo db:seed:staff --filter web`, whose accounts all have verified emails.
+1. Run `turbo db:migrate --filter web`, then `bun run db:seed:staff` in apps/web, whose accounts all have verified emails.
 2. Set `NOTIFICATION_EMAILS=true` in `.env.local`.
 3. Make a notification in the app, such as an offer between the two seeded traders. To skip the minute's wait, run `UPDATE notifications SET created_at = now() - interval '2 minutes' WHERE emailed_at IS NULL` on the local web database.
 4. Stop every other schedules copy, then run `bun run task send-notification-emails` in apps/schedules.

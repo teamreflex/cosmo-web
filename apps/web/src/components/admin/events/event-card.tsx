@@ -34,8 +34,8 @@ export default function EventCard({ event, artist }: Props) {
             </div>
           )}
 
-          <div className="flex flex-col gap-1">
-            <h2 className="truncate text-lg font-medium">{event.name}</h2>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="truncate text-base font-semibold">{event.name}</h2>
             <p className="text-sm text-muted-foreground">{`${event.era.name} • ${artistName}`}</p>
           </div>
         </div>

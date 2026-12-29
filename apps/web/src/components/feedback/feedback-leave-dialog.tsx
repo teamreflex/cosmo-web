@@ -155,7 +155,7 @@ export default function FeedbackLeaveDialog({
       <form
         id={formId}
         onSubmit={form.handleSubmit((data) => mutation.mutate({ data }))}
-        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4 md:px-5"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4"
       >
         <Controller
           control={form.control}
@@ -173,7 +173,7 @@ export default function FeedbackLeaveDialog({
                   <FieldLabel
                     key={rating}
                     className={cn(
-                      "relative flex w-full cursor-pointer flex-col items-center gap-2 rounded-lg border border-border px-2 py-3 font-semibold has-focus-visible:ring-2 has-focus-visible:ring-cosmo/60 md:py-4",
+                      "relative flex w-full cursor-pointer flex-col items-center gap-2 rounded-md border border-border px-2 py-3 font-semibold has-focus-visible:ring-2 has-focus-visible:ring-cosmo/60 md:py-4",
                       fieldState.invalid && "border-destructive",
                       ratingStyles[rating].checked,
                     )}
@@ -246,7 +246,7 @@ export default function FeedbackLeaveDialog({
             );
           }}
         />
-        <div className="flex flex-col gap-2 rounded-md border border-dashed border-input px-3.5 py-3 text-sm text-muted-foreground [&:lang(ko)]:break-keep">
+        <div className="flex flex-col gap-2 panel-inset px-3 py-2.5 text-sm text-muted-foreground [&:lang(ko)]:break-keep">
           {!feedbackScored(trade.state) && (
             <p className="flex items-start gap-3">
               <IconInfoCircle className="mt-0.5 size-4 shrink-0" />
@@ -296,7 +296,7 @@ function TradeContext({
 }) {
   const { deal, when } = endings[ended];
   return (
-    <p className="shrink-0 border-b border-border bg-muted/40 px-4 py-3 text-sm text-pretty wrap-anywhere md:px-5 [&:lang(ko)]:break-keep">
+    <p className="shrink-0 border-b border-border bg-muted/40 px-4 py-3 text-sm text-pretty wrap-anywhere [&:lang(ko)]:break-keep">
       <ParaglideMessage
         message={deal}
         inputs={{ get: "", send: "" }}

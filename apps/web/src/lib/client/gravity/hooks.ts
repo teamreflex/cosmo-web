@@ -20,6 +20,7 @@ import type {
   AggregatedTopVote,
   LiveStatus,
   Reveal,
+  RevealCursor,
   RevealedSegments,
   UseRevealsOptions,
   UseRevealsResult,
@@ -69,7 +70,7 @@ export function useReveals(params: UseRevealsOptions): UseRevealsResult {
   // only poll if: voting ended AND the poll isn't finalized
   const { data, fetchNextPage, refetch, isFetchingNextPage, hasNextPage } = useInfiniteQuery({
     queryKey: ["gravity", "reveals", pollId],
-    queryFn: ({ pageParam }: { pageParam: number | undefined }) =>
+    queryFn: ({ pageParam }: { pageParam: RevealCursor | undefined }) =>
       $fetchRevealedVotes({
         data: { pollId, cursor: pageParam },
       }),

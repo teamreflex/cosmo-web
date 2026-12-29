@@ -124,7 +124,7 @@ function RouteComponent() {
 
 function PendingComponent() {
   return (
-    <div className="container flex flex-col gap-6 pt-4">
+    <div className="container flex flex-col gap-6 page">
       <ProgressOverviewSkeleton />
     </div>
   );

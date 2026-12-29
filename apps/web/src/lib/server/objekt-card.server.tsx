@@ -61,6 +61,7 @@ export async function fetchObjektCard(slug: string): Promise<ObjektCard | undefi
       image: collection.backImage === "" ? null : getObjektBackImageUrl(collection),
       artist: collection.artist,
       member: collection.member,
+      members: collection.members,
       class: collection.class,
       season: collection.season,
     },

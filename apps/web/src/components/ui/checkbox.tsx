@@ -22,4 +22,19 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   );
 }
 
-export { Checkbox };
+/**
+ * A checkbox's looks alone, for a row or tile that is itself the button.
+ */
+function CheckboxMark({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-checked={checked || undefined}
+      className="flex size-4 shrink-0 items-center justify-center rounded-sm border border-border transition-colors data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground"
+    >
+      {checked && <IconCheck className="size-3.5" />}
+    </span>
+  );
+}
+
+export { Checkbox, CheckboxMark };

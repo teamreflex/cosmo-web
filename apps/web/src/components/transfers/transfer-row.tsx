@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { Addresses, formatSerial } from "@apollo/util";
 import {
   IconArrowDownLeft,
-  IconArrowsLeftRight,
+  IconArrowsExchange,
   IconArrowUpRight,
   IconBan,
   IconCheck,
@@ -29,6 +29,7 @@ import { format } from "date-fns";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { CardFan, FanCard } from "../objekt/card-fan";
+import { ObjektReprintTag } from "../objekt/common";
 import { SPECIAL_RIBBON_LINEAR } from "../objekt/variant-gradients";
 import UserAvatar from "../profile/user-avatar";
 import { Badge } from "../ui/badge";
@@ -52,13 +53,10 @@ export default function TransferRow({ row }: Props) {
   return (
     <li
       data-open={open}
-      className="border-t border-border/60 transition-colors hover:bg-secondary/50 data-[open=true]:bg-secondary/30 data-[open=true]:hover:bg-secondary/50"
+      className="border-t border-border transition-colors hover:bg-secondary/50 data-[open=true]:bg-secondary/30 data-[open=true]:hover:bg-secondary/50"
     >
       <div
-        className={cn(
-          transferGrid,
-          "relative items-center gap-y-2.5 px-3.5 py-3 text-sm sm:px-4 lg:py-2.5",
-        )}
+        className={cn(transferGrid, "relative items-center gap-y-2.5 px-4 py-3 text-sm lg:py-2.5")}
       >
         <div
           className={cn(
@@ -163,7 +161,7 @@ function sides(row: Row): RowSides {
 
 function Connector({ row }: { row: Row }) {
   if (row.kind === "trade") {
-    return <IconArrowsLeftRight className="size-5" />;
+    return <IconArrowsExchange className="size-5" />;
   }
   if (row.kind !== "spin") return null;
 
@@ -190,20 +188,29 @@ function collectionName(objekt: TransferObjekt) {
   return objekt.collection?.collectionId ?? m.transfer_unknown();
 }
 
-function serialLabel(objekt: TransferObjekt) {
-  return objekt.serial === null ? null : formatSerial(objekt.serial);
+/**
+ * A copy's serial, and a tag when it's a reprint.
+ */
+function Serial({ objekt }: { objekt: TransferObjekt }) {
+  if (objekt.serial === null) return null;
+
+  return (
+    <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+      {formatSerial(objekt.serial)}
+      {objekt.isReprint && <ObjektReprintTag className="w-5 shrink-0" />}
+    </span>
+  );
 }
 
 /**
  * One side of a row: a card, or the market's fan of up to three with a count
- * of the rest, beside its name and serial. A Special or Premier spin reward gets a
- * ring in its class's colors.
+ * of the rest, beside its name and serial. A fan is tagged as reprints only when all of its
+ * objekts are. A Special or Premier spin reward gets a ring in its class's colors.
  */
 function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?: boolean }) {
   const [first] = objekts;
   if (!first) return null;
   const multi = objekts.length > 1;
-  const serial = serialLabel(first);
 
   return (
     <>
@@ -220,7 +227,7 @@ function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?:
           {reward && first.collection?.class === "Special" && (
             <span
               aria-hidden
-              className="absolute -inset-1 rounded-[6px] p-0.5 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
+              className="absolute -inset-1 rounded-sm p-0.5 [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
               style={{ background: SPECIAL_RIBBON_LINEAR }}
             />
           )}
@@ -241,8 +248,13 @@ function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?:
         </span>
       )}
       <span className="ml-0.5 flex min-w-0 flex-col gap-0.5">
-        <span className="truncate font-medium max-sm:whitespace-normal">
-          {multi ? m.transfer_objekt_count({ count: objekts.length }) : collectionName(first)}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-medium max-sm:whitespace-normal">
+            {multi ? m.transfer_objekt_count({ count: objekts.length }) : collectionName(first)}
+          </span>
+          {multi && objekts.every((objekt) => objekt.isReprint) && (
+            <ObjektReprintTag className="w-5 shrink-0" />
+          )}
         </span>
         {multi ? (
           <span className="truncate text-xs text-muted-foreground max-sm:hidden">
@@ -251,7 +263,7 @@ function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?:
               .join(" · ")}
           </span>
         ) : (
-          serial && <span className="font-mono text-xs text-muted-foreground">{serial}</span>
+          <Serial objekt={first} />
         )}
       </span>
     </>
@@ -263,7 +275,7 @@ function Side({ objekts, reward = false }: { objekts: TransferObjekt[]; reward?:
  * card.
  */
 const cardSizes = { md: "w-9 max-sm:w-7.5", sm: "w-5.5", fill: "size-full" };
-const card = "aspect-photocard shrink-0 rounded-[3px]";
+const card = "aspect-photocard shrink-0 rounded-xs";
 
 function Thumbnail({
   objekt,
@@ -367,7 +379,7 @@ function Outcome({ row }: { row: Row }) {
     case "trade":
       return (
         <Badge variant="outline" className="gap-1.5 sm:pr-1">
-          <IconArrowsLeftRight />
+          <IconArrowsExchange />
           {m.transfer_kind_trade()}
           <span className="font-mono text-muted-foreground">
             {row.sent.length}:{row.received.length}
@@ -584,7 +596,7 @@ function DetailLabel({ objekt, direction }: DetailTransfer) {
  */
 function Details({ transfers }: { transfers: DetailTransfer[] }) {
   return (
-    <ol className="mx-2 mb-3 overflow-hidden rounded-md border border-border/60 bg-background">
+    <ol className="mx-2 mb-3 overflow-hidden panel-inset">
       {transfers.map(({ objekt, direction }) => {
         const sent = direction === "sent";
         const label = <DetailLabel objekt={objekt} direction={direction} />;
@@ -594,7 +606,7 @@ function Details({ transfers }: { transfers: DetailTransfer[] }) {
             key={objekt.transfer.id}
             className={cn(
               transferGrid,
-              "items-center border-b border-border/40 px-2 py-1.5 last:border-b-0 max-lg:grid-cols-[88px_minmax(0,1fr)]",
+              "items-center border-b border-border px-2 py-1.5 last:border-b-0 max-lg:grid-cols-[88px_minmax(0,1fr)]",
             )}
           >
             <Timestamp
@@ -618,14 +630,13 @@ function Details({ transfers }: { transfers: DetailTransfer[] }) {
  * name, since they have no outcome column.
  */
 function DetailCard({ objekt, label }: { objekt: TransferObjekt; label: ReactNode }) {
-  const serial = serialLabel(objekt);
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Thumbnail objekt={objekt} size="sm" />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex min-w-0 items-baseline gap-2.5">
           <span className="truncate text-xs font-medium">{collectionName(objekt)}</span>
-          {serial && <span className="font-mono text-xs text-muted-foreground">{serial}</span>}
+          <Serial objekt={objekt} />
         </span>
         <span className="lg:hidden">{label}</span>
       </span>

@@ -1,8 +1,9 @@
+import type { ComposerForm } from "@/hooks/use-offered-refusals";
 import { m } from "@/i18n/messages";
 import type { ListingFormWant } from "@/lib/universal/trade-listing-form";
 import { type SplitOption, stepPerTrade, totalWanted } from "@apollo/trades/composer";
 import type { ComponentProps } from "react";
-import { type ComposerForm, writeSplit } from "./composer-split";
+import { writeSplit } from "./composer-split";
 import ComposerStepper from "./composer-stepper";
 
 type Props = {

@@ -4,7 +4,6 @@ import { m } from "@/i18n/messages";
 import { formatError } from "@/lib/client/errors";
 import { uploadToPresignedUrl } from "@/lib/client/upload";
 import { $getCollectionMediaUploadUrl, $updateCollection } from "@/lib/functions/collections";
-import { adminCollectionQuery } from "@/lib/queries/collections";
 import {
   type UpdateCollectionInput,
   updateCollectionSchema,
@@ -12,8 +11,8 @@ import {
 import type { Collection } from "@apollo/database/indexer/types";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { IconLoader2 } from "@tabler/icons-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm, useFormState } from "react-hook-form";
 import { toast } from "sonner";
 import CollectionDisplay from "./collection-display";
@@ -23,6 +22,7 @@ import CollectionRefetchButton from "./collection-refetch-button";
 
 type Props = {
   collection: Collection;
+  onSaved: (saved: Collection[]) => void;
 };
 
 function toFormValues(c: Collection): UpdateCollectionInput {
@@ -44,24 +44,27 @@ function toFormValues(c: Collection): UpdateCollectionInput {
   };
 }
 
-export default function CollectionEditor({ collection }: Props) {
-  const queryClient = useQueryClient();
+export default function CollectionEditor({ collection, onSaved }: Props) {
   const [stagedFile, setStagedFile] = useState<File | null>(null);
 
   const form = useForm({
     resolver: standardSchemaResolver(updateCollectionSchema),
     defaultValues: toFormValues(collection),
   });
+  const { reset } = form;
+
+  // a bulk edit can change the open collection, so follow it but keep what is typed and not saved
+  useEffect(() => {
+    reset(toFormValues(collection), { keepDirtyValues: true, keepDirty: true });
+  }, [collection, reset]);
 
   const updateMutation = useMutation({
     mutationFn: $updateCollection,
-    onSuccess: async (updated) => {
+    onSuccess: (updated) => {
       toast.success(m.admin_collection_updated());
-      await queryClient.invalidateQueries({
-        queryKey: adminCollectionQuery(collection.slug).queryKey,
-      });
+      onSaved([updated]);
       setStagedFile(null);
-      form.reset(toFormValues(updated));
+      reset(toFormValues(updated));
     },
     onError: (error) => toast.error(formatError(error)),
   });
@@ -110,7 +113,7 @@ export default function CollectionEditor({ collection }: Props) {
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-mono text-sm font-semibold">{collection.collectionId}</h2>
             <div className="flex gap-2">
-              <CollectionRecacheButton id={collection.id} slug={collection.slug} />
+              <CollectionRecacheButton id={collection.id} onSaved={onSaved} />
               <CollectionRefetchButton id={collection.id} form={form} />
             </div>
           </div>
@@ -138,7 +141,7 @@ function SaveBar({ onReset }: { onReset: () => void }) {
   const { isSubmitting, isDirty, dirtyFields } = useFormState();
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-border bg-card p-2.5">
+    <div className="flex flex-wrap items-center gap-2.5 panel p-3">
       {isDirty ? (
         <>
           <span className="size-2 shrink-0 rounded-full bg-cosmo" />

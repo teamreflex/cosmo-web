@@ -7,7 +7,8 @@ export const marketActivityKey = ["admin", "market"] as const;
 
 /**
  * Staff refresh the feed by hand, so a page loaded once stays as it was
- * until then, rather than refetching on focus once stale.
+ * until then, rather than refetching on focus once stale. Not "static",
+ * which refetchQueries() skips.
  */
 export function marketActivityQuery(filters: MarketActivityFilters) {
   return infiniteQueryOptions({
@@ -15,14 +16,14 @@ export function marketActivityQuery(filters: MarketActivityFilters) {
     queryFn: ({ pageParam }) => $fetchMarketActivity({ data: { ...filters, cursor: pageParam } }),
     initialPageParam: firstPage,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
-    staleTime: "static",
+    staleTime: Infinity,
   });
 }
 
 export const marketSummaryQuery = queryOptions({
   queryKey: [...marketActivityKey, "summary"],
   queryFn: () => $fetchMarketSummary(),
-  staleTime: "static",
+  staleTime: Infinity,
 });
 
 /**

@@ -77,7 +77,7 @@ function ListShelfContent({
           data-active={list.slug === activeSlug}
           className="group flex w-33 flex-none flex-col gap-1.5 outline-none"
         >
-          <div className="relative h-20 rounded-lg border border-border bg-card transition-colors group-hover:border-foreground/20 group-focus-visible:border-cosmo group-data-[active=true]:border-cosmo">
+          <div className="relative h-20 panel transition-colors group-hover:border-foreground/20 group-focus-visible:border-cosmo group-data-[active=true]:border-cosmo">
             <ListPill list={list} />
             <CardFan list={list} />
           </div>
@@ -174,7 +174,7 @@ function CardFan({ list }: { list: ListShelfItem }) {
       height={56}
       decoding="async"
       className={cn(
-        "absolute aspect-photocard w-9 rounded-[3px] object-cover object-top shadow-lg shadow-black/50",
+        "absolute aspect-photocard w-9 rounded-xs object-cover object-top shadow-lg shadow-black/50",
         layout[i],
       )}
     />
@@ -196,7 +196,7 @@ function ActionTile({
       onClick={onClick}
       className="group flex w-33 flex-none flex-col gap-1.5 text-left outline-none"
     >
-      <div className="grid h-20 place-items-center rounded-lg border border-dashed border-border text-muted-foreground transition-colors group-hover:border-foreground/20 group-hover:text-foreground group-focus-visible:border-cosmo">
+      <div className="grid h-20 place-items-center panel-slot text-muted-foreground transition-colors group-hover:border-foreground/40 group-hover:text-foreground group-focus-visible:border-cosmo">
         {icon}
       </div>
       <span className="text-xs leading-snug font-semibold text-muted-foreground">{label}</span>

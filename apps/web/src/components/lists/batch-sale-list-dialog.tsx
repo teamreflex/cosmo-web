@@ -12,7 +12,7 @@ import { useAddToList } from "@/hooks/use-add-to-list";
 import { isTokenSelection, useObjektSelection } from "@/hooks/use-objekt-selection";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
-import { $addObjektsToSaleList } from "@/lib/functions/lists";
+import { $addObjektsToSaleList } from "@/lib/functions/list-entries";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
 import { addObjektsToSaleListSchema } from "@/lib/universal/schema/objekt-list";
 import type { ObjektList } from "@apollo/database/web/types";
@@ -132,7 +132,7 @@ function BatchSaleRow({ index, collection, token, currency, control }: RowProps)
   });
 
   return (
-    <div className="flex w-full items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:gap-4 sm:px-5">
+    <div className="flex w-full items-center gap-3 border-b border-border px-6 py-3 last:border-b-0 sm:gap-4">
       <img
         src={getObjektFrontImageUrl(collection, "xs")}
         alt={collection.collectionId}

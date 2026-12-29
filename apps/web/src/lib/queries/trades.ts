@@ -1,4 +1,4 @@
-import { $fetchCounterMatches, $fetchOfferSerials } from "@/lib/functions/lists";
+import { $fetchCounterMatches, $fetchOfferSerials } from "@/lib/functions/trade-matches";
 import {
   $fetchCounterContext,
   $fetchMyTrades,

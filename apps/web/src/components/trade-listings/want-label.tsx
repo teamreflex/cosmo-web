@@ -20,6 +20,7 @@ import {
   type WantsHeading,
 } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { totalWanted } from "@apollo/trades/composer";
 import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes } from "@apollo/trades/range";
@@ -29,6 +30,7 @@ import ExpandableObjekt from "../objekt/objekt-expandable";
 import { Badge } from "../ui/badge";
 import { RangeBadges } from "./range-want";
 import SideHeading from "./side-heading";
+import { VersionBadge, VersionTag } from "./want-version";
 
 type Props = {
   want: ListingFeedWant;
@@ -37,8 +39,9 @@ type Props = {
 /**
  * A want row's count and what it asks for, as the listing page heads an
  * exact row ("1× Atom01 KimLip 207A") or an "any of" row ("2× Any of 4
- * collections"). It flows as one line of text, so a long label wraps after
- * the count instead of leaving the count alone.
+ * collections"), with the version an exact row takes unless that's either.
+ * It flows as one line of text, so a long label wraps after the count
+ * instead of leaving the count alone.
  */
 export default function WantLabel({ want }: Props) {
   return (
@@ -46,7 +49,8 @@ export default function WantLabel({ want }: Props) {
       <WantCount count={want.count} />
       <span dir="auto" className="font-semibold">
         {wantLabel(want)}
-      </span>
+      </span>{" "}
+      {want.kind !== "choice" && <VersionBadge version={want.version} />}
     </span>
   );
 }
@@ -121,7 +125,7 @@ export function PaymentBox({
   ...label
 }: ComponentProps<typeof PaymentLabel> & { className?: string }) {
   return (
-    <div className={cn("rounded-lg border border-border bg-card px-4 py-3 text-sm", className)}>
+    <div className={cn("panel px-4 py-3 text-sm", className)}>
       <PaymentLabel {...label} />
     </div>
   );
@@ -192,7 +196,7 @@ export function WantList({
       {options.map((option, index) => (
         <Fragment key={index}>
           {index > 0 && <OrDivider />}
-          <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3">
+          <div className="flex min-w-0 flex-col gap-3 panel-inset p-3">
             <OptionHeading number={index + 1} option={option} closed={closed} />
             <WantRows
               wants={option.wants}
@@ -265,11 +269,11 @@ function WantRows({
   return (
     <>
       {ranges.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border/60 rounded-lg border border-border bg-card text-sm">
+        <ul className="flex flex-col divide-y panel text-sm">
           {ranges.map((want, index) => (
             <li key={index} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3">
               <div className={cn("min-w-0 flex-1", wantMet(want) && "opacity-40")}>
-                <RangeBadges count={want.count} ranges={want.ranges} />
+                <RangeBadges count={want.count} ranges={want.ranges} version={want.version} />
               </div>
               <WantProgress want={want} closed={closed} />
             </li>
@@ -284,6 +288,7 @@ function WantRows({
                 collection={want.collection}
                 attributes={want.objekt}
                 count={want.count}
+                version={want.version}
                 dimmed={wantMet(want)}
               />
               <WantProgress want={want} closed={closed} />
@@ -304,6 +309,7 @@ function WantRows({
                 <CollectionCard
                   collection={option.collection}
                   attributes={option}
+                  version={option.version}
                   dimmed={option.given === "received" || wantMet(want)}
                 />
                 <Standing open={option.given === null}>
@@ -373,19 +379,23 @@ function CardGrid({ children }: { children: ReactNode }) {
 }
 
 /**
- * A collection a row asks for as an objekt card, with an exact row's count
- * on the card when it asks for more than one and under the name. An "any
- * of" row's collections carry no count of their own.
+ * A collection a row asks for as an objekt card, which looks like a reprint
+ * when the row takes only those, or wears the struck out tag when it takes
+ * only originals, and says so in words under the name. An exact row's count
+ * is on the card when it asks for more than one and beside those words; an
+ * "any of" row says its count once, over its cards.
  */
 function CollectionCard({
   collection,
   attributes,
   count,
+  version,
   dimmed,
 }: {
   collection: Objekt.Collection | null;
   attributes: ObjektAttributes;
   count?: number;
+  version: ObjektVersion | null;
   /** the poster has it already */
   dimmed: boolean;
 }) {
@@ -397,9 +407,14 @@ function CollectionCard({
             <div className="aspect-photocard rounded-photocard bg-muted" />
           </div>
         ) : (
-          <ExpandableObjekt collection={collection}>
+          <ExpandableObjekt collection={collection} isReprint={version === "reprint"}>
             <ObjektSidebar collection={collection} />
-            {count !== undefined && <ObjektCount count={count} />}
+            {version !== null && (
+              <VersionTag version={version} className="absolute top-[3cqi] left-[3cqi] w-[12cqi]" />
+            )}
+            {count !== undefined && (
+              <ObjektCount count={count} className="absolute bottom-[3cqi] left-[3cqi]" />
+            )}
           </ExpandableObjekt>
         )}
       </div>
@@ -407,8 +422,13 @@ function CollectionCard({
         <span dir="auto" className="font-semibold break-words">
           {objektName(collection, attributes)}
         </span>
-        {count !== undefined && (
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">×{count}</span>
+        {(count !== undefined || version !== null) && (
+          <span className="flex flex-wrap items-center gap-2">
+            {count !== undefined && (
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">×{count}</span>
+            )}
+            <VersionBadge version={version} />
+          </span>
         )}
       </span>
     </>

@@ -3,7 +3,6 @@ import { db } from "@/lib/server/db";
 import { fetchAggregatedGravityData } from "@/lib/server/gravity.server";
 import { chainAt } from "@apollo/util";
 import { createFileRoute } from "@tanstack/react-router";
-import { isPast } from "date-fns";
 import * as z from "zod";
 
 const pollIdSchema = z.string().regex(/^\d+$/).transform(Number);
@@ -55,25 +54,28 @@ export const Route = createFileRoute("/api/gravity/$pollId/aggregated")({
         });
 
         /**
-         * using the poll end doesn't work for caching because it's when reveals start,
-         * so we use the gravity end date instead, which is usually +1h from the poll end.
-         * polygon data can never change again, so it caches for longer.
+         * a poll's data can only change until its last vote is revealed, which no
+         * scheduled date tells us. polygon data can never change again, so it caches
+         * for longer.
          *
-         * live polls get a short CDN cache so concurrent viewers (each polling
+         * until then a short CDN cache lets concurrent viewers (each polling
          * every 30s) collapse into one vote aggregation per interval. browser
          * cache is disabled so a client's own 30s poll never hits its disk.
          */
-        const headers = isPast(poll.gravity.endDate)
-          ? cacheHeaders({
-              cdn:
-                chainAt(poll.gravity.endDate) === "polygon" ? 60 * 60 * 24 * 30 : 60 * 60 * 24 * 7,
-              tags: ["gravity", `gravity:${pollId}`],
-            })
-          : cacheHeaders({
-              cdn: 15,
-              browser: 0,
-              tags: ["gravity", `gravity:${pollId}`],
-            });
+        const headers =
+          result.finalized !== null
+            ? cacheHeaders({
+                cdn:
+                  chainAt(poll.gravity.endDate) === "polygon"
+                    ? 60 * 60 * 24 * 30
+                    : 60 * 60 * 24 * 7,
+                tags: ["gravity", `gravity:${pollId}`],
+              })
+            : cacheHeaders({
+                cdn: 15,
+                browser: 0,
+                tags: ["gravity", `gravity:${pollId}`],
+              });
 
         return Response.json(result, {
           headers,

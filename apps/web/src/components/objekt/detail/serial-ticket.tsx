@@ -17,7 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { ObjektRibbon } from "../common";
+import { ObjektReprintTag, ObjektRibbon } from "../common";
 import StatusPill from "./status-pill";
 
 type Props = {
@@ -49,7 +49,10 @@ export default function SerialTicket({ collection, token, authenticated }: Props
 
   function openDetail() {
     queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
-    open(collection.slug, { type: "serial", serial: token.serial });
+    open(collection.slug, {
+      target: { type: "serial", serial: token.serial },
+      isReprint: token.isReprint,
+    });
   }
 
   // on the owner's profile any serial toggles into the batch selection
@@ -74,7 +77,7 @@ export default function SerialTicket({ collection, token, authenticated }: Props
         }
       }}
       className={cn(
-        "group flex w-full cursor-pointer items-center gap-3 border-b border-border px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4 sm:px-5",
+        "group flex w-full cursor-pointer items-center gap-3 border-b border-border px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4",
         isSelected && "outline outline-2 -outline-offset-2 outline-foreground",
       )}
     >
@@ -101,6 +104,7 @@ export default function SerialTicket({ collection, token, authenticated }: Props
 
       {/* status pills */}
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
+        {token.isReprint && <ObjektReprintTag className="w-7 shrink-0" />}
         {isTradable && <StatusPill tone="accent">{m.common_tradable()}</StatusPill>}
         {isPinned && <StatusPill tone="accent">{m.objekt_overlay_pinned()}</StatusPill>}
         {isLocked && <StatusPill tone="muted">{m.common_locked()}</StatusPill>}

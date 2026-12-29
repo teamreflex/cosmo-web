@@ -65,10 +65,8 @@ export default function ResponsiveSheet({
               : "sm:max-w-[min(1240px,calc(100%-4rem))]",
           )}
         >
-          <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-3">
-            <DialogTitle className="font-cosmo text-sm font-black tracking-widest uppercase">
-              {title}
-            </DialogTitle>
+          <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3">
+            <DialogTitle className="title text-sm">{title}</DialogTitle>
             {badge}
             <span className="ml-auto flex items-center gap-2">
               {aside}
@@ -82,7 +80,7 @@ export default function ResponsiveSheet({
           </header>
           {children}
           {footer !== undefined && (
-            <footer className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-3.5">
+            <footer className="flex shrink-0 justify-end gap-2 border-t border-border px-4 py-3">
               {footer}
             </footer>
           )}
@@ -95,11 +93,11 @@ export default function ResponsiveSheet({
     <Drawer open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <DrawerContent
         initialFocus={initialFocus}
-        className={cn("max-h-[92dvh] gap-0 rounded-t-md p-0", (!narrow || tall) && "h-[92dvh]")}
+        className={cn("max-h-[92dvh] gap-0 p-0", (!narrow || tall) && "h-[92dvh]")}
       >
         <header className="flex shrink-0 flex-col gap-2 border-b border-border px-4 pt-1.5 pb-3">
           <div className="flex items-center gap-2">
-            <DrawerTitle className="min-w-0 flex-1 font-cosmo text-sm font-black tracking-widest wrap-anywhere uppercase">
+            <DrawerTitle className="min-w-0 flex-1 title text-sm leading-tight wrap-anywhere">
               {title}
             </DrawerTitle>
             <DrawerClose

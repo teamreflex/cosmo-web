@@ -8,6 +8,7 @@ import { type SubstituteCandidate, substituteSource } from "../../universal/trad
 import { fetchKnownAddresses } from "../cosmo-accounts.server";
 import { db, type DbOrTx } from "../db";
 import { indexer } from "../db/indexer";
+import { isReprint } from "../objekts/reprints.server";
 import { watermarkExtra } from "./trade-view.server";
 import { refuseTrade } from "./trade.server";
 
@@ -132,6 +133,7 @@ export async function readSubstituteCandidates(
         at: transfers.timestamp,
         from: transfers.from,
         serial: objekts.serial,
+        isReprint: isReprint(objekts.id),
       })
       .from(transfers)
       .innerJoin(collections, eq(collections.id, transfers.collectionId))
@@ -148,6 +150,7 @@ export async function readSubstituteCandidates(
   return fresh.map((row) => ({
     tokenId: row.tokenId,
     serial: row.serial,
+    isReprint: row.isReprint,
     hash: row.hash,
     at: row.at,
     from: substituteSource(row.from, target.senderAddress, known),

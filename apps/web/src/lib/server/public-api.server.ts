@@ -3,10 +3,13 @@ import { $fetchTokenBalances } from "@/lib/functions/como";
 import { remember } from "@/lib/server/cache.server";
 import { db } from "@/lib/server/db";
 import { indexer } from "@/lib/server/db/indexer";
+import { withTransferable } from "@/lib/server/objekts/filters.server";
 import { fetchCollectionEvent, fetchPriceStats } from "@/lib/server/objekts/metadata.server";
+import { readOwnedReprintIds } from "@/lib/server/objekts/reprints.server";
 import { countObtainable, NON_PROGRESS_CLASSES } from "@/lib/server/progress.server";
 import { Objekt } from "@/lib/universal/objekt-conversion";
 import type { ObjektCollectionData, PriceStats } from "@/lib/universal/objekts";
+import { hasReprint } from "@apollo/cosmo/reprints";
 import { validArtists } from "@apollo/cosmo/types/common";
 import {
   collectionOwners,
@@ -31,6 +34,7 @@ import {
   desc,
   eq,
   gte,
+  inArray,
   max,
   min,
   ne,
@@ -119,6 +123,8 @@ export type ApiCollection = Objekt.Collection & {
   accentColor: string;
   comoAmount: number;
   unobtainable: boolean;
+  // whether the collection has a Reprint Series version
+  hasReprint: boolean;
   images: ApiCollectionImages;
   copies: ApiCopies;
   lastTransferAt: string | null;
@@ -154,6 +160,8 @@ export type ApiUserObjekt = {
   tokenId: string;
   serial: number;
   transferable: boolean;
+  // COSMO's name for a Reprint Series copy; null for any other, or a mint nobody has judged yet
+  variant: "REPRINT" | null;
 };
 
 // Comparison of two users' collections (user2 is tradeable-only).
@@ -311,6 +319,7 @@ export async function getCollection(slug: string): Promise<ApiCollection | undef
     accentColor: row.accentColor,
     comoAmount: row.comoAmount,
     unobtainable: row.unobtainable,
+    hasReprint: hasReprint(collection),
     images: {
       front: {
         original: objektFrontImageUrl(env.VITE_CDN_URL, collection, "original"),
@@ -402,11 +411,14 @@ export async function fetchUserObjekts(
   address: string,
   query: UserObjektsQuery,
 ): Promise<ApiUserObjekt[]> {
-  /**
-   * The collections the address holds, each numbered by its place in the returned order.
-   * Read through collection_owner, so only the held collections are read and sorted by name.
-   */
-  const held = indexer
+  const isHeld = and(
+    eq(collectionOwners.owner, address),
+    eq(collections.artist, query.artist),
+    ...(query.member !== null ? [eq(collections.member, query.member)] : []),
+  );
+
+  // the collections the address holds, in the order the list has them
+  const held = await indexer
     .select({
       id: collections.id,
       member: collections.member,
@@ -416,61 +428,63 @@ export async function fetchUserObjekts(
       slug: collections.slug,
       frontImage: collections.frontImage,
       frontImageVersion: collections.frontImageVersion,
-      position:
-        sql<number>`row_number() over (order by ${collections.member}, ${collections.season}, ${collections.collectionNo})`
-          .mapWith(Number)
-          .as("position"),
     })
     .from(collectionOwners)
     .innerJoin(collections, eq(collectionOwners.collectionId, collections.id))
-    .where(
-      and(
-        eq(collectionOwners.owner, address),
-        eq(collections.artist, query.artist),
-        ...(query.member !== null ? [eq(collections.member, query.member)] : []),
-      ),
-    )
-    .as("held");
-
-  const rows = await indexer
-    .select({
-      position: held.position,
-      member: held.member,
-      season: held.season,
-      collectionNo: held.collectionNo,
-      class: held.class,
-      slug: held.slug,
-      frontImage: held.frontImage,
-      frontImageVersion: held.frontImageVersion,
-      tokenId: objekts.id,
-      serial: objekts.serial,
-      transferable: objekts.transferable,
-    })
-    .from(objekts)
-    .innerJoin(held, eq(held.id, objekts.collectionId))
-    .where(
-      and(
-        eq(objekts.owner, address),
-        ...(query.transferableOnly ? [eq(objekts.transferable, true)] : []),
-      ),
-    )
+    .where(isHeld)
+    .orderBy(collections.member, collections.season, collections.collectionNo)
     .comment({ fn: "api.fetchUserObjekts" });
 
   /**
-   * Sorted here on two integers. Ordering the statement by the collection columns instead has
-   * Postgres compare three text columns for every objekt, which is most of its time on a large
-   * account.
+   * Read without their collections' columns, which would be sent again for every copy: on a large
+   * account that takes longer than finding the rows.
    */
-  return rows
-    .sort((a, b) => a.position - b.position || a.serial - b.serial)
-    .map(({ position: _, frontImageVersion, ...objekt }) => ({
-      ...objekt,
-      frontImage: objektFrontImageUrl(
-        env.VITE_CDN_URL,
-        { ...objekt, frontImageVersion },
-        "thumbnail",
-      ),
-    }));
+  const copies = Map.groupBy(
+    await indexer
+      .select({
+        collectionId: objekts.collectionId,
+        tokenId: objekts.id,
+        serial: objekts.serial,
+        transferable: objekts.transferable,
+      })
+      .from(objekts)
+      .where(
+        and(
+          eq(objekts.owner, address),
+          ...withTransferable(query.transferableOnly),
+          inArray(
+            objekts.collectionId,
+            indexer
+              .select({ id: collectionOwners.collectionId })
+              .from(collectionOwners)
+              .innerJoin(collections, eq(collectionOwners.collectionId, collections.id))
+              .where(isHeld),
+          ),
+        ),
+      )
+      .comment({ fn: "api.fetchUserObjekts" }),
+    (copy) => copy.collectionId,
+  );
+
+  const reprints = await readOwnedReprintIds(address);
+
+  return held.flatMap(({ id, frontImageVersion, ...collection }) => {
+    const frontImage = objektFrontImageUrl(
+      env.VITE_CDN_URL,
+      { ...collection, frontImageVersion },
+      "thumbnail",
+    );
+    return (copies.get(id) ?? [])
+      .sort((a, b) => a.serial - b.serial)
+      .map(({ tokenId, serial, transferable }) => ({
+        ...collection,
+        frontImage,
+        tokenId,
+        serial,
+        transferable,
+        variant: reprints.has(tokenId) ? "REPRINT" : null,
+      }));
+  });
 }
 
 type ProgressQuery = {

@@ -1,6 +1,6 @@
 import { MAX_POOL } from "@apollo/trades/caps";
 import { type GridToken, type NumberPool, sparesFor } from "./grid";
-import { type ListingFormValues, stepUnitSize } from "./trade-listing-form";
+import type { ListingFormValues } from "./trade-listing-form";
 
 // a listing's terms as the composer's values, and the spare copies they offer
 export type GridListingTerms = {
@@ -36,7 +36,7 @@ export function gridListingTerms(
   return {
     values: {
       offered: spares.map((token) => ({ tokenId: Number(token.tokenId) })),
-      unitSize: stepUnitSize(1, spares.length),
+      unitSize: 1,
       maxUnits: undefined,
       // it closes when its spares run out, since either copy of a number fills the same gap
       trades: undefined,
@@ -45,7 +45,7 @@ export function gridListingTerms(
           ? []
           : others.length === 0
             ? [{ kind: "exact", slug: only, count: 1 }]
-            : [{ kind: "choice", slugs: wanted, count: 1 }],
+            : [{ kind: "choice", options: wanted.map((slug) => ({ slug })), count: 1 }],
       ],
       note: "",
     },

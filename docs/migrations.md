@@ -64,7 +64,7 @@ A change to `list_event_outbox` ships the processor first, whose start runs the 
 
 The indexer database has per-table autovacuum settings, because constant owner rewrites otherwise leave the visibility map stale.
 
-- `apps/indexer/db/migrations/1797695913022-Data.js` sets them for every table but `collection_stats`, which the migration that creates it, `1791327933173-Data.js`, gives its own.
+- `apps/indexer/db/migrations/1797695913022-Data.js` sets them for `objekt`, `transfer`, `collection`, `list_event_outbox`, `collection_owner` and `progress_leaderboard`; `1791327933173-Data.js` gives `collection_stats` its own.
 - `collection_owner` vacuums every 10,000 changed rows, because a profile's reads through `idx_collection_owner_copies` are index-only only while its visibility map is current ([Listing an owner's objekts](database.md#listing-an-owners-objekts)).
 - A vacuum of `objekt`, `collection_owner` or `progress_leaderboard` reads every index of the table in full, because its dead rows sit on more than 2% of the table's pages, the share below which Postgres skips index cleanup.
 - Their cost delay and limit cap such a pass at about 5,000 page reads a second, because unthrottled it takes the disk's whole throughput from queries.

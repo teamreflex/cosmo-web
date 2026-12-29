@@ -202,7 +202,7 @@ function NotFoundComponent() {
 function ErrorComponent() {
   return (
     <main className="flex h-dvh w-full flex-col items-center justify-center gap-1.5">
-      <h2 className="text-lg font-semibold">{m.error_something_wrong()}</h2>
+      <h2 className="text-base font-semibold">{m.error_something_wrong()}</h2>
       <p className="text-center text-sm">
         {m.error_something_wrong_description({ appName: env.VITE_APP_NAME })}
       </p>

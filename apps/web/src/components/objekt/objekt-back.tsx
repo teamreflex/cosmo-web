@@ -1,4 +1,5 @@
 import type { Objekt } from "@/lib/universal/objekt-conversion";
+import { objektSignatures } from "@/lib/universal/objekt-signature";
 import { hasTrebleClef } from "@/lib/universal/seasons";
 import { cn } from "@/lib/utils";
 import { toUiArtist } from "@apollo/cosmo/types/common";
@@ -75,7 +76,20 @@ export default function ObjektBack({ collection }: Props) {
         )}
       </Value>
 
-      {/* the signature's space, then the white square the QR code is printed in */}
+      {/* the signature, then the white square the QR code is printed in, which covers its end */}
+      {objektSignatures(collection).map(({ file, top, left, width, height }) => (
+        <div
+          key={file}
+          style={{
+            "--signature": `url(/objekt-back/signatures/${file})`,
+            top: `${top}cqi`,
+            left: `${left}cqi`,
+            width: `${width}cqi`,
+            height: `${height}cqi`,
+          }}
+          className="absolute bg-current mask-(--signature) mask-contain mask-no-repeat"
+        />
+      ))}
       <Rule className="top-[94.044cqi]" />
       <div className="absolute top-[94.044cqi] left-[47.23cqi] h-[29.077cqi] w-[0.222cqi] bg-current" />
       <div className="absolute top-[94.266cqi] left-[47.452cqi] h-[28.633cqi] w-[28.91cqi] bg-white" />

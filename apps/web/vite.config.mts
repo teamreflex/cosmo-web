@@ -97,7 +97,10 @@ export default defineConfig({
     paraglideVitePlugin({
       project: "./project.inlang",
       outdir: "./src/i18n",
+      // the default virtual modules compress worse: the main client chunk is about 7 kB larger gzipped
       outputStructure: "message-modules",
+      // same output as `turbo i18n`, so a build keeps the declarations typecheck reads
+      emitTsDeclarations: true,
       cookieName: "PARAGLIDE_LOCALE",
       strategy: ["cookie", "preferredLanguage", "baseLocale"],
     }),

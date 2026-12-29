@@ -1,8 +1,8 @@
 diff --git a/lib/ds-rpc/rpc.js b/lib/ds-rpc/rpc.js
-index 0a7b54838adbce81110ae6b5490666eaedd6b172..33d3602e17de55daf3ee81900583141084a33778 100644
+index 5a777f46fe02c2c3a84a44a4591ca339d5fa45f7..239bb4ea083f9ad5148b0606a4d9bdb378ce4c1c 100644
 --- a/lib/ds-rpc/rpc.js
 +++ b/lib/ds-rpc/rpc.js
-@@ -14,6 +14,40 @@ const schema_1 = require("../mapping/schema");
+@@ -15,6 +15,40 @@ const log_filter_1 = require("./log-filter");
  const rpc_data_1 = require("./rpc-data");
  const util_1 = require("./util");
  const NO_LOGS_BLOOM = '0x' + Buffer.alloc(256).toString('hex');
@@ -43,7 +43,7 @@ index 0a7b54838adbce81110ae6b5490666eaedd6b172..33d3602e17de55daf3ee819005831410
  function getResultValidator(validator) {
      return function (result) {
          let err = validator.validate(result);
-@@ -167,7 +201,7 @@ class Rpc {
+@@ -226,7 +260,7 @@ class Rpc {
              return;
          let subtasks = [];
          if (req.logs) {
@@ -52,7 +52,7 @@ index 0a7b54838adbce81110ae6b5490666eaedd6b172..33d3602e17de55daf3ee819005831410
          }
          if (req.receipts) {
              subtasks.push(this.addReceipts(blocks));
-@@ -177,16 +211,17 @@ class Rpc {
+@@ -236,16 +270,17 @@ class Rpc {
          }
          await Promise.all(subtasks);
      }
@@ -73,26 +73,3 @@ index 0a7b54838adbce81110ae6b5490666eaedd6b172..33d3602e17de55daf3ee819005831410
                  continue;
              if (block.block.settledHeight != null) {
                  // Avalanche C-Chain since Helicon (ACP-194): header logsBloom commits
-@@ -237,10 +272,11 @@ class Rpc {
-             }
-         }
-     }
--    getLogs(from, to) {
-+    getLogs(from, to, filter) {
-         return this.call('eth_getLogs', [{
-                 fromBlock: (0, util_1.toQty)(from),
--                toBlock: (0, util_1.toQty)(to)
-+                toBlock: (0, util_1.toQty)(to),
-+                ...filter
-             }], {
-             validateResult: getResultValidator((0, util_internal_validation_1.array)(rpc_data_1.Log)),
-             validateError: info => {
-@@ -255,7 +291,7 @@ class Rpc {
-                     range = { from, to: Math.floor(from + (to - from) / 2) };
-                 }
-                 if (range.from == from && from <= range.to && to > range.to) {
--                    let result = await Promise.all([this.getLogs(range.from, range.to), this.getLogs(range.to + 1, to)]);
-+                    let result = await Promise.all([this.getLogs(range.from, range.to, filter), this.getLogs(range.to + 1, to, filter)]);
-                     return result[0].concat(result[1]);
-                 }
-                 else {

@@ -4,7 +4,7 @@ import { Error } from "@/components/error-boundary";
 import { useArtists } from "@/hooks/use-artists";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
-import { fetchObjektsWithComoQuery } from "@/lib/queries/como";
+import { fetchComoDropsQuery } from "@/lib/queries/como";
 import { profileIdentifier } from "@/lib/universal/cosmo-accounts";
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/@{$username}/como")({
     });
 
     const data = await context.queryClient.query({
-      ...fetchObjektsWithComoQuery(target.cosmo.address),
+      ...fetchComoDropsQuery(target.cosmo.address),
       staleTime: "static",
     });
 
@@ -43,9 +43,9 @@ function RouteComponent() {
 
   return (
     <main className="flex flex-col">
-      <div className="container flex flex-col pt-4">
+      <div className="container flex flex-col page">
         <ClientOnly>
-          <ComoCalendar artists={artistList} transfers={data} />
+          <ComoCalendar artists={artistList} drops={data} />
         </ClientOnly>
       </div>
 
@@ -59,10 +59,10 @@ function PendingComponent() {
 
   return (
     <main className="flex flex-col">
-      <div className="container pt-4">
-        <div className="flex h-fit flex-col overflow-hidden rounded-lg border border-secondary bg-secondary text-clip">
+      <div className="container page">
+        <div className="flex h-fit flex-col overflow-hidden panel bg-secondary text-clip">
           {/* days of the week */}
-          <div className="grid grid-cols-7 gap-px border-b border-secondary">
+          <div className="grid grid-cols-7 gap-px border-b border-border">
             <div className="flex items-center justify-center bg-background/80 py-2 font-bold">
               {m.como_calendar_mon()}
             </div>

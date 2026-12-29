@@ -1,6 +1,8 @@
 import { m } from "@/i18n/messages";
 import type { ComposerShown } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
+import type { ListingFormWant } from "@/lib/universal/trade-listing-form";
+import { hasReprint } from "@apollo/cosmo/reprints";
 import { MAX_CHOICE_OPTIONS } from "@apollo/trades/caps";
 import { IconPlus, IconX } from "@tabler/icons-react";
 import { type ReactNode, useState } from "react";
@@ -8,17 +10,21 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import ComposerExactSearch from "./composer-exact-search";
 import { RemovableTile, TileCaption } from "./composer-offered";
+import { VersionMenu } from "./want-version";
+
+// the row's collections, each with the version it takes
+type Options = Extract<ListingFormWant, { kind: "choice" }>["options"];
 
 type Props = {
   /** the row's place among the wants, from 1, naming its remove button */
   position: number;
   count: number;
-  slugs: readonly string[];
+  options: Options;
   /** the row takes each collection once, on a listing that closes when it has them */
   once: boolean;
   collections: ReadonlyMap<string, ComposerShown>;
   stepper: ReactNode;
-  onChange: (slugs: string[]) => void;
+  onChange: (options: Options) => void;
   onCollection: (collection: Objekt.Collection) => void;
   onRemove: () => void;
 };
@@ -29,12 +35,13 @@ type Props = {
  * that opens the collection search. A new row starts with the search open.
  * The search stays open as collections are picked, picking one the row
  * names takes it out again, and it closes once the row names
- * MAX_CHOICE_OPTIONS.
+ * MAX_CHOICE_OPTIONS. A collection with a Reprint Series version says which
+ * of the two it takes.
  */
 export default function ComposerChoiceRow({
   position,
   count,
-  slugs,
+  options,
   once,
   collections,
   stepper,
@@ -42,22 +49,25 @@ export default function ComposerChoiceRow({
   onCollection,
   onRemove,
 }: Props) {
+  const slugs = options.map((option) => option.slug);
   const [searching, setSearching] = useState(slugs.length === 0);
   const full = slugs.length >= MAX_CHOICE_OPTIONS;
 
+  const remove = (slug: string) => onChange(options.filter((option) => option.slug !== slug));
+
   function toggle(collection: Objekt.Collection) {
     if (slugs.includes(collection.slug)) {
-      onChange(slugs.filter((slug) => slug !== collection.slug));
+      remove(collection.slug);
       return;
     }
     if (full) return;
     onCollection(collection);
-    onChange([...slugs, collection.slug]);
+    onChange([...options, { slug: collection.slug }]);
     if (slugs.length + 1 >= MAX_CHOICE_OPTIONS) setSearching(false);
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-background p-3 md:p-3.5">
+    <div className="flex flex-col gap-3 panel-inset p-3">
       {/* below sm the stepper drops under the badge and its words */}
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <Badge variant="outline">{m.listing_detail_kind_choice()}</Badge>
@@ -81,16 +91,30 @@ export default function ComposerChoiceRow({
       </div>
 
       <ul className="flex flex-wrap items-start gap-3">
-        {slugs.map((slug) => {
+        {options.map(({ slug, version }) => {
           const shown = collections.get(slug);
+          const collection = shown?.collection ?? null;
           return (
             <li key={slug} className="flex w-16 flex-col gap-1.5 md:w-20">
               <RemovableTile
                 shown={shown ?? { name: slug, serial: null, collection: null }}
                 blocked={null}
-                onRemove={() => onChange(slugs.filter((picked) => picked !== slug))}
+                onRemove={() => remove(slug)}
               />
               {shown !== undefined && <TileCaption shown={shown} />}
+              {shown !== undefined && collection !== null && hasReprint(collection) && (
+                <VersionMenu
+                  objekt={shown.name}
+                  version={version ?? null}
+                  onChange={(next) =>
+                    onChange(
+                      options.map((option) =>
+                        option.slug === slug ? { slug, version: next } : option,
+                      ),
+                    )
+                  }
+                />
+              )}
             </li>
           );
         })}
@@ -101,7 +125,7 @@ export default function ComposerChoiceRow({
               aria-expanded={searching}
               aria-label={m.listing_composer_choice_add_label()}
               onClick={() => setSearching((open) => !open)}
-              className="flex aspect-photocard w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input p-1.5 text-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo"
+              className="flex aspect-photocard w-full flex-col items-center justify-center gap-1 panel-slot p-1.5 text-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo"
             >
               <IconPlus className="size-4" />
               {m.listing_composer_choice_add()}

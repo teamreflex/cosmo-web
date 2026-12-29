@@ -1,3 +1,4 @@
+import type { ComposerForm } from "@/hooks/use-offered-refusals";
 import { m } from "@/i18n/messages";
 import type { ComposerDisplay } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
@@ -29,7 +30,7 @@ import ComposerExactSearch from "./composer-exact-search";
 import { ComposerPaymentRow } from "./composer-payment";
 import PerTradeStepper from "./composer-per-trade";
 import ComposerRangeRow from "./composer-range-row";
-import { type ComposerForm, writeSplit } from "./composer-split";
+import { writeSplit } from "./composer-split";
 import ComposerStepper from "./composer-stepper";
 import { OrDivider } from "./want-label";
 
@@ -99,7 +100,7 @@ export default function ComposerOptions(props: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-3 px-4 py-4 md:px-5">
+    <section className="flex flex-col gap-3 px-4 py-4">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xxs font-medium tracking-widest text-amber-700 uppercase dark:text-amber-500">
           {m.listing_composer_looking_for()}
@@ -178,11 +179,11 @@ function OptionRows({
     name: `options.${option}`,
   });
   const wants = useWatch({ control, name: `options.${option}` });
-  const [unitSize, maxUnits, allTrades] = useWatch({
+  const [offered, unitSize, maxUnits, allTrades] = useWatch({
     control,
-    name: ["unitSize", "maxUnits", "trades"],
+    name: ["offered", "unitSize", "maxUnits", "trades"],
   });
-  const terms = { unitSize, maxUnits, trades: allTrades };
+  const terms = { offered: offered.length, unitSize, maxUnits, trades: allTrades };
   const closing = closingTrades(terms)?.[option];
   const trades = closing ?? 1;
   // the rows at what the poster needs in all, or at what each trade asks for
@@ -255,7 +256,7 @@ function OptionRows({
   }
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/40 p-3">
+    <div className="flex flex-col gap-2.5 panel-inset p-3">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 text-xxs font-medium tracking-widest text-muted-foreground uppercase">
           {onRemoveOption === undefined
@@ -351,8 +352,10 @@ function OptionRows({
                 position={index + 1}
                 count={count}
                 slug={want.slug}
+                version={want.version}
                 shown={display.collections.get(want.slug)}
                 stepper={stepper}
+                onVersion={(version) => setWant(index, { ...want, version })}
                 onRemove={() => remove(index)}
               />
             );
@@ -363,6 +366,7 @@ function OptionRows({
                 position={index + 1}
                 count={count}
                 ranges={want.ranges}
+                version={want.version}
                 error={
                   form.getFieldState(`options.${option}.${index}.ranges`, formState).error?.message
                 }
@@ -374,6 +378,7 @@ function OptionRows({
                 stepper={stepper}
                 offersNote={index === firstRange}
                 onChange={(ranges) => setWant(index, { ...want, ranges })}
+                onVersion={(version) => setWant(index, { ...want, version })}
                 onRemove={() => remove(index)}
               />
             );
@@ -383,11 +388,11 @@ function OptionRows({
                 key={field.id}
                 position={index + 1}
                 count={count}
-                slugs={want.slugs}
+                options={want.options}
                 once={closing !== undefined}
                 collections={display.collections}
                 stepper={stepper}
-                onChange={(slugs) => setWant(index, { ...want, slugs })}
+                onChange={(options) => setWant(index, { ...want, options })}
                 onCollection={onCollection}
                 onRemove={() => remove(index)}
               />
@@ -417,7 +422,7 @@ function OptionRows({
           variant="ghost"
           size="sm"
           disabled={!roomForRow}
-          onClick={() => addRow({ kind: "choice", slugs: [], count: 1 })}
+          onClick={() => addRow({ kind: "choice", options: [], count: 1 })}
           className="border border-dashed border-input max-md:h-10 max-md:flex-1"
         >
           <IconPlus />
@@ -483,7 +488,7 @@ function OptionRatio({
       <span className="text-xxs font-medium tracking-widest text-cosmo uppercase dark:text-cosmo-text">
         {m.listing_composer_each_trade()}
       </span>
-      <span className="flex items-center gap-2 font-mono font-bold tabular-nums">
+      <span className="flex items-center gap-2 font-bold tabular-nums">
         <span className="text-teal-700 dark:text-teal-500">{unitSize}</span>
         <span aria-hidden className="font-normal text-muted-foreground">
           :

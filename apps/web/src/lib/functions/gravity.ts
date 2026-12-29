@@ -1,4 +1,4 @@
-import type { Reveal } from "@/lib/client/gravity/types";
+import type { Reveal, RevealCursor } from "@/lib/client/gravity/types";
 import { findPoll } from "@/lib/client/gravity/util";
 import { remember } from "@/lib/server/cache.server";
 import { fetchKnownAddresses } from "@/lib/server/cosmo-accounts.server";
@@ -16,7 +16,7 @@ import { addr } from "@apollo/util";
 import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { isBefore } from "date-fns";
-import { and, asc, desc, eq, getColumns, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, getColumns, gte, inArray, lt, sql } from "drizzle-orm";
 import * as z from "zod";
 import { $fetchArtists } from "./artists";
 
@@ -245,17 +245,18 @@ export const $fetchCachedPoll = createServerFn({ method: "GET" })
 /**
  * Fetch revealed votes (candidateId != null) from the indexer.
  * Cursor-based for incremental fetching during reveal polling. The cursor is
- * a block height on the poll's chain, and the poll filter keeps every row on
- * that chain.
+ * a position on the poll's chain, and the poll filter keeps every row on that
+ * chain.
  */
 export const $fetchRevealedVotes = createServerFn({ method: "GET" })
   .validator(
     z.object({
       pollId: z.number(),
-      cursor: z.number().optional(),
+      cursor: z.object({ blockNumber: z.int(), logIndex: z.int() }).optional(),
     }),
   )
   .handler(async ({ data }) => {
+    const { cursor } = data;
     const poll = await fetchIndexedPoll(data.pollId);
     const votes = await indexer.query.votes.findMany({
       columns: {
@@ -263,22 +264,27 @@ export const $fetchRevealedVotes = createServerFn({ method: "GET" })
         candidateId: true,
         createdAt: true,
         blockNumber: true,
+        logIndex: true,
         amount: true,
       },
       where: {
         ...poll,
         candidateId: { isNotNull: true },
-        ...(data.cursor !== undefined && {
-          blockNumber: { gt: data.cursor },
+        ...(cursor !== undefined && {
+          RAW: (t) =>
+            sql`(${t.blockNumber}, ${t.logIndex}) > (${cursor.blockNumber}, ${cursor.logIndex})`,
         }),
       },
       orderBy: {
         blockNumber: "asc",
+        logIndex: "asc",
       },
     });
 
-    // if there's new reveals, return the highest block number, otherwise return the current cursor
-    const nextCursor = votes.at(-1)?.blockNumber ?? data.cursor;
+    // if there's new reveals, return the last one's position, otherwise return the current cursor
+    const last = votes.at(-1);
+    const nextCursor: RevealCursor | undefined =
+      last === undefined ? cursor : { blockNumber: last.blockNumber, logIndex: last.logIndex };
 
     return {
       votes: votes.flatMap((vote) =>

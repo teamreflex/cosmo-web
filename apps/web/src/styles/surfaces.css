@@ -1,0 +1,69 @@
+/*
+ * The boxes a page is built from, named for what they hold. Corners get rounder as boxes get
+ * bigger: controls are `rounded-sm`, boxes inside a panel `rounded-md`, panels and dialogs
+ * `rounded-lg`. docs/design.md says which to pick and how much padding each takes.
+ *
+ * Tailwind sorts these before the single-property utilities, so a class beside one overrides it.
+ */
+
+/* a box on the page */
+@utility panel {
+  @apply rounded-lg border border-border bg-card;
+}
+
+/* a panel that runs to both edges of the screen on phones, past the page's gutter */
+@utility panel-bleed {
+  @apply rounded-lg border border-border bg-card;
+
+  @variant max-md {
+    @apply -mx-4 rounded-none border-x-0;
+  }
+}
+
+/* a box inside a panel, a dialog or a sheet, sunk to the page's own colour */
+@utility panel-inset {
+  @apply rounded-md border border-border bg-background;
+}
+
+/* an empty place that something goes in; the only dashed box */
+@utility panel-slot {
+  @apply rounded-lg border border-dashed border-foreground/20;
+}
+
+/*
+ * a season's name in its own colour, from --season: a dark shade on a pale chip, or a pale shade
+ * on a dark one. The mixes keep every season readable, so check their contrast when adding one.
+ * Browsers without color-mix() get each mix's first colour, so the season never comes first.
+ */
+@utility season-tag {
+  --season-chip: color-mix(in oklab, white 78%, var(--season));
+  --season-text: color-mix(in oklab, black 45%, var(--season));
+  background-color: var(--season-chip);
+  color: var(--season-text);
+
+  @variant dark {
+    --season-chip: color-mix(in oklab, transparent 80%, var(--season));
+    --season-text: color-mix(in oklab, white 30%, var(--season));
+  }
+}
+
+/* a tile that is one answer to a question, around its own radio or checkbox */
+@utility panel-choice {
+  @apply cursor-pointer rounded-md border border-border transition-colors;
+
+  @variant hover {
+    @apply border-foreground/20;
+  }
+
+  &:has(:checked, [data-checked]) {
+    @apply border-cosmo/60 bg-cosmo/10;
+  }
+
+  &:has(:focus-visible) {
+    @apply outline-2 outline-offset-2 outline-cosmo;
+
+    @variant dark {
+      @apply outline-cosmo-text;
+    }
+  }
+}

@@ -11,7 +11,7 @@ import {
   objekts,
 } from "@apollo/database/indexer/schema";
 import { Addresses, isEqual } from "@apollo/util";
-import { and, asc, eq, inArray, max, sql, type SQLWrapper } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, max, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import type * as z from "zod";
 import { searchConditions } from "./filter-data.server";
 import {
@@ -26,19 +26,96 @@ import {
   withSelectedArtists,
   withTransferable,
 } from "./filters.server";
+import { fetchReprintIds, withVersion } from "./reprints.server";
 
 type OwnedGroupsInput = z.infer<typeof userCollectionBackendSchema>;
+
+/**
+ * How many of an owner's newest objekts to read for each collection up to the end of the page.
+ * At 20, nearly every large account fills its first page from them.
+ */
+const NEWEST_PER_GROUP = 20;
+
+/**
+ * The ids of the owner's collections that `within` covers.
+ * Joining is safe here, unlike on an owner's objekts: collection_owner holds one row per
+ * collection, and probing it for one stays inside the owner's part of the index.
+ */
+function heldCollections(owner: string, within: (SQL | undefined)[]) {
+  const held = indexer
+    .select({ collectionId: collectionOwners.collectionId })
+    .from(collectionOwners)
+    .where(and(eq(collectionOwners.owner, owner), ...within))
+    .$dynamic();
+  return within.length > 0
+    ? held.innerJoin(collections, eq(collections.id, collectionOwners.collectionId))
+    : held;
+}
+
+/**
+ * Whether the filters are likely to leave out most of what an account holds.
+ * An artist, class or online type usually covers a large share of it.
+ */
+function isNarrow(data: OwnedGroupsInput) {
+  return Boolean(data.member?.length || data.season?.length || data.search);
+}
+
+/**
+ * Fetches a page of the newest sort from the owner's newest objekts alone, so a large account
+ * isn't read whole.
+ * It reads every objekt received since a point in time, ties included, so the collections it
+ * finds are the first of the full order, in that order.
+ * Undefined when they stop short of the end of the page.
+ */
+async function fetchNewestPage(owner: string, within: (SQL | undefined)[], offset: number) {
+  const held = indexer.$with("held").as(heldCollections(owner, within));
+  // null for an account with fewer objekts than that, which is then read whole
+  const since = indexer
+    .select({ receivedAt: objekts.receivedAt })
+    .from(objekts)
+    .where(eq(objekts.owner, owner))
+    .orderBy(desc(objekts.receivedAt))
+    .limit(1)
+    .offset((offset + GROUPS_PER_PAGE) * NEWEST_PER_GROUP);
+
+  const page = await indexer
+    .with(held)
+    .select({
+      collectionId: objekts.collectionId,
+      totalCount: sql<number>`(select count(*)::int from ${held})`.mapWith(Number),
+    })
+    .from(objekts)
+    .where(
+      and(
+        eq(objekts.owner, owner),
+        sql`${objekts.receivedAt} >= coalesce((${since}), '-infinity')`,
+        within.length > 0
+          ? sql`(${objekts.collectionId} in (select ${held.collectionId} from ${held})) is true`
+          : undefined,
+      ),
+    )
+    .groupBy(objekts.collectionId)
+    .orderBy(desc(max(objekts.receivedAt)), asc(objekts.collectionId))
+    .limit(GROUPS_PER_PAGE)
+    .offset(offset)
+    .comment({ fn: "fetchNewestGroups" });
+
+  const isWhole = page.length === GROUPS_PER_PAGE || offset + page.length === page[0]?.totalCount;
+  return isWhole ? page : undefined;
+}
 
 /**
  * Fetches one page of collection ids in sort order, with the number of collections in all.
  * The owner's collections are gathered first, one row each, so the joins a sort needs run per
  * collection and never per objekt.
+ * `copyFilters` holds the conditions on the objekts themselves.
  */
 async function fetchCollectionPage(
   data: OwnedGroupsInput,
   address: string,
   sort: ValidSort,
   offset: number,
+  copyFilters: SQL[],
 ) {
   const within = [
     ...withArtist(data.artist),
@@ -50,6 +127,11 @@ async function fetchCollectionPage(
     ...(await searchConditions(data.search)),
   ];
 
+  if (sort === "newest" && copyFilters.length === 0 && !isNarrow(data)) {
+    const newest = await fetchNewestPage(address, within, offset);
+    if (newest) return newest;
+  }
+
   // what a sort by an objekt column orders a collection by
   const objektKey =
     sort === "newest" || sort === "oldest"
@@ -59,11 +141,13 @@ async function fetchCollectionPage(
         : undefined;
 
   /**
-   * collection_owner holds each collection's copies, but not which are transferable, when
-   * they arrived or their serials, so those read the objekts.
+   * collection_owner holds each collection's copies, but not which are transferable or
+   * reprints, when they arrived or their serials, so those read the objekts.
+   * A narrow filter lists the held collections it covers first, as an array to probe the owner
+   * index with, so only their copies are read and not the whole account.
    */
   const owned = (
-    data.transferable || objektKey
+    copyFilters.length > 0 || objektKey
       ? indexer
           .select({
             collectionId: sql<string>`${objekts.collectionId}`.as("collection_id"),
@@ -74,8 +158,10 @@ async function fetchCollectionPage(
           .where(
             and(
               eq(objekts.owner, address),
-              ...withCollectionsMatching(within),
-              ...withTransferable(data.transferable),
+              ...(isNarrow(data)
+                ? [sql`${objekts.collectionId} = any(array(${heldCollections(address, within)}))`]
+                : withCollectionsMatching(within)),
+              ...copyFilters,
             ),
           )
           .groupBy(objekts.collectionId)
@@ -160,7 +246,12 @@ export async function fetchOwnedGroupsPage(data: OwnedGroupsInput) {
   const sort = data.sort ?? "newest";
   const address = data.address.toLowerCase();
 
-  const idsResult = await fetchCollectionPage(data, address, sort, offset);
+  const copyFilters = [
+    ...withTransferable(data.transferable),
+    ...(await withVersion(address, data.version)),
+  ];
+
+  const idsResult = await fetchCollectionPage(data, address, sort, offset, copyFilters);
   const totalCount = idsResult[0]?.totalCount ?? 0;
 
   if (idsResult.length === 0) {
@@ -203,11 +294,7 @@ export async function fetchOwnedGroupsPage(data: OwnedGroupsInput) {
     })
     .from(objekts)
     .where(
-      and(
-        eq(objekts.owner, address),
-        inArray(objekts.collectionId, collectionIds),
-        ...withTransferable(data.transferable),
-      ),
+      and(eq(objekts.owner, address), inArray(objekts.collectionId, collectionIds), ...copyFilters),
     )
     .comment({ fn: "fetchBlockchainGroupObjekts" });
 
@@ -234,8 +321,20 @@ export async function fetchOwnedGroupsPage(data: OwnedGroupsInput) {
     });
   }
 
+  const reprints = await fetchReprintIds(
+    resultCollections.flatMap(({ collection, objekts }) =>
+      objekts.map((objekt) => ({ collection, objekt })),
+    ),
+  );
+
   return {
     collectionCount: totalCount,
-    collections: resultCollections,
+    collections: resultCollections.map(({ collection, objekts }) => ({
+      collection,
+      objekts: objekts.map((objekt) => ({
+        ...objekt,
+        isReprint: reprints.has(objekt.tokenId),
+      })),
+    })),
   };
 }

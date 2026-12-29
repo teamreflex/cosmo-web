@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes, RangeFilter } from "@apollo/trades/range";
 import type { Objekt } from "./objekt-conversion";
@@ -31,7 +32,9 @@ export type SlipCard =
  * side offers and carries its serial when it stands for one token. A range
  * reads as its artist, member, season, number, class and on/offline chips,
  * a column of several values summed up as a count (`values`) in compact
- * lines. `more` counts the collections or members a compact line left
+ * lines, and the version its row takes, unless that's either. A collection
+ * chip's `version` says that too, or on an offered objekt `reprint` when
+ * every copy it stands for is one. `more` counts the collections or members a compact line left
  * out, and `lines` the lines a compact side left out after its last.
  */
 export type SlipChip =
@@ -41,6 +44,7 @@ export type SlipChip =
       attributes: ObjektAttributes;
       collection: Objekt.Collection | null;
       serial: number | null;
+      version: ObjektVersion | null;
       copies: number;
     }
   | { kind: "artist"; key: string; artist: string }
@@ -48,6 +52,7 @@ export type SlipChip =
   | { kind: "seasons"; key: string; seasons: readonly string[] }
   | { kind: "value"; key: string; column: ValueColumn; value: string }
   | { kind: "values"; key: string; column: SummedColumn; count: number }
+  | { kind: "version"; key: string; version: ObjektVersion }
   | { kind: "payment"; key: string; payment: ListingPayment; perUnit: boolean }
   | { kind: "more"; key: string; count: number }
   | { kind: "lines"; key: string; count: number };
@@ -81,6 +86,7 @@ type CollectionShown = {
   attributes: ObjektAttributes;
   collection: Objekt.Collection | null;
   serial: number | null;
+  version: ObjektVersion | null;
 };
 
 /**
@@ -88,7 +94,7 @@ type CollectionShown = {
  * chip, keep a serial only for a lone token, and name two collections
  * before a `more` chip; full lines give every token its own chip.
  */
-export function collectionChips(
+function collectionChips(
   key: string,
   shown: readonly CollectionShown[],
   mode: SlipMode,
@@ -106,7 +112,13 @@ export function collectionChips(
     const seen = bySlug.get(each.attributes.slug);
     bySlug.set(
       each.attributes.slug,
-      seen === undefined ? { ...each, copies: 1 } : { ...seen, copies: seen.copies + 1 },
+      seen === undefined
+        ? { ...each, copies: 1 }
+        : {
+            ...seen,
+            version: seen.version === each.version ? seen.version : null,
+            copies: seen.copies + 1,
+          },
     );
   }
   const distinct = [...bySlug.values()].map((each, index): SlipChip => ({
@@ -192,6 +204,7 @@ function wantLines(key: string, want: ListingFeedWant, count: number, mode: Slip
               attributes: want.objekt,
               collection: want.collection,
               serial: null,
+              version: want.version,
             },
           ],
           mode,
@@ -203,10 +216,11 @@ function wantLines(key: string, want: ListingFeedWant, count: number, mode: Slip
         collectionsLine(
           key,
           count,
-          want.options.map(({ collection, given: _given, ...attributes }) => ({
+          want.options.map(({ collection, version, given: _given, ...attributes }) => ({
             attributes,
             collection,
             serial: null,
+            version,
           })),
           mode,
           true,
@@ -217,7 +231,18 @@ function wantLines(key: string, want: ListingFeedWant, count: number, mode: Slip
         key: `${key}:${index}`,
         gutter: index === 0 ? null : { kind: "or" },
         count: index === 0 ? count : null,
-        chips: rangeChips(`${key}:${index}`, range, mode),
+        chips: [
+          ...rangeChips(`${key}:${index}`, range, mode),
+          ...(want.version === null
+            ? []
+            : [
+                {
+                  kind: "version" as const,
+                  key: `${key}:${index}:version`,
+                  version: want.version,
+                },
+              ]),
+        ],
         anyOf: false,
       }));
   }
@@ -345,7 +370,22 @@ export function offeringLines(
  * Tokens as one line of collection chips, or none without any.
  */
 export function itemLines(items: readonly ListingFeedItem[], mode: SlipMode): SlipLine[] {
-  return items.length === 0 ? [] : [collectionsLine("items", null, items, mode, false)];
+  return items.length === 0
+    ? []
+    : [
+        collectionsLine(
+          "items",
+          null,
+          items.map(({ attributes, collection, serial, isReprint }) => ({
+            attributes,
+            collection,
+            serial,
+            version: isReprint ? "reprint" : null,
+          })),
+          mode,
+          false,
+        ),
+      ];
 }
 
 /**

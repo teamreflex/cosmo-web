@@ -93,13 +93,13 @@ export function StateCard({
   return (
     <section
       className={cn(
-        "flex flex-col overflow-clip rounded-lg border bg-card text-sm",
+        "flex flex-col overflow-clip panel text-sm",
         tone === "trade" && "border-cosmo/50",
         tone === "offer" && "border-sky-500/40",
         tone === "paused" && "border-amber-500/40",
       )}
     >
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-border/60 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-b border-border px-4 py-3">
         <span
           className={cn(
             "[&_svg]:size-4.5",
@@ -116,8 +116,8 @@ export function StateCard({
           <span className="ms-auto text-xs text-muted-foreground tabular-nums">{time}</span>
         )}
       </div>
-      <div className="flex flex-col gap-3 px-4 py-3.5">{children}</div>
-      <div className="flex flex-wrap gap-2 border-t border-border/60 bg-muted/30 px-4 py-3">
+      <div className="flex flex-col gap-3 px-4 py-3">{children}</div>
+      <div className="flex flex-wrap gap-2 border-t border-border bg-muted/30 px-4 py-3">
         {actions}
       </div>
     </section>

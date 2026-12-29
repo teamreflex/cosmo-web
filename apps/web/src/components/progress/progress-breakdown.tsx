@@ -43,7 +43,7 @@ export default function ProgressBreakdown(props: Props) {
     >
       {/* phones put the switch on its own row under the heading and type */}
       <div className="flex h-21 flex-wrap items-center gap-x-5 gap-y-1 sm:h-11">
-        <h2 className="mr-auto font-cosmo text-lg uppercase">{m.progress_breakdown()}</h2>
+        <h2 className="mr-auto text-base font-semibold">{m.progress_breakdown()}</h2>
         <div className="flex h-11 items-center gap-2 max-sm:order-last max-sm:w-full">
           <Switch id={hideCompleteId} checked={hideComplete} onCheckedChange={setHideComplete} />
           <Label htmlFor={hideCompleteId} className="cursor-pointer text-sm font-semibold">
@@ -57,7 +57,7 @@ export default function ProgressBreakdown(props: Props) {
         />
       </div>
 
-      <div className="divide-y overflow-hidden rounded-xl border bg-card">
+      <div className="divide-y overflow-hidden panel">
         <div className="hidden grid-cols-(--breakdown-cols) gap-2 px-4 py-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase lg:grid">
           <span>{m.progress_season()}</span>
           {props.classes.map((c) => (
@@ -96,7 +96,7 @@ function SeasonRow({ row, classes, selected, onSelect }: SeasonRowProps) {
       <div className="flex flex-col gap-1 p-2 sm:grid sm:grid-cols-3 sm:gap-2 sm:p-4 lg:grid-cols-(--breakdown-cols) lg:items-center lg:py-2.5">
         {/* below lg the season and its total are a header, the table splits them into the first and last columns */}
         <div className="flex items-baseline justify-between px-2 pt-2 pb-1 sm:col-span-full sm:p-0 lg:contents">
-          <h3 className="font-cosmo uppercase">{row.season}</h3>
+          <h3 className="title">{row.season}</h3>
           <p className="flex items-baseline gap-2 text-sm lg:order-last lg:flex-col lg:items-end lg:gap-0.5">
             <span className="font-bold">{percentage}%</span>
             <span className="text-xs text-muted-foreground tabular-nums">
@@ -128,10 +128,10 @@ function SeasonRow({ row, classes, selected, onSelect }: SeasonRowProps) {
       </div>
 
       {open && (
-        <div className="mx-2 mb-2 flex flex-col gap-4 rounded-lg border border-cosmo/35 bg-background/50 p-3 sm:mx-4 sm:mb-4 sm:p-5">
+        <div className="mx-2 mb-2 flex flex-col gap-4 panel-inset p-3 sm:mx-4 sm:mb-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
-              <h4 className="font-cosmo uppercase">
+              <h4 className="title">
                 {row.season} · {m.progress_class({ class: open.class })}
               </h4>
               <p className="text-sm text-muted-foreground">{cellSummary(open)}</p>
@@ -170,7 +170,7 @@ function ClassCell({ progress, isSelected, onSelect }: ClassCellProps) {
       aria-label={`${m.progress_class({ class: progress.class })}, ${cellSummary(progress)}`}
       onClick={onSelect}
       className={cn(
-        "flex min-h-12 items-center gap-3 rounded-lg border px-3 text-left transition-colors hover:border-cosmo/60 sm:flex-col sm:items-start sm:gap-1.5 sm:py-3 lg:h-16 lg:justify-center lg:py-0",
+        "flex min-h-12 items-center gap-3 rounded-md border px-3 text-left transition-colors hover:border-cosmo/60 sm:flex-col sm:items-start sm:gap-1.5 sm:py-3 lg:h-16 lg:justify-center lg:py-0",
         isSelected
           ? "border-cosmo bg-cosmo/15"
           : isComplete
@@ -198,7 +198,7 @@ function ClassCell({ progress, isSelected, onSelect }: ClassCellProps) {
 
       {isComplete ? (
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          <IconCheck className="size-4 text-green-500" aria-hidden />
+          <IconCheck className="size-4 text-success" aria-hidden />
           <span className="max-sm:sr-only">{m.progress_complete()}</span>
         </span>
       ) : (

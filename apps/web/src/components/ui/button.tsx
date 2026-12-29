@@ -21,7 +21,7 @@ const buttonVariants = cva(
         cosmo: "bg-cosmo text-white hover:bg-cosmo-hover",
         icon: "bg-transparent text-foreground disabled:opacity-100",
         discord: "bg-discord text-white hover:bg-discord/90",
-        twitter: "bg-twitter text-white hover:bg-twitter/90",
+        x: "bg-black text-white hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90",
       },
       size: {
         default:

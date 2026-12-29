@@ -7,7 +7,7 @@ import { MAX_POOL } from "@apollo/trades/caps";
 import { formatSerial } from "@apollo/util";
 import { IconPlus, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { ObjektCardFace } from "../objekt/common";
+import { ObjektCardFace, ObjektReprintTag } from "../objekt/common";
 import { Button } from "../ui/button";
 import { FieldError } from "../ui/field";
 import { OfferPill } from "./selectable-card";
@@ -52,7 +52,7 @@ export default function ComposerOffered({
   });
 
   return (
-    <section className="flex flex-col gap-3 px-4 py-4 md:px-5">
+    <section className="flex flex-col gap-3 px-4 py-4">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xxs font-medium tracking-widest text-teal-700 uppercase dark:text-teal-500">
           {m.listing_composer_offering({ count: tokenIds.length })}
@@ -80,7 +80,7 @@ export default function ComposerOffered({
             <button
               type="button"
               onClick={onAdd}
-              className="flex aspect-photocard w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input p-2 text-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo"
+              className="flex aspect-photocard w-full flex-col items-center justify-center gap-1.5 panel-slot p-2 text-center text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo"
             >
               <IconPlus className="size-4" />
               {m.listing_composer_add_objekts()}
@@ -159,6 +159,7 @@ export function RemovableTile({
             className={cn(blocked !== null && "opacity-60")}
           />
         )}
+        {shown?.isReprint && <ObjektReprintTag className="absolute top-8 left-1.5" />}
         {blocked !== null && <OfferPill tone="refused">{blocked}</OfferPill>}
       </div>
       <Button

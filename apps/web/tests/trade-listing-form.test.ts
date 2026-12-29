@@ -8,17 +8,18 @@ import {
   applyChipUpdate,
   composerBlock,
   emptyListingForm,
-  followMaxUnits,
+  followUnits,
   followUnitSize,
+  formUnitSize,
   formValuesToInput,
   leavesTradeOut,
   type ListingFormValues,
+  type ListingFormWant,
   listingToFormValues,
   mostTrades,
   paymentPricing,
   type RangeFormFilter,
   rangeToChipFilters,
-  stepUnitSize,
 } from "../src/lib/universal/trade-listing-form";
 import type { ListingSize, ListingTrade, TradeListing } from "../src/lib/universal/trade-listings";
 
@@ -53,6 +54,7 @@ const listing = {
     {
       tokenId: 4021,
       serial: 217,
+      isReprint: false,
       attributes: attributes("atom02-heejin-201z", "HeeJin"),
       collection: null,
       availability: { kind: "free" },
@@ -60,6 +62,7 @@ const listing = {
     {
       tokenId: 3990,
       serial: 41,
+      isReprint: false,
       attributes: attributes("atom02-heejin-202z", "HeeJin"),
       collection: null,
       availability: { kind: "traded", at: new Date(0) },
@@ -73,6 +76,7 @@ const listing = {
           id: 1,
           goal: null,
           count: 5,
+          version: null,
           ranges: [
             {
               artist: ["triples"],
@@ -89,6 +93,7 @@ const listing = {
           id: 2,
           goal: null,
           count: 1,
+          version: "reprint",
           objekt: attributes("atom02-kimlip-201z", "KimLip"),
           collection: null,
         },
@@ -100,11 +105,13 @@ const listing = {
           options: [
             {
               ...attributes("atom02-haseul-201z", "HaSeul"),
+              version: "reprint",
               given: null,
               collection: null,
             },
             {
               ...attributes("atom02-jinsoul-201z", "JinSoul"),
+              version: null,
               given: null,
               collection: null,
             },
@@ -128,6 +135,7 @@ describe("composer prefill (CMP-04)", () => {
           {
             kind: "range",
             count: 5,
+            version: null,
             ranges: [
               {
                 artist: ["triples"],
@@ -139,10 +147,13 @@ describe("composer prefill (CMP-04)", () => {
               },
             ],
           },
-          { kind: "exact", slug: "atom02-kimlip-201z", count: 1 },
+          { kind: "exact", slug: "atom02-kimlip-201z", count: 1, version: "reprint" },
           {
             kind: "choice",
-            slugs: ["atom02-haseul-201z", "atom02-jinsoul-201z"],
+            options: [
+              { slug: "atom02-haseul-201z", version: "reprint" },
+              { slug: "atom02-jinsoul-201z", version: null },
+            ],
             count: 2,
           },
         ],
@@ -169,6 +180,7 @@ describe("composer prefill (CMP-04)", () => {
             {
               kind: "range",
               count: 5,
+              version: null,
               ranges: [
                 {
                   artist: ["triples"],
@@ -180,10 +192,13 @@ describe("composer prefill (CMP-04)", () => {
                 },
               ],
             },
-            { kind: "exact", slug: "atom02-kimlip-201z", count: 1 },
+            { kind: "exact", slug: "atom02-kimlip-201z", count: 1, version: "reprint" },
             {
               kind: "choice",
-              slugs: ["atom02-haseul-201z", "atom02-jinsoul-201z"],
+              options: [
+                { slug: "atom02-haseul-201z", version: "reprint" },
+                { slug: "atom02-jinsoul-201z", version: null },
+              ],
               count: 2,
             },
           ],
@@ -193,8 +208,8 @@ describe("composer prefill (CMP-04)", () => {
     });
   });
 
-  test("editing a bundle carries no unit size", () => {
-    const bundle = {
+  test("editing a listing that trades everything starts at its number, not as a bundle", () => {
+    const everything = {
       ...listing,
       units: { kind: "pool", unitSize: 2 } satisfies ListingSize,
       items: listing.items.map((item) => ({
@@ -202,7 +217,7 @@ describe("composer prefill (CMP-04)", () => {
         availability: { kind: "free" as const },
       })),
     };
-    expect(listingToFormValues(bundle).unitSize).toBeUndefined();
+    expect(listingToFormValues(everything).unitSize).toBe(2);
   });
 
   test("a pool that fell below the ratio prefills the ratio unchanged and holds Save back", () => {
@@ -215,6 +230,7 @@ describe("composer prefill (CMP-04)", () => {
         {
           tokenId: 4022,
           serial: 9,
+          isReprint: false,
           attributes: attributes("atom02-heejin-203z", "HeeJin"),
           collection: null,
           availability: { kind: "traded" as const, at: new Date(0) },
@@ -244,21 +260,12 @@ describe("the ratio's unit size", () => {
     expect(followUnitSize(2, 0)).toBe(1);
   });
 
-  test("stepping up to the whole pool makes a bundle again", () => {
-    expect(stepUnitSize(2, 3)).toBe(2);
-    expect(stepUnitSize(3, 3)).toBeUndefined();
-    // an edit can prefill a ratio over the pool, which steps up past it
-    expect(stepUnitSize(4, 2)).toBeUndefined();
+  test("with nothing offered, a trade takes nothing", () => {
+    expect(formUnitSize(emptyListingForm)).toBe(0);
   });
 
-  test("adding and removing an objekt leaves a new form as it started", () => {
-    const added = followUnitSize(emptyListingForm.unitSize, 1);
-    // strictly, as the form compares its values with its defaults to tell it's dirty
-    const restored: ListingFormValues = {
-      ...emptyListingForm,
-      unitSize: followUnitSize(added, 0),
-    };
-    expect(restored).toStrictEqual(emptyListingForm);
+  test("a new listing keeps giving one objekt however many it offers", () => {
+    expect(followUnitSize(emptyListingForm.unitSize, 20)).toBe(1);
   });
 });
 
@@ -267,7 +274,7 @@ describe('"any of" rows', () => {
     block({ offered: offered(1), options: [wants] });
   const choice = (slugs: string[]) => ({
     kind: "choice" as const,
-    slugs,
+    options: slugs.map((slug) => ({ slug })),
     count: 1,
   });
   const slugs = (count: number) =>
@@ -439,6 +446,7 @@ describe("a listing that closes once it has everything", () => {
     kind: "exact" as const,
     id: 1,
     count: 1,
+    version: null,
     objekt: attributes("atom02-heejin-201z", "HeeJin"),
     collection: null,
   };
@@ -449,11 +457,13 @@ describe("a listing that closes once it has everything", () => {
     options: [
       {
         ...attributes("atom02-haseul-201z", "HaSeul"),
+        version: null,
         given: "received" as const,
         collection: null,
       },
       {
         ...attributes("atom02-jinsoul-201z", "JinSoul"),
+        version: null,
         given: null,
         collection: null,
       },
@@ -473,27 +483,34 @@ describe("a listing that closes once it has everything", () => {
       ]),
     );
     expect(values.options).toEqual([
-      [{ kind: "exact", slug: "atom02-heejin-201z", count: 1 }],
+      [{ kind: "exact", slug: "atom02-heejin-201z", count: 1, version: null }],
       // the one collection left is an exact row
-      [{ kind: "exact", slug: "atom02-jinsoul-201z", count: 1 }],
+      [{ kind: "exact", slug: "atom02-jinsoul-201z", count: 1, version: null }],
     ]);
     expect(values.trades).toEqual([2, 1]);
   });
 
-  test("rows left asking for the same collection become one", () => {
-    const jinsoul = { ...heejin, objekt: attributes("atom02-jinsoul-201z", "JinSoul") };
-    const values = listingToFormValues(
-      closing([
-        {
-          wants: [
-            { ...jinsoul, goal: goal(2, 1) },
-            { ...anyOf, goal: goal(2, 1) },
-          ],
-          payment: null,
-        },
-      ]),
-    );
-    expect(values.options).toEqual([[{ kind: "exact", slug: "atom02-jinsoul-201z", count: 2 }]]);
+  test("rows left asking for the same version of a collection become one", () => {
+    const slug = "atom02-jinsoul-201z";
+    const rows = (version: "original" | null) =>
+      listingToFormValues(
+        closing([
+          {
+            wants: [
+              { ...heejin, version, objekt: attributes(slug, "JinSoul"), goal: goal(2, 1) },
+              { ...anyOf, goal: goal(2, 1) },
+            ],
+            payment: null,
+          },
+        ]),
+      ).options;
+    expect(rows(null)).toEqual([[{ kind: "exact", slug, count: 2, version: null }]]);
+    expect(rows("original")).toEqual([
+      [
+        { kind: "exact", slug, count: 1, version: "original" },
+        { kind: "exact", slug, count: 1, version: null },
+      ],
+    ]);
   });
 
   test("one that has all of an option starts from an empty one", () => {
@@ -547,7 +564,7 @@ describe("a listing that closes once it has everything", () => {
     expect(listingToFormValues({ ...rest, units: { ...units, unitSize: 2 } }).trades).toEqual([1]);
   });
 
-  test("how many trades fill each option is sent with a ratio, not with a bundle", () => {
+  test("how many trades fill each option counts with a ratio, not with a bundle", () => {
     const values: ListingFormValues = {
       ...emptyListingForm,
       offered: offered(3),
@@ -555,10 +572,13 @@ describe("a listing that closes once it has everything", () => {
       trades: [2],
       options: [[{ kind: "exact", slug: "a", count: 1 }]],
     };
+    // as the server reads what the composer sends
     const submit = (sent: ListingFormValues) =>
-      formValuesToInput(listingInputSchema.parse(sent), { kind: "create" }, rosters).data.trades;
-    expect(submit(values)).toEqual([2]);
-    expect(submit({ ...values, unitSize: undefined })).toBeUndefined();
+      listingInputSchema.parse(
+        formValuesToInput(listingInputSchema.parse(sent), { kind: "create" }, rosters).data,
+      ).options[0]?.trades;
+    expect(submit(values)).toBe(2);
+    expect(submit({ ...values, unitSize: undefined })).toBeNull();
   });
 
   test("an edit leaves out a live trade that no longer brings a whole trade", () => {
@@ -569,7 +589,7 @@ describe("a listing that closes once it has everything", () => {
       tokenIds: [1],
       units: null,
       option: 0,
-      given: [{ tokenId: 9, ...heejin.objekt }],
+      given: [{ tokenId: 9, version: null, ...heejin.objekt }],
       payment: null,
       status: "accepted",
       deadlineAt: new Date(0),
@@ -579,11 +599,24 @@ describe("a listing that closes once it has everything", () => {
     const values = { ...emptyListingForm, offered: offered(3), unitSize: 1, options: [[one]] };
     const added = { ...values, options: [[one, { ...one, slug: "b" }]] };
 
-    expect(leavesTradeOut(values, [trade])).toBe(false);
-    expect(leavesTradeOut(added, [trade])).toBe(true);
+    const edited = (goalOf: ReturnType<typeof goal> | null, trades = [trade]) => ({
+      listing: {
+        ...closing([{ wants: [{ ...heejin, goal: goalOf }], payment: null }]),
+        ...fillers,
+      },
+      trades,
+    });
+    const edit = edited(goal(1, 0));
+
+    expect(leavesTradeOut(values, edit)).toBe(false);
+    expect(leavesTradeOut(added, edit)).toBe(true);
     // a trade of a payment alone never counted, and nor does any while the listing never closes
-    expect(leavesTradeOut(added, [{ ...trade, given: [] }])).toBe(false);
-    expect(leavesTradeOut({ ...added, trades: undefined }, [trade])).toBe(false);
+    expect(leavesTradeOut(added, { ...edit, trades: [{ ...trade, given: [] }] })).toBe(false);
+    expect(leavesTradeOut({ ...added, trades: undefined }, edit)).toBe(false);
+    // the last objekt's one trade is still needed by a listing that closed on it, and no other
+    const last = { ...added, offered: offered(1) };
+    expect(leavesTradeOut(last, edit)).toBe(true);
+    expect(leavesTradeOut(last, edited(null))).toBe(false);
   });
 
   test('an "any of" row needing more than one of each holds Post back', () => {
@@ -592,7 +625,7 @@ describe("a listing that closes once it has everything", () => {
         offered: offered(3),
         unitSize,
         trades: [trades],
-        options: [[{ kind: "choice", slugs: ["a", "b"], count: 1 }]],
+        options: [[{ kind: "choice", options: [{ slug: "a" }, { slug: "b" }], count: 1 }]],
       });
     expect(needing(2, 1)).toBeNull();
     expect(needing(3, 1)).toBe("choice_need");
@@ -720,6 +753,7 @@ describe("payments in the composer", () => {
     const special = {
       kind: "range" as const,
       count: 1,
+      version: null,
       ranges: [
         {
           artist: [],
@@ -774,8 +808,14 @@ describe("payments in the composer", () => {
     expect(two([[exact], [{ kind: "payment", amount: "3.001" }]])).toBe("payment_amount");
     // slugs compare as the schema reads them, and an "any of" row in any order
     expect(two([[exact], [{ ...exact, slug: " A " }]])).toBe("option_repeated");
-    const choice = { kind: "choice" as const, slugs: ["a", "b"], count: 1 };
-    expect(two([[choice], [{ ...choice, slugs: ["b", "a"] }]])).toBe("option_repeated");
+    const choice = {
+      kind: "choice" as const,
+      options: [{ slug: "a" }, { slug: "b" }],
+      count: 1,
+    };
+    expect(two([[choice], [{ ...choice, options: choice.options.toReversed() }]])).toBe(
+      "option_repeated",
+    );
     expect(two([[choice], [{ ...choice, count: 2 }]])).toBeNull();
     // two rows with no asking price ask for the same offer
     expect(
@@ -832,6 +872,7 @@ describe("buy listings in the composer", () => {
     id: 1,
     goal: null,
     count: 1,
+    version: null,
     objekt: attributes("atom02-kimlip-201z", "KimLip"),
     collection: null,
   };
@@ -900,19 +941,27 @@ describe("buy listings in the composer", () => {
   });
 
   test.each([
-    ["a payment with no objekts buys from one", [], { amount: "3" }, undefined, 1],
-    ["it keeps the units it had", [], { amount: "3" }, 4, 4],
-    ["a payment with no asking price buys too", [], {}, undefined, 1],
-    ["objekts beside the payment buy nothing", [{ tokenId: 1 }], { amount: "3" }, 4, undefined],
-    ["no payment buys nothing", [], undefined, 4, undefined],
+    [
+      "a payment with no objekts buys from one",
+      { unitSize: 1 },
+      [],
+      { amount: "3" },
+      { maxUnits: 1 },
+    ],
+    ["it keeps the units it had", { maxUnits: 4 }, [], { amount: "3" }, { maxUnits: 4 }],
+    ["a payment with no asking price buys too", { unitSize: 1 }, [], {}, { maxUnits: 1 }],
+    ["objekts end the buying", { maxUnits: 4 }, [{ tokenId: 1 }], { amount: "3" }, { unitSize: 1 }],
+    ["no payment ends the buying", { maxUnits: 4 }, [], undefined, { unitSize: 1 }],
+    ["a payment on top keeps the ratio", { unitSize: 2 }, [{ tokenId: 1 }], {}, { unitSize: 2 }],
+    ["a payment on top keeps a bundle", {}, [{ tokenId: 1 }], { amount: "3" }, {}],
   ] satisfies [
     string,
+    Pick<ListingFormValues, "unitSize" | "maxUnits">,
     { tokenId: number }[],
     ListingFormValues["offeredPayment"],
-    number | undefined,
-    number | undefined,
-  ][])("%s", (_, offeredTokens, offeredPayment, maxUnits, expected) => {
-    expect(followMaxUnits(maxUnits, { offered: offeredTokens, offeredPayment })).toBe(expected);
+    Pick<ListingFormValues, "unitSize" | "maxUnits">,
+  ][])("%s", (_, units, offeredTokens, offeredPayment, expected) => {
+    expect(followUnits({ ...units, offered: offeredTokens, offeredPayment })).toEqual(expected);
   });
 
   test("a buy listing posts with no objekts offered", () => {
@@ -945,5 +994,34 @@ describe("buy listings in the composer", () => {
         payment: undefined,
       }),
     ).toBe("offered");
+  });
+});
+
+describe("wants held to one version", () => {
+  const blockWants = (wants: ListingFormWant[]) =>
+    block({
+      offered: offered(1),
+      unitSize: undefined,
+      options: [wants],
+      offeredPayment: undefined,
+      payment: undefined,
+    });
+
+  test("one objekt can be asked for in each version, but not twice in one", () => {
+    const row = (version: "original" | "reprint" | null) =>
+      ({ kind: "exact", slug: "a", count: 1, version }) satisfies ListingFormWant;
+    expect(blockWants([row("original"), row("reprint"), row(null)])).toBeNull();
+    expect(blockWants([row("reprint"), row("reprint")])).toBe("exact_repeated");
+  });
+
+  test("an any of row can ask for each of its collections in another version", () => {
+    const row = (version: "original" | "reprint" | null) =>
+      ({
+        kind: "choice",
+        options: [{ slug: "a", version }, { slug: "b" }],
+        count: 1,
+      }) satisfies ListingFormWant;
+    expect(blockWants([row("reprint"), row("original"), row(null)])).toBeNull();
+    expect(blockWants([row("reprint"), row("reprint")])).toBe("choice_repeated");
   });
 });

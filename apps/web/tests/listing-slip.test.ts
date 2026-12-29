@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes, RangeFilter } from "@apollo/trades/range";
 import { describe, expect, test } from "bun:test";
@@ -5,11 +6,11 @@ import {
   askingCards,
   askingFullLines,
   askingLines,
-  collectionChips,
   itemLines,
   offeringLines,
   rangeChips,
   slipHides,
+  type SlipMode,
 } from "../src/lib/universal/listing-slip";
 import type { ListingFeedItem, ListingFeedWant } from "../src/lib/universal/trade-listings";
 
@@ -24,10 +25,11 @@ const attributes = (member: string, number: string): ObjektAttributes => ({
   onOffline: "online",
 });
 
-const item = (tokenId: number, member: string, number: string) =>
+const item = (tokenId: number, member: string, number: string, isReprint = false) =>
   ({
     tokenId,
     serial: tokenId,
+    isReprint,
     attributes: attributes(member, number),
     collection: null,
   }) satisfies ListingFeedItem;
@@ -42,20 +44,37 @@ const range = (filter: Partial<RangeFilter>): RangeFilter => ({
   ...filter,
 });
 
-const exact = (count: number, member: string): ListingFeedWant => ({
+const exact = (
+  count: number,
+  member: string,
+  version: ObjektVersion | null = null,
+): ListingFeedWant => ({
   kind: "exact",
   id: 1,
   goal: null,
   count,
+  version,
   objekt: attributes(member, "101Z"),
   collection: null,
 });
 
-const ranges = (count: number, filters: RangeFilter[]): ListingFeedWant => ({
+const choiceOf = (member: string, number: string, version: ObjektVersion | null = null) => ({
+  ...attributes(member, number),
+  version,
+  given: null,
+  collection: null,
+});
+
+const ranges = (
+  count: number,
+  filters: RangeFilter[],
+  version: ObjektVersion | null = null,
+): ListingFeedWant => ({
   kind: "range",
   id: 1,
   goal: null,
   count,
+  version,
   ranges: filters,
 });
 
@@ -69,10 +88,12 @@ const payment: ListingPayment = {
 
 const kinds = (chips: { kind: string }[]) => chips.map((chip) => chip.kind);
 
-describe("collectionChips", () => {
+describe("an offered side's chips", () => {
+  const chipsOf = (items: ListingFeedItem[], mode: SlipMode) =>
+    itemLines(items, mode).flatMap((line) => line.chips);
+
   test("a compact line folds copies and counts collections past two", () => {
-    const chips = collectionChips(
-      "items",
+    const chips = chipsOf(
       [
         item(1, "KimLip", "102Z"),
         item(2, "KimLip", "102Z"),
@@ -88,15 +109,22 @@ describe("collectionChips", () => {
     ]);
   });
 
+  test("a folded chip is a reprint only when every copy is", () => {
+    const reprints = [item(1, "KimLip", "102Z", true), item(2, "KimLip", "102Z", true)];
+    expect(chipsOf(reprints, "compact")).toMatchObject([{ copies: 2, version: "reprint" }]);
+    expect(chipsOf([...reprints, item(3, "KimLip", "102Z")], "compact")).toMatchObject([
+      { copies: 3, version: null },
+    ]);
+  });
+
   test("a lone token keeps its serial on a compact line", () => {
-    expect(collectionChips("items", [item(7, "KimLip", "102Z")], "compact")).toMatchObject([
+    expect(chipsOf([item(7, "KimLip", "102Z")], "compact")).toMatchObject([
       { kind: "collection", serial: 7 },
     ]);
   });
 
   test("a full line gives every token its own chip", () => {
-    const chips = collectionChips(
-      "items",
+    const chips = chipsOf(
       [item(1, "KimLip", "102Z"), item(2, "KimLip", "102Z"), item(3, "HaSeul", "107Z")],
       "full",
     );
@@ -223,6 +251,29 @@ describe("offeringLines", () => {
   });
 });
 
+test("a want held to one version says so on every line, and an any of row on each choice", () => {
+  const [collection, choices, first, second] = askingFullLines([
+    {
+      wants: [
+        exact(1, "Kaede", "original"),
+        {
+          kind: "choice",
+          id: 1,
+          goal: null,
+          count: 1,
+          options: [choiceOf("HeeJin", "201Z", "reprint"), choiceOf("Choerry", "101Z")],
+        },
+        ranges(1, [range({ member: ["Nien"] }), range({ member: ["Kotone"] })], "reprint"),
+      ],
+      payment: null,
+    },
+  ]);
+  expect(collection?.chips).toMatchObject([{ kind: "collection", version: "original" }]);
+  expect(choices?.chips).toMatchObject([{ version: "reprint" }, { version: null }]);
+  expect(first?.chips.at(-1)).toMatchObject({ kind: "version", version: "reprint" });
+  expect(second?.chips.at(-1)).toMatchObject({ kind: "version", version: "reprint" });
+});
+
 test("askingCards takes the first three pictures across options", () => {
   const cards = askingCards([
     {
@@ -232,10 +283,7 @@ test("askingCards takes the first three pictures across options", () => {
           id: 1,
           goal: null,
           count: 1,
-          options: [
-            { ...attributes("Kaede", "313Z"), collection: null, given: null },
-            { ...attributes("Xinyu", "301A"), collection: null, given: null },
-          ],
+          options: [choiceOf("Kaede", "313Z"), choiceOf("Xinyu", "301A")],
         },
       ],
       payment: null,
@@ -256,10 +304,7 @@ describe("full lines", () => {
             id: 1,
             goal: null,
             count: 2,
-            options: [
-              { ...attributes("Xinyu", "351A"), collection: null, given: null },
-              { ...attributes("Xinyu", "352A"), collection: null, given: null },
-            ],
+            options: [choiceOf("Xinyu", "351A"), choiceOf("Xinyu", "352A")],
           },
         ],
         payment: null,

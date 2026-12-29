@@ -15,9 +15,8 @@ A `collection` is a type of objekt. It has:
 About the number:
 
 - `Z` marks a digital-only (online) objekt and `A` a physical (offline) one.
-- The indexer sets `on_offline` to `online` only when the number contains `Z`, so an odd number such as `atom01-artmstest-100u` counts as offline.
-- The first digit hints at the class: 1 is Welcome or First, 2 Special, 3 Double, 4 Premier.
-- Welcome class objekts are always 100Z.
+- The indexer sets `on_offline` to `offline` only when the number contains `A`, so an odd number such as `atom01-artmstest-100u` counts as online.
+- For tripleS and ARTMS the first digit hints at the class: 1 is Welcome or First, 2 Special, 3 Double, 4 Premier, 5 Motion, 6 Unit. idntt numbers its classes differently (`classConfigs` in `apps/web/src/lib/utils.ts`).
 
 ### Members
 
@@ -33,17 +32,18 @@ COSMO metadata carries one `Member` trait per member, so a collection can name s
 - Member filters and search match on `members`, so a Unit collection shows under each of its members.
 - Progress, the progress leaderboard and stats key on `member`, so a Unit collection counts only under its pairing label, which no member's progress page shows.
 - COSMO writes the label's `x` in either case: `S1 X S13` in Cream02, `S15 x S21` in Divine02.
-- `CHK_collection_members` keeps `members` non-empty with no NULLs or repeats.
 
 ### Images and colours
 
 A collection's metadata carries a front image, usually a back image, and the card's background and text colours.
 
 - A collection without a back image stores `back_image = ''`: about one in five, mostly tripleS Cream02 and Divine02, ARTMS Atom02, and idntt Summer26 and Autumn26. `ObjektBack` (`components/objekt/objekt-back.tsx`) recreates one from the collection's values.
-- Back images are exported with the card flush left and a white margin above, below and to the right: the card spans 0 to 90.9% of the image's width across and 9.0% to 145.5% of its width down. Mirrored and COSMO-served backs share this grid, and `ObjektBack` draws on it.
-- A framed physical back, such as `atom02-shion-301a`, spills its rim about 2% into the margin, and the Zero class `atom01-tokyohaus-000z` fills its whole image.
+- Back images are exported with the card flush left and a white margin above, below and to the right. Mirrored and COSMO-served backs share this grid, and `ObjektBack` draws on it.
+- A member's back carries their signature, at the same size and place in every class and season but for a few from Cream01 (Nien's changed at Divine01). A group's back has a logo there, which the recreation leaves out.
+- `public/objekt-back/signatures` holds a trace of each member's signature. A new member needs a file there and a name in `SIGNED_MEMBERS` (`lib/universal/objekt-signature.ts`), in the order COSMO numbers the members.
+- A signature file is a 600 x 480 px window of the 1083 px wide export, flush left and 940 px from its top, so every one is drawn in the same box.
+- A Unit back carries both members' signatures, smaller, each placed by hand. `ObjektBack` draws every pair in the average places.
 - `background_color` and `text_color` are not always `#rrggbb`: a few carry spaces, no `#`, or `rgb(r, g, b)`, which `parseColour()` in `lib/universal/colour.ts` reads.
-- The objekt share card prints in the stored text colour with no contrast correction (`objektInk()` in `lib/universal/objekt-card.ts`), so a wrong colour is corrected at its source.
 - A new collection's text colour is the processor's placeholder until staff correct it ([`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#metadata)). `colorFixes` in `objekt-conversion.ts` is for colours MODHAUS set wrong.
 
 ### Unobtainable collections
@@ -60,7 +60,7 @@ A collection's metadata carries a front image, usually a back image, and the car
 
 An `objekt` is one NFT on the Base chain. Every objekt in a collection has its own serial number.
 
-- `objekt.minted_at` is the time of whichever transfer created the row, not necessarily the mint. Check for a transfer from `0x0` before treating it as mint evidence.
+- `objekt.minted_at` on an older row can be the time of a transfer that wasn't the mint, so check for a transfer from `0x0` before treating it as mint evidence.
 - `objekt.transferable` is false when COSMO won't let the owner send it, e.g. a First class objekt locked by a completed grid. An objekt can also be minted untransferable. No event or metadata carries the flag, so the indexer reads it from the objekt contract ([`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#transferability)).
 - Trades only take transferable objekts, because every trade settles through transfers the parties make in COSMO (see [`docs/trades/overview.md`](trades/overview.md)).
 - A token id below the first Abstract-native mint (9,419,276) doesn't mean the objekt was minted on Polygon. Physicals keep the id reserved when they were printed, so Atom02 A objekts carry 8-9M ids yet were scanned on Abstract in late 2025.
@@ -74,6 +74,7 @@ An `objekt` is one NFT on the Base chain. Every objekt in a collection has its o
 
 - Spun objekts are transferred to `Addresses.SPIN`, a sink with no outgoing transfers. They stay real rows owned by that address, not deletions.
 - An objekt of any class can be spun.
+- A reward is minted without the COMO its class grants. Purchases and grid rewards are minted with it, which `transfer.como` records.
 - The reward is an ordinary mint to the spinner. Nothing on-chain links it to its spin, so the transfers page pairs the two by time, artist, season and class (`pairSpins()` in `lib/universal/transfer-grouping.ts`).
 - The classes a spin can mint are established from on-chain data and held by `isSpinReward()` in `lib/universal/spin.ts`. Every other class, such as Double, reaches a spinner some other way.
 
@@ -155,18 +156,10 @@ COSMO numbers objekts differently per kind.
                               collections with a mint in the last 25 h
                               (the only repair for physicals)
 
-  all three call estimateSerials() from @apollo/serial-estimation
+  all three number with @apollo/serial-estimation
 ```
 
-Accuracy, measured by hiding real serials after a pretend cutoff (`packages/serial-estimation/scripts/accuracy.ts`):
-
-| Collections                       | Exact       | Within ±2 |
-| --------------------------------- | ----------- | --------- |
-| physicals                         | about 99%   |           |
-| digital, started after the cutoff | about 98.5% | 99.7%     |
-| digital, older, five months out   | 95%         | 99%       |
-
-- Older digital collections drift over months because of serials COSMO assigned without minting. One confirmation removes the drift before it.
+- Estimates are exact for 98 to 99% of physicals and of digital collections started after the cutoff (`packages/serial-estimation/scripts/accuracy.ts` measures it). Older digital collections drift over months because of serials COSMO assigned without minting, and one confirmation removes the drift before it.
 
 ## Grids
 
@@ -176,10 +169,36 @@ A `grid` is collecting all 8 (or 4) First class objekts of a member, per season 
 - 2nd edition: First class 109-116 and Special class 203 and 204.
 - 3rd edition: First class 117-120 and Special class 205 and 206.
 - Completing a grid locks the chosen First class objekts to the account and grants one of the two matching Special class objekts at random.
+- The lock and the grant are separate transactions, up to 4 seconds apart in either order, and one lock call covers the whole grid. An account can complete its next grid 4 seconds later.
 - A grid completed with physical (A) objekts grants a Z Special class, never an A one.
 - Untransferable or unsendable objekts can't complete a grid.
 - Exceptions: tripleS Atom01 2nd edition Specials are 216 and 217, and 3rd edition Specials are 218 and 219.
 - idntt grids take Basic class objekts instead of First, have only a 1st edition, and grant 301 or 302. idntt also has a unit tier at collection number 401, which the grid page tracks separately.
+
+## Reprint Series
+
+The Reprint Series (RS) is MODHAUS' re-release of the digital objekts of tripleS' and ARTMS' 01 seasons, Atom01 to Ever01, on sale from 2026-12-28 00:00 KST.
+
+- COSMO marks RS objekts only inside its app: neither the metadata nor the contract tells one from an original. Apollo infers it from how each objekt was obtained, which the COMO minted with it shows.
+- Every digital First and Premier of those seasons is reprinted, but only some Doubles. MODHAUS lists those Doubles at `reprint.mod-haus.com/artms` and `/triples`, and `hasReprint()` in `@apollo/cosmo/reprints` holds a copy.
+- Of the Specials, only the ones a [grid](#grids) grants are reprinted, and spins mint no others.
+- Spinning an RS objekt gives an RS objekt, and a grid with any RS First in it grants an RS Special.
+- `decide-reprints` in apps/schedules decides each mint, oldest first, and stores it in `reprint_decision` ([`apps/schedules/CLAUDE.md`](../apps/schedules/CLAUDE.md#decide-reprints)).
+
+| COMO | Class                 | `decided_by` | RS when                                                  |
+| ---- | --------------------- | ------------ | -------------------------------------------------------- |
+| some | First or Premier      | `bought`     | always                                                   |
+| some | Double in the lineup  | `bought`     | always                                                   |
+| some | Special a grid grants | `grid`       | any First locked for the grid is; `unknown` with no lock |
+| some | any other             | `unknown`    | never                                                    |
+| none | Double                | `unknown`    | never, because spins never mint one                      |
+| none | any other             | `spun`       | the spun objekt is; `unknown` with no spin               |
+
+- A Double outside the lineup reaches people some other way, such as a [printed QR coupon](#serials) being redeemed.
+- MODHAUS can add a Double to the lineup. Until `hasReprint()` has it, its copies are stored as `unknown` with COMO, so look for those.
+- The rule assumes that RS objekts are minted into the original collections and that buying one grants COMO as any purchase does. If a sale grants none, its mints pile up as `unknown` with 0 `como`.
+- About 1 to 2% of the mints without COMO have no spin before them. Some look like giveaways.
+- An objekt without a row is physical, of another season, or minted before the sale, so it isn't RS. The exception is one minted in the last few minutes, which nothing has judged yet and which can be either.
 
 ## COMO
 
@@ -207,27 +226,29 @@ Each objekt grants COMO by class. For tripleS and ARTMS, Premier and Special obj
 
 ## Gravity
 
-Gravity events are polls where users place COMO on candidates, such as the next song to release or the members of a sub-unit.
+Gravity events are polls where users place COMO on candidates, such as the next song to release or the members of a sub-unit. A gravity contains one or more polls; multi-day "grand" gravities (e.g. Two Big WAVes) have one per day. The web implementation is in `apps/web/src/lib/server/gravity.server.ts` and `apps/web/src/lib/client/gravity/`.
+
+### Votes and poll formats
 
 - A vote is a `Voted` log on the gravity contract. Its candidate stays hidden until COSMO calls `reveal`.
 - A `reveal` call carries a poll, a list of candidates and an offset: entry `i` is the candidate of the poll's vote at position `offset + i`, in on-chain order.
-- A gravity contains one or more polls. Multi-day "grand" gravities (e.g. Two Big WAVes) have one poll per day.
 - The contract has no notion of slots or pairings: every poll is a flat candidate list, so multi-pick formats enumerate each pairing as its own candidate (`HeeJin·HaSeul`, `HeeJin·KimLip`, ...).
 - A combination poll (`combination-poll`) makes two picks per vote, one per slot. The vote's COMO counts once in every slot, so each slot's column sums to the poll total.
-- A unit poll (`unit-poll`) races the pairings directly. COSMO reports it in the single-poll shape (plain `choices`, `selectedContent`, `votedChoice` results) plus a `memberImages` alias-to-card map, with no slot metadata. The member roster is a separate request.
-- Every combination poll so far ran on Polygon and is fully revealed, so live reveal handling has only ever run against single polls.
-- Every chain's votes live in the indexer's `vote`, each row marked with its `chain`. Polygon polls are all finished.
-- A Polygon vote's `from` is the voter's address on the last chain COSMO re-minted the account's objekts on: Base, otherwise Abstract, otherwise the Polygon address. 896 voters were never re-minted on Abstract.
-- A Polygon vote with a null `candidate_id` was never revealed and never will be, so Polygon summaries leave those votes out.
-- tripleS poll 59 (`Quaterfinal #1`) has 20 such votes, because the operator revealed positions 2721-2740 twice and the contract counted itself done. Apollo's total for it is 29 COMO below the on-chain result.
-- 44 Polygon polls in `vote` match no COSMO poll: they are MODHAUS' test polls, and nothing reads them.
-- COSMO doesn't say which chain a poll ran on, so it follows from when its gravity ended (`chainAt()` in `@apollo/util`). No gravity is open across the move from Abstract to Base, so a poll's votes are all on one chain.
-- A poll's rows in `vote` are found by `(chain, token_id, poll_id)` (`indexedPoll()` in `apps/web/src/lib/server/gravity.server.ts`), because Polygon's on-chain poll ids overlap the later chains'.
-- `block_number` and `log_index` order votes within one chain only, because Base's block heights are below Abstract's. Every vote query stays inside one poll's `(chain, token_id, poll_id)`.
-- On Abstract and Base, the on-chain poll id is COSMO's poll id, so an artist's Base polls continue Abstract's numbering.
-- On Polygon, the on-chain id differs: gravity 2 uses COSMO's id minus 1, gravities up to 11 use COSMO's id, and later gravities use `pollIdOnChain` (`polygonPollId()` in `apps/web/src/lib/server/gravity.server.ts`).
+- A unit poll (`unit-poll`) races the pairings directly. COSMO reports it in the single-poll shape plus a `memberImages` alias-to-card map, with no slot metadata, and the member roster is a separate request.
+- Every combination poll so far ran on Polygon, so live reveal handling has only ever run against single polls.
 - Gravities are always posted within a day or two of their start; far-future poll dates never occur.
-- A poll's results are final once voting has ended and none of its votes is unrevealed, so a poll nobody voted in is final as voting ends. The page decides it in `useReveals()` (`apps/web/src/lib/client/gravity/hooks.ts`) and the share card in `resultsFinal()` (`apps/web/src/lib/universal/gravity-card.ts`), which shows no totals before then; change them together.
-- A gravity's share card (`/api/og/gravity/$artist/$id`, `apps/web/src/lib/server/gravity-card.server.tsx`) reads the web database's gravity, poll and candidate rows and the indexer's votes rather than COSMO's gravity, so an unfurl asks COSMO for nothing but the artists `$fetchArtists()` caches.
-- Ten banner URLs in `gravities.image`, from December 2024 to February 2025, hold spaces and Hangul garbled to Latin-1, which is how COSMO's storage names them: fetched as stored, they resolve, and repaired, they 404.
-- The web implementation (era branching, aggregation, slot model) lives in `apps/web/src/lib/server/gravity.server.ts` and `apps/web/src/lib/client/gravity/`.
+- A poll's results are final once voting has ended and none of its votes is unrevealed, so a poll nobody voted in is final as voting ends. The page decides it in `useReveals()` and the share card in `resultsFinal()`; change them together.
+
+### Chains
+
+- Every chain's votes live in the indexer's `vote`, each row marked with its `chain`. Polygon polls are all finished.
+- COSMO doesn't say which chain a poll ran on, so it follows from when its gravity ended (`chainAt()` in `@apollo/util`). No gravity is open across the move from Abstract to Base, so a poll's votes are all on one chain.
+- Find a poll's rows by `(chain, token_id, poll_id)` (`indexedPoll()`), and keep every vote query inside one: Polygon's on-chain poll ids overlap the later chains', and `block_number` and `log_index` order votes within one chain only.
+- On Abstract and Base the on-chain poll id is COSMO's poll id, so an artist's Base polls continue Abstract's numbering. On Polygon it differs (`polygonPollId()`).
+
+### Polygon data
+
+- A Polygon vote's `from` is the voter's address on the last chain COSMO re-minted the account's objekts on: Base, otherwise Abstract, otherwise the Polygon address.
+- A Polygon vote with a null `candidate_id` was never revealed and never will be, so Polygon summaries leave those votes out. tripleS poll 59 (`Quaterfinal #1`) therefore totals 29 COMO below the on-chain result.
+- Some Polygon polls in `vote` match no COSMO poll: they are MODHAUS' test polls, and nothing reads them.
+- Some old banner URLs in `gravities.image` hold spaces and garbled Hangul, which is how COSMO's storage names them. Fetch them as stored; repaired, they 404.

@@ -8,7 +8,7 @@ import { m } from "@/i18n/messages";
 import { getLocale } from "@/i18n/runtime";
 import { env } from "@/lib/env/client";
 import { DISCORD_URL } from "@/lib/utils";
-import { IconBrandDiscord, IconSpeakerphone } from "@tabler/icons-react";
+import { IconBrandDiscordFilled, IconSpeakerphone } from "@tabler/icons-react";
 import { addDays, isWithinInterval, subDays } from "date-fns";
 import { useState } from "react";
 import {
@@ -55,32 +55,14 @@ export default function UpdateDialog() {
         </AlertDialogHeader>
 
         <div className="flex flex-col gap-2 text-sm">
-          <Accordion>
-            {updates.map((update) => (
-              <AccordionItem key={update.date} value={update.date}>
-                <AccordionTrigger>
-                  {new Intl.DateTimeFormat(getLocale(), {
-                    dateStyle: "long",
-                    timeZone: "UTC",
-                  }).format(new Date(update.date))}
-                </AccordionTrigger>
-                <AccordionContent>
-                  <ul className="list-inside list-disc">
-                    {update.changes.map((change, i) => (
-                      <li key={i}>{change}</li>
-                    ))}
-                  </ul>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          <UpdateList />
         </div>
         <AlertDialogFooter className="sm:justify-between">
           <Button
             variant="discord"
             render={
               <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
-                <IconBrandDiscord />
+                <IconBrandDiscordFilled />
                 <span>Discord</span>
               </a>
             }
@@ -92,7 +74,50 @@ export default function UpdateDialog() {
   );
 }
 
+/**
+ * Every update by date. Its own component so the dates are only formatted once the dialog opens,
+ * rather than on every page load.
+ */
+function UpdateList() {
+  return (
+    <Accordion>
+      {updates.map((update) => (
+        <AccordionItem key={update.date} value={update.date}>
+          <AccordionTrigger>
+            {new Intl.DateTimeFormat(getLocale(), {
+              dateStyle: "long",
+              timeZone: "UTC",
+            }).format(new Date(update.date))}
+          </AccordionTrigger>
+          <AccordionContent>
+            <ul className="list-inside list-disc">
+              {update.changes.map((change, i) => (
+                <li key={i}>{change}</li>
+              ))}
+            </ul>
+          </AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  );
+}
+
 const updates = [
+  {
+    date: "2026-12-29",
+    changes: [
+      "Reprint PCOs now have their effects",
+      "Profiles and trades now have a reprint filter",
+      "Profile transfers show the RS tag for objekts that are reprints",
+      "Progress has an icon to show which collections have a reprint",
+      "Trades can now ask for reprint only, original only or either",
+      "Trades now have a bump limit: to prevent bump spam, you can only bump a maximum of 5 listings in an 8 hour period. Each listing still has their own 24 hour bump timer",
+    ],
+  },
+  {
+    date: "2026-12-28",
+    changes: ["Added early support for reprint series objekts."],
+  },
   {
     date: "2026-12-22",
     changes: [
@@ -108,39 +133,6 @@ const updates = [
       "Profiles now have a search box similar to the collection search, supporting unit names (OEC), S/id numbers (S1, id1) and shortened collections like 'aa101'",
       "The 'any of' trade type selection cap has been increased from 10 to 30",
       "New embed images for: each event, each gravity, profile progress, market listings, objekt links, and for the home, events, gravity, market and stats pages",
-    ],
-  },
-  {
-    date: "2026-12-09",
-    changes: [
-      "Platform has been migrated over to the new network",
-      "Payment trades now support PayPal G&S",
-      "Unit class objekts are now supported by member filters",
-    ],
-  },
-  {
-    date: "2026-12-03",
-    changes: [
-      "Multiple COSMO accounts are now supported, with a maximum of 5 and one set as primary",
-      "Trade listings can be created from any of your linked accounts",
-      "Objekt purchases are now collapsed into one transfer row like trades are",
-    ],
-  },
-  {
-    date: "2026-11-29",
-    changes: [
-      "Trades can now be resolved when one side sends the wrong serial",
-      "Trades can also be canceled without a staff member if both sides agree",
-    ],
-  },
-  {
-    date: "2026-11-28",
-    changes: [
-      "Market page has been redesigned with better mobile support",
-      "My Trades now shows your listings",
-      "Feedback is now viewable on profiles",
-      "Profile images can now be set from your collection",
-      "Objekt backs have a recreated stand-in for those missing the real images",
     ],
   },
 ];

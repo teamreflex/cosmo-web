@@ -238,14 +238,15 @@ function ObjektGrid<
 
         const virtualized =
           position === null
-            ? {}
+            ? { className: "hover:z-10" }
             : {
                 style: {
                   transform: `translateY(${position.top}px)`,
                   left: `${position.left}px`,
                   width: `${laneWidth}px`,
                 },
-                className: "absolute top-0",
+                // raised under the pointer, because a reprint's glow reaches over its neighbours
+                className: "absolute top-0 hover:z-10",
               };
 
         // render pin
@@ -307,12 +308,12 @@ function ObjektGrid<
       <div className="w-full py-2" ref={containerRef}>
         {/* positioned like the cells, so it paints over the event header's fade */}
         {empty && (
-          <Empty className="relative border">
+          <Empty className="relative panel-slot">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <IconCards />
               </EmptyMedia>
-              <EmptyTitle className="text-base">
+              <EmptyTitle>
                 {filtered ? m.binder_picker_empty_filtered() : m.objekt_grid_empty()}
               </EmptyTitle>
             </EmptyHeader>
@@ -431,6 +432,7 @@ function PinObjektCard({
   return (
     <ExpandableObjekt
       collection={objekt.collection}
+      isReprint={objekt.objekt.isReprint}
       selectionKey={tokenKey(objekt.objekt.tokenId)}
       priority={true}
       eager={eager}

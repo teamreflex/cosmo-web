@@ -128,6 +128,7 @@ export const $createEvent = createServerFn({ method: "POST" })
         eventType: data.eventType,
         eraId: data.eraId,
         twitterUrl: data.twitterUrl,
+        discordUrl: data.discordUrl,
         startDate: data.startDate,
         endDate: data.endDate,
         imageUrl: data.imageUrl,

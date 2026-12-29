@@ -112,7 +112,7 @@
   "auth_sign_in_description": "登入你的 {appName} 帳號",
   "auth_create_account": "建立帳號",
   "auth_sign_in_with_discord": "使用 Discord 登入",
-  "auth_sign_in_with_twitter": "使用 Twitter 登入",
+  "auth_sign_in_with_x": "使用 X 登入",
   "auth_forgot_password": "忘記密碼",
   "auth_reset_password": "重設密碼",
   "auth_send_reset_link": "傳送重設連結",
@@ -146,7 +146,7 @@
   "auth_error_protected_user": "此帳號受到保護，任何人都無法將其停權或變更其角色。",
   "auth_error_verification_not_found": "在你的 COSMO 簡介中找不到驗證碼。",
   "auth_sign_in_error_title": "無法登入",
-  "auth_sign_in_error_email_required": "你的 Twitter 帳號沒有已驗證的電子郵件地址。請在 Twitter 設定中新增電子郵件後重新登入。",
+  "auth_sign_in_error_email_required": "你的 X 帳號沒有已驗證的電子郵件地址。請在 X 設定中新增電子郵件後重新登入。",
   "auth_sign_in_error_email_not_found": "你的 Discord 帳號沒有電子郵件地址。請在 Discord 設定中新增電子郵件後重新登入。",
   "auth_sign_in_error_unknown": "登入時發生問題，請再試一次。",
   "auth_sign_in_error_account_not_linked": "已有 {appName} 帳號使用此電子郵件地址。請用你平常的方式登入，然後在帳號設定的「{section}」中連結此帳號。",
@@ -374,7 +374,8 @@
   "trade_error_listing_not_found": "找不到這則刊登。",
   "trade_error_listing_own": "你無法接受自己的刊登。",
   "trade_error_listing_closed": "這則刊登已關閉。",
-  "trade_error_listing_bump_too_soon": "刊登每 24 小時只能頂一次。",
+  "trade_error_listing_bump_too_soon": "刊登每 {hours} 小時只能頂一次。",
+  "trade_error_listing_bump_limit": "每 {hours} 小時最多可頂 {max} 筆刊登。",
   "trade_error_listing_full": "此刊登目前無法再接受這麼多。",
   "trade_error_listing_units_taken": "此刊登的交易已占用這麼多。",
   "trade_error_listing_kind_fixed": "有交易的刊登不能在求購和提供 Objekt 之間切換。",
@@ -384,6 +385,7 @@
   "trade_error_listing_unavailable": "目前無法接受這則刊登。",
   "trade_error_listing_want_unknown": "你徵求的某張 Objekt 不存在。",
   "trade_error_listing_range_empty": "你的某個範圍沒有符合任何 Objekt。",
+  "trade_error_listing_want_not_reprinted": "你只要 RS 版的某張 Objekt 沒有 RS 版本。",
   "trade_error_claim_assignment_invalid": "你選擇的 Objekt 不符合這則刊登。請重新整理後再選擇一次。",
   "trade_error_claim_token_unavailable": "你選擇的某張 Objekt 已無法交換。",
   "trade_error_trade_not_found": "找不到這筆交換。",
@@ -606,8 +608,8 @@
   "trade_page_timeline": "時間軸",
   "trade_page_event_accepted_you": "你接受了 {#b}{name}{/b} 的刊登。",
   "trade_page_event_accepted_them": "{#b}{name}{/b} 接受了你的刊登。",
-  "trade_page_event_sent_to_you": "你收到了 {#b}{objekt}{/b}。",
-  "trade_page_event_sent_by_you": "{#b}{name}{/b} 收到了 {#b}{objekt}{/b}。",
+  "trade_page_event_sent_you": "你傳送了 {#b}{objekt}{/b}。",
+  "trade_page_event_sent_them": "{#b}{name}{/b} 傳送了 {#b}{objekt}{/b}。",
   "trade_page_event_completed": "交換完成",
   "trade_page_event_completed_staff": "{appName} 工作人員完成了這筆交換。",
   "trade_page_event_cancelled_you": "你取消了這筆交換。",
@@ -617,8 +619,8 @@
   "trade_page_event_cancel_requested_them": "{#b}{name}{/b} 請求取消這筆交換。",
   "trade_page_event_cancel_request_withdrawn_you": "你撤回了取消請求。",
   "trade_page_event_cancel_request_withdrawn_them": "{#b}{name}{/b} 撤回了取消請求。",
-  "trade_page_event_cancel_request_declined_you": "你選擇繼續交換。",
-  "trade_page_event_cancel_request_declined_them": "{#b}{name}{/b} 選擇繼續交換。",
+  "trade_page_event_cancel_request_declined_you": "你拒絕了取消請求。",
+  "trade_page_event_cancel_request_declined_them": "{#b}{name}{/b} 拒絕了取消請求。",
   "trade_page_event_cancel_request_cleared": "由於交換已有進展，取消請求已失效。",
   "trade_page_event_cancel_agreed_you": "你同意了取消，這筆交換已取消。",
   "trade_page_event_cancel_agreed_them": "{#b}{name}{/b} 同意了取消，這筆交換已取消。",
@@ -953,7 +955,9 @@
   "listing_detail_withdrawn": "刊登已撤下",
   "listing_detail_bump": "頂一下",
   "listing_detail_bump_in": "{time}後可再頂",
+  "listing_detail_bump_limit_in": "已達上限 · {time}",
   "listing_detail_bumped": "刊登已頂到最前",
+  "listing_detail_bumps_left": "剩餘次數：{left} / {max}",
   "listing_detail_closed_filled": "已與 {#user}{username}{/user} 完成交換。",
   "listing_detail_view_trade": "查看交換",
   "listing_detail_closed_filled_unknown": "已完成交換。",
@@ -1484,7 +1488,7 @@
   "_comment_linked_accounts": "Linked accounts strings",
   "linked_accounts_unlink": "取消連結 {provider}",
   "linked_accounts_link": "連結 {provider}",
-  "linked_accounts_twitter": "Twitter",
+  "linked_accounts_x": "X",
   "_comment_admin": "Admin panel strings",
   "admin_title": "{appName} 管理後台",
   "admin_home": "首頁",
@@ -1594,6 +1598,23 @@
   "admin_latest_collections": "最新卡款",
   "admin_latest_prev": "上一頁",
   "admin_latest_next": "下一頁",
+  "admin_latest_select_page": "選取本頁",
+  "admin_collection_select": "選取 {collectionId}",
+  "admin_collection_colors_field": "欄位",
+  "admin_collection_colors_color": "顏色",
+  "admin_collection_colors_copy": "複製已開啟卡款的顏色",
+  "admin_collection_colors_apply": "套用",
+  "admin_collection_colors_pending": "待套用的變更",
+  "admin_collection_colors_pending_empty": "沒有待套用的變更",
+  "admin_collection_colors_updated": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "已更新 {count} 個卡款"
+      }
+    }
+  ],
   "admin_collection_section_identity": "基本資訊",
   "admin_collection_section_appearance": "外觀",
   "admin_collection_section_attributes": "屬性",
@@ -1626,7 +1647,7 @@
   "admin_event_type": "活動類型",
   "admin_event_era": "時期",
   "admin_event_description": "說明",
-  "admin_event_twitter_url": "Twitter 公告網址",
+  "admin_event_x_url": "X 公告網址",
   "admin_event_discord_url": "Discord 伺服器網址",
   "admin_event_start_date": "開始日期",
   "admin_event_end_date": "結束日期",
@@ -1796,7 +1817,6 @@
   "admin_market_status_failed": "已取消或已逾時",
   "admin_market_status_closed": "已拒絕、已撤回或已過期",
   "admin_market_refresh": "重新整理",
-  "admin_market_updated": "更新於 {#time}{time}{/time}",
   "admin_market_summary_label": "過去 24 小時",
   "admin_market_summary_offers": "已送出報價",
   "admin_market_summary_claims": "已認領刊登",
@@ -2005,6 +2025,8 @@
   "filter_online_any_sub": "實體 + 數位",
   "filter_online_physical_sub": "實體印刷卡",
   "filter_online_digital_sub": "僅線上",
+  "filter_version_any": "全部",
+  "filter_version_any_sub": "原版 + Reprint Series",
   "filter_value_all": "全部",
   "filter_value_any": "任一",
   "filter_value_multiple": "多個",
@@ -2065,6 +2087,7 @@
   "progress_hide_complete": "隱藏已完成的季度",
   "progress_season_total": "季度合計",
   "progress_not_released": "未發行",
+  "progress_has_reprint": "有 Reprint Series 版本",
   "progress_bonus_title": "持有的無法取得 Objekt",
   "_comment_grid": "Grid ledger strings",
   "grid_title": "網格",
@@ -2106,7 +2129,7 @@
   "grid_help_desc_5": "提高某一期的目標，即可規劃多個網格並查看所需的卡片總數。每次完成仍會隨機獲得一張 Special，因此完成兩個網格並不保證能拿到兩種。",
   "_comment_transfer": "Transfer strings",
   "transfer_unknown": "未知",
-  "transfer_cosmo_spin": "COSMO Spin",
+  "transfer_cosmo_spin": "COSMO spin",
   "transfer_from": "傳送方",
   "transfer_to": "接收方",
   "transfer_date_header": "日期",
@@ -2415,7 +2438,7 @@
   "aria_close_search": "關閉搜尋",
   "aria_delete_era": "刪除時期",
   "aria_github": "GitHub",
-  "aria_twitter": "Twitter",
+  "aria_x": "X",
   "aria_discord": "Discord",
   "aria_flip_objekt": "翻轉 Objekt",
   "aria_view_objekt": "檢視 Objekt",
@@ -2423,21 +2446,13 @@
   "aria_add_sale_price": "新增 {collection} 的價格",
   "aria_play_audio": "播放音訊",
   "aria_pause_audio": "暫停音訊",
+  "aria_show_reprint": "顯示 Reprint Series 版本",
   "market_listings_open_count": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
         "countPlural=other": "{formatted} 則開放中的刊登"
-      }
-    }
-  ],
-  "market_listings_match_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "{formatted} 個配對"
       }
     }
   ],
@@ -2655,6 +2670,10 @@
   "listing_composer_range_or_full": "每個範圍列最多可包含 {max} 個範圍。",
   "listing_composer_range_remove": "移除第 {position} 個範圍",
   "listing_range_or": "或",
+  "listing_version": "版本",
+  "listing_version_either": "皆可",
+  "listing_version_reprint": "僅 RS",
+  "listing_version_original": "僅原版",
   "listing_composer_post": "刊登",
   "listing_composer_save": "儲存",
   "listing_composer_posted": "已刊登",
@@ -2684,6 +2703,7 @@
   "listing_composer_choice_full": "每個「任選」列最多可包含 {max} 個卡款。",
   "listing_composer_reason_choice": "每個「任選」列至少需要兩個卡款。",
   "listing_composer_reason_choice_repeated": "每組卡款只能請求一次。",
+  "listing_composer_reason_exact_repeated": "有兩列徵求了同一張 Objekt 的同一版本，請改為增加數量。",
   "listing_composer_reason_ratio": "每次交換需要你的 {unitSize} 張 Objekt，但你只提供了 {offered} 張。請調低比例或新增更多。",
   "listing_composer_choice_add_label": "新增卡款",
   "listing_composer_search_picked": "已新增，再次選擇可移除。",
@@ -2704,6 +2724,7 @@
   "listing_composer_ratio_label": "每次交換中你提供的 Objekt",
   "listing_composer_ratio_fewer": "每次交換少提供一張",
   "listing_composer_ratio_more": "每次交換多提供一張",
+  "listing_composer_ratio_all": "全部 {offered} 張",
   "listing_composer_ratio_get_label": "每次交換中你得到的 Objekt",
   "listing_composer_ratio_get_fewer": "每次交換少要一些",
   "listing_composer_ratio_get_more": "每次交換多要一些",
@@ -2782,20 +2803,15 @@
   "listing_composer_ratio_each": "每次交換是你提供的 Objekt 中的 {#b}{give}{/b} 張，換你想要的 {#b}{get}{/b} 張。",
   "listing_composer_ratio_times": [
     {
-      "declarations": [
-        "input count",
-        "input offered",
-        "input wanted",
-        "local countPlural = count: plural"
-      ],
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=other": "你提供了 {offered} 張，對方最多可交換 {count} 次，並自選要拿你的哪幾張。設為 {offered} : {wanted} 即可一次換完全部。"
+        "countPlural=other": "你提供了 {offered} 張，對方最多可交換 {count} 次，並自選要拿你的哪幾張。選擇「全部 {offered} 張」即可一次換完全部。"
       }
     }
   ],
   "listing_composer_ratio_bundle": "對方一次換走全部 {offered} 張，隨後刊登關閉。調低後，對方可以每次換幾張，並自選要拿你的哪幾張。",
-  "listing_composer_ratio_held": "目前每次交換會換走全部 {offered} 張。再調高一次，之後新增的也會一併換走。",
+  "listing_composer_ratio_held": "目前每次交換會換走全部 {offered} 張。選擇「全部 {offered} 張」，之後新增的也會一併換走。",
   "listing_detail_you_give_total": "你給出 · {count}",
   "listing_detail_poster_blocked_title": "目前沒有人能接受這則刊登。",
   "listing_detail_poster_blocked_body": "你提供的某張 Objekt 已被鎖定、無法傳送，或已離開你的帳號。",
@@ -3279,15 +3295,6 @@
   "listing_offer_step_window_buying": "接受後，你有 {hours} 小時傳送；{poster} 付款。",
   "listing_detail_offer_footer_with_payment": "如果 {poster} 接受，交換隨即開始，雙方有 48 小時傳送和付款。",
   "listing_composer_ratio_each_offer": "每次交換是你提供的 Objekt 中的 {#b}{give}{/b} 張。",
-  "listing_composer_ratio_times_offer": [
-    {
-      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=other": "你提供了 {offered} 張，對方最多可交換 {count} 次，並自選要拿你的哪幾張。設為 {offered} 即可一次換完全部。"
-      }
-    }
-  ],
   "listing_composer_footer_offers": "{offered} · 接受報價",
   "listing_offer_amount_invalid": "請輸入大於 0、最多兩位小數、不超過 {max} 的金額。",
   "listing_offer_amount_total": "{count} × {amount} = {total}",

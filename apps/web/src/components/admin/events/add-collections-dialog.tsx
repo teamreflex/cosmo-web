@@ -160,7 +160,7 @@ export default function AddCollectionsDialog({ eventId, eventName, artist }: Pro
             </p>
             <div
               className={cn(
-                "h-64 overflow-y-auto rounded-md border bg-muted/50 p-2",
+                "h-64 overflow-y-auto panel-inset p-2",
                 expandedSlugs.length === 0 && "border-dashed",
               )}
             >

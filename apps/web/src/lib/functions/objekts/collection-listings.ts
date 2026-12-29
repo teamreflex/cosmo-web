@@ -60,18 +60,20 @@ export const $fetchCollectionListings = createServerFn({ method: "GET" })
       ];
     });
 
-    const [rates, serials] = await Promise.all([
+    const [rates, copies] = await Promise.all([
       fetchLatestFxRates([...new Set(priced.map((e) => e.currency))]),
       fetchSerials(priced.map((e) => e.tokenId)),
     ]);
 
     return priced.map((entry) => {
       const rate = rates.get(entry.currency);
+      const copy = copies.get(entry.tokenId);
       const { cosmoAccount: _, ...user } = entry.list.user;
       return {
         entryId: entry.id,
         tokenId: entry.tokenId,
-        serial: serials.get(entry.tokenId) ?? null,
+        serial: copy?.serial ?? null,
+        isReprint: copy?.isReprint ?? false,
         price: entry.price,
         currency: entry.currency,
         priceUsd: rate === undefined ? null : entry.price * rate,

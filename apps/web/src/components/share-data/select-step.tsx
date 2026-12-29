@@ -161,7 +161,7 @@ type SectionProps = {
 
 function Section({ title, description, children }: SectionProps) {
   return (
-    <section className="flex flex-col gap-2.5 rounded-lg border border-border p-4">
+    <section className="flex flex-col gap-2.5 panel-inset p-3">
       <div className="flex flex-col">
         <h3 className="text-sm font-medium">{title}</h3>
         <p className="text-xs text-muted-foreground">{description}</p>

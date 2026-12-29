@@ -64,7 +64,7 @@ export default function GridLedgerView(props: Props) {
   if (!section && units.length === 0) return <NoData />;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <MemberHeading member={member} summary={section} />
 
       {section && season && (
@@ -111,7 +111,7 @@ function MemberHeading({
     <div className="flex items-center gap-3">
       <GridMemberAvatar member={member} />
       <div className="flex min-w-0 flex-col">
-        <h2 className="truncate font-cosmo text-2xl font-bold tracking-wide uppercase">{member}</h2>
+        <h2 className="truncate title text-2xl">{member}</h2>
         {summary !== undefined && (
           <span className="text-sm text-muted-foreground">
             <span className={summary.completable > 0 ? "font-semibold text-cosmo-text" : undefined}>

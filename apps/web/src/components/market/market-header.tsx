@@ -26,9 +26,7 @@ export default function MarketHeader({ total, actions, children }: Props) {
     <div className="border-b border-border">
       <div className="relative container flex flex-wrap items-center gap-x-3 gap-y-3 py-3 md:h-14 md:flex-nowrap md:py-0">
         <div className="order-1 flex items-center gap-1">
-          <h1 className="font-cosmo text-xl leading-none font-black tracking-wide uppercase md:text-2xl">
-            {m.market_header()}
-          </h1>
+          <h1 className="title text-xl md:text-2xl">{m.market_header()}</h1>
           <MarketNoticeButton />
         </div>
 

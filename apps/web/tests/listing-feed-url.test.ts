@@ -17,13 +17,14 @@ describe("Listings feed search params", () => {
   test("invalid and oversized values fall back without throwing (FPS-02)", () => {
     const seasons = Array.from({ length: 13 }, (_, i) => `Season${i}`);
     const parsed = search(
-      `type=bogus&season=${seasons.join(",")}&want_class=&want_on_offline=online,both&artist=nobody`,
+      `type=bogus&season=${seasons.join(",")}&want_class=&want_on_offline=online,both&artist=nobody&version=bogus`,
     );
     expect(parsed.type).toBeUndefined();
     expect(parsed.season).toEqual(seasons.slice(0, 12));
     expect(parsed.want_class).toEqual([]);
     expect(parsed.want_on_offline).toBeUndefined();
     expect(parsed.artist).toBeUndefined();
+    expect(parsed.version).toBeUndefined();
     expect(normalizeListingFeedFilters(parsed).type).toBeNull();
   });
 
@@ -41,6 +42,17 @@ describe("Listings feed search params", () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     expect(a.filters.offering.artist).toEqual(["artms"]);
     expect(a.filters.lookingFor.collectionNo).toEqual(["101Z", "201Z"]);
+  });
+
+  test("each side's version narrows that side alone", () => {
+    expect(normalizeListingFeedFilters(search("version=original")).filters).toEqual({
+      offering: { version: "original" },
+      lookingFor: {},
+    });
+    expect(normalizeListingFeedFilters(search("want_version=reprint")).filters).toEqual({
+      offering: {},
+      lookingFor: { version: "reprint" },
+    });
   });
 
   test("a value longer than its column drops the column (FPS-05)", () => {

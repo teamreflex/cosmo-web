@@ -265,7 +265,7 @@ function SortablePinCell({ pin, top, left, width, children }: SortablePinCellPro
         opacity: isDragging ? 0 : 1,
         touchAction: "manipulation",
       }}
-      className="absolute cursor-pointer rounded-photocard outline-none"
+      className="absolute cursor-pointer rounded-photocard outline-none hover:z-10"
       {...attributes}
       {...listeners}
       {...(binder && {

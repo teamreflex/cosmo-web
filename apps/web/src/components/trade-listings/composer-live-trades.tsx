@@ -1,8 +1,11 @@
+import type { ComposerForm } from "@/hooks/use-offered-refusals";
 import { m } from "@/i18n/messages";
-import { leavesTradeOut, type ListingFormValues } from "@/lib/universal/trade-listing-form";
-import type { ListingTrade } from "@/lib/universal/trade-listings";
+import {
+  type ComposerMode,
+  leavesTradeOut,
+  type ListingFormValues,
+} from "@/lib/universal/trade-listing-form";
 import { useWatch } from "react-hook-form";
-import type { ComposerForm } from "./composer-split";
 
 /**
  * Tells a poster editing a listing with trades under way that one of them won't count toward the
@@ -10,19 +13,19 @@ import type { ComposerForm } from "./composer-split";
  */
 export default function ComposerLiveTrades({
   form,
-  trades,
+  mode,
 }: {
   form: ComposerForm;
-  trades: readonly ListingTrade[];
+  mode: Extract<ComposerMode, { kind: "edit" }>;
 }) {
   const left = useWatch({
     control: form.control,
-    compute: (values: ListingFormValues) => leavesTradeOut(values, trades),
+    compute: (values: ListingFormValues) => leavesTradeOut(values, mode),
   });
 
   return (
     left && (
-      <p className="border-t border-border px-4 py-3 text-sm text-amber-700 md:px-5 dark:text-amber-500">
+      <p className="border-t border-border px-4 py-3 text-sm text-amber-700 dark:text-amber-500">
         {m.listing_composer_live_trade_left_out()}
       </p>
     )

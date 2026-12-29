@@ -118,9 +118,7 @@ function PendingComponent() {
     <main className="flex flex-col">
       <div className="border-b border-border">
         <div className="container flex flex-wrap items-center gap-3 py-3 md:py-4">
-          <h1 className="font-cosmo text-xl leading-none font-black tracking-wide uppercase md:text-2xl">
-            {m.trade_page_title()}
-          </h1>
+          <h1 className="title text-xl md:text-2xl">{m.trade_page_title()}</h1>
           <Skeleton className="h-5 w-24 rounded-full" />
           <div className="flex basis-full items-center gap-3 md:contents">
             <Skeleton className="h-5 w-40" />
@@ -128,13 +126,15 @@ function PendingComponent() {
           </div>
         </div>
       </div>
-      <div className="container flex flex-col gap-5 pt-5 pb-10 lg:pt-6">
+      <div className="container flex flex-col gap-4 page">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3">
-          <Skeleton className="h-16 rounded-md max-sm:hidden" />
-          <Skeleton className="h-16 rounded-md" />
-          <Skeleton className="h-16 rounded-md max-sm:hidden" />
+          <Skeleton className="h-19 rounded-lg max-sm:hidden" />
+          <Skeleton className="h-19 rounded-lg" />
+          <Skeleton className="h-19 rounded-lg max-sm:hidden" />
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        {/* the transfers and chat tabs */}
+        <Skeleton className="h-10 rounded-sm md:h-9 lg:hidden" />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
           <Skeleton className="h-64 rounded-lg" />
           <Skeleton className="h-64 rounded-lg" />
         </div>

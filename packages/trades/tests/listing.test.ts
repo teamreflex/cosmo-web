@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import type { ListingOfferMode, PaymentMethod, TradeSide } from "@apollo/database/web/types";
 import { describe, expect, test } from "bun:test";
 import type * as z from "zod";
@@ -34,20 +35,26 @@ const LISTING_ID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
 const ADDRESS = "0x000000000000000000000000000000000000aaaa";
 const KIMLIP = "atom02-kimlip-201z";
 
-const exact = (slug: string, count = 1) => ({
+const exact = (slug: string, count = 1, version: ObjektVersion | null = null) => ({
   kind: "exact" as const,
   slug,
   count,
+  version,
 });
 const ranges = (filters: Record<string, string[]>[], count = 1) => ({
   kind: "range" as const,
   ranges: filters,
   count,
+  version: null,
 });
 const range = (filter: Record<string, string[]>, count = 1) => ranges([filter], count);
-const choice = (slugs: string[], count = 1) => ({
+const choice = (
+  slugs: string[],
+  count = 1,
+  version: (slug: string) => ObjektVersion | null = () => null,
+) => ({
   kind: "choice" as const,
-  slugs,
+  options: slugs.map((slug) => ({ slug, version: version(slug) })),
   count,
 });
 const tokens = (count: number) => Array.from({ length: count }, (_, i) => ({ tokenId: i + 1 }));
@@ -79,6 +86,7 @@ const stored = (filter: Partial<RangeFilter>, count = 1) => ({
   kind: "range" as const,
   ranges: [{ ...emptyFilter, ...filter }],
   count,
+  version: null,
 });
 
 /**
@@ -376,7 +384,7 @@ const refused = [
   [
     "a choice row of one collection",
     { offered, wants: [choice([KIMLIP])] },
-    'options.0.0.slugs: An "any of" row needs at least two collections',
+    'options.0.0.options: An "any of" row needs at least two collections',
   ],
   [
     "a choice row past the option cap",
@@ -388,12 +396,12 @@ const refused = [
         ),
       ],
     },
-    `options.0.0.slugs: An "any of" row can name at most ${MAX_CHOICE_OPTIONS} collections`,
+    `options.0.0.options: An "any of" row can name at most ${MAX_CHOICE_OPTIONS} collections`,
   ],
   [
     "a choice row naming a collection twice in two casings",
     { offered, wants: [choice([KIMLIP, HEEJIN, ` ${KIMLIP.toUpperCase()}`])] },
-    'options.0.0.slugs: Each collection can only be in an "any of" row once',
+    'options.0.0.options: Each collection can only be in an "any of" row once',
   ],
   [
     "two choice rows with the same collections in another order",
@@ -402,6 +410,14 @@ const refused = [
       wants: [choice([KIMLIP, HEEJIN]), choice([HEEJIN, KIMLIP], 2)],
     },
     "options.0: Each set of collections can only be asked for once",
+  ],
+  [
+    "one objekt twice in the same version",
+    {
+      offered,
+      wants: [exact(KIMLIP, 1, "reprint"), exact(KIMLIP, 1, "reprint")],
+    },
+    "options.0: Ask for each objekt in one row and raise its count instead",
   ],
 ] as const;
 
@@ -429,7 +445,7 @@ const accepted: [
     };
     note?: string | null;
   },
-  output: Omit<ListingInput, "units" | "payment" | "options"> & {
+  output: Omit<ListingInput, "units" | "payment" | "options" | "closes"> & {
     unitSize?: number;
   } & Pick<ListingOptionTerms, "wants"> &
     Partial<Pick<ListingOptionTerms, "payment">>,
@@ -451,6 +467,36 @@ const accepted: [
     "the pool cap (SCH-08)",
     { offered: tokens(MAX_POOL), wants },
     { offered: tokens(MAX_POOL), wants, note: null },
+  ],
+  [
+    "one set of collections in different versions",
+    {
+      offered,
+      wants: [
+        choice([KIMLIP, HEEJIN], 1, (slug) => (slug === KIMLIP ? "reprint" : null)),
+        choice([KIMLIP, HEEJIN]),
+      ],
+    },
+    {
+      offered,
+      wants: [
+        choice([KIMLIP, HEEJIN], 1, (slug) => (slug === KIMLIP ? "reprint" : null)),
+        choice([KIMLIP, HEEJIN]),
+      ],
+      note: null,
+    },
+  ],
+  [
+    "one objekt in both versions",
+    {
+      offered,
+      wants: [exact(KIMLIP, 1, "original"), exact(KIMLIP, 1, "reprint")],
+    },
+    {
+      offered,
+      wants: [exact(KIMLIP, 1, "original"), exact(KIMLIP, 1, "reprint")],
+      note: null,
+    },
   ],
   [
     "the row cap (SCH-09)",
@@ -531,6 +577,7 @@ const accepted: [
             { ...emptyFilter, class: ["First"] },
           ],
           count: 1,
+          version: null,
         },
         stored({ season: ["Atom02"] }),
       ],
@@ -692,6 +739,7 @@ function parsedOne(
   offeredCount: number,
 ) {
   return {
+    closes: false,
     units: {
       kind: "pool",
       unitSize: unitSize ?? offeredCount,
@@ -783,6 +831,7 @@ describe("listingInputSchema options", () => {
     ).toEqual({
       offered: tokens(2),
       units: { kind: "pool", unitSize: 1 },
+      closes: false,
       note: null,
       payment: { side: "to", mode: "price_or_offer", ...usd },
       options: [
@@ -873,10 +922,24 @@ describe("closing listings", () => {
         offeredPayment: { amount: "3" },
       },
     ],
+    ["one trade that takes the whole pool", { offered, trades: [1, 1] }],
   ])("%s ignores its trades", (_, overrides) => {
     expect(
       listingInputSchema.parse({ ...closing, ...overrides }).options.map(({ trades }) => trades),
     ).toEqual([null, null]);
+  });
+
+  test("keeps the trades a pool too small for them can't make", () => {
+    const { closes, options } = listingInputSchema.parse({ ...closing, offered });
+    expect(closes).toBe(true);
+    expect(options.map(({ trades }) => trades)).toEqual([2, null]);
+  });
+
+  test('takes copies in an "any of" row when one trade takes the whole pool', () => {
+    const copies = { ...anyOf, count: 3 };
+    const terms = { offered, unitSize: 1, trades: [1], options: [[copies]] };
+    expect(listingInputSchema.safeParse(terms).success).toBe(true);
+    expectIssue(listingInputSchema.safeParse({ ...terms, offered: tokens(2) }), "trades.0: *");
   });
 
   test.each([
@@ -922,6 +985,7 @@ describe("buy listings", () => {
     expect(listingInputSchema.parse(buy)).toEqual({
       offered: [],
       units: { kind: "buy", maxUnits: 3 },
+      closes: false,
       note: null,
       payment: { side: "from", mode: "price_only", ...usd },
       options: [

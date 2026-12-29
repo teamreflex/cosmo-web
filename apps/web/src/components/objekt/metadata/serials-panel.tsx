@@ -222,7 +222,7 @@ function Content({ objekt, serial }: ContentProps) {
 
       {/* Transfers section */}
       {objekt.transfers.length > 0 && (
-        <div className="overflow-hidden rounded-lg border">
+        <div className="overflow-hidden panel-inset">
           <div className="grid grid-cols-[2fr_2fr_2fr] gap-2 border-b bg-secondary/30 px-4 py-2 text-xs font-medium">
             <span>{m.transfer_from()}</span>
             <span>{m.transfer_to()}</span>

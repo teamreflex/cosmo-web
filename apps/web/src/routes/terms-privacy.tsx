@@ -14,7 +14,7 @@ function TermsPrivacy() {
   const appName = env.VITE_APP_NAME;
 
   return (
-    <div className="container flex max-w-3xl flex-col gap-2 py-2">
+    <div className="container flex max-w-3xl flex-col gap-4 page">
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-baseline gap-x-2">

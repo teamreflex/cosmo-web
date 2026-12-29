@@ -168,7 +168,7 @@ function BinderItem({ binder, isPending, onSelect }: BinderItemProps) {
       <div className="flex items-center gap-1.5 text-sm">
         <span
           aria-hidden
-          className="size-2.5 shrink-0 rounded-[2px]"
+          className="size-2.5 shrink-0 rounded-xs"
           style={{ backgroundColor: binder.colour }}
         />
         <span>{binder.name}</span>

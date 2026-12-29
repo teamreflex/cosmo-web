@@ -11,7 +11,7 @@ import {
 import { m } from "@/i18n/messages";
 import {
   IconBrandDiscordFilled,
-  IconBrandTwitterFilled,
+  IconBrandX,
   IconLink,
   IconLoader2,
   IconUnlink,
@@ -113,8 +113,8 @@ function getProviders() {
       icon: IconBrandDiscordFilled,
     },
     twitter: {
-      label: m.linked_accounts_twitter(),
-      icon: IconBrandTwitterFilled,
+      label: m.linked_accounts_x(),
+      icon: IconBrandX,
     },
   };
 }

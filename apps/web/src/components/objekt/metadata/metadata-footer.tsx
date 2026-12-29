@@ -12,7 +12,7 @@ import type { Objekt } from "@/lib/universal/objekt-conversion";
 import type { CollectionDataEvent } from "@/lib/universal/objekts";
 import { cn } from "@/lib/utils";
 import {
-  IconAlertSquareRounded,
+  IconAlertTriangle,
   IconCloudDownload,
   IconLink,
   IconMovie,
@@ -62,7 +62,7 @@ function NoticeRow({ text, className }: { text: string; className?: string }) {
         className,
       )}
     >
-      <IconAlertSquareRounded className="size-4" />
+      <IconAlertTriangle className="size-4" />
       <span>{text}</span>
     </div>
   );
@@ -141,7 +141,7 @@ function FooterFallback() {
     <div className="flex items-center gap-2 px-4 py-2">
       {/* event */}
       <div className="flex items-center gap-1">
-        <Skeleton className="aspect-square size-5 rounded" />
+        <Skeleton className="aspect-square size-5 rounded-sm" />
         <Skeleton className="h-5 w-40 rounded-4xl" />
       </div>
 
@@ -163,7 +163,7 @@ function EventBadge({ event }: { event: CollectionDataEvent }) {
         <img
           src={imageUrl}
           alt={event.era.name}
-          className="aspect-square size-5 shrink-0 rounded"
+          className="aspect-square size-5 shrink-0 rounded-sm"
         />
       )}
       <Badge variant="secondary" className="min-w-0 shrink gap-1">

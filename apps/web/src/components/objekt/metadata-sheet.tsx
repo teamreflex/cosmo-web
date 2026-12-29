@@ -16,6 +16,7 @@ type Props = {
   /** the objekt to show; undefined leaves the sheet empty */
   slug: string | undefined;
   target?: MetadataDialogTarget;
+  isReprint?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   finalFocus?: ComponentProps<typeof SheetContent>["finalFocus"];
@@ -24,7 +25,14 @@ type Props = {
 /**
  * The right-hand Sheet showing an objekt's metadata.
  */
-export default function MetadataSheet({ slug, target, open, onOpenChange, finalFocus }: Props) {
+export default function MetadataSheet({
+  slug,
+  target,
+  isReprint,
+  open,
+  onOpenChange,
+  finalFocus,
+}: Props) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -49,7 +57,7 @@ export default function MetadataSheet({ slug, target, open, onOpenChange, finalF
                       </div>
                     }
                   >
-                    <Content slug={slug} target={target} />
+                    <Content slug={slug} target={target} isReprint={isReprint} />
                   </Suspense>
                 </ErrorBoundary>
               )}

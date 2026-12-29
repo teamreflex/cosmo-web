@@ -11,8 +11,14 @@ export type ObjektMetadataTab = z.infer<typeof objektMetadataTabSchema>;
 export type MetadataDialogTarget =
   { type: "serial"; serial: number } | { type: "tab"; tab: ObjektMetadataTab };
 
+export type MetadataDialogOptions = {
+  target?: MetadataDialogTarget;
+  /** whether it was opened from a Reprint Series copy, which the card is then shown as */
+  isReprint?: boolean;
+};
+
 export type MetadataDialogContextValue = {
-  open: (slug: string, target?: MetadataDialogTarget) => void;
+  open: (slug: string, options?: MetadataDialogOptions) => void;
   close: () => void;
   /** starts downloading the sheet's content, for a pointer reaching a trigger */
   preload: () => void;

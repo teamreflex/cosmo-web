@@ -1,13 +1,6 @@
-import {
-  dirtyOptions,
-  type ListingFormValues,
-  type ListingFormWant,
-} from "@/lib/universal/trade-listing-form";
+import type { ComposerForm } from "@/hooks/use-offered-refusals";
+import { dirtyOptions, type ListingFormWant } from "@/lib/universal/trade-listing-form";
 import type { SplitOption } from "@apollo/trades/composer";
-import type { ListingInput } from "@apollo/trades/listing";
-import type { UseFormReturn } from "react-hook-form";
-
-export type ComposerForm = UseFormReturn<ListingFormValues, unknown, ListingInput>;
 
 /**
  * Writes how an option's rows split into trades. Only the rows whose count moved are set, each on

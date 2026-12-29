@@ -43,6 +43,8 @@ export namespace Objekt {
     transferable: boolean;
     acquiredAt: string;
     nonTransferableReason?: NonTransferableReason;
+    /** whether it is a Reprint Series copy, which only profiles look up */
+    isReprint?: boolean;
   };
 
   export type Objekt = {

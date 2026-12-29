@@ -94,7 +94,7 @@ function Toolbar() {
   return (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-4">
       <div className="flex items-baseline gap-3">
-        <h1 className="text-lg font-semibold">{m.admin_reports_title()}</h1>
+        <h1 className="title text-xl">{m.admin_reports_title()}</h1>
         <StaffRoleMeta className="ml-auto md:hidden" />
       </div>
 

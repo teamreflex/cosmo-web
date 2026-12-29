@@ -28,15 +28,16 @@ function objekt(
     season: attributes.season,
     class: attributes.class,
     onOffline: attributes.onOffline,
+    version: "original",
   };
 }
 
 function exact(count: number, slug: string): TradeWant {
-  return { kind: "exact", count, slug };
+  return { kind: "exact", count, version: null, slug };
 }
 
 function range(count: number, filter: Parameters<typeof rangeFilterSchema.parse>[0]): TradeWant {
-  return { kind: "range", count, ranges: [rangeFilterSchema.parse(filter)] };
+  return { kind: "range", count, version: null, ranges: [rangeFilterSchema.parse(filter)] };
 }
 
 function attributesOf(...objekts: readonly InventoryObjekt[]) {
@@ -50,7 +51,10 @@ test("a choice row that takes each collection once refuses a second copy", () =>
   const want: TradeWant = {
     kind: "choice",
     count: 2,
-    slugs: ["atom02-heejin-101z", "atom02-kimlip-101z"],
+    options: [
+      { slug: "atom02-heejin-101z", version: null },
+      { slug: "atom02-kimlip-101z", version: null },
+    ],
   };
   const fits = (row: TradeWant) =>
     validateAssignment([row], [ids(...copies)], attributesOf(...copies));

@@ -30,7 +30,7 @@ export default function ApiKeysTable() {
   }
 
   return (
-    <div className="rounded-md border">
+    <div className="overflow-hidden panel">
       <Table>
         <TableHeader>
           <TableRow>

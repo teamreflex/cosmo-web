@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  addExactWant,
   type ArtistValues,
+  type ComposerExactWant,
   type ComposerRange,
   rangeArtistUnused,
   setRangeArtists,
@@ -63,6 +65,29 @@ describe("stepPerTrade", () => {
   test("stops at one objekt a trade and at the whole total", () => {
     expect(stepPerTrade(splitTotals([row(2)], 1), -1)).toBeNull();
     expect(stepPerTrade(splitTotals([row(2)], 2), 1)).toBeNull();
+  });
+});
+
+describe("addExactWant", () => {
+  const row = (version: ComposerExactWant["version"], count = 1): ComposerExactWant => ({
+    kind: "exact",
+    slug: "atom01-jinsoul-316z",
+    count,
+    version,
+  });
+
+  test("raises the row that takes either version", () => {
+    expect(addExactWant([row("reprint"), row(null)], "atom01-jinsoul-316z")).toEqual({
+      wants: [row("reprint"), row(null, 2)],
+      index: 1,
+    });
+  });
+
+  test("adds a row beside one held to a version", () => {
+    expect(addExactWant([row("reprint")], "atom01-jinsoul-316z")).toEqual({
+      wants: [row("reprint"), { kind: "exact", slug: "atom01-jinsoul-316z", count: 1 }],
+      index: 1,
+    });
   });
 });
 

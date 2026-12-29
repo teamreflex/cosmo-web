@@ -19,7 +19,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconDots,
-  IconPencil,
+  IconEdit,
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react";
@@ -27,10 +27,10 @@ import { Link } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
 /**
- * A small dashed chip, as used for the layout and the narrow page counter.
+ * A small outlined chip, as used for the layout and the narrow page counter.
  */
 const ghostChip =
-  "inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-md border border-dashed border-border px-2.5 text-xs text-muted-foreground";
+  "inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-sm border border-border px-2.5 text-xs text-muted-foreground";
 
 const ghostChipButton =
   "transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-cosmo-text";
@@ -63,9 +63,7 @@ export function EditorHeader({
     <>
       <div className="flex items-center gap-2 border-b border-border px-3 py-2 lg:hidden">
         <DoneButton username={username} slug={binder.slug} />
-        <h1 className="min-w-0 flex-1 truncate text-center font-cosmo text-sm font-black uppercase">
-          {binder.name}
-        </h1>
+        <h1 className="min-w-0 flex-1 truncate text-center title text-sm">{binder.name}</h1>
         <PageChip editor={editor} />
         <EditorMenu
           editor={editor}
@@ -82,9 +80,7 @@ export function EditorHeader({
           style={{ backgroundColor: binder.colour }}
           className="size-3.5 shrink-0 rounded-full ring-1 ring-white/15"
         />
-        <h1 className="min-w-0 truncate font-cosmo text-base font-black uppercase">
-          {binder.name}
-        </h1>
+        <h1 className="min-w-0 truncate title text-base">{binder.name}</h1>
         <LayoutChip editor={editor} />
         <Button
           variant="ghost"
@@ -93,7 +89,7 @@ export function EditorHeader({
           title={m.binder_editor_edit()}
           onClick={onEdit}
         >
-          <IconPencil />
+          <IconEdit />
         </Button>
         <Button
           variant="ghost"
@@ -123,7 +119,7 @@ export function EditorStatus({ saving }: { saving: boolean }) {
       role="status"
       className={cn(
         "shrink-0 text-xs transition-colors",
-        saving ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400",
+        saving ? "text-amber-600 dark:text-amber-400" : "text-success",
       )}
     >
       {saving ? m.common_saving() : m.binder_editor_saved()}
@@ -233,7 +229,7 @@ function EditorMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem onClick={onEdit}>
-          <IconPencil />
+          <IconEdit />
           {m.binder_editor_edit()}
         </DropdownMenuItem>
         {editor.binder.entries.length === 0 && (
@@ -332,7 +328,7 @@ export function PageControls({ editor, sheetOpen, onRemoveLastPage }: PageContro
         </Button>
       </div>
 
-      <div className="hidden flex-wrap items-center justify-center gap-3.5 p-1 text-xs text-muted-foreground lg:flex">
+      <div className="hidden flex-wrap items-center justify-center gap-3 p-1 text-xs text-muted-foreground lg:flex">
         <RoundButton {...previous}>
           <IconChevronLeft className="size-4" />
         </RoundButton>
@@ -417,7 +413,7 @@ export function EditorHints() {
 
 function Key({ children }: { children: string }) {
   return (
-    <kbd className="rounded border border-border px-1.5 py-px font-mono text-xxs text-foreground/80">
+    <kbd className="rounded-sm border border-border px-1.5 py-px font-mono text-xxs text-foreground/80">
       {children}
     </kbd>
   );

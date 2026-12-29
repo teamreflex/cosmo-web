@@ -84,7 +84,7 @@ function BellLabel({ count }: { count: number }) {
  */
 function PanelLoadError() {
   return (
-    <div className="flex flex-col items-center gap-2 px-3.5 py-6">
+    <div className="flex flex-col items-center gap-2 px-3 py-6">
       <p className="text-sm text-muted-foreground">{m.notification_error()}</p>
       <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
         <IconRefresh /> {m.error_try_again()}

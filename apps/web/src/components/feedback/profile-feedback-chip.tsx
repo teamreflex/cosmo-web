@@ -42,8 +42,12 @@ const hoverQuery = "(hover: hover)";
 
 const heading = "text-xs font-medium text-muted-foreground";
 
-// the link's own page shows it as active, where it has nowhere further to lead
-const activeClass = "data-[status=active]:border-cosmo data-[status=active]:text-foreground";
+/**
+ * The link's own page shows it as active, where it has nowhere further to lead.
+ * The chevron is hidden there, so the end padding matches the start.
+ */
+const activeClass =
+  "data-[status=active]:border-cosmo data-[status=active]:pe-3 data-[status=active]:text-foreground md:data-[status=active]:pe-2.5";
 
 type Props = {
   address: string;
@@ -213,9 +217,9 @@ function FeedbackCard({
         </div>
 
         <div className="flex items-end justify-between gap-3">
-          <span className="font-mono text-3xl leading-none font-bold tabular-nums">
+          <span className="text-3xl leading-none font-bold tabular-nums">
             <span className="sr-only">{m.feedback_page_score()} </span>
-            <span className="font-sans">{score.sign}</span>
+            {score.sign}
             {score.digits}
           </span>
           <span className="flex flex-col items-end gap-1 text-end">
@@ -299,7 +303,7 @@ function FeedbackCard({
 
 function CardSection({ title, children }: PropsWithChildren<{ title: string }>) {
   return (
-    <section className="flex flex-col gap-2.5 border-t border-border px-4 py-3.5">
+    <section className="flex flex-col gap-2.5 border-t border-border px-4 py-3">
       <h3 className={heading}>{title}</h3>
       {children}
     </section>

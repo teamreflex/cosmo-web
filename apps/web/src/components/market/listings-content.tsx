@@ -169,9 +169,7 @@ function Listings({ collection, layout }: Props & { layout: Layout }) {
           <PhoneHeader collection={collection}>{summary}</PhoneHeader>
         ) : (
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
-            <span className="font-cosmo text-sm font-black tracking-widest uppercase">
-              {m.listings_title()}
-            </span>
+            <span className="text-base font-semibold">{m.listings_title()}</span>
             {summary}
           </div>
         )}
@@ -185,7 +183,7 @@ function Listings({ collection, layout }: Props & { layout: Layout }) {
           {stats !== null && (
             <FloorTrend
               collection={collection}
-              className="mt-auto border-t border-border px-4 pt-3.5 pb-7"
+              className="mt-auto border-t border-border px-4 pt-3 pb-7"
               chartClassName="h-12"
             />
           )}
@@ -196,11 +194,9 @@ function Listings({ collection, layout }: Props & { layout: Layout }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3">
+      <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-baseline gap-2">
-          <span className="font-cosmo text-sm font-black tracking-widest uppercase">
-            {m.listings_title()}
-          </span>
+          <span className="text-base font-semibold">{m.listings_title()}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
             {m.listings_available({
               count: (stats?.count ?? 0).toString(),
@@ -231,17 +227,15 @@ function PhoneHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 pt-1 pb-3.5">
+    <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 pt-1 pb-3">
       <img
         src={getObjektFrontImageUrl(collection, "xs")}
         alt={collection.collectionId}
         decoding="async"
-        className="aspect-photocard w-14 shrink-0 rounded-[3px] bg-secondary object-cover"
+        className="aspect-photocard w-14 shrink-0 rounded-xs bg-secondary object-cover"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="font-cosmo text-lg leading-none font-black uppercase">
-          {collection.member}
-        </span>
+        <span className="title text-lg">{collection.member}</span>
         <span className="truncate text-xxs font-medium tracking-widest text-muted-foreground uppercase">
           {collection.season} · {collection.collectionNo} · {collection.class}
         </span>

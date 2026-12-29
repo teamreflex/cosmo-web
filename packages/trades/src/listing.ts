@@ -1,3 +1,4 @@
+import { type ObjektVersion, objektVersions } from "@apollo/cosmo/reprints";
 import { listingOfferModes, type TradeSide } from "@apollo/database/web/types";
 import { isAddress, isDistinct } from "@apollo/util";
 import * as z from "zod";
@@ -89,24 +90,32 @@ const countSchema = z
 
 export const slugSchema = pgText().trim().toLowerCase().min(1).max(255);
 
+// the only version a row takes of what it names, null for either
+export const versionSchema = z.enum(objektVersions).nullable();
+
+// a posted row may leave its version out for either
+const wantVersionSchema = versionSchema.default(null);
+
 const wantSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("exact"),
     slug: slugSchema,
     count: countSchema,
+    version: wantVersionSchema,
   }),
   z.strictObject({
     kind: z.literal("range"),
     ranges: rangesSchema,
     count: countSchema,
+    version: wantVersionSchema,
   }),
   z.strictObject({
     kind: z.literal("choice"),
-    slugs: z
-      .array(slugSchema)
+    options: z
+      .array(z.strictObject({ slug: slugSchema, version: wantVersionSchema }))
       .min(2, 'An "any of" row needs at least two collections')
       .max(MAX_CHOICE_OPTIONS, `An "any of" row can name at most ${MAX_CHOICE_OPTIONS} collections`)
-      .refine(isDistinct, {
+      .refine((options) => isDistinct(options.map(({ slug }) => slug)), {
         error: 'Each collection can only be in an "any of" row once',
       }),
     count: countSchema,
@@ -121,24 +130,23 @@ const wantSchema = z.discriminatedUnion("kind", [
 /**
  * One option the claimer can give: want rows that are all required
  * together, at most one of them a payment, with no row repeated (the
- * composer merges repeats into one row's count) and a bounded total.
+ * composer merges repeats into one row's count) and a bounded total. Rows
+ * asking for the same thing in different versions aren't repeats.
  */
 const optionSchema = z
   .array(wantSchema)
   .min(1, "Ask for at least one objekt or a payment")
   .max(MAX_WANT_ROWS, `An option can have at most ${MAX_WANT_ROWS} rows`)
   .refine(
-    (wants) => isDistinct(wants.flatMap((want) => (want.kind === "exact" ? [want.slug] : []))),
+    (wants) => exactsDistinct(wants.flatMap((want) => (want.kind === "exact" ? [want] : []))),
     { error: "Ask for each objekt in one row and raise its count instead" },
   )
   .refine(
-    (wants) =>
-      rangesDistinct(wants.flatMap((want) => (want.kind === "range" ? [want.ranges] : []))),
+    (wants) => rangesDistinct(wants.flatMap((want) => (want.kind === "range" ? [want] : []))),
     { error: "Each range can only be asked for once" },
   )
   .refine(
-    (wants) =>
-      choicesDistinct(wants.flatMap((want) => (want.kind === "choice" ? [want.slugs] : []))),
+    (wants) => choicesDistinct(wants.flatMap((want) => (want.kind === "choice" ? [want] : []))),
     { error: "Each set of collections can only be asked for once" },
   )
   .refine((wants) => totalWanted(wants) <= MAX_TOTAL_WANTED, {
@@ -164,11 +172,11 @@ export function optionKey(wants: readonly OptionWant[]) {
       wants.map((want) => {
         switch (want.kind) {
           case "exact":
-            return `exact ${want.count} ${want.slug}`;
+            return `exact ${want.count} ${want.version} ${want.slug}`;
           case "choice":
-            return `choice ${want.count} ${sorted(want.slugs).join(" ")}`;
+            return `choice ${want.count} ${optionsKey(want.options)}`;
           case "range":
-            return `range ${want.count} ${JSON.stringify(sorted(want.ranges.map(rangeKey)))}`;
+            return `range ${want.count} ${want.version} ${JSON.stringify(sorted(want.ranges.map(rangeKey)))}`;
           case "payment":
             return `payment ${want.amount ?? ""}`;
         }
@@ -233,19 +241,39 @@ const listingFields = {
     .transform((note) => note || null),
 };
 
+// a form's row leaves its version out for either
+type Versioned = { version?: ObjektVersion | null | undefined };
+type VersionedCollection = Versioned & { slug: string };
+
+const versionKey = ({ version }: Versioned, key: string) => `${version ?? null} ${key}`;
+
 /**
- * Whether no two range rows hold the same ranges, comparing each row's set
- * of ranges in any order. Rows whose ranges merely overlap are distinct.
+ * Whether no two exact rows ask for the same version of one collection.
  */
-export function rangesDistinct(rows: readonly (readonly RangeFilter[])[]) {
-  return isDistinct(rows.map((ranges) => JSON.stringify(sorted(ranges.map(rangeKey)))));
+export function exactsDistinct(rows: readonly VersionedCollection[]) {
+  return isDistinct(rows.map((row) => versionKey(row, row.slug)));
 }
 
 /**
- * Whether no two "any of" rows name the same collections, in any order.
+ * Whether no two range rows hold the same ranges in the same version,
+ * comparing each row's set of ranges in any order. Rows whose ranges merely
+ * overlap are distinct.
  */
-export function choicesDistinct(slugSets: readonly (readonly string[])[]) {
-  return isDistinct(slugSets.map((slugs) => sorted(slugs).join(" ")));
+export function rangesDistinct(rows: readonly (Versioned & { ranges: readonly RangeFilter[] })[]) {
+  return isDistinct(
+    rows.map((row) => versionKey(row, JSON.stringify(sorted(row.ranges.map(rangeKey))))),
+  );
+}
+
+const optionsKey = (options: readonly VersionedCollection[]) =>
+  sorted(options.map((option) => versionKey(option, option.slug))).join(" ");
+
+/**
+ * Whether no two "any of" rows name the same collections in the same
+ * versions, in any order.
+ */
+export function choicesDistinct(rows: readonly { options: readonly VersionedCollection[] }[]) {
+  return isDistinct(rows.map((row) => optionsKey(row.options)));
 }
 
 /**
@@ -254,11 +282,11 @@ export function choicesDistinct(slugSets: readonly (readonly string[])[]) {
  */
 export function choiceRepeats(
   want:
-    | { kind: "choice"; count: number; slugs: readonly string[] }
+    | { kind: "choice"; count: number; options: readonly VersionedCollection[] }
     | { kind: "exact" | "range" | "payment"; count?: number },
   trades: number,
 ) {
-  return want.kind === "choice" && want.count * trades > want.slugs.length;
+  return want.kind === "choice" && want.count * trades > want.options.length;
 }
 
 type ListingTerms = {
@@ -294,16 +322,31 @@ export type ListingOptionTerms = {
 };
 
 /**
+ * Whether one trade takes everything the listing offers: a bundle, with no unit size, or a unit
+ * size the pool holds no more than one of.
+ */
+export function takesWholePool({
+  offered,
+  unitSize,
+}: Pick<ListingTerms, "unitSize"> & { offered: number }) {
+  return unitSize === undefined || offered <= unitSize;
+}
+
+/**
  * How many trades fill each option of a listing that closes once it has everything it asks for, or
- * undefined for any other listing. A bundle, with no unit size, closes with its one trade, and a
- * listing that buys with its units, so neither has them.
+ * undefined for any other listing. One that buys closes with its units, and one whose one trade
+ * takes the whole pool with that trade, unless its poster needs more than the trade brings.
  */
 export function closingTrades({
+  offered,
   unitSize,
   maxUnits,
   trades,
-}: Pick<ListingTerms, "unitSize" | "maxUnits" | "trades">) {
-  return unitSize === undefined || maxUnits !== undefined ? undefined : trades;
+}: Pick<ListingTerms, "unitSize" | "maxUnits" | "trades"> & { offered: number }) {
+  const oneTrade =
+    unitSize === undefined ||
+    (takesWholePool({ offered, unitSize }) && trades?.every((count) => count === 1));
+  return maxUnits !== undefined || oneTrade ? undefined : trades;
 }
 
 /**
@@ -429,7 +472,7 @@ function withListingRules<TSchema extends z.ZodType<ListingTerms>>(schema: TSche
   return schema
     .superRefine((terms, ctx) => {
       const { offered, unitSize, maxUnits, options, payment } = terms;
-      const closing = closingTrades(terms);
+      const closing = closingTrades({ ...terms, offered: offered.length });
       if (closing !== undefined && closing.length !== options.length) {
         ctx.addIssue({
           code: "custom",
@@ -510,10 +553,17 @@ function withListingRules<TSchema extends z.ZodType<ListingTerms>>(schema: TSche
         maxUnits === undefined
           ? { kind: "pool", unitSize: unitSize ?? terms.offered.length }
           : { kind: "buy", maxUnits };
-      const closing = closingTrades({ unitSize, maxUnits, trades });
+      const closing = closingTrades({
+        offered: terms.offered.length,
+        unitSize,
+        maxUnits,
+        trades,
+      });
       return {
         ...terms,
         units,
+        // whether the poster asked for that, which an option's trades leave out while one trade takes the whole pool
+        closes: maxUnits === undefined && trades !== undefined,
         options: options.map((option, index) => ({
           ...option,
           // null when it takes the option for as long as its pool lasts, as it does a payment alone

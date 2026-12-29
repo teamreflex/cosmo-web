@@ -57,6 +57,7 @@ import {
   readSharedTokenFlags,
   readWebTokenFlags,
   type TokenState,
+  wantedCopy,
 } from "./holdings.server";
 import type { ListingActor } from "./listings.server";
 import { partyLinksColumns, posterBlocked, posterRefusal, unheldRefusal } from "./poster.server";
@@ -161,11 +162,11 @@ function wantIdsOf(wants: ListingOption["wants"]) {
   return wants.map(({ id, goal }) => (goal === null ? null : id));
 }
 
-// the indexer values of the tokens it knows, by id
-function foundAttributes(states: ReadonlyMap<number, TokenState>) {
+// the tokens the indexer knows, by id, as a want row judges them
+function foundCopies(states: ReadonlyMap<number, TokenState>) {
   return new Map(
     [...states].flatMap(([tokenId, state]) =>
-      state.kind === "found" ? [[tokenId, state.attributes] as const] : [],
+      state.kind === "found" ? [[tokenId, wantedCopy(state)] as const] : [],
     ),
   );
 }
@@ -272,7 +273,7 @@ export async function preflightClaim(sender: ClaimSender, input: ClaimRequest): 
     !validateAssignment(
       scaleWants(postedWants(terms.wants), input.units),
       input.rows,
-      foundAttributes(states),
+      foundCopies(states),
     )
   ) {
     refuse("claim_assignment_invalid");
@@ -466,7 +467,7 @@ export async function recheckClaim(
   const needs = await readNeeds(tx, listing.id, options);
   if (
     units > listingUnitsLeft(needs, option) ||
-    !validateAssignment(scaleWants(needs[option] ?? [], units), rows, foundAttributes(states))
+    !validateAssignment(scaleWants(needs[option] ?? [], units), rows, foundCopies(states))
   ) {
     refuse("listing_full");
   }
@@ -810,8 +811,8 @@ export async function recheckListingOffer(
   const wantIds = terms.wantIds[trade.listingOption] ?? [];
   return allocate(
     scaleWants(options[trade.listingOption]?.wants ?? [], units),
-    [...foundAttributes(tokens)].flatMap(([tokenId, attributes]) =>
-      given.includes(tokenId) ? [{ tokenId, ...attributes }] : [],
+    [...foundCopies(tokens)].flatMap(([tokenId, copy]) =>
+      given.includes(tokenId) ? [{ tokenId, ...copy }] : [],
     ),
   ).flatMap(({ tokenIds }, row) => {
     const wantId = wantIds[row] ?? null;

@@ -1,5 +1,6 @@
 import { m } from "@/i18n/messages";
 import { formatCount } from "@/lib/client/trade-listings";
+import { openListingCountQuery } from "@/lib/queries/listing-feed";
 import type { ListingFeedCursor } from "@/lib/universal/schema/listing-feed";
 import type { ListingFeedPage } from "@/lib/universal/trade-listings";
 import { IconArrowsExchange, IconHeartBroken, IconRefresh } from "@tabler/icons-react";
@@ -11,7 +12,6 @@ import {
   useSuspenseInfiniteQuery,
   type UseSuspenseInfiniteQueryOptions,
   useSuspenseQuery,
-  type UseSuspenseQueryOptions,
 } from "@tanstack/react-query";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -79,12 +79,12 @@ function Rows<TQueryKey extends QueryKey>({ options, filtered, onReset }: Props<
 
   if (rows.length === 0) {
     return (
-      <Empty className="rounded-lg border">
+      <Empty className="panel-slot">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <IconArrowsExchange />
           </EmptyMedia>
-          <EmptyTitle className="text-base">
+          <EmptyTitle>
             {filtered ? m.market_listings_empty_filtered() : m.market_listings_empty()}
           </EmptyTitle>
           <EmptyDescription>
@@ -125,28 +125,23 @@ function Rows<TQueryKey extends QueryKey>({ options, filtered, onReset }: Props<
   );
 }
 
-type CountProps<TQueryKey extends QueryKey> = {
-  options: UseSuspenseQueryOptions<number, DefaultError, number, TQueryKey>;
-  filtered: boolean;
-};
-
 /**
- * The header's count, an icon and a number as the objekt views show theirs:
- * every open listing, or the ones that match once a filter narrows either
- * side. The navbar's artists narrow it either way.
+ * The header's count of every open listing, an icon and a number as the
+ * objekt views show theirs. It says nothing about filters, so the page shows
+ * it only while nothing narrows the feed.
  */
-export function ListingFeedCount<TQueryKey extends QueryKey>(props: CountProps<TQueryKey>) {
+export function OpenListingCount() {
   return (
     <ErrorBoundary fallback={null}>
       <Suspense fallback={<Skeleton className="h-4 w-12" />}>
-        <Count {...props} />
+        <Count />
       </Suspense>
     </ErrorBoundary>
   );
 }
 
-function Count<TQueryKey extends QueryKey>({ options, filtered }: CountProps<TQueryKey>) {
-  const { data: count } = useSuspenseQuery(options);
+function Count() {
+  const { data: count } = useSuspenseQuery(openListingCountQuery);
   const formatted = formatCount(count);
 
   return (
@@ -154,11 +149,7 @@ function Count<TQueryKey extends QueryKey>({ options, filtered }: CountProps<TQu
       <IconArrowsExchange aria-hidden className="size-4" />
       <p className="text-xxs tracking-widest tabular-nums sm:text-xs">
         <span aria-hidden>{formatted}</span>
-        <span className="sr-only">
-          {filtered
-            ? m.market_listings_match_count({ count, formatted })
-            : m.market_listings_open_count({ count, formatted })}
-        </span>
+        <span className="sr-only">{m.market_listings_open_count({ count, formatted })}</span>
       </p>
     </div>
   );

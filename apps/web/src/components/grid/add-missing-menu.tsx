@@ -12,7 +12,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAddToList } from "@/hooks/use-add-to-list";
 import { m } from "@/i18n/messages";
-import { $addObjektsToWantList } from "@/lib/functions/lists";
+import { $addObjektsToWantList } from "@/lib/functions/list-entries";
 import { currentAccountQuery } from "@/lib/queries/core";
 import type { EditionLedger } from "@/lib/universal/grid";
 import type { ObjektList } from "@apollo/database/web/types";

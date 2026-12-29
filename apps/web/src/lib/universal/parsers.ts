@@ -1,3 +1,4 @@
+import { type ObjektVersion, objektVersions } from "@apollo/cosmo/reprints";
 import {
   toUiArtist,
   type ValidArtist,
@@ -46,12 +47,13 @@ export const cosmoSchema = z.object({
   member: castToArray(z.string()).nullish(),
   artist: artistParam,
   transferable: z.coerce.boolean().nullish(),
+  version: z.enum(objektVersions).nullish().catch(null),
   collectionNo: castToArray(z.string()).nullish(),
 });
 
 // index page frontend - user facing, validated by the router
 export const objektIndexFrontendSchema = cosmoSchema
-  .omit({ transferable: true })
+  .omit({ transferable: true, version: true })
   .extend({
     id: z.string().nullish(),
     search: z.string().nullish(),
@@ -60,14 +62,16 @@ export const objektIndexFrontendSchema = cosmoSchema
   .partial();
 
 // index page backend
-export const objektIndexBackendSchema = cosmoSchema.omit({ transferable: true }).extend({
-  page: z.coerce.number().int().nonnegative().default(0),
-  artists: z.string().array().default([]),
-});
+export const objektIndexBackendSchema = cosmoSchema
+  .omit({ transferable: true, version: true })
+  .extend({
+    page: z.coerce.number().int().nonnegative().default(0),
+    artists: z.string().array().default([]),
+  });
 
 // market page frontend - the sort is market-specific, prices are in the viewer's currency
 export const marketFrontendSchema = cosmoSchema
-  .omit({ sort: true, transferable: true })
+  .omit({ sort: true, transferable: true, version: true })
   .extend({
     sort: z.enum(marketSorts).nullish().catch(null),
     listed: z.enum(marketListedWindows).nullish().catch(null),
@@ -85,14 +89,16 @@ export const marketCursorSchema = z.object({
 });
 
 // market page backend - the price range arrives as USD floor bounds
-export const marketBackendSchema = cosmoSchema.omit({ sort: true, transferable: true }).extend({
-  sort: z.enum(marketSorts).nullish().catch(null),
-  listed: z.enum(marketListedWindows).nullish().catch(null),
-  minFloorUsd: z.number().optional(),
-  maxFloorUsd: z.number().optional(),
-  cursor: marketCursorSchema.optional(),
-  artists: z.string().array().default([]),
-});
+export const marketBackendSchema = cosmoSchema
+  .omit({ sort: true, transferable: true, version: true })
+  .extend({
+    sort: z.enum(marketSorts).nullish().catch(null),
+    listed: z.enum(marketListedWindows).nullish().catch(null),
+    minFloorUsd: z.number().optional(),
+    maxFloorUsd: z.number().optional(),
+    cursor: marketCursorSchema.optional(),
+    artists: z.string().array().default([]),
+  });
 
 // room for a few search terms
 const MAX_SEARCH_LENGTH = 64;
@@ -131,17 +137,19 @@ export const userCollectionBackendSchema = cosmoSchema.extend({
 
 // objekt list frontend - user facing, validated by the router
 export const objektListFrontendSchema = cosmoSchema
-  .omit({ transferable: true })
+  .omit({ transferable: true, version: true })
   .extend({
     serial: z.coerce.number().nullish(),
   })
   .partial();
 
 // objekt list backend
-export const objektListBackendSchema = cosmoSchema.omit({ transferable: true }).extend({
-  page: z.coerce.number().int().nonnegative().default(0),
-  artists: z.string().array().default([]),
-});
+export const objektListBackendSchema = cosmoSchema
+  .omit({ transferable: true, version: true })
+  .extend({
+    page: z.coerce.number().int().nonnegative().default(0),
+    artists: z.string().array().default([]),
+  });
 
 /**
  * One Listings feed filter column. A value too long for the trade tables, or
@@ -157,6 +165,7 @@ const feedColumn = <TSchema extends z.ZodType<string>>(schema: TSchema) =>
     .catch(undefined);
 
 const feedArtistParam = artistValue.optional().catch(undefined);
+const feedVersionParam = z.enum(objektVersions).optional().catch(undefined);
 
 /**
  * Listings feed frontend. The unprefixed keys narrow what a listing offers,
@@ -170,12 +179,14 @@ export const listingFeedFrontendSchema = z
     member: feedColumn(feedColumnValues.member),
     collectionNo: feedColumn(feedColumnValues.collectionNo),
     artist: feedArtistParam,
+    version: feedVersionParam,
     want_season: feedColumn(feedColumnValues.season),
     want_class: feedColumn(feedColumnValues.class),
     want_on_offline: feedColumn(feedColumnValues.on_offline),
     want_member: feedColumn(feedColumnValues.member),
     want_collectionNo: feedColumn(feedColumnValues.collectionNo),
     want_artist: feedArtistParam,
+    want_version: feedVersionParam,
     type: z.enum(listingTypes).optional().catch(undefined),
   })
   .partial();
@@ -189,6 +200,7 @@ type FeedSideSearch = {
   on_offline: readonly ValidOnlineType[] | null | undefined;
   collectionNo: readonly string[] | null | undefined;
   artist: ValidArtist | null | undefined;
+  version: ObjektVersion | undefined;
 };
 
 const sorted = <T extends string>(values: readonly T[]) => [...new Set(values)].toSorted();
@@ -207,6 +219,7 @@ function feedSide(search: FeedSideSearch) {
     side.collectionNo = sorted(search.collectionNo);
   }
   if (search.artist) side.artist = [search.artist.toLowerCase()];
+  if (search.version) side.version = search.version;
   return side;
 }
 
@@ -223,6 +236,7 @@ export function normalizeListingFeedFilters(search: ListingFeedSearch) {
         on_offline: search.on_offline,
         collectionNo: search.collectionNo,
         artist: search.artist,
+        version: search.version,
       }),
       lookingFor: feedSide({
         season: search.want_season,
@@ -231,6 +245,7 @@ export function normalizeListingFeedFilters(search: ListingFeedSearch) {
         on_offline: search.want_on_offline,
         collectionNo: search.want_collectionNo,
         artist: search.want_artist,
+        version: search.want_version,
       }),
     },
     type: search.type ?? null,
@@ -257,6 +272,17 @@ export function countActiveListingFilters(search: ListingFeedSearch) {
     Object.keys(filters.lookingFor).length +
     (type === null ? 0 : 1)
   );
+}
+
+/**
+ * Whether anything narrows the feed: a filter on either side, the type, or
+ * the navbar's artists.
+ */
+export function isListingFeedNarrowed(
+  search: ListingFeedSearch,
+  selectedArtists: readonly string[],
+) {
+  return countActiveListingFilters(search) > 0 || selectedArtists.length > 0;
 }
 
 // transfers frontend
@@ -352,6 +378,7 @@ export function normalizeFilters(data: z.infer<typeof cosmoSchema>) {
     member: data.member,
     artist: data.artist,
     transferable: data.transferable,
+    version: data.version,
     collectionNo: data.collectionNo,
   };
 }

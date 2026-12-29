@@ -1,12 +1,11 @@
 import MetadataSheet from "@/components/objekt/metadata-sheet";
-import { MetadataDialogContext, type MetadataDialogTarget } from "@/hooks/use-metadata-dialog";
+import { MetadataDialogContext, type MetadataDialogOptions } from "@/hooks/use-metadata-dialog";
 import { useObjektSerial } from "@/hooks/use-objekt-serial";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-type DialogState = {
+type DialogState = MetadataDialogOptions & {
   slug: string;
-  target?: MetadataDialogTarget;
 };
 
 type Props = {
@@ -25,15 +24,15 @@ export function MetadataDialogProvider({ children }: Props) {
   const opener = useRef<HTMLElement | null>(null);
 
   const open = useCallback(
-    (slug: string, target?: MetadataDialogTarget) => {
+    (slug: string, options?: MetadataDialogOptions) => {
       opener.current =
         document.activeElement instanceof HTMLElement && document.activeElement !== document.body
           ? document.activeElement
           : null;
-      if (target?.type === "serial") {
-        setSerial(target.serial);
+      if (options?.target?.type === "serial") {
+        setSerial(options.target.serial);
       }
-      setState({ slug, target });
+      setState({ slug, ...options });
     },
     [setSerial],
   );
@@ -53,6 +52,7 @@ export function MetadataDialogProvider({ children }: Props) {
       <MetadataSheet
         slug={state?.slug}
         target={state?.target}
+        isReprint={state?.isReprint}
         open={state !== null}
         onOpenChange={(next) => {
           if (next === false) {

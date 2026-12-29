@@ -19,6 +19,7 @@ import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { IconCash, IconExternalLink, IconLock } from "@tabler/icons-react";
 import { noop, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { ObjektReprintTag } from "../objekt/common";
 import { tones } from "../trade-listings/state-tones";
 import { Badge } from "../ui/badge";
 import { Button, buttonVariants } from "../ui/button";
@@ -49,7 +50,7 @@ export default function TransferRows({ trade, side, children }: Props) {
   return (
     <section
       aria-label={m.trade_page_transfers()}
-      className="@container overflow-clip rounded-lg border border-border bg-card text-sm"
+      className="@container overflow-clip panel text-sm"
     >
       {((side === "from" ? ["to", "from"] : ["from", "to"]) satisfies TradeSide[]).map((sender) => {
         const sent = trade.items.filter((item) => item.sender === sender);
@@ -174,8 +175,8 @@ function PaymentRow({
   ) : null;
 
   return (
-    <li className="flex items-center gap-3 border-t border-border/60 px-4 py-2.5">
-      <span className="grid aspect-photocard w-7.5 shrink-0 place-items-center rounded-[3px] bg-amber-500/15 text-amber-700 dark:text-amber-400">
+    <li className="flex items-center gap-3 border-t border-border px-4 py-2.5">
+      <span className="grid aspect-photocard w-7.5 shrink-0 place-items-center rounded-xs bg-amber-500/15 text-amber-700 dark:text-amber-400">
         <IconCash className="size-4" />
       </span>
       {/* a narrow list puts the action under the amount, so a long label never covers it */}
@@ -212,7 +213,7 @@ function PaymentRow({
 const paymentBadges = {
   confirmed: {
     label: m.trade_page_payment_received,
-    className: tones.teal,
+    className: tones.ok,
   },
   // the sender's word, which settles nothing until the recipient confirms
   paid: {
@@ -296,6 +297,29 @@ function SubstituteAction({
   );
 }
 
+/** A copy's serial, with the reprint tag after it when it is one. */
+function CopySerial({
+  serial,
+  isReprint,
+  className,
+}: {
+  serial: number;
+  isReprint: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center gap-1.5 self-center font-mono text-xs tabular-nums",
+        className,
+      )}
+    >
+      {formatSerial(serial)}
+      {isReprint && <ObjektReprintTag className="w-5 shrink-0" />}
+    </span>
+  );
+}
+
 /**
  * One objekt's transfer. A narrow list, on phones or beside the admin
  * queue, puts its serial and time on a second line, and any action under
@@ -325,7 +349,7 @@ function TransferRow({
     at !== undefined ? (
       <Timestamp date={at} format={tradeTimeFormat} />
     ) : status === "not_started" ? (
-      <span className="text-teal-700 dark:text-teal-500">
+      <span className="text-success">
         {yours ? m.trade_page_item_held_you() : m.trade_page_item_held_them()}
       </span>
     ) : status !== "not_sent" ? (
@@ -333,7 +357,7 @@ function TransferRow({
     ) : null;
 
   return (
-    <li className="flex items-center gap-3 border-t border-border/60 px-4 py-2.5">
+    <li className="flex items-center gap-3 border-t border-border px-4 py-2.5">
       <ObjektThumbnail collection={item.collection} />
       {/* any action sits under the name as a quiet link, so the row's columns never move */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
@@ -343,16 +367,16 @@ function TransferRow({
           </span>
           {item.substitute === null ? (
             item.serial !== null && (
-              <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-                {formatSerial(item.serial)}
-              </span>
+              <CopySerial
+                serial={item.serial}
+                isReprint={item.isReprint}
+                className="text-muted-foreground"
+              />
             )
           ) : (
             <>
               {item.substitute.serial !== null && (
-                <span className="shrink-0 font-mono text-xs tabular-nums">
-                  {formatSerial(item.substitute.serial)}
-                </span>
+                <CopySerial serial={item.substitute.serial} isReprint={item.substitute.isReprint} />
               )}
               <span className="min-w-0 text-xs text-muted-foreground">
                 <ParaglideMessage
@@ -431,17 +455,17 @@ const plain = {
 // an objekt settled by a copy its receiver accepted in place of the pinned serial
 const substituteBadge = {
   label: m.trade_page_item_substitute,
-  className: tones.teal,
+  className: tones.ok,
 };
 
 const statusBadges = {
   sent: {
     label: m.trade_page_item_sent,
-    className: tones.teal,
+    className: tones.ok,
   },
   arrived: {
     label: m.trade_page_item_arrived,
-    className: "border-teal-500/40 text-teal-700 dark:text-teal-500",
+    className: "border-success/40 text-success",
   },
   waiting: {
     label: m.trade_page_item_waiting,

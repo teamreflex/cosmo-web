@@ -8,10 +8,10 @@ const cornerOverlayVariants = cva(
   {
     variants: {
       corner: {
-        "top-left": "top-0 left-0 rounded-br-photocard",
-        "top-right": "top-0 right-0 rounded-bl-photocard",
-        "bottom-left": "bottom-0 left-0 rounded-tr-photocard",
-        "bottom-right": "bottom-0 right-0 rounded-tl-photocard",
+        "top-left": "top-0 left-0 rounded-tl-photocard rounded-br-photocard",
+        "top-right": "top-0 right-0 rounded-tr-photocard rounded-bl-photocard",
+        "bottom-left": "bottom-0 left-0 rounded-tr-photocard rounded-bl-photocard",
+        "bottom-right": "right-0 bottom-0 rounded-tl-photocard rounded-br-photocard",
       },
       variant: {
         // fixed-height strip: actions on the left, status rail on the right
@@ -31,7 +31,8 @@ type CornerOverlayProps = ComponentProps<"div"> & VariantProps<typeof cornerOver
 
 /**
  * Chip anchored to a corner of an objekt card, colored by the objekt's background/text variables.
- * The inner corner is rounded to match the card, and the chip's sizes scale with the card, so it
+ * The inner corner is rounded to match the card, and the outer one because a card stops clipping
+ * while an effect draws past it. The chip's sizes scale with the card, so it
  * sits inside an `@container` the card's width.
  */
 export function CornerOverlay({ corner, variant, className, ...props }: CornerOverlayProps) {

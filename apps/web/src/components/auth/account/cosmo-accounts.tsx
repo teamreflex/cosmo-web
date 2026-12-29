@@ -52,7 +52,7 @@ type Props = {
 export default function CosmoAccounts({ accounts }: Props) {
   if (accounts.length === 0) {
     return (
-      <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-6 sm:px-6">
+      <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-6">
         <span className="text-sm text-muted-foreground">{m.account_cosmo_empty()}</span>
         <LinkCosmo />
       </div>
@@ -64,7 +64,7 @@ export default function CosmoAccounts({ accounts }: Props) {
       {accounts.map((account) => (
         <CosmoAccountRow key={account.address} account={account} alone={accounts.length === 1} />
       ))}
-      <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-6 sm:px-6">
+      <div className="flex items-center justify-between gap-3 px-4 py-4 sm:gap-6">
         <span className="text-sm text-muted-foreground">
           {m.account_cosmo_count({
             count: accounts.length,
@@ -103,7 +103,7 @@ function CosmoAccountRow({ account, alone }: RowProps) {
   const locked = account.isPrimary && !alone;
 
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-y-0 sm:px-6">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-y-0">
       <img
         className="size-9 shrink-0 rounded-md ring ring-border sm:row-span-2 dark:ring-0"
         src="/cosmo.webp"

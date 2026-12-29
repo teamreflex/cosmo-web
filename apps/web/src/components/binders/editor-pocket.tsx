@@ -96,7 +96,7 @@ const EditorPocket = memo(function EditorPocket({
           // no text magnifier or image menu on the hold that starts a touch drag
           "relative block w-full touch-manipulation rounded-photocard transition-[box-shadow,opacity] duration-150 outline-none select-none [-webkit-touch-callout:none] focus-visible:shadow-[0_0_0_2px_var(--color-foreground)]",
           selected && (picking ? ring : wideRing),
-          isOver && "shadow-[0_0_0_2px_var(--color-emerald-500)]",
+          isOver && "shadow-[0_0_0_2px_var(--color-success)]",
           isDragging && "opacity-40",
         )}
       >

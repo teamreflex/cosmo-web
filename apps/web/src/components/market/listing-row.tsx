@@ -1,5 +1,5 @@
 import ContactChip from "@/components/lists/contact-chip";
-import { ObjektRibbon } from "@/components/objekt/common";
+import { ObjektReprintTag, ObjektRibbon } from "@/components/objekt/common";
 import { ApproxPrice } from "@/components/objekt/price-display";
 import { buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -42,10 +42,10 @@ export default function ListingRow({ collection, listing, viewerId, compact }: P
 
   function openMetadata() {
     queryClient.setQueryData(objektQuery(collection.slug).queryKey, collection);
-    open(
-      collection.slug,
-      listing.serial === null ? undefined : { type: "serial", serial: listing.serial },
-    );
+    open(collection.slug, {
+      target: listing.serial === null ? undefined : { type: "serial", serial: listing.serial },
+      isReprint: listing.isReprint,
+    });
   }
 
   const className = cn("flex w-full items-center border-b border-border", own && "opacity-60");
@@ -67,6 +67,7 @@ export default function ListingRow({ collection, listing, viewerId, compact }: P
             >
               {serial}
             </button>
+            {listing.isReprint && <ObjektReprintTag className="w-5 shrink-0" />}
             <span>·</span>
             <Seller listing={listing} own={own} className="shrink-0" />
             <span>·</span>
@@ -101,7 +102,7 @@ export default function ListingRow({ collection, listing, viewerId, compact }: P
   }
 
   return (
-    <div className={cn(className, "gap-4 px-5 py-3")}>
+    <div className={cn(className, "gap-4 px-4 py-3")}>
       <ObjektRibbon collection={collection} />
 
       <Cell label={m.list_sale_price()} className="min-w-36 flex-1">
@@ -109,7 +110,10 @@ export default function ListingRow({ collection, listing, viewerId, compact }: P
       </Cell>
 
       <Cell label={m.detail_sort_serial()} className="w-24">
-        <span className="font-mono text-sm font-bold tabular-nums">{serial}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="font-mono text-sm font-bold tabular-nums">{serial}</span>
+          {listing.isReprint && <ObjektReprintTag className="w-6 shrink-0" />}
+        </span>
       </Cell>
 
       <Cell label={m.listings_seller()} className="w-45 min-w-0 shrink">

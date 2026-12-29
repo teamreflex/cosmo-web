@@ -18,7 +18,7 @@ import { apiKeysQuery } from "@/lib/queries/api-keys";
 import type { AdminApiKey } from "@/lib/universal/api-keys";
 import { type UpdateApiKeyInput, updateApiKeySchema } from "@/lib/universal/schema/api-keys";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { IconLoader2, IconPencil } from "@tabler/icons-react";
+import { IconEdit, IconLoader2 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -76,7 +76,7 @@ export default function EditApiKeyDialog({ apiKey }: Props) {
           />
         }
       >
-        <IconPencil className="size-4" />
+        <IconEdit className="size-4" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

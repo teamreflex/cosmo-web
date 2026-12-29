@@ -26,9 +26,9 @@ export const Route = createFileRoute("/admin/api-keys")({
 
 function RouteComponent() {
   return (
-    <section className="flex flex-col gap-4 px-4 py-2">
+    <section className="flex flex-col gap-4 p-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">{m.admin_api_keys_title()}</h1>
+        <h1 className="title text-xl">{m.admin_api_keys_title()}</h1>
         <CreateApiKeyDialog />
       </div>
 
@@ -41,12 +41,12 @@ function RouteComponent() {
 
 function PendingComponent() {
   return (
-    <section className="flex flex-col gap-4 px-4 py-2">
+    <section className="flex flex-col gap-4 p-4">
       <div className="flex items-center justify-between">
-        <div className="h-7 w-24 animate-pulse rounded bg-muted" />
-        <div className="h-9 w-24 animate-pulse rounded bg-muted" />
+        <div className="h-7 w-24 animate-pulse rounded-sm bg-muted" />
+        <div className="h-8 w-24 animate-pulse rounded-sm bg-muted" />
       </div>
-      <div className="h-64 animate-pulse rounded-md bg-muted" />
+      <div className="h-64 animate-pulse rounded-lg bg-muted" />
     </section>
   );
 }

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requirePermission } from "@/hooks/use-has-permission";
 import { m } from "@/i18n/messages";
 import { defineHead } from "@/lib/meta";
+import { openListingCountQuery } from "@/lib/queries/listing-feed";
 import { marketActivityQuery, marketSummaryQuery } from "@/lib/queries/market-activity";
 import {
   type MarketActivityFilters,
@@ -14,6 +15,7 @@ import {
   marketActivityViews,
   type MarketSnapshot,
 } from "@/lib/universal/market-activity";
+import { noop } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import * as z from "zod";
@@ -34,6 +36,7 @@ export const Route = createFileRoute("/admin/market")({
   beforeLoad: ({ context }) => requirePermission(context.role, [{ trade: ["view"] }]),
   notFoundComponent: AdminNoAccess,
   loader: async ({ context }) => {
+    void context.queryClient.query(openListingCountQuery).catch(noop);
     await Promise.all([
       context.queryClient.query(marketSummaryQuery),
       context.queryClient.infiniteQuery(marketActivityQuery(context.marketFilters)),
@@ -65,7 +68,7 @@ function MarketActivity({ filters }: { filters: MarketActivityFilters }) {
     <>
       <div className="flex flex-col gap-3 md:@3xl:flex-row md:@3xl:items-center md:@3xl:gap-4">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-lg font-semibold">{m.admin_market_title()}</h1>
+          <h1 className="title text-xl">{m.admin_market_title()}</h1>
           <StaffRoleMeta className="ml-auto md:hidden" />
         </div>
         <MarketToolbar filters={filters} onRefresh={setSeen} className="md:@3xl:flex-1" />

@@ -1,5 +1,5 @@
 import { m } from "@/i18n/messages";
-import { $generateDiscordList } from "@/lib/functions/lists";
+import { $generateDiscordList } from "@/lib/functions/discord-list";
 import type { ObjektList } from "@apollo/database/web/types";
 import { IconCloudDownload, IconCopy, IconLoader2 } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
@@ -91,7 +91,7 @@ export default function DiscordFormatDialog({ open, onOpenChange, objektLists }:
           </div>
 
           {result !== undefined && (
-            <ScrollArea className="max-h-60 rounded-lg border border-border">
+            <ScrollArea className="max-h-60 panel-inset">
               <pre className="p-2 font-mono text-sm whitespace-pre-wrap">{result}</pre>
             </ScrollArea>
           )}

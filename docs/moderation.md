@@ -71,7 +71,7 @@ One `reports` table holds every report. `target_type` says what was reported, an
 A trade report is the trade's dispute. `dispute_report_id` on the trade points at it while the trade is `disputed`; how staff settle it is in [`trades/lifecycle.md`](trades/lifecycle.md).
 
 - A party's dispute names the party as reporter. A ban names the admin and files a `party_banned` dispute on each of the user's accepted trades. A `deadline_passed` dispute names the side that did everything it owed, a payment its sender marked paid counting, or nobody when both did part.
-- A party's dispute and a `deadline_passed` dispute are posted to the staff Discord channel at `DISCORD_DISPUTE_WEBHOOK_URL` after they commit: `alertDispute()` in apps/web and the `Discord` service in apps/schedules, both building the message with `disputeWebhookRequest()` (`@apollo/trades/disputes`) from the parties and items they read after the commit. The links are buttons, which a webhook not owned by an application may only send with `with_components=true`. Ban disputes aren't posted, since an admin filed them.
+- A party's dispute and a `deadline_passed` dispute are posted to the staff Discord channel at `DISCORD_DISPUTE_WEBHOOK_URL` after they commit, by `alertDispute()` in apps/web and the `Discord` service in apps/schedules, both through `disputeWebhookRequest()` (`@apollo/trades/disputes`). Ban disputes aren't posted, since an admin filed them.
 - A failed post never fails the dispute, because the dispute has already committed. apps/web reports it to Sentry, and apps/schedules logs a warning.
 - The report page offers the dispute actions, and a reminder to either party, only while the report is still the trade's dispute (`current`) and the trade is `disputed`. Any other open trade report on the same trade offers none, and closes with the trade.
 
@@ -82,20 +82,17 @@ Message reports are created only through chat. The flow is drawn in [`apps/chat/
 - Chat stores the report and its evidence copy in one transaction. `report_messages` holds the same ciphertext as the message, keyed by report id.
 - The copy has no foreign key to the message, trade or sender, so it outlives staff removal, chat retention and account deletion.
 - The web app never reads message text. The report page fetches the decrypted copy from chat's `ReportedMessage` (`report: read`).
-- An open message report also lets staff with `trade: read-chat` read that trade's chat, and write to and remove from it ([`apps/chat/README.md`](../apps/chat/README.md#who-may-do-what)).
+- An open message report also opens that trade's chat to staff, each action under its own permission ([`apps/chat/README.md`](../apps/chat/README.md#who-may-do-what)).
 
 ### Feedback reports
 
 - Any signed-in user except the rating's author can report a rating, including the rated party.
 - From the report, staff with `feedback: remove` remove the rating (`$removeFeedback`, `lib/functions/feedback.ts`). Removal stamps `removed_at` and takes a scored rating back out of the stats ([`trades/feedback.md`](trades/feedback.md)).
-- `$removeFeedback` has its own staff rate limit, `feedback-remove:<staff>` ([`tooling.md`](tooling.md#rate-limits)).
-- The report page shows the rating whether or not it has been removed.
 
 ## The report page
 
 `/admin/reports` (`report: read`) is a queue on the left and the selected report's detail on the right.
 
-- Status tabs show open and escalated counts, and the Type filter narrows both the queue and the counts.
 - The sidebar badge counts `open` reports only. Escalated reports show on their own tab.
 - Opening a report writes a `report:read` audit row. `reportDetailQuery()` never refetches on focus, so a visit logs once.
 - The detail shows how many other open reports share the target, since each reporter files their own.
@@ -120,10 +117,10 @@ The `/admin` shell opens for `report: read`, so moderators reach the report queu
 | -------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | `/admin/reports`     | `report: read`                       | the report queue and actions, above                                                                     | `reports.ts`, `staff-users.ts`, `staff-trades.ts` |
 | `/admin/audit`       | `audit: read`                        | the staff audit log, filtered by staff member and action                                                | `staff-audit.ts`                                  |
-| `/admin/market`      | `trade: view`                        | every trade and offer by its latest change, refreshed by hand, over the last 24 hours in counts         | `staff-trades.ts`                                 |
+| `/admin/market`      | `trade: view`                        | trades and offers by latest change, refreshed by hand; open listings and the last 24 hours in counts    | `staff-trades.ts`                                 |
 | `/admin/accounts`    | `user: set-role` or `cosmo: history` | the role card ([`auth.md`](auth.md#set-role)) and the COSMO link history ([`accounts.md`](accounts.md)) | `staff-users.ts`, `cosmo-link-history.ts`         |
 | `/admin/api-keys`    | `site: manage`                       | issue, rename, disable and delete API keys ([`auth.md`](auth.md#api-keys))                              | `api-keys.ts`                                     |
-| `/admin/collections` | `site: manage`                       | edit a collection, refetch its metadata from COSMO, re-mirror its images, upload front media            | `collections.ts`                                  |
+| `/admin/collections` | `site: manage`                       | edit a collection, recolor many, refetch metadata from COSMO, re-mirror images, upload front media      | `collections.ts`                                  |
 | `/admin/serials`     | `site: manage`                       | confirm an objekt's real serial ([`cosmo.md`](cosmo.md))                                                | `serials.ts`                                      |
 | `/admin/events`      | `site: manage`                       | events and the collections in them                                                                      | `events.ts`                                       |
 | `/admin/eras`        | `site: manage`                       | eras, with a Spotify album and an image                                                                 | `events.ts`                                       |
@@ -136,12 +133,12 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
 - **Collections**
   - Edits write the indexer's `collection` row directly. Which columns the processor rewrites on the next transfer, and which stick, is in [`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#writes-and-the-store).
   - Refetch only fills the form from COSMO's v3 metadata. Nothing is saved until staff submit it.
+  - Re-mirror reads the front image's URL from COSMO's v3 metadata and saves it with the new version, so it picks up an image COSMO replaced before any objekt transfers. The back image comes from the stored URL, because v3 has none.
   - Re-mirror rewrites every image file in R2, so it also repairs a partial mirror ([`packages/image/README.md`](../packages/image/README.md)).
 - **Serials**: a confirmation writes only `serial_confirmation`. apps/schedules applies it within five minutes, and deleting a confirmation leaves the objekt's serial as it is until the next recompute ([`cosmo.md`](cosmo.md)).
 - **Events**: adding collections to an event needs a COSMO link on the staff account, because `collection_data.contributor` stores their primary account's address. Editing a collection's description from the objekt page (`$updateCollectionMetadata`) needs one too.
 - **Cache**: the COSMO key is the key COSMO's token refresh and profile reads need. A key set here overrides `COSMO_KEY` for apps/web and apps/schedules, with no expiry ([`packages/cosmo/README.md`](../packages/cosmo/README.md#credentials)).
 - **Notice**: the notice is the Redis key `notice`, read by anyone through `$getNotice`. Saving an empty message deletes it.
-- **API keys**: the owner is picked from linked COSMO accounts. The full key is shown once, on create.
 
 ## Staff audit log
 
@@ -183,5 +180,5 @@ Server function files are in `apps/web/src/lib/functions`. Gotchas per tool:
 
 ## Testing locally
 
-- `bun run db:seed:staff` (apps/web) seeds an admin, a moderator, a reportable member and two traders ([`auth.md`](auth.md#testing-locally)).
+- The seeded staff and trader accounts are in [`auth.md`](auth.md#testing-locally).
 - `turbo test --filter chat` covers staff chat access, removal and their audit rows (`apps/chat/tests/staff.test.ts`). `turbo test --filter @apollo/chat` covers the access policy.

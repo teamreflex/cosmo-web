@@ -5,6 +5,7 @@ import {
   type ListingFeedWant,
   type ListingPick,
   optionParts,
+  pickedCopy,
   toggleOffered,
 } from "@/lib/universal/trade-listings";
 import { fitsWant, scaleWants, takesEachOnce, type TradeWant } from "@apollo/trades/allocate";
@@ -80,7 +81,7 @@ export function useListingPicks(
   const fitting = (rowPicks: readonly ListingPick[][]) =>
     rowPicks.map((picks, index) => {
       const want = wants[index];
-      return want === undefined ? picks : picks.filter((pick) => fitsWant(want, pick.attributes));
+      return want === undefined ? picks : picks.filter((pick) => fitsWant(want, pickedCopy(pick)));
     });
   const picked = fitting(state.picked);
   const ratio = listingRatio(listing, listing.items.length);
@@ -122,7 +123,7 @@ export function useListingPicks(
       validateAssignment(
         scaled,
         picked.map((picks) => picks.map((pick) => pick.tokenId)),
-        new Map(picked.flat().map((pick) => [pick.tokenId, pick.attributes])),
+        new Map(picked.flat().map((pick) => [pick.tokenId, pickedCopy(pick)])),
       ),
     giveTotal,
     pickedCount: offered.length + picked.reduce((total, picks) => total + picks.length, 0),
@@ -183,7 +184,7 @@ export function useListingPicks(
             return picks.filter((shown) => shown.tokenId !== pick.tokenId);
           }
           const want = wants[row];
-          if (want === undefined || !fitsWant(want, pick.attributes)) {
+          if (want === undefined || !fitsWant(want, pickedCopy(pick))) {
             return picks;
           }
           const kept = takesEachOnce(want)

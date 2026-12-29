@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { validOnlineTypes } from "@apollo/cosmo/types/common";
 import {
   type ListingOfferMode,
@@ -17,6 +18,7 @@ import {
   stillNeeded,
   type TradeWant,
   unitsLeft,
+  type WantedCopy,
 } from "@apollo/trades/allocate";
 import {
   firstRefusal,
@@ -35,6 +37,7 @@ import {
   type NextStep,
   type TradeParts,
 } from "@apollo/trades/lifecycle";
+import { versionSchema } from "@apollo/trades/listing";
 import {
   fromNumeric,
   type ListingPayment,
@@ -139,12 +142,14 @@ export const storedWantSchema = z
       .object({
         kind: z.literal("exact"),
         count: z.int(),
+        version: versionSchema,
         ...wantProgress,
         ...collectionValues,
       })
-      .transform(({ kind, count, id, needed, received, taken, ...objekt }) => ({
+      .transform(({ kind, count, version, id, needed, received, taken, ...objekt }) => ({
         kind,
         count,
+        version,
         id,
         needed,
         received,
@@ -154,6 +159,7 @@ export const storedWantSchema = z
     z.object({
       kind: z.literal("range"),
       count: z.int(),
+      version: versionSchema,
       ...wantProgress,
       ranges: z.array(storedRangeSchema).min(1),
     }),
@@ -161,7 +167,9 @@ export const storedWantSchema = z
       kind: z.literal("choice"),
       count: z.int(),
       ...wantProgress,
-      options: z.array(z.object({ ...collectionValues, given: choiceGivenSchema })),
+      options: z.array(
+        z.object({ ...collectionValues, version: versionSchema, given: choiceGivenSchema }),
+      ),
     }),
     // no amount when the listing only takes offers on its payment
     z.object({
@@ -311,7 +319,24 @@ export function takesOffers(options: readonly Parameters<typeof acceptanceOf>[0]
  * once however many of its ranges match it, and `perRange` holds each
  * range's own count, in the row's order.
  */
-export type RangeMatchCounts = { total: number; perRange: number[] };
+export type RangeCounts = { total: number; perRange: number[] };
+
+/**
+ * A range row's counts (RangeCounts), of every collection and of only the
+ * ones with a Reprint Series version.
+ */
+export type RangeMatchCounts = RangeCounts & { reprinted: RangeCounts };
+
+/**
+ * The counts for the version the row takes: nearly every collection has
+ * originals, but only some have reprints.
+ */
+export function rangeCounts(
+  counts: RangeMatchCounts,
+  version: ObjektVersion | null | undefined,
+): RangeCounts {
+  return version === "reprint" ? counts.reprinted : counts;
+}
 
 /**
  * What a want row's goal leaves for more trades to give (WantLeft), as a property to spread, and
@@ -337,20 +362,30 @@ function wantLeft(want: ObjektWant): Pick<TradeWant, "left"> {
  */
 export function wantTerms(
   want:
-    | { kind: "exact"; count: number; objekt: { slug: string } }
-    | { kind: "range"; count: number; ranges: readonly RangeFilter[] }
-    | { kind: "choice"; count: number; options: readonly { slug: string }[] },
+    | { kind: "exact"; count: number; version: ObjektVersion | null; objekt: { slug: string } }
+    | {
+        kind: "range";
+        count: number;
+        version: ObjektVersion | null;
+        ranges: readonly RangeFilter[];
+      }
+    | {
+        kind: "choice";
+        count: number;
+        options: readonly { slug: string; version: ObjektVersion | null }[];
+      },
 ): TradeWant {
+  const { count } = want;
   switch (want.kind) {
     case "exact":
-      return { kind: "exact", slug: want.objekt.slug, count: want.count };
+      return { kind: "exact", slug: want.objekt.slug, count, version: want.version };
     case "range":
-      return { kind: "range", ranges: want.ranges, count: want.count };
+      return { kind: "range", ranges: want.ranges, count, version: want.version };
     case "choice":
       return {
         kind: "choice",
-        slugs: want.options.map((option) => option.slug),
-        count: want.count,
+        options: want.options.map(({ slug, version }) => ({ slug, version })),
+        count,
       };
   }
 }
@@ -455,6 +490,7 @@ export function tradePayment(
 export type ListingFeedItem = {
   tokenId: number;
   serial: number | null;
+  isReprint: boolean;
   attributes: ObjektAttributes;
   collection: Objekt.Collection | null;
 };
@@ -469,6 +505,7 @@ export type ListingFeedWant =
     })
   | (Omit<Extract<StoredWant, { kind: "choice" }>, "options"> & {
       options: (ObjektAttributes & {
+        version: ObjektVersion | null;
         given: ChoiceGiven;
         collection: Objekt.Collection | null;
       })[];
@@ -608,6 +645,7 @@ type IndexedToken =
   | Extract<TokenOwnership, { kind: "missing" }>
   | (Extract<TokenOwnership, { kind: "found" }> & {
       attributes: ObjektAttributes;
+      version: ObjektVersion | null;
     });
 
 /**
@@ -776,10 +814,11 @@ export function poolItems<TItem extends Pick<ListingItem, "availability">>(listi
 }
 
 /**
- * The collections a want row takes, as fitsWant() matches them: any a range
- * row's `ranges` cover, or the ones an exact or "any of" row's `slugs` name.
+ * Some of what a want row takes, as fitsWant() matches it: objekts of any
+ * collection its `ranges` cover or its `slugs` name, in one version, null for
+ * either. An "any of" row has one for each version its collections ask for.
  */
-export type WantMatch = { ranges: RangeFilter[]; slugs: string[] };
+export type WantMatch = { ranges: RangeFilter[]; slugs: string[]; version: ObjektVersion | null };
 
 /**
  * A copy the viewer picked to give, with the collection values the picks
@@ -788,18 +827,30 @@ export type WantMatch = { ranges: RangeFilter[]; slugs: string[] };
 export type ListingPick = {
   tokenId: number;
   serial: number;
+  isReprint: boolean;
   attributes: ObjektAttributes;
   collection: Objekt.Collection;
 };
 
 /**
+ * A pick as a want row judges it (fitsWant()). A row that takes one version
+ * lists only copies known to be it, so a copy nobody has judged yet reads as
+ * an original here only on a row that takes either.
+ */
+export function pickedCopy({ attributes, isReprint }: ListingPick): WantedCopy {
+  return { ...attributes, version: isReprint ? "reprint" : "original" };
+}
+
+/**
  * The viewer's side of one want row: how many usable copies of the
  * collections it fits they own and how many it is short once every row
- * draws on them.
+ * draws on them, and which of an "any of" row's collections they have such
+ * a copy of (`held`, by slug, empty for any other row).
  */
 export type CandidateRow = {
   owned: number;
   missing: number;
+  held: string[];
 };
 
 /**
@@ -989,7 +1040,7 @@ function failedOfferCheck(
   const given = offer.given.map((tokenId): OfferedToken => {
     const state = tokens.states.get(tokenId);
     return state?.kind === "found"
-      ? { kind: "found", tokenId, ...state.attributes }
+      ? { kind: "found", tokenId, ...state.attributes, version: state.version }
       : { kind: "missing", tokenId };
   });
   const misfit = listingOfferRefusal(
@@ -1391,7 +1442,8 @@ export type ListingOfferer = {
  * trades, the viewer's own live trade (`claimer`, its deadline null while disputed) or the pending
  * offer between them and the poster (`offerer`), or for anyone else (`candidate`) what they can
  * give for each of the listing's options from the account `address` and what limits them.
- * The poster's `address` is the one the listing is posted from, which an edit keeps.
+ * The poster's `address` is the one the listing is posted from, which an edit keeps, and their
+ * `bumpLimitEnd` when they can bump again after MAX_BUMPS on any listings, null while they can.
  */
 export type ListingViewer =
   | { role: "anonymous" }
@@ -1400,6 +1452,7 @@ export type ListingViewer =
   | {
       role: "poster";
       address: string;
+      bumpLimitEnd: Date | null;
       offers: ListingOfferSummary[];
       trades: ListingTrade[];
     }

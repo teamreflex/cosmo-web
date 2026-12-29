@@ -19,7 +19,7 @@ export function BinderPage({ layout, className, children, ...props }: BinderPage
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-linear-to-b from-foreground/[0.07] to-foreground/[0.04] p-2.5 md:p-4.5",
+        "rounded-lg border border-border bg-linear-to-b from-foreground/[0.07] to-foreground/[0.04] p-2.5 md:p-4",
         className,
       )}
       {...props}

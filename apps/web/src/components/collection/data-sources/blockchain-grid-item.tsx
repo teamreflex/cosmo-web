@@ -22,6 +22,7 @@ export const BlockchainGridItem = memo(function BlockchainGridItem({
   return (
     <ExpandableObjekt
       collection={item.collection}
+      isReprint={item.objekt.isReprint}
       selectionKey={tokenKey(Number(id))}
       priority={priority}
     >

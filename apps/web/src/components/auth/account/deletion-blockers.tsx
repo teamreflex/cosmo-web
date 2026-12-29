@@ -20,7 +20,7 @@ export default function DeletionBlockerRows({ blockers }: Props) {
   const [now] = useState(() => Date.now());
 
   return (
-    <ul className="divide-y overflow-hidden rounded-md border">
+    <ul className="divide-y overflow-hidden panel-inset">
       {blockers.flatMap((blocker) => {
         switch (blocker.kind) {
           case "live-trades":

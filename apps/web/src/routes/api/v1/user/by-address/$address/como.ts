@@ -1,4 +1,4 @@
-import { $fetchObjektsWithComo } from "@/lib/functions/como";
+import { $fetchComoDrops } from "@/lib/functions/como";
 import { verifyRequestApiKey } from "@/lib/server/api-key.server";
 import { buildCalendar } from "@/lib/universal/como";
 import { calendarParamsSchema } from "@/lib/universal/schema/como";
@@ -27,10 +27,10 @@ export const Route = createFileRoute("/api/v1/user/by-address/$address/como")({
           );
         }
 
-        const objekts = await $fetchObjektsWithComo({
+        const drops = await $fetchComoDrops({
           data: { address: params.address },
         });
-        return Response.json(buildCalendar(parsed.data.now, objekts, parsed.data.tz));
+        return Response.json(buildCalendar(parsed.data.now, drops, parsed.data.tz));
       },
     },
   },

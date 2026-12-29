@@ -1,3 +1,4 @@
+import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import { MAX_PER_ROW, MAX_TOTAL_WANTED, MAX_WANT_ROWS } from "./caps";
 import type { rangeColumns } from "./range";
 
@@ -9,7 +10,12 @@ type RangeColumn = (typeof rangeColumns)[number];
  */
 export type ComposerRange = Partial<Record<RangeColumn, readonly string[]>>;
 
-export type ComposerExactWant = { kind: "exact"; slug: string; count: number };
+export type ComposerExactWant = {
+  kind: "exact";
+  slug: string;
+  count: number;
+  version?: ObjektVersion | null | undefined;
+};
 
 /**
  * The least the composer's reducers need from a want row. A payment row
@@ -39,15 +45,21 @@ export type AddedExactWant<TWant> = {
 };
 
 /**
- * Adds an exact row for the collection, or raises the count of the row that
- * already asks for it, within the caps.
+ * Adds an exact row for the collection, taking either version, or raises the
+ * count of the row that already asks for that, within the caps. A row held
+ * to one version is left alone, so the collection can be asked for again in
+ * the other.
  */
 export function addExactWant<TWant extends CountedWant>(
   wants: readonly (TWant | ComposerExactWant)[],
   slug: string,
 ): AddedExactWant<TWant> {
   const index = wants.findIndex(
-    (want) => want.kind === "exact" && "slug" in want && want.slug === slug,
+    (want) =>
+      want.kind === "exact" &&
+      "slug" in want &&
+      want.slug === slug &&
+      (want.version ?? null) === null,
   );
 
   if (index === -1) {

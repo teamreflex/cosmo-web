@@ -1,3 +1,4 @@
+import { CheckboxMark } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -9,9 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
 import type { EditionLedger } from "@/lib/universal/grid";
-import { cn } from "@/lib/utils";
 import { formatSerial } from "@apollo/util";
-import { IconCheck } from "@tabler/icons-react";
 
 type Props = {
   open: boolean;
@@ -85,7 +84,7 @@ function TokenRow(props: {
     <button
       type="button"
       onClick={props.onToggle}
-      className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4 sm:px-5"
+      className="group flex w-full items-center gap-3 px-6 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none sm:gap-4"
     >
       <div className="@container w-9 shrink-0">
         {props.image !== null && (
@@ -109,16 +108,7 @@ function TokenRow(props: {
         <div className="font-mono text-sm font-bold tabular-nums">{formatSerial(props.serial)}</div>
       </div>
 
-      <div
-        aria-hidden
-        data-checked={props.isChecked}
-        className={cn(
-          "flex size-4 shrink-0 items-center justify-center rounded-lg border border-input transition-colors",
-          "data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground",
-        )}
-      >
-        {props.isChecked && <IconCheck className="size-3.5" />}
-      </div>
+      <CheckboxMark checked={props.isChecked} />
     </button>
   );
 }
