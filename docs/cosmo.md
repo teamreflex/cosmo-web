@@ -1,6 +1,6 @@
 # COSMO domain concepts
 
-Apollo mirrors data from MODHAUS' COSMO app and the Base chain. This file covers how collections, objekts, serials, grids, COMO and gravity work, including what COSMO doesn't document and we established from on-chain data.
+Apollo mirrors data from MODHAUS' COSMO app and the Base chain. This file covers how collections, objekts, serials, grids, COMO and gravity work, including what COSMO doesn't document and we established from on-chain data. Seasons, classes, grid editions and COMO amounts differ by artist: see [tripleS and ARTMS](#triples-and-artms) and [idntt](#idntt).
 
 ## Collections
 
@@ -8,15 +8,15 @@ A `collection` is a type of objekt. It has:
 
 - a group (artist), e.g. tripleS, ARTMS
 - one or more members, e.g. Seoyeon, Heejin ([Members](#members))
-- a season, e.g. Atom01, Binary01, Cream01
-- a class, e.g. First, Double, Special, Premier, Welcome
+- a season, e.g. Atom01, Winter26
+- a class, e.g. First, Basic, Special, Premier, Welcome
 - a number, e.g. 101Z, 201Z, 320Z, 401A
 
 About the number:
 
 - `Z` marks a digital-only (online) objekt and `A` a physical (offline) one.
 - The indexer sets `on_offline` to `offline` only when the number contains `A`, so an odd number such as `atom01-artmstest-100u` counts as online.
-- For tripleS and ARTMS the first digit hints at the class: 1 is Welcome or First, 2 Special, 3 Double, 4 Premier, 5 Motion, 6 Unit. idntt numbers its classes differently (`classConfigs` in `apps/web/src/lib/utils.ts`).
+- The first digit hints at the class, and the same digit means different classes for [tripleS and ARTMS](#classes-of-triples-and-artms) and [idntt](#classes-of-idntt).
 
 ### Members
 
@@ -163,25 +163,50 @@ COSMO numbers objekts differently per kind.
 
 ## Grids
 
-A `grid` is collecting all 8 (or 4) First class objekts of a member, per season and then per edition. The rules per artist are in `apps/web/src/lib/universal/grid.ts`.
+A `grid` is a set of one member's First class objekts (Basic for idntt) from one season and edition, which COSMO exchanges for a Special. The sets are in [tripleS and ARTMS](#grids-of-triples-and-artms) and [idntt](#grids-and-units-of-idntt), and `apps/web/src/lib/universal/grid.ts` holds them in code.
 
-- 1st edition: First class 101-108 and Special class 201 and 202.
-- 2nd edition: First class 109-116 and Special class 203 and 204.
-- 3rd edition: First class 117-120 and Special class 205 and 206.
-- Completing a grid locks the chosen First class objekts to the account and grants one of the two matching Special class objekts at random.
+- Completing a grid locks the chosen objekts to the account and grants one of the edition's two Specials at random.
 - The lock and the grant are separate transactions, up to 4 seconds apart in either order, and one lock call covers the whole grid. An account can complete its next grid 4 seconds later.
-- A grid completed with physical (A) objekts grants a Z Special class, never an A one.
+- A grid completed with physical (A) objekts grants a Z Special, never an A one.
 - Untransferable or unsendable objekts can't complete a grid.
-- Exceptions: tripleS Atom01 2nd edition Specials are 216 and 217, and 3rd edition Specials are 218 and 219.
-- idntt grids take Basic class objekts instead of First, have only a 1st edition, and grant 301 or 302. idntt also has a unit tier at collection number 401, which the grid page tracks separately.
 
-## Reprint Series
+## tripleS and ARTMS
+
+Both artists use the same seasons, classes and grids, each on its own calendar.
+
+- The seasons cycle through Atom, Binary, Cream, Divine and Ever, after which the number goes up: Ever01 is followed by Atom02.
+- Collectors shorten a season to its first letter, once per season number, joined to the collection number: `AA101Z` is Atom02 101Z.
+
+### Classes of tripleS and ARTMS
+
+| Class   | Numbers               | COMO | Monthly |
+| ------- | --------------------- | ---- | ------- |
+| Welcome | 100                   | 1    | no      |
+| First   | 101 to 120            | 1    | no      |
+| Special | 201 up                | 1    | yes     |
+| Double  | 300s, but for a few   | 2    | no      |
+| Premier | 401 up                | 2    | yes     |
+| Motion  | 501 up                | 2    | no      |
+| Unit    | 601 up (tripleS only) | 4    | no      |
+| Zero    | 000 (tripleS only)    | -    | no      |
+
+- A monthly class grants its amount again every month while the objekt is held.
+
+### Grids of tripleS and ARTMS
+
+| Edition | First class | Special class | Special class in tripleS Atom01 |
+| ------- | ----------- | ------------- | ------------------------------- |
+| 1st     | 101 to 108  | 201, 202      | 201, 202                        |
+| 2nd     | 109 to 116  | 203, 204      | 216, 217                        |
+| 3rd     | 117 to 120  | 205, 206      | 218, 219                        |
+
+### Reprint Series
 
 The Reprint Series (RS) is MODHAUS' re-release of the digital objekts of tripleS' and ARTMS' 01 seasons, Atom01 to Ever01, on sale from 2026-12-28 00:00 KST.
 
 - COSMO marks RS objekts only inside its app: neither the metadata nor the contract tells one from an original. Apollo infers it from how each objekt was obtained, which the COMO minted with it shows.
 - Every digital First and Premier of those seasons is reprinted, but only some Doubles. MODHAUS lists those Doubles at `reprint.mod-haus.com/artms` and `/triples`, and `hasReprint()` in `@apollo/cosmo/reprints` holds a copy.
-- Of the Specials, only the ones a [grid](#grids) grants are reprinted, and spins mint no others.
+- Of the Specials, only the ones a [grid](#grids-of-triples-and-artms) grants are reprinted, and spins mint no others.
 - Spinning an RS objekt gives an RS objekt, and a grid with any RS First in it grants an RS Special.
 - `decide-reprints` in apps/schedules decides each mint, oldest first, and stores it in `reprint_decision` ([`apps/schedules/CLAUDE.md`](../apps/schedules/CLAUDE.md#decide-reprints)).
 
@@ -200,29 +225,76 @@ The Reprint Series (RS) is MODHAUS' re-release of the digital objekts of tripleS
 - About 1 to 2% of the mints without COMO have no spin before them. Some look like giveaways.
 - An objekt without a row is physical, of another season, or minted before the sale, so it isn't RS. The exception is one minted in the last few minutes, which nothing has judged yet and which can be either.
 
+## idntt
+
+idntt has its own seasons, classes and grids, and a second tier of grids that grants Unit objekts.
+
+- A season to Autumn26 is a quarter of the year. It starts at 10:00 KST on the first day of January, April, July or October.
+- A season is named after the year it starts in, and the year begins with winter: Autumn25 is followed by Winter26, and Winter26 by Spring26.
+- The first season, Spring25, has only Welcome and Event objekts.
+
+### Classes of idntt
+
+| Class   | Numbers    | COMO                   | Notes                                                                   |
+| ------- | ---------- | ---------------------- | ----------------------------------------------------------------------- |
+| Welcome | 100, 200   | 2 for 200, 100 unknown | 100 is one per member, 200 one for the whole group (to Spring26)        |
+| Basic   | 101 to 108 | 1                      | idntt's First class                                                     |
+| Event   | 201 up     | 2                      | digital and physical; bar 402A, every physical idntt objekt is an Event |
+| Special | 301, 302   | 6                      | granted by a grid                                                       |
+| Unit    | 401, 402   | 12                     | 401Z is granted by two members' Special Grids, 402A is physical         |
+| Motion  | 501        | 2                      | from Winter26                                                           |
+
+- No class grants COMO monthly.
+
+### Grids and Units of idntt
+
+A season to Autumn26 has one edition. MODHAUS calls holding both of a member's Specials a Special Grid.
+
+```
+  member A   Basic 101-108  --grid-->  Special 301Z or 302Z
+                                       both, 301Z + 302Z  = Special Grid --+
+                                                                           +-->  Unit 401Z, "A x B"
+  member B   Basic 101-108  --grid-->  Special 301Z or 302Z                |
+                                       both, 301Z + 302Z  = Special Grid --+
+```
+
+- A Unit locks four Specials, 301Z and 302Z of each member. Two copies of one number don't make a Special Grid.
+- Spins mint 401Z too, so an account can hold a Unit with no Specials locked for it.
+- Which members pair up depends on the season, and the season's Unit collections are the only list of its pairs.
+
+| Unit collections          | Pairs                                                                      |
+| ------------------------- | -------------------------------------------------------------------------- |
+| Summer25 to Summer26 401Z | every member with every other: 21 for 7 members, 105 for 15, 190 for 20    |
+| Summer26 402A             | one fixed partner each: 10 for 20 members                                  |
+| Autumn26 401Z             | one fixed partner each: 10 for 20 members, two of them pairs 402A also has |
+
+- From Winter26, about two in three accounts with locked Specials have one more than their Units account for, so a locked Special alone doesn't prove a Unit was made.
+
+### Cool and Warm
+
+Cool and Warm are idntt's seasons from 2027. These rules are from MODHAUS' season system video, and no mint has confirmed them. `grid.ts` holds only the rules to Autumn26.
+
+|                | To Autumn26                | Cool and Warm                                                 |
+| -------------- | -------------------------- | ------------------------------------------------------------- |
+| Seasons a year | four                       | two: Cool from January to June, Warm from July to December    |
+| Editions       | one                        | three, starting at different times and all running to its end |
+| Basics         | 8                          | 20: 8 in the 1st and 2nd editions, 4 in the 3rd               |
+| Specials       | 2                          | 6: 2 per edition                                              |
+| Motions        | 1                          | 3                                                             |
+| Special Grid   | both Specials              | both Specials of one edition                                  |
+| Units          | 401Z, from grids and spins | 401Z, 402Z and 403Z, one per edition, from grids only         |
+| Unit COMO      | 12                         | 4                                                             |
+| Premier        | none                       | granted to the top of each season's rankings, with 24 COMO    |
+
+- Collecting all of a member's Basics, Specials and Motions in a season grants a Welcome objekt in the next one.
+- The season rankings that grant a Premier are objekts bought and grids completed (each overall and per member), COMO spent on gravity, and offline badges.
+- The video doesn't give the season's name in metadata (it shows "Cool (01)" and "Warm (02)"), any collection number but the Units', which members pair up, or whether spins mint Premiers.
+
 ## COMO
 
 `COMO` is the currency spent on gravity votes. Each artist has its own COMO token, and balances are tracked per owner and token from the COMO contract's transfers, leaving out the system addresses in `Addresses`.
 
-Each objekt grants COMO by class. For tripleS and ARTMS, Premier and Special objekts grant their amount again every month while held. idntt has no monthly grants.
-
-| tripleS and ARTMS class | COMO | Monthly |
-| ----------------------- | ---- | ------- |
-| First                   | 1    | no      |
-| Double                  | 2    | no      |
-| Premier                 | 2    | yes     |
-| Special                 | 1    | yes     |
-| Welcome                 | 1    | no      |
-| Motion                  | 2    | no      |
-| Unit                    | 4    | no      |
-
-| idntt class | COMO |
-| ----------- | ---- |
-| Basic       | 1    |
-| Event       | 2    |
-| Special     | 6    |
-| Unit        | 12   |
-| Motion      | 2    |
+An objekt's class sets how much COMO its mint grants, and the amounts differ between [tripleS and ARTMS](#classes-of-triples-and-artms) and [idntt](#classes-of-idntt). A [spin](#spin) reward grants none.
 
 ## Gravity
 

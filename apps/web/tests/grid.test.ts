@@ -332,16 +332,21 @@ describe("idntt units", () => {
     catalogRow("Summer25", "id2 X id4", "Unit", "401Z"),
   ];
 
-  it("builds capacities, pairs, and maxUnits from spendable specials", () => {
+  it("builds capacities, pairs, and maxUnits from both reward specials", () => {
     const ledger = build({
       artist: "idntt",
       catalog: idnttCatalog,
       owned: [
-        // DoHun: 2 transferable 301Z + 1 non-transferable 302Z
-        ownedRow("Summer25", "DoHun", "Special", "301Z", true, 2),
-        ownedRow("Summer25", "DoHun", "Special", "302Z", false, 1),
-        // HeeJu: 1 transferable 302Z
+        // DoHun: 3 of 301Z but 2 of 302Z, so 2 Special Grids
+        ownedRow("Summer25", "DoHun", "Special", "301Z", true, 3),
+        ownedRow("Summer25", "DoHun", "Special", "302Z", true, 2),
+        // HeeJu: 1 Special Grid, and a non-transferable copy of each to keep
+        ownedRow("Summer25", "HeeJu", "Special", "301Z", true, 1),
         ownedRow("Summer25", "HeeJu", "Special", "302Z", true, 1),
+        ownedRow("Summer25", "HeeJu", "Special", "301Z", false, 1),
+        ownedRow("Summer25", "HeeJu", "Special", "302Z", false, 1),
+        // TaeIn: no 302Z, so no Special Grid
+        ownedRow("Summer25", "TaeIn", "Special", "301Z", true, 4),
         // owned unit for DoHun X HeeJu
         ownedRow("Summer25", "id1 X id2", "Unit", "401Z", false, 1),
       ],
@@ -352,14 +357,13 @@ describe("idntt units", () => {
     expect(season?.season).toBe("Summer25");
 
     const doHun = season?.capacities.find((c) => c.member === "DoHun");
-    expect(doHun?.spendable).toBe(2);
-    // one 301Z spendable after keeping a copy; the non-transferable 302Z is its own keeper
-    expect(doHun?.spendableSafe).toBe(1);
+    expect(doHun?.specialGrids).toBe(2);
+    expect(doHun?.spareSpecialGrids).toBe(1);
     expect(doHun?.ownedUnits).toBe(1);
 
     const heeJu = season?.capacities.find((c) => c.member === "HeeJu");
-    expect(heeJu?.spendable).toBe(1);
-    expect(heeJu?.spendableSafe).toBe(0);
+    expect(heeJu?.specialGrids).toBe(1);
+    expect(heeJu?.spareSpecialGrids).toBe(1);
 
     expect(season?.maxUnits).toBe(1);
 
@@ -368,6 +372,22 @@ describe("idntt units", () => {
     expect(pairs.get("DoHun+HeeJu")?.achievable).toBe(true);
     expect(pairs.get("DoHun+TaeIn")?.achievable).toBe(false);
     expect(pairs.get("HeeJu+TaeIn")?.achievable).toBe(false);
+  });
+
+  it("only counts units between members who pair up", () => {
+    const specials = (member: string, count: number) =>
+      ["301Z", "302Z"].map((no) => ownedRow("Autumn26", member, "Special", no, true, count));
+    const ledger = build({
+      artist: "idntt",
+      catalog: [
+        catalogRow("Autumn26", "id1 x id14", "Unit", "401Z"),
+        catalogRow("Autumn26", "id2 x id12", "Unit", "401Z"),
+      ],
+      owned: [...specials("DoHun", 3), ...specials("HeeJu", 3), ...specials("id14", 1)],
+    });
+
+    // DoHun and HeeJu have partners of their own, so only DoHun's one with id14 can be made
+    expect(ledger.units?.[0]?.maxUnits).toBe(1);
   });
 
   it("falls back to the raw alias when a member reference is missing", () => {

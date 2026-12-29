@@ -164,8 +164,10 @@ export type MemberLedger = {
 export type UnitCapacity = {
   member: string;
   ownedUnits: number;
-  spendable: number;
-  spendableSafe: number;
+  // Special Grids a Unit can take, a set of one transferable copy of each reward Special
+  specialGrids: number;
+  // those left after keeping a copy of each reward
+  spareSpecialGrids: number;
 };
 
 export type UnitPair = {
@@ -626,43 +628,18 @@ function buildUnitLedgers(input: {
   const aliasToName = new Map(memberOrder.map((m) => [m.alias, m.name]));
   const memberSort = memberSortFor(memberOrder);
 
-  // per member+season spendable capacity from Z-designation reward specials
-  const spendables = new MemberSeasonMap<{
-    spendable: number;
-    spendableSafe: number;
-  }>();
-  for (const [member, season, rewards] of rewardCounts.entries()) {
-    const rewardNos = rewardNumbersFor(artist, season);
-    const capacity = spendables.getOrCreate(member, season, () => ({
-      spendable: 0,
-      spendableSafe: 0,
-    }));
-    for (const [no, pool] of rewards) {
-      if (!rewardNos.has(no)) continue;
-      capacity.spendable += pool.transferable;
-      // keep one of each reward; a non-transferable copy is the keeper
-      capacity.spendableSafe += Math.max(
-        0,
-        pool.transferable - Math.max(0, 1 - pool.nonTransferable),
-      );
-    }
-  }
-
   const ledgers: UnitSeasonLedger[] = [];
   for (const [season, pairSlugs] of unitCatalog) {
     const ownedPairs = unitCounts.get(season);
+    const rewardNos = rewardNumbersFor(artist, season);
 
     const capacities = new Map<string, UnitCapacity>();
     const capacityFor = (member: string) =>
-      getOrCreate(capacities, member, () => {
-        const spendable = spendables.get(member, season);
-        return {
-          member,
-          ownedUnits: 0,
-          spendable: spendable?.spendable ?? 0,
-          spendableSafe: spendable?.spendableSafe ?? 0,
-        };
-      });
+      getOrCreate(capacities, member, () => ({
+        member,
+        ownedUnits: 0,
+        ...countSpecialGrids(rewardNos, rewardCounts.get(member, season)),
+      }));
 
     const pairs: UnitPair[] = [];
     for (const [pairString, slug] of pairSlugs) {
@@ -683,19 +660,21 @@ function buildUnitLedgers(input: {
         members: [a.member, b.member],
         slug,
         owned,
-        achievable: a.spendable >= 1 && b.spendable >= 1,
+        achievable: a.specialGrids >= 1 && b.specialGrids >= 1,
       });
     }
 
     const sortedCapacities = [...capacities.values()]
-      .filter((c) => c.ownedUnits > 0 || c.spendable > 0)
+      .filter((c) => c.ownedUnits > 0 || c.specialGrids > 0)
       .sort((a, b) => memberSort(a.member, b.member));
 
     if (sortedCapacities.length === 0) continue;
 
     ledgers.push({
       season,
-      maxUnits: computeMaxUnits(sortedCapacities.map((c) => c.spendable)),
+      maxUnits: sum(pairingGroups(pairs), (group) =>
+        computeMaxUnits(group.map((member) => capacityFor(member).specialGrids)),
+      ),
       capacities: sortedCapacities,
       pairs: pairs.sort(
         (a, b) => memberSort(a.members[0], b.members[0]) || memberSort(a.members[1], b.members[1]),
@@ -707,12 +686,49 @@ function buildUnitLedgers(input: {
 }
 
 /**
- * Maximum units producible when each unit consumes one special from two
- * distinct members and repeat pairings are allowed: min(⌊S/2⌋, S − max).
+ * Counts a member's Special Grids in a season. The reward they hold the fewest copies of limits
+ * them, so two copies of one number make none.
  */
-export function computeMaxUnits(capacities: number[]): number {
-  const total = capacities.reduce((acc, c) => acc + c, 0);
-  return Math.min(Math.floor(total / 2), total - Math.max(...capacities));
+function countSpecialGrids(
+  rewardNos: ReadonlySet<string>,
+  rewards: Map<string, RewardCount> | undefined,
+): Pick<UnitCapacity, "specialGrids" | "spareSpecialGrids"> {
+  const pools = [...rewardNos].map(
+    (no) => rewards?.get(no) ?? { transferable: 0, nonTransferable: 0 },
+  );
+  return {
+    specialGrids: Math.min(...pools.map((pool) => pool.transferable)),
+    // a non-transferable copy is the one kept
+    spareSpecialGrids: Math.min(
+      ...pools.map((pool) =>
+        pool.nonTransferable > 0 ? pool.transferable : Math.max(0, pool.transferable - 1),
+      ),
+    ),
+  };
+}
+
+/**
+ * Splits a season's members into groups that only pair among themselves: one group of everyone
+ * where every member pairs with every other, or two members each where partners are fixed.
+ */
+function pairingGroups(pairs: UnitPair[]): string[][] {
+  const groups = new Map<string, Set<string>>();
+  for (const {
+    members: [a, b],
+  } of pairs) {
+    const merged = new Set([...(groups.get(a) ?? [a]), ...(groups.get(b) ?? [b])]);
+    for (const member of merged) groups.set(member, merged);
+  }
+  return [...new Set(groups.values())].map((group) => [...group]);
+}
+
+/**
+ * The most Units a group can make when any two of its members pair, as often as they like, and
+ * each Unit takes a Special Grid from both: min(⌊S/2⌋, S − max).
+ */
+export function computeMaxUnits(specialGrids: number[]): number {
+  const total = sum(specialGrids, (count) => count);
+  return Math.min(Math.floor(total / 2), total - Math.max(...specialGrids));
 }
 
 /**

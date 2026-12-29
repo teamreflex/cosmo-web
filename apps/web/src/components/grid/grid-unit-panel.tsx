@@ -11,7 +11,7 @@ type Props = {
 
 /**
  * The idntt unit tier for one season, anchored on the selected member: their
- * spendable Special capacity and the state of every pairing they appear in.
+ * Special Grids and the state of every pairing they appear in.
  */
 export default function GridUnitPanel({ season, member }: Props) {
   const color = getSeasonColor(season.season);
@@ -34,8 +34,8 @@ export default function GridUnitPanel({ season, member }: Props) {
 
       <div className="flex flex-wrap gap-x-10 gap-y-2">
         <CapacityStat label={m.grid_owned_units()} value={capacity?.ownedUnits ?? 0} />
-        <CapacityStat label={m.grid_spendable()} value={capacity?.spendable ?? 0} />
-        <CapacityStat label={m.grid_spendable_safe()} value={capacity?.spendableSafe ?? 0} />
+        <CapacityStat label={m.grid_special_grids()} value={capacity?.specialGrids ?? 0} />
+        <CapacityStat label={m.grid_spendable_safe()} value={capacity?.spareSpecialGrids ?? 0} />
       </div>
 
       <div className="flex flex-wrap gap-2">
