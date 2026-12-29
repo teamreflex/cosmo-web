@@ -39,6 +39,10 @@ A collection's metadata carries a front image, usually a back image, and the car
 
 - A collection without a back image stores `back_image = ''`: about one in five, mostly tripleS Cream02 and Divine02, ARTMS Atom02, and idntt Summer26 and Autumn26. `ObjektBack` (`components/objekt/objekt-back.tsx`) recreates one from the collection's values.
 - Back images are exported with the card flush left and a white margin above, below and to the right. Mirrored and COSMO-served backs share this grid, and `ObjektBack` draws on it.
+- A member's back carries their signature, at the same size and place in every class and season but for a few from Cream01 (Nien's changed at Divine01). A group's back has a logo there, which the recreation leaves out.
+- `public/objekt-back/signatures` holds a trace of each member's signature. A new member needs a file there and a name in `SIGNED_MEMBERS` (`lib/universal/objekt-signature.ts`), in the order COSMO numbers the members.
+- A signature file is a 600 x 480 px window of the 1083 px wide export, flush left and 940 px from its top, so every one is drawn in the same box.
+- A Unit back carries both members' signatures, smaller, each placed by hand. `ObjektBack` draws every pair in the average places.
 - `background_color` and `text_color` are not always `#rrggbb`: a few carry spaces, no `#`, or `rgb(r, g, b)`, which `parseColour()` in `lib/universal/colour.ts` reads.
 - A new collection's text colour is the processor's placeholder until staff correct it ([`apps/indexer/CLAUDE.md`](../apps/indexer/CLAUDE.md#metadata)). `colorFixes` in `objekt-conversion.ts` is for colours MODHAUS set wrong.
 

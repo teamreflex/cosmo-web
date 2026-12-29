@@ -4,6 +4,7 @@ import { getVariantBack } from "@/components/objekt/variant-gradients";
 import { luminance, withAlpha } from "@/lib/universal/colour";
 import { objektNameSize, PANEL_WIDTH, seasonParts } from "@/lib/universal/objekt-card";
 import type { ObjektCard, ObjektCardBack } from "@/lib/universal/objekt-card";
+import { objektSignatures } from "@/lib/universal/objekt-signature";
 import { OBJEKT_ASPECT, OBJEKT_RADIUS, OG_CARD_FONTS } from "@/lib/universal/og-card";
 import { hasTrebleClef } from "@/lib/universal/seasons";
 import { toUiArtist } from "@apollo/cosmo/types/common";
@@ -11,6 +12,12 @@ import type { CSSProperties, ReactNode } from "react";
 import artmsWordmark from "../../../public/objekt-back/artms-wordmark.png?inline";
 import triplesClef from "../../../public/objekt-back/triples-clef.png?inline";
 import triplesCube from "../../../public/objekt-back/triples-cube.png?inline";
+
+const signatures = import.meta.glob<string>("../../../public/objekt-back/signatures/*.svg", {
+  eager: true,
+  query: "?inline",
+  import: "default",
+});
 
 const BACKGROUND = "#141519";
 const CARD_SHADOW = "0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4)";
@@ -382,7 +389,7 @@ function RecreatedBack({
   const season = /^(.*?)(\d+)$/.exec(back.season);
   const mask = (src: string): CSSProperties => ({
     backgroundColor: ink,
-    maskImage: `url(${src})`,
+    maskImage: `url("${src}")`,
     maskSize: "contain",
     maskRepeat: "no-repeat",
   });
@@ -507,7 +514,18 @@ function RecreatedBack({
         ),
       )}
 
-      {/* the signature's space, then the white square the QR code is printed in */}
+      {/* the signature, then the white square the QR code is printed in, which covers its end */}
+      {objektSignatures(back).map(({ file, top, left, width, height }) => {
+        const src = signatures[`../../../public/objekt-back/signatures/${file}`];
+        return (
+          src !== undefined && (
+            <div
+              key={file}
+              style={place(top, left, { width: unit(width), height: unit(height), ...mask(src) })}
+            />
+          )
+        );
+      })}
       {rule(94.044)}
       <div
         style={place(94.044, 47.23, {
