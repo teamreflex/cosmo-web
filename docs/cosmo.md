@@ -32,6 +32,8 @@ COSMO metadata carries one `Member` trait per member, so a collection can name s
 - Member filters and search match on `members`, so a Unit collection shows under each of its members.
 - Progress, the progress leaderboard and stats key on `member`, so a Unit collection counts only under its pairing label, which no member's progress page shows.
 - COSMO writes the label's `x` in either case: `S1 X S13` in Cream02, `S15 x S21` in Divine02.
+- COSMO's artists response leaves out a member who has left, while their objekts remain. `withFormerMembers()` (`apps/web/src/lib/server/former-members.server.ts`) puts them back in the roster `$fetchArtists()` serves.
+- The indexer's `member` table, which sorts objekts by member, keeps the row of a member who has left, because `sync-members` only upserts.
 
 ### Images and colours
 

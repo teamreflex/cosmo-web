@@ -1,4 +1,5 @@
 import { remember } from "@/lib/server/cache.server";
+import { withFormerMembers } from "@/lib/server/former-members.server";
 import { getProxiedToken } from "@/lib/server/proxied-token.server";
 import { getRequestSignal } from "@/lib/server/request.server";
 import { runCosmo } from "@apollo/cosmo/runtime";
@@ -16,7 +17,7 @@ const CachedArtistsSchema = Schema.Struct({
 });
 
 /**
- * Fetch artists and full member data from COSMO.
+ * Fetch artists and full member data from COSMO, with the members it has removed added back.
  * Cached for 1 hour.
  */
 export const $fetchArtists = createServerFn({ method: "GET" }).handler(async () => {
@@ -29,7 +30,7 @@ export const $fetchArtists = createServerFn({ method: "GET" }).handler(async () 
       const withMembers = await runCosmo(fetchAllArtists(accessToken), signal);
       const artistMap: Record<string, CosmoArtistWithMembersBFF> = {};
       withMembers.forEach((artist) => {
-        artistMap[artist.id.toLowerCase()] = artist;
+        artistMap[artist.id.toLowerCase()] = withFormerMembers(artist);
       });
 
       return { artists: artistMap };
