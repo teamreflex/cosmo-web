@@ -65,6 +65,7 @@ Everything in a batch runs in one Subsquid transaction and commits together with
 ## Metadata
 
 - Every transfer fetches `/bff/v3/objekts/nft-metadata/{id}`, not only mints, because collections are discovered and refreshed from metadata. A COSMO outage halts all indexing, plain ownership changes included.
+- A collection is found by the slug of its metadata `name`, so one COSMO renames, such as after a member's name changes, gets a second row. Each objekt moves to it at its next transfer, and the rest stay on the old row.
 - `normalizeV3` in `packages/cosmo` maps v3 into the v1 shape, and v3 lacks several fields:
 
 | Field                 | Stored from v3        | Consequence                                                                             |

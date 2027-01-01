@@ -27,13 +27,13 @@ export function getObjektBackImageUrl(collection: BackImageSource) {
 }
 
 /**
- * The edition of a First or Motion collection, from its collection number.
+ * The edition of a First, Basic or Motion collection, from its collection number.
  * Null for other classes and for numbers outside an edition.
  */
 export function collectionEdition(
   collection: Pick<Objekt.Collection, "class" | "collectionNo">,
 ): string | null {
-  if (!["First", "Motion"].includes(collection.class)) return null;
+  if (!["First", "Basic", "Motion"].includes(collection.class)) return null;
   const number = parseInt(collection.collectionNo);
 
   if ((number >= 101 && number <= 108) || number === 501) {

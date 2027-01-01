@@ -7,8 +7,9 @@ describe("isSpinReward", () => {
     ["idntt", "Summer25", "Basic", true],
     ["triples", "Cream02", "Premier", true],
     ["triples", "Cream02", "Double", false],
-    // only idntt spins mint Unit class
-    ["idntt", "Summer25", "Unit", true],
+    // only idntt spins mint Unit class, until Cool27
+    ["idntt", "Autumn26", "Unit", true],
+    ["idntt", "Cool27", "Unit", false],
     ["triples", "Cream02", "Unit", false],
     // Special class left tripleS spins with Binary02 and ARTMS spins with Ever01
     ["triples", "Atom02", "Special", true],

@@ -60,6 +60,8 @@ const badgeVariants = cva(
         "season-autumn": `${seasonTag} [--season:var(--color-autumn)]`,
         "season-winter": `${seasonTag} [--season:var(--color-winter)]`,
         "season-spring": `${seasonTag} [--season:var(--color-spring)]`,
+        "season-cool": `${seasonTag} [--season:var(--color-cool)]`,
+        "season-warm": `${seasonTag} [--season:var(--color-warm)]`,
       },
     },
     defaultVariants: {

@@ -38,6 +38,14 @@ const seasonConfig = {
     color: "#FFE527",
     order: 3,
   },
+  cool: {
+    color: "#C0E9FF",
+    order: 0,
+  },
+  warm: {
+    color: "#FEE9C2",
+    order: 1,
+  },
 } as const;
 type Season = keyof typeof seasonConfig;
 
@@ -84,6 +92,7 @@ export function seasonBadgeVariant(season: string) {
  * A seasonal cycle runs summer -> autumn -> winter -> spring, where winter
  * and spring carry the next calendar year's number but belong to the cycle
  * that started the previous summer, so they're attributed to that cycle.
+ * Cool and warm are the two halves of one calendar year.
  */
 function seasonSortValue(season: Season, number: number) {
   const cycle = season === "winter" || season === "spring" ? number - 1 : number;

@@ -171,9 +171,10 @@ const classConfigs = {
     ["Welcome", 1], // 200
     ["Basic", 2], // 100
     ["Event", 3], // 200
-    ["Special", 3], // 300
-    ["Unit", 4], // 400
-    ["Motion", 5], // 500
+    ["Special", 4], // 300
+    ["Unit", 5], // 400
+    ["Motion", 6], // 500
+    ["Premier", 7],
   ]),
 } satisfies Record<ValidArtist, ReadonlyMap<string, number>>;
 

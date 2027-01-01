@@ -85,7 +85,7 @@ An `objekt` is one NFT on the Base chain. Every objekt in a collection has its o
 | First (Basic for idntt) | all                                                 |
 | Premier                 | all, in a season that has the class                 |
 | Special                 | idntt; tripleS before Binary02; ARTMS before Ever01 |
-| Unit                    | idntt                                               |
+| Unit                    | idntt before Cool27                                 |
 
 ## Serials
 
@@ -261,7 +261,7 @@ A season to Autumn26 has one edition. MODHAUS calls holding both of a member's S
 ```
 
 - A Unit locks four Specials, 301Z and 302Z of each member. Two copies of one number don't make a Special Grid.
-- Spins mint 401Z too, so an account can hold a Unit with no Specials locked for it.
+- Spins in these seasons mint 401Z too, so an account can hold a Unit with no Specials locked for it.
 - Which members pair up depends on the season, and the season's Unit collections are the only list of its pairs.
 
 | Unit collections          | Pairs                                                                      |
@@ -274,23 +274,29 @@ A season to Autumn26 has one edition. MODHAUS calls holding both of a member's S
 
 ### Cool and Warm
 
-Cool and Warm are idntt's seasons from 2027. These rules are from MODHAUS' season system video, and no mint has confirmed them. `grid.ts` holds only the rules to Autumn26.
+Cool and Warm are idntt's seasons from 2027, starting with Cool27. These rules are from MODHAUS' season system video and its Cool27 announcement. Cool27's mints confirm the 1st edition's numbers and the COMO below, bar Premier's.
 
-|                | To Autumn26                | Cool and Warm                                                 |
-| -------------- | -------------------------- | ------------------------------------------------------------- |
-| Seasons a year | four                       | two: Cool from January to June, Warm from July to December    |
-| Editions       | one                        | three, starting at different times and all running to its end |
-| Basics         | 8                          | 20: 8 in the 1st and 2nd editions, 4 in the 3rd               |
-| Specials       | 2                          | 6: 2 per edition                                              |
-| Motions        | 1                          | 3                                                             |
-| Special Grid   | both Specials              | both Specials of one edition                                  |
-| Units          | 401Z, from grids and spins | 401Z, 402Z and 403Z, one per edition, from grids only         |
-| Unit COMO      | 12                         | 4                                                             |
-| Premier        | none                       | granted to the top of each season's rankings, with 24 COMO    |
+|                | To Autumn26                | Cool and Warm                                                                |
+| -------------- | -------------------------- | ---------------------------------------------------------------------------- |
+| Seasons a year | four                       | two: Cool from January to June, Warm from July to December                   |
+| Editions       | one                        | three, starting at different times and all running to its end                |
+| Basics         | 8                          | 20: 8 in the 1st and 2nd editions, 4 in the 3rd                              |
+| Specials       | 2                          | 6: 2 per edition                                                             |
+| Motions        | 1                          | 3                                                                            |
+| Special Grid   | both Specials              | both Specials of one edition                                                 |
+| Units          | 401Z, from grids and spins | 401Z, 402Z and 403Z, one per edition, from grids only; 404Z, sold on its own |
+| Unit COMO      | 12                         | 4                                                                            |
+| Motion COMO    | 2                          | 3                                                                            |
+| Welcome COMO   | unknown for 100            | 1 for 100                                                                    |
+| Premier        | none                       | granted to the top of each season's rankings, with 24 COMO                   |
 
 - Collecting all of a member's Basics, Specials and Motions in a season grants a Welcome objekt in the next one.
 - The season rankings that grant a Premier are objekts bought and grids completed (each overall and per member), COMO spent on gravity, and offline badges.
-- The video doesn't give the season's name in metadata (it shows "Cool (01)" and "Warm (02)"), any collection number but the Units', which members pair up, or whether spins mint Premiers.
+- The 1st edition is Basics 101Z to 108Z, Specials 301Z and 302Z and Motion 501Z, so it shares its numbers with a season to Autumn26. `grid.ts` has that one edition for every idntt season, and not the 2nd and 3rd.
+- Cool27 404Z has one fixed partner for each of the 24 members. `grid.ts` leaves 404Z out of its Units, because no grid grants it.
+- Cool27's `id6` has no name, so the `id6 x id20` Unit carries its pairing label as its only `Member` trait and shows under no member, EunChan (`id20`) included.
+- `isSpinReward()` rules out Units from Cool27 on MODHAUS' word. It has to, because `pairSpins()` can't tell a bought 404Z from a reward.
+- MODHAUS hasn't given the numbers of the 2nd and 3rd editions or of the Premier, nor said whether spins mint Premiers.
 
 ## COMO
 
