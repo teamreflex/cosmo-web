@@ -21,15 +21,15 @@ function member(name: string, alias: string): CosmoMemberBFF {
 
 describe("membersAt", () => {
   it.each([
-    ["2026-12-31T14:59:59Z", ["DoHun", "JuHo", "Kenshiro"]],
-    ["2026-12-31T15:00:00Z", ["DoHun", "NewMember", "Kenshiro"]],
-  ])("gives id6 to one member at %s", (date, expected) => {
+    ["2026-12-31T14:59:59Z", ["DoHun", "JuHo", "YoonSung", "Kenshiro"]],
+    ["2026-12-31T15:00:00Z", ["DoHun", "Kenshiro", "YoonSung"]],
+  ])("puts whoever had id6 first at %s", (date, expected) => {
     const members = [
       member("DoHun", "id1"),
-      member("NewMember", "id6"),
+      member("Kenshiro", "id6"),
       member("JuHo", "id6"),
       // never listed by COSMO, so there is no date they left
-      member("Kenshiro", "kenshiro"),
+      member("YoonSung", "leeyoonsung"),
     ];
     expect(membersAt(members, date).map(({ name }) => name)).toEqual(expected);
   });

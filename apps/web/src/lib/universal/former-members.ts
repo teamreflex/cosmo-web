@@ -32,8 +32,7 @@ const FORMER_MEMBERS: FormerMember[] = [
   { member: findIdCandidate(-1, "HyeongJun", "kihyeongjun", "#49A252") },
   { member: findIdCandidate(-2, "DongHyuk", "yoodonghyuk", "#711337") },
   { member: findIdCandidate(-3, "JeongHan", "kimjeonghan", "#E96533") },
-  { member: findIdCandidate(-4, "Kenshiro", "kenshiro", "#4181E3") },
-  { member: findIdCandidate(-5, "YoonSung", "leeyoonsung", "#C94133") },
+  { member: findIdCandidate(-4, "YoonSung", "leeyoonsung", "#C94133") },
 ];
 
 /**
@@ -91,17 +90,21 @@ export function withFormerMembers(
 }
 
 /**
- * An artist's members with each alias held by whoever had it on the date. A former member's alias
- * passes to a new one, so before they left it means them, and after that the new member.
+ * An artist's members as a poll that started on the date means them, for finding one by name or
+ * alias. A former member's alias passes to a new one, so before they left it means them, and after
+ * that the new member. The new one comes last in an older poll, which can still name them: idntt's
+ * Kenshiro was a candidate in the find id Gravity before taking id6.
  */
 export function membersAt(members: CosmoMemberBFF[], date: string) {
   const notYetRemoved = FORMER_MEMBERS.filter(
     ({ removedAt }) => removedAt === undefined || new Date(date) < new Date(removedAt),
   ).map(({ member }) => member);
+  const tookAliasLater = (member: CosmoMemberBFF) =>
+    !isFormerMember(member) && notYetRemoved.some(({ alias }) => alias === member.alias);
 
-  return members.filter((member) =>
-    isFormerMember(member)
-      ? notYetRemoved.some(({ name }) => name === member.name)
-      : notYetRemoved.every(({ alias }) => alias !== member.alias),
-  );
+  return members
+    .filter(
+      (member) => !isFormerMember(member) || notYetRemoved.some(({ name }) => name === member.name),
+    )
+    .toSorted((a, b) => Number(tookAliasLater(a)) - Number(tookAliasLater(b)));
 }

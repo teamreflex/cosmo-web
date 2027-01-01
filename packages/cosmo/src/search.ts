@@ -41,7 +41,8 @@ export const members = {
   id3: ["SunJae"],
   id4: ["taein"],
   id5: ["jaeyoung"],
-  id6: ["juho"],
+  // the alias passed from JuHo to Kenshiro in Cool27
+  id6: ["juho", "kenshiro"],
   id7: ["jiwoon"],
   id8: ["hwanhee"],
   id9: ["cheongmyeong"],
