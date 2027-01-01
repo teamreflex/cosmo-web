@@ -104,6 +104,10 @@ function UpdateList() {
 
 const updates = [
   {
+    date: "2027-01-01",
+    changes: ["Added a 'more' menu for idntt members, showing JuHo + the find id members"],
+  },
+  {
     date: "2026-12-29",
     changes: [
       "Reprint PCOs now have their effects",
