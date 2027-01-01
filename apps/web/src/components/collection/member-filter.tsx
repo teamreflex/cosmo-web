@@ -1,10 +1,16 @@
 import { useArtists } from "@/hooks/use-artists";
+import { m } from "@/i18n/messages";
+import { isFormerMember } from "@/lib/universal/former-members";
 import { artistColors, cn } from "@/lib/utils";
-import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
+import type { CosmoArtistWithMembersBFF, CosmoMemberBFF } from "@apollo/cosmo/types/artists";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import { IconDots } from "@tabler/icons-react";
 import { useRef, useState } from "react";
-import { Popover, PopoverContent } from "../ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+
+const PANEL_CLASS =
+  "member-filter-scrollbar flex w-fit max-w-[95vw] flex-row items-center justify-items-start gap-2 overflow-x-auto rounded-lg border-transparent bg-(--artist-color/0.15) px-2 py-1 backdrop-blur-[30px] backdrop-brightness-[1.3] backdrop-saturate-160";
 
 type Props = {
   showArtists?: boolean;
@@ -139,8 +145,8 @@ type ArtistTriggerButtonProps = {
 
 function ArtistTriggerButton(props: ArtistTriggerButtonProps) {
   const isArtistActive = props.activeArtist === props.artist.id;
-  const isMemberActive = props.artist.artistMembers.some((m) =>
-    props.activeMembers.includes(m.name),
+  const isMemberActive = props.artist.artistMembers.some((member) =>
+    props.activeMembers.includes(member.name),
   );
   const isActive = props.isOpen || isArtistActive || isMemberActive;
   const artistColor = artistColors[props.artist.id];
@@ -154,13 +160,14 @@ function ArtistTriggerButton(props: ArtistTriggerButtonProps) {
   return (
     <MemberFilterButton
       name={props.artist.title}
-      image={props.artist.logoImageUrl}
       isActive={isActive}
       color={artistColor}
       onPointerDown={handlePointerDown}
       data-artist-trigger="true"
       data-artist-id={props.artist.id}
-    />
+    >
+      <MemberImage name={props.artist.title} image={props.artist.logoImageUrl} />
+    </MemberFilterButton>
   );
 }
 
@@ -180,6 +187,7 @@ type ArtistPopoverContentProps = {
 function ArtistPopoverContent(props: ArtistPopoverContentProps) {
   const isArtistActive = props.activeArtist === props.artist.id;
   const artistColor = artistColors[props.artist.id];
+  const formerMembers = props.artist.artistMembers.filter(isFormerMember);
 
   function handleArtistSelect() {
     props.onArtistSelect(props.artist.id);
@@ -203,37 +211,105 @@ function ArtistPopoverContent(props: ArtistPopoverContentProps) {
       align={props.align}
       side="bottom"
       positionerClassName="z-20"
-      className="member-filter-scrollbar flex w-fit max-w-[95vw] flex-row items-center justify-items-start gap-2 overflow-x-auto rounded-lg border-transparent bg-(--artist-color/0.15) px-2 py-1 backdrop-blur-[30px] backdrop-brightness-[1.3] backdrop-saturate-160 xl:justify-center"
+      className={cn(PANEL_CLASS, "xl:justify-center")}
     >
       {props.showArtists === true && (
         <MemberFilterButton
           name={props.artist.title}
-          image={props.artist.logoImageUrl}
           isActive={isArtistActive}
           color={artistColor}
           onClick={handleArtistSelect}
           useLabel
-        />
+        >
+          <MemberImage name={props.artist.title} image={props.artist.logoImageUrl} />
+        </MemberFilterButton>
       )}
 
-      {props.artist.artistMembers.map((member) => (
-        <MemberFilterButton
-          key={member.name}
-          name={member.name}
-          image={member.profileImageUrl}
-          isActive={props.activeMembers.includes(member.name)}
-          color={member.primaryColorHex}
-          onClick={() => handleMemberSelect(member.name)}
-          useLabel
+      <MemberButtons
+        members={props.artist.artistMembers.filter((member) => !isFormerMember(member))}
+        activeMembers={props.activeMembers}
+        onSelect={handleMemberSelect}
+      />
+
+      {formerMembers.length > 0 && (
+        <FormerMembersMenu
+          members={formerMembers}
+          activeMembers={props.activeMembers}
+          artistColor={artistColor}
+          onSelect={handleMemberSelect}
         />
-      ))}
+      )}
     </PopoverContent>
+  );
+}
+
+type MemberButtonsProps = {
+  members: CosmoMemberBFF[];
+  activeMembers: string[];
+  onSelect: (member: string) => void;
+};
+
+function MemberButtons(props: MemberButtonsProps) {
+  return props.members.map((member) => (
+    <MemberFilterButton
+      key={member.name}
+      name={member.name}
+      isActive={props.activeMembers.includes(member.name)}
+      color={member.primaryColorHex}
+      onClick={() => props.onSelect(member.name)}
+      useLabel
+    >
+      <MemberImage name={member.name} image={member.profileImageUrl} />
+    </MemberFilterButton>
+  ));
+}
+
+type FormerMembersMenuProps = MemberButtonsProps & {
+  artistColor: string;
+};
+
+/**
+ * Members who have left, kept apart because COSMO replaces the photos of current members only.
+ * The button takes the color of the one picked, which the closed menu hides.
+ */
+function FormerMembersMenu({ artistColor, ...props }: FormerMembersMenuProps) {
+  const active = props.members.find((member) => props.activeMembers.includes(member.name));
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        aria-label={m.member_filter_more()}
+        render={
+          <MemberFilterButton
+            name={m.member_filter_more()}
+            isActive={active !== undefined}
+            color={active?.primaryColorHex}
+            useLabel
+          />
+        }
+      >
+        <span className="flex size-10 items-center justify-center rounded-full bg-muted">
+          <IconDots className="size-5" />
+        </span>
+      </PopoverTrigger>
+      <PopoverContent
+        style={{
+          "--artist-color": artistColor,
+        }}
+        align="end"
+        // clears the button's label and the edge of the row it sits in
+        sideOffset={26}
+        positionerClassName="z-20"
+        className={PANEL_CLASS}
+      >
+        <MemberButtons {...props} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
 type MemberFilterButtonProps = React.ComponentPropsWithRef<"button"> & {
   name: string;
-  image: string;
   isActive: boolean;
   color?: string;
   useLabel?: boolean;
@@ -241,7 +317,6 @@ type MemberFilterButtonProps = React.ComponentPropsWithRef<"button"> & {
 
 function MemberFilterButton({
   name,
-  image,
   isActive,
   color,
   ref,
@@ -264,9 +339,7 @@ function MemberFilterButton({
           isActive && "ring-(--member-color)",
           className,
         )}
-      >
-        <MemberImage name={name} image={image} />
-      </button>
+      />
       {useLabel && (
         <span className="text-xs text-foreground dark:[text-shadow:0_0_10px_rgb(0_0_0/60%),0_0_2px_rgb(0_0_0/80%),0_1px_2px_rgb(0_0_0/100%)]">
           {name}

@@ -1,3 +1,4 @@
+import { isFormerMember } from "@/lib/universal/former-members";
 import { seasonSort } from "@/lib/universal/seasons";
 import type { ValidArtist } from "@apollo/cosmo/types/common";
 
@@ -78,6 +79,8 @@ function rewardNumbersFor(artist: ValidArtist, season: string) {
 export type GridCatalogRow = {
   season: string;
   member: string;
+  // every member the collection names; a Unit's also holds its pairing label
+  members: string[];
   class: string;
   collectionNo: string;
   slug: string;
@@ -279,6 +282,7 @@ type SourcePool = { transferable: number; total: number };
 type RewardCount = { transferable: number; nonTransferable: number };
 type CatalogEntry = Pick<GridCatalogRow, "slug" | "frontImage" | "frontImageVersion">;
 type SourceEntry = CatalogEntry & Pick<NumberPool, "slugs">;
+type UnitEntry = Pick<GridCatalogRow, "slug" | "members">;
 
 /**
  * Builds an artist's grid ledger from indexer-derived rows: every member and season the owned
@@ -387,7 +391,7 @@ function sum<T>(items: readonly T[], value: (item: T) => number) {
 
 /**
  * Catalog lookups: source-class entry per stripped number (Z preferred over A, naming both),
- * Z-designation Special entries, and idntt unit pair slugs per season.
+ * Z-designation Special entries, and idntt units by pairing label per season.
  */
 function indexCatalog(
   catalog: GridCatalogRow[],
@@ -396,7 +400,7 @@ function indexCatalog(
 ) {
   const sourceCatalog = new MemberSeasonMap<Map<string, SourceEntry>>();
   const rewardCatalog = new MemberSeasonMap<Map<string, CatalogEntry>>();
-  const unitCatalog = new Map<string, Map<string, string>>();
+  const unitCatalog = new Map<string, Map<string, UnitEntry>>();
 
   for (const row of catalog) {
     const no = stripNo(row.collectionNo);
@@ -417,7 +421,10 @@ function indexCatalog(
     } else if (row.class === "Special" && isZ) {
       rewardCatalog.getOrCreate(row.member, row.season, () => new Map()).set(no, entry);
     } else if (row.class === "Unit" && no === unitNo) {
-      getOrCreate(unitCatalog, row.season, () => new Map()).set(row.member, row.slug);
+      getOrCreate(unitCatalog, row.season, () => new Map()).set(row.member, {
+        slug: row.slug,
+        members: row.members,
+      });
     }
   }
 
@@ -619,17 +626,28 @@ function rewardPool(
 
 function buildUnitLedgers(input: {
   artist: ValidArtist;
-  unitCatalog: Map<string, Map<string, string>>;
+  unitCatalog: Map<string, Map<string, UnitEntry>>;
   unitCounts: Map<string, Map<string, number>>;
   rewardCounts: MemberSeasonMap<Map<string, RewardCount>>;
   memberOrder: GridMemberRef[];
 }): UnitSeasonLedger[] {
   const { artist, unitCatalog, unitCounts, rewardCounts, memberOrder } = input;
-  const aliasToName = new Map(memberOrder.map((m) => [m.alias, m.name]));
   const memberSort = memberSortFor(memberOrder);
 
+  /**
+   * A former member's alias passes to a new one, so an alias alone can mean either. The unit's own
+   * members decide, and one that names nobody means whoever has the alias now. An alias nobody has
+   * stays as it is.
+   */
+  const memberFor = (alias: string, named: string[]) => {
+    const holders = memberOrder.filter((m) => m.alias === alias);
+    const holder =
+      holders.find((m) => named.includes(m.name)) ?? holders.find((m) => !isFormerMember(m));
+    return holder?.name ?? alias;
+  };
+
   const ledgers: UnitSeasonLedger[] = [];
-  for (const [season, pairSlugs] of unitCatalog) {
+  for (const [season, units] of unitCatalog) {
     const ownedPairs = unitCounts.get(season);
     const rewardNos = rewardNumbersFor(artist, season);
 
@@ -642,23 +660,20 @@ function buildUnitLedgers(input: {
       }));
 
     const pairs: UnitPair[] = [];
-    for (const [pairString, slug] of pairSlugs) {
-      /**
-       * resolve "idN X idM" via member aliases, falling back to the raw
-       * token; COSMO writes the x in either case
-       */
+    for (const [pairString, unit] of units) {
+      // "idN X idM"; COSMO writes the x in either case
       const [aliasA, aliasB] = pairString.split(/ x /i);
       if (!aliasA || !aliasB) continue;
 
       const owned = ownedPairs?.get(pairString) ?? 0;
-      const a = capacityFor(aliasToName.get(aliasA) ?? aliasA);
-      const b = capacityFor(aliasToName.get(aliasB) ?? aliasB);
+      const a = capacityFor(memberFor(aliasA, unit.members));
+      const b = capacityFor(memberFor(aliasB, unit.members));
       a.ownedUnits += owned;
       b.ownedUnits += owned;
 
       pairs.push({
         members: [a.member, b.member],
-        slug,
+        slug: unit.slug,
         owned,
         achievable: a.specialGrids >= 1 && b.specialGrids >= 1,
       });

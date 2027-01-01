@@ -1,7 +1,7 @@
 import { remember } from "@/lib/server/cache.server";
-import { withFormerMembers } from "@/lib/server/former-members.server";
 import { getProxiedToken } from "@/lib/server/proxied-token.server";
 import { getRequestSignal } from "@/lib/server/request.server";
+import { withFormerMembers } from "@/lib/universal/former-members";
 import { runCosmo } from "@apollo/cosmo/runtime";
 import { CosmoArtistWithMembersBFFSchema } from "@apollo/cosmo/schema/artists";
 import { fetchAllArtists } from "@apollo/cosmo/server/artists";

@@ -1934,6 +1934,7 @@
   "events_error_not_found": "未找到活动",
   "events_error_not_found_description": "你要找的活动不存在或可能已被移除。",
   "_comment_filter": "Filter strings",
+  "member_filter_more": "更多",
   "filter_reset": "重置筛选",
   "filter_type_all": "全部",
   "filter_type_mints": "铸造",

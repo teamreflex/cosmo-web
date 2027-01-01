@@ -23,11 +23,13 @@ function catalogRow(
   member: string,
   className: string,
   collectionNo: string,
+  members = [member],
 ): GridCatalogRow {
   const slug = `${season}-${member}-${collectionNo}`.toLowerCase();
   return {
     season,
     member,
+    members,
     class: className,
     collectionNo,
     slug,
@@ -399,6 +401,33 @@ describe("idntt units", () => {
 
     const pair = ledger.units?.[0]?.pairs.find((p) => p.members.includes("id99"));
     expect(pair?.members).toEqual(["DoHun", "id99"]);
+  });
+
+  it("reads an alias two members have had from the unit's own members", () => {
+    const ledger = (memberOrder: GridMemberRef[]) =>
+      build({
+        artist: "idntt",
+        catalog: [
+          catalogRow("Autumn26", "id1 x id6", "Unit", "401Z", ["DoHun", "JuHo", "id1 x id6"]),
+          // COSMO names nobody on a unit whose member it hasn't announced
+          catalogRow("Cool27", "id1 x id6", "Unit", "401Z"),
+        ],
+        owned: [
+          ownedRow("Autumn26", "id1 x id6", "Unit", "401Z", false),
+          ownedRow("Cool27", "id1 x id6", "Unit", "401Z", false),
+        ],
+        memberOrder,
+      }).units?.map((unit) => unit.pairs[0]?.members);
+
+    const juHo = { name: "JuHo", alias: "id6", sortOrder: 6 };
+    expect(ledger([...memberRefs, juHo])).toEqual([
+      ["DoHun", "id6"],
+      ["DoHun", "JuHo"],
+    ]);
+    expect(ledger([...memberRefs, juHo, { ...juHo, name: "NewMember" }])).toEqual([
+      ["DoHun", "NewMember"],
+      ["DoHun", "JuHo"],
+    ]);
   });
 
   it("uses idntt rewards 301/302 on the Basic edition", () => {

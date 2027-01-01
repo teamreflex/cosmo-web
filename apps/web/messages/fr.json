@@ -1977,6 +1977,7 @@
   "events_error_not_found": "Évènement introuvable",
   "events_error_not_found_description": "L'évènement que vous cherchez n'existe pas ou a été supprimé.",
   "_comment_filter": "Filter strings",
+  "member_filter_more": "Plus",
   "filter_reset": "Réinitialiser les filtres",
   "filter_type_all": "Tous",
   "filter_type_mints": "Mints",

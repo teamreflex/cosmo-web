@@ -26,11 +26,12 @@ function gridClasses(artist: ValidArtist) {
  * User-independent, so cached for an hour.
  */
 export async function fetchGridCatalog(artist: ValidArtist): Promise<GridCatalogRow[]> {
-  return remember(`grid-catalog:v3:${artist}`, 60 * 60, () =>
+  return remember(`grid-catalog:v4:${artist}`, 60 * 60, () =>
     indexer
       .select({
         season: collections.season,
         member: collections.member,
+        members: collections.members,
         class: collections.class,
         collectionNo: collections.collectionNo,
         slug: collections.slug,

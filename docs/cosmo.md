@@ -32,7 +32,8 @@ COSMO metadata carries one `Member` trait per member, so a collection can name s
 - Member filters and search match on `members`, so a Unit collection shows under each of its members.
 - Progress, the progress leaderboard and stats key on `member`, so a Unit collection counts only under its pairing label, which no member's progress page shows.
 - COSMO writes the label's `x` in either case: `S1 X S13` in Cream02, `S15 x S21` in Divine02.
-- COSMO's artists response leaves out a member who has left, while their objekts remain. `withFormerMembers()` (`apps/web/src/lib/server/former-members.server.ts`) puts them back in the roster `$fetchArtists()` serves.
+- COSMO's artists response leaves out a member who has left, while their objekts remain. `withFormerMembers()` (`apps/web/src/lib/universal/former-members.ts`) puts them back in the roster `$fetchArtists()` serves, and `MemberFilter` lists them in a menu at the end of their artist's row.
+- An alias (`S1`, `id6`) passes from a member who has left to a new one, so an alias alone doesn't name anyone. `buildUnitLedgers()` reads a Unit's from the names in its `members`, and the gravity page reads a poll's from `membersAt()` the poll's start, because Unit polls give no names.
 - The indexer's `member` table, which sorts objekts by member, keeps the row of a member who has left, because `sync-members` only upserts.
 
 ### Images and colours

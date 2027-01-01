@@ -1968,6 +1968,7 @@
   "events_error_not_found": "Event not found",
   "events_error_not_found_description": "The event you're looking for doesn't exist or may have been removed.",
   "_comment_filter": "Filter strings",
+  "member_filter_more": "More",
   "filter_reset": "Reset filters",
   "filter_type_all": "All",
   "filter_type_mints": "Mints",

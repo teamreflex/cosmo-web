@@ -12,6 +12,7 @@ import {
 import type { ChartSeries } from "@/lib/client/gravity/series";
 import type { LiveStatus } from "@/lib/client/gravity/types";
 import { formatCount } from "@/lib/client/number";
+import { membersAt } from "@/lib/universal/former-members";
 import type { CosmoArtistWithMembersBFF } from "@apollo/cosmo/types/artists";
 import type {
   CosmoOngoingGravity,
@@ -46,15 +47,20 @@ export default function GravityLiveChart(props: Props) {
     aggregated,
   });
 
-  const slots = usePollSlots(poll, props.artist.artistMembers);
+  // COSMO can name a candidate by alias alone, which means whoever had it when the poll started
+  const pollArtist = useMemo(
+    () => ({ artistMembers: membersAt(props.artist.artistMembers, poll.startDate) }),
+    [props.artist, poll.startDate],
+  );
+  const slots = usePollSlots(poll, pollArtist.artistMembers);
   const rankings = useSlotRankings(slots, reveals.comoPerCandidate, reveals.latestBatch);
 
   const choices = useMemo(
-    () => resolveChoiceStyles(props.artist, slots, poll),
-    [props.artist, slots, poll],
+    () => resolveChoiceStyles(pollArtist, slots, poll),
+    [pollArtist, slots, poll],
   );
 
-  const groups = useMemo(() => resolveChartLines(props.artist, slots), [props.artist, slots]);
+  const groups = useMemo(() => resolveChartLines(pollArtist, slots), [pollArtist, slots]);
   const series = useChartSeries(slots, groups, reveals);
   const lines = useMemo(() => buildTrajectoryLines(groups, series), [groups, series]);
 
@@ -95,7 +101,7 @@ export default function GravityLiveChart(props: Props) {
         {sealed ? (
           <VotingPanel countingStartsAt={poll.endDate} />
         ) : (
-          <CandidateBreakdown model={slots} rankings={rankings} artist={props.artist} />
+          <CandidateBreakdown model={slots} rankings={rankings} artist={pollArtist} />
         )}
 
         <GravityRail

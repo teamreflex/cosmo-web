@@ -1932,6 +1932,7 @@
   "events_error_not_found": "イベントが見つかりません",
   "events_error_not_found_description": "お探しのイベントは存在しないか、削除された可能性があります。",
   "_comment_filter": "Filter strings",
+  "member_filter_more": "その他",
   "filter_reset": "フィルターをリセット",
   "filter_type_all": "すべて",
   "filter_type_mints": "ミント",
