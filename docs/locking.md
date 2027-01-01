@@ -5,8 +5,8 @@ Every web-database transaction that locks more than one kind of row takes them i
 ## The order
 
 ```
-  0  list_drain_cursor    schedules only: drain-outbox FOR UPDATE, trade-timers FOR SHARE
-         |                (web reads it without a lock)
+  0  list_drain_cursor    drain-outbox FOR UPDATE; trade-timers and web's accept and claim
+         |                (holdDrain()) FOR SHARE
          v
   1  user rows            one statement, ORDER BY id, strength per writer (table below)
          |                web: lockParties()   schedules: lockUsers()
@@ -29,7 +29,7 @@ Every web-database transaction that locks more than one kind of row takes them i
   6  trade_feedback  ->  user_feedback_stats   (one upsert, addFeedbackStats())
 ```
 
-A writer skips the steps it doesn't touch. A claim, for example, locks users, then the listing, and inserts its trade.
+A writer skips the steps it doesn't touch. A claim, for example, locks the cursor, then users, then the listing, and inserts its trade.
 
 ## Why users come first
 
@@ -61,6 +61,7 @@ A writer skips the steps it doesn't touch. A claim, for example, locks users, th
 - An edit re-reads the offers under the listing's lock and refuses with `listing_updated` if one appeared. A withdrawal leaves that offer to trade-timers ([docs/trades/listings.md](trades/listings.md#posting-editing-withdrawing)).
 - A write that closes a listing without holding its offers (`closeSpentListings`, after a trade ends or the drain drops a pool token) never ends them. trade-timers ends them later ([docs/trades/lifecycle.md](trades/lifecycle.md#timers-decisions)), locking users then offers and never the listing, because a listing never reopens.
 - Every writer of a trade's timeline (`trade_messages`) holds that trade's row first, by locking it `FOR NO KEY UPDATE` or by having inserted it. Message ids then commit in order, so a chat stream reading past its last id never skips one ([apps/chat/README.md](../apps/chat/README.md)).
+- An accept and a claim lock the cursor `FOR SHARE` (`holdDrain()`), so no drain batch passes a copy between their read of who owns it and the commit of the trade it goes in. The drain never goes back to a row, so that transfer would never be recorded. They read the owners before they open the transaction, and again only if the cursor moved since.
 - trade-timers' deadline pass locks the cursor `FOR SHARE`, so it waits for a drain batch in flight and judges deadlines against a watermark whose transfers are all recorded ([apps/schedules/CLAUDE.md](../apps/schedules/CLAUDE.md)).
 
 ## The ban's two batches
@@ -93,11 +94,11 @@ Web paths are under `apps/web/src/lib/`.
 | Edit a listing                 | `$editListing`, same file                                                                    | `FOR SHARE`, poster and claimers                          | pending offers, then the listing `FOR UPDATE`                                                     |
 | Withdraw a listing             | `$withdrawListing`, same file                                                                | `FOR SHARE`, poster and claimers                          | pending offers, then the listing                                                                  |
 | Bump a listing                 | `$bumpListing`, same file                                                                    | `FOR NO KEY UPDATE`, the poster                           | the listing                                                                                       |
-| Claim, or offer on a listing   | `lockAndRecheck()`, `server/trades/claim.server.ts`                                          | `FOR NO KEY UPDATE`, both                                 | links, then the listing `FOR NO KEY UPDATE`                                                       |
+| Claim, or offer on a listing   | `lockAndRecheck()`, `server/trades/claim.server.ts`                                          | `FOR NO KEY UPDATE`, both, after the cursor               | links, then the listing `FOR NO KEY UPDATE`                                                       |
 | Direct offer                   | `$sendOffer`, `functions/trade-offers.ts`                                                    | `FOR NO KEY UPDATE`, both                                 | links                                                                                             |
 | Counter to a direct offer      | `$counterOffer`, same file                                                                   | `FOR NO KEY UPDATE`, both                                 | the offer, then links                                                                             |
 | Counter on a listing           | `$counterListingOffer`, `functions/trade-listings.ts`                                        | `FOR NO KEY UPDATE`, both (`lockPartyTrade()`)            | the offer, then links, then the listing `FOR NO KEY UPDATE` (`recheckClaim()`)                    |
-| Accept                         | `$acceptOffer`, `functions/trade-offers.ts`                                                  | `FOR NO KEY UPDATE`, both                                 | the offer; for an offer on a listing, the listing (`recheckListingOffer()`), then links           |
+| Accept                         | `$acceptOffer`, `functions/trade-offers.ts`                                                  | `FOR NO KEY UPDATE`, both, after the cursor               | the offer; for an offer on a listing, the listing (`recheckListingOffer()`), then links           |
 | Decline, withdraw, cancel      | `$endOffer`, same file; `$cancelTrade`, `functions/trades.ts`                                | `FOR SHARE`, both (`lockPartyTrade()`)                    | the trade, then its listings (`endTrade()`)                                                       |
 | Ask to cancel and its answers  | `$requestCancel`, `$withdrawCancel`, `$declineCancel`, `$agreeCancel`, `functions/trades.ts` | `FOR SHARE`, both (`lockPartyTrade()`)                    | the trade; an agree, its listings (`endTrade()`), then its reports                                |
 | Dispute                        | `$openDispute`, `functions/trades.ts`                                                        | `FOR SHARE`, both (`lockPartyTrade()`)                    | the trade                                                                                         |

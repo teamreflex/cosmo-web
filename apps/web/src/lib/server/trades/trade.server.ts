@@ -402,6 +402,32 @@ async function readWatermark(executor: DbOrTx) {
 }
 
 /**
+ * How far the drain has come in the outbox, or null before its first run. Whatever the indexer
+ * answers after this read includes every move the drain has passed.
+ */
+export async function readDrainSeq(executor: DbOrTx) {
+  const [cursor] = await drainSeq(executor);
+  return cursor?.seq ?? null;
+}
+
+/**
+ * Keeps the drain where it is until the transaction ends, and answers how far that is. The drain
+ * never goes back to a move, so one that no trade was waiting for is lost to a trade that commits
+ * after it. Comes before every other lock (docs/locking.md).
+ */
+export async function holdDrain(tx: WebTx) {
+  const [cursor] = await drainSeq(tx).for("share");
+  return cursor?.seq ?? null;
+}
+
+function drainSeq(executor: DbOrTx) {
+  return executor
+    .select({ seq: listDrainCursor.seq })
+    .from(listDrainCursor)
+    .where(eq(listDrainCursor.name, DRAIN_CURSOR_NAME));
+}
+
+/**
  * Updates a locked trade's row (lockedTradeRow()).
  */
 export async function updateLockedTrade(

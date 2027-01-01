@@ -18,7 +18,12 @@ import {
 } from "@/lib/server/trades/claim.server";
 import { counterableOffer } from "@/lib/server/trades/counter.server";
 import { readListingViewer, readPublicListing } from "@/lib/server/trades/detail.server";
-import { countRangeMatches, liveItem, readTokenStates } from "@/lib/server/trades/holdings.server";
+import {
+  countRangeMatches,
+  liveItem,
+  readIndexerTokens,
+  readTokenStates,
+} from "@/lib/server/trades/holdings.server";
 import {
   checkTerms,
   editedListing,
@@ -42,11 +47,13 @@ import {
 import {
   answerOffer,
   endTrade,
+  holdDrain,
   insertTradeEvent,
   lockParties,
   lockPartyTrade,
   notifyUsers,
   partyTrade,
+  readDrainSeq,
   refusePoster,
 } from "@/lib/server/trades/trade.server";
 import { ExpectedError } from "@/lib/universal/errors/expected";
@@ -339,10 +346,15 @@ export const $claimListing = createServerFn({ method: "POST" })
       links,
       countered: null,
     };
+    const drained = await readDrainSeq(db);
     const preflight = await preflightClaim(sender, data);
-    const claim = await db.transaction(async (tx) =>
-      insertClaim(tx, actor, preflight, await lockAndRecheck(tx, sender, preflight)),
-    );
+    const claim = await db.transaction(async (tx) => {
+      // what the drain has passed since can have taken a copy away
+      if ((await holdDrain(tx)) !== drained) {
+        preflight.states = await readIndexerTokens([...preflight.states.keys()]);
+      }
+      return insertClaim(tx, actor, preflight, await lockAndRecheck(tx, sender, preflight));
+    });
     await publishTradeUpdates([claim.tradeId]);
     return claim;
   });

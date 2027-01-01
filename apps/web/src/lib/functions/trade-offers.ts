@@ -8,11 +8,13 @@ import { insertOffer, preflightOffer, recheckOffer } from "@/lib/server/trades/o
 import {
   answerOffer,
   endTrade,
+  holdDrain,
   insertTradeEvent,
   lockParties,
   lockPartyTrade,
   notifyUsers,
   partyTrade,
+  readDrainSeq,
   refuseLiveClash,
   refusePoster,
   refuseTrade,
@@ -150,13 +152,17 @@ export const $acceptOffer = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
     const parties = await partyTrade(userId, data.tradeId);
+    const drained = await readDrainSeq(db);
     // read before the transaction, so it never holds a connection on the indexer
-    const [tokens, terms] = await Promise.all([
+    const [states, terms] = await Promise.all([
       readIndexerTokens(parties.tokenIds),
       parties.listingId === null ? null : readListingTerms(parties.listingId),
     ]);
 
     await db.transaction(async (tx) => {
+      // what the drain has passed since can have taken a copy away
+      const tokens =
+        (await holdDrain(tx)) === drained ? states : await readIndexerTokens(parties.tokenIds);
       // both users, then the offer, then for an offer on a listing the listing
       const { users, trade, by } = await lockPartyTrade(
         tx,
