@@ -219,6 +219,11 @@ const listingFields = {
         }
       });
     }),
+  /**
+   * How many trades fill each option, in the options' order, on a listing that closes once it has
+   * all of one of them. Left out, it stays open for as long as its pool lasts.
+   */
+  trades: z.array(z.int().min(1).max(MAX_PER_ROW)).max(MAX_LISTING_OPTIONS).optional(),
   // what the poster pays for each unit, whichever option is given, left out when it only takes offers
   offeredPayment: z.strictObject({ amount: amountSchema.optional() }).optional(),
   // the currency, methods and offer mode of the listing's payment, on either side
@@ -271,10 +276,24 @@ export function choicesDistinct(rows: readonly { options: readonly VersionedColl
   return isDistinct(rows.map((row) => optionsKey(row.options)));
 }
 
+/**
+ * Whether `trades` trades of a row would bring copies of a collection to an "any of" row, which
+ * takes each once on a listing that closes once it has everything it asks for.
+ */
+export function choiceRepeats(
+  want:
+    | { kind: "choice"; count: number; options: readonly VersionedCollection[] }
+    | { kind: "exact" | "range" | "payment"; count?: number },
+  trades: number,
+) {
+  return want.kind === "choice" && want.count * trades > want.options.length;
+}
+
 type ListingTerms = {
   offered: readonly { tokenId: number }[];
   unitSize?: number | undefined;
   maxUnits?: number | undefined;
+  trades?: readonly number[] | undefined;
   options: readonly ListingOptionTerms[];
   payment: PaymentTerms | null;
 };
@@ -301,6 +320,34 @@ export type ListingOptionTerms = {
   wants: Exclude<OptionWant, { kind: "payment" }>[];
   payment: ListingPayment | null;
 };
+
+/**
+ * Whether one trade takes everything the listing offers: a bundle, with no unit size, or a unit
+ * size the pool holds no more than one of.
+ */
+export function takesWholePool({
+  offered,
+  unitSize,
+}: Pick<ListingTerms, "unitSize"> & { offered: number }) {
+  return unitSize === undefined || offered <= unitSize;
+}
+
+/**
+ * How many trades fill each option of a listing that closes once it has everything it asks for, or
+ * undefined for any other listing. One that buys closes with its units, and one whose one trade
+ * takes the whole pool with that trade, unless its poster needs more than the trade brings.
+ */
+export function closingTrades({
+  offered,
+  unitSize,
+  maxUnits,
+  trades,
+}: Pick<ListingTerms, "unitSize" | "maxUnits" | "trades"> & { offered: number }) {
+  const oneTrade =
+    unitSize === undefined ||
+    (takesWholePool({ offered, unitSize }) && trades?.every((count) => count === 1));
+  return maxUnits !== undefined || oneTrade ? undefined : trades;
+}
 
 /**
  * Whether the listing's payment can take offers: the claimer's always, and
@@ -416,11 +463,43 @@ function withPaymentRules<TSchema extends z.ZodType<PaymentFields>>(schema: TSch
  * objekts and pays for up to `maxUnits` units instead: its payment is the
  * poster's, and every option asks for objekts, since a payment for a
  * payment trades nothing. Each option's rows follow their own rules
- * (optionSchema).
+ * (optionSchema), and on a listing that closes once it has everything it
+ * asks for (closingTrades()), what they take across all of an option's
+ * trades stays within the same caps, an "any of" row one of each of its
+ * collections.
  */
 function withListingRules<TSchema extends z.ZodType<ListingTerms>>(schema: TSchema) {
   return schema
-    .superRefine(({ offered, unitSize, maxUnits, options, payment }, ctx) => {
+    .superRefine((terms, ctx) => {
+      const { offered, unitSize, maxUnits, options, payment } = terms;
+      const closing = closingTrades({ ...terms, offered: offered.length });
+      if (closing !== undefined && closing.length !== options.length) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Say how many trades fill each option",
+          path: ["trades"],
+        });
+      }
+      closing?.forEach((trades, index) => {
+        const wants = options[index]?.wants ?? [];
+        if (
+          totalWanted(wants) * trades > MAX_TOTAL_WANTED ||
+          wants.some(({ count }) => count * trades > MAX_PER_ROW)
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            message: `An option can take at most ${MAX_TOTAL_WANTED} objekts in all, and a row ${MAX_PER_ROW}`,
+            path: ["trades", index],
+          });
+        }
+        if (wants.some((want) => choiceRepeats(want, trades))) {
+          ctx.addIssue({
+            code: "custom",
+            message: 'An "any of" row takes each collection once',
+            path: ["trades", index],
+          });
+        }
+      });
       if (maxUnits === undefined) {
         if (offered.length === 0) {
           ctx.addIssue({
@@ -469,12 +548,28 @@ function withListingRules<TSchema extends z.ZodType<ListingTerms>>(schema: TSche
         }
       });
     })
-    .transform(({ unitSize, maxUnits, ...terms }) => {
+    .transform(({ unitSize, maxUnits, trades, options, ...terms }) => {
       const units: ListingUnits =
         maxUnits === undefined
           ? { kind: "pool", unitSize: unitSize ?? terms.offered.length }
           : { kind: "buy", maxUnits };
-      return { ...terms, units };
+      const closing = closingTrades({
+        offered: terms.offered.length,
+        unitSize,
+        maxUnits,
+        trades,
+      });
+      return {
+        ...terms,
+        units,
+        // whether the poster asked for that, which an option's trades leave out while one trade takes the whole pool
+        closes: maxUnits === undefined && trades !== undefined,
+        options: options.map((option, index) => ({
+          ...option,
+          // null when it takes the option for as long as its pool lasts, as it does a payment alone
+          trades: option.wants.length === 0 ? null : (closing?.[index] ?? null),
+        })),
+      };
     });
 }
 
@@ -502,8 +597,18 @@ export const tradeTokenStatesInputSchema = z.strictObject({
 export const listingInputSchema = withListingRules(withPaymentRules(z.strictObject(listingFields)));
 export type ListingInput = z.output<typeof listingInputSchema>;
 
+/**
+ * An edit's terms, which ask for what the poster still needed when `received` of their objekts had
+ * arrived.
+ */
 export const editListingInputSchema = withListingRules(
-  withPaymentRules(z.strictObject({ listingId: listingIdSchema, ...listingFields })),
+  withPaymentRules(
+    z.strictObject({
+      listingId: listingIdSchema,
+      received: z.int().min(0),
+      ...listingFields,
+    }),
+  ),
 );
 export type EditListingInput = z.output<typeof editListingInputSchema>;
 

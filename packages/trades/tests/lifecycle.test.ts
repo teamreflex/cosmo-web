@@ -1134,6 +1134,26 @@ describe("listingClosing", () => {
           live,
           completed,
           completedUnits: 0,
+          satisfied: false,
+        }),
+      ).toBe(expected);
+    },
+  );
+
+  test.each([
+    ["fills with its pool left", false, "fill"],
+    ["stays open while a trade is live", true, null],
+  ] satisfies [string, boolean, "fill" | null][])(
+    "a listing whose poster has everything it asks for %s",
+    (_, live, expected) => {
+      expect(
+        listingClosing({
+          units: { kind: "pool", unitSize: 1 },
+          pool: 4,
+          live,
+          completed: true,
+          completedUnits: 0,
+          satisfied: true,
         }),
       ).toBe(expected);
     },
@@ -1156,6 +1176,7 @@ describe("listingClosing", () => {
           live,
           completed: completedUnits > 0,
           completedUnits,
+          satisfied: false,
         }),
       ).toBe(expected);
     },
@@ -1170,16 +1191,18 @@ describe("closingListings", () => {
       live: false,
       completed: false,
       completedUnits: 0,
+      satisfied: false,
     };
     const closing = closingListings([
       { ...listing, id: "open", pool: 1 },
       { ...listing, id: "broken", pool: 0 },
       { ...listing, id: "filled", pool: 0, completed: true },
       { ...listing, id: "also broken", pool: 0 },
+      { ...listing, id: "satisfied", pool: 1, completed: true, satisfied: true },
     ]);
     expect([...closing].map(([event, rows]) => [event, rows.map(({ id }) => id)])).toEqual([
       ["break", ["broken", "also broken"]],
-      ["fill", ["filled"]],
+      ["fill", ["filled", "satisfied"]],
     ]);
   });
 });

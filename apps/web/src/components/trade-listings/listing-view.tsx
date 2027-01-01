@@ -11,12 +11,14 @@ import { endedNormally, posterName } from "@/lib/client/trade-listings";
 import type { LinkedCosmo } from "@/lib/universal/cosmo-accounts";
 import {
   acceptanceOf,
+  busyHold,
   type Candidate,
   type ClosedListingState,
   hasRatio,
   type ListingAt,
   listingAt,
   type ListingViewer,
+  receivedTotal,
   takesOffers,
   toTradeWant,
   type TradeListing,
@@ -232,9 +234,9 @@ export default function ListingView({
       {role.role === "poster" && (
         <>
           <ListingComposer
-            // new terms from a save or another tab start the form over
-            key={listing.updatedAt.toISOString()}
-            mode={{ kind: "edit", listing }}
+            // new terms from a save or another tab, or a trade completing, start the form over
+            key={`${listing.updatedAt.toISOString()} ${receivedTotal(listing.options)}`}
+            mode={{ kind: "edit", listing, trades: role.trades }}
             accounts={accounts}
             address={role.address}
             {...dialogProps("edit")}
@@ -381,7 +383,7 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
         case "blocked":
           return <BlockedAlert listing={listing} address={role.address} />;
         case "busy":
-          return <BusyAlert poster buying={listing.units.kind === "buy"} />;
+          return <BusyAlert poster held={busyHold(listing)} />;
         case null:
           return null;
       }
@@ -402,13 +404,7 @@ function RoleAlert({ listing, role, picks, reasonId, detailId }: AlertProps) {
       );
     case "refused": {
       if (role.reason === "busy") {
-        return (
-          <BusyAlert
-            buying={listing.units.kind === "buy"}
-            reasonId={reasonId}
-            detailId={detailId}
-          />
-        );
+        return <BusyAlert held={busyHold(listing)} reasonId={reasonId} detailId={detailId} />;
       }
       return (
         <Alert role="status" variant="warning">

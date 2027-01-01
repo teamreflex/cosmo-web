@@ -37,6 +37,7 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 | poster's payment on a trade                       | the trade   | the listing it came from | never         | no                |
 | claimer's token, or either side of a direct offer | the trade   | null                     | yes           | no                |
 
+- A claimer's token on a trade from a listing with [needs](#needs) names the want row it fills in `want_id`, for an offer the row it fills once accepted (`recheckListingOffer()`); every other item leaves it null (`trade_offer_items_want_chk`).
 - A trade's items are copies, so editing the listing never changes a trade. `tradeListings()` and `tradeListingId()` find a trade's listing through `listing_id` on any of its items; a trade from a buy listing has only the poster's payment to carry it, so `tradeListings()` gives that listing no tokens.
 - Every item copies its collection's indexer values (slug, artist, member, members, collection_no, season, class, on_offline), so the feed filters without crossing databases. `members` holds every member the collection names ([cosmo.md](../cosmo.md#members)), and the member filters match on it.
 - `live` is true only on an accepted or disputed trade's items, and is set in the same transaction as the status change.
@@ -53,7 +54,7 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `exact`   | `count` copies of one collection                                                                                                                                                                 | the collection's values on the row                                                                                                              |
 | `range`   | `count` objekts where some range matches, and a range matches when every narrowed column holds the objekt's value, its member column one of the members the collection names (`matchesRanges()`) | 1 to `MAX_RANGE_CLAUSES` ranges in `trade_listing_want_ranges`, one array per column; an empty array matches anything, at least one is narrowed |
-| `choice`  | `count` objekts in any mix of 2 to `MAX_CHOICE_OPTIONS` named collections                                                                                                                        | the collections in `trade_listing_want_options`                                                                                                 |
+| `choice`  | `count` objekts in any mix of 2 to `MAX_CHOICE_OPTIONS` named collections, each once on a listing with [needs](#needs)                                                                           | the collections in `trade_listing_want_options`                                                                                                 |
 | `payment` | nothing: it prices one unit (see [Payments](#payments))                                                                                                                                          | `amount` (null when the listing only takes offers) and `currency`, at most one per option (`trade_listing_wants_payment_idx`)                   |
 
 - `version` is the only version taken (`original` or `reprint`, [cosmo.md](../cosmo.md#reprint-series)), null for either. An exact or range row has one, and a `choice` row one per collection, so "any of" can mix a reprint with an objekt that has none.
@@ -66,6 +67,20 @@ The trade tables live in `packages/database/src/web/schema.ts` under `#region Tr
 - A range row's ranges may overlap: an objekt fits the row once however many of them match it, so its match count is the union.
 - At least one range per row is the input schemas' rule (`rangesSchema`), because a CHECK can't span the two tables.
 - Matching an objekt to a want reads the indexer's current values, never the copies, because staff can edit a collection after a listing copies it. The one exception is `unusableTokensAt()`, which finds live tokens by their copied values; the claim's recheck reads them by token id.
+
+## Needs
+
+A listing can close once it has everything it asks for, all of any one of its options: each objekt want row then has `needed`, the objekts it takes across all of the listing's trades. Null takes them for as long as the pool lasts, and a payment row never has it.
+
+- `needed` is a whole number of the row's `count` (`trade_listing_wants_needed_chk`), the same number of trades for every row of an option, since each trade brings them all.
+- An "any of" row with `needed` takes each of its collections once, so it needs at most as many as it names.
+- What a row was given is never stored, only counted from the trades whose items name it in `want_id` (`wantGiven()` and `choiceGiven()` in `packages/database/src/web/sql.ts`): completed trades are `received`, and those and the live ones together `taken`. So a cancelled or timed-out trade frees what it held, and neither the drain nor the timers write anything for it.
+- An option is met once one of its rows needs less than one more trade gives (`wantMet()`, in SQL and in `lib/universal/trade-listings.ts`; change both together). The first option met closes the listing, so what it already has of another option is kept but no longer completed.
+- An option can take as many more units as its row with the least left covers (`optionUnitsLeft()`). Once completed and live trades bring all of any option, the listing takes nothing for any of them (`listingUnitsLeft()`), an option of a payment alone included, and opens up again if a live one falls through.
+- An edit replaces the want rows, which sets `want_id` null, so it then points the live trades' tokens at the new rows (`creditLiveTrades()`, `creditTokens()`). Completed trades stay unlinked, because the edit started from what was still needed.
+- A live trade counts toward the edited rows only for the whole units it fills, everything one trade brings, because `wantMet()` closes the listing on one row. It goes to the option it fills most of, its own first, and its other tokens count toward nothing, so the poster may end up with extra.
+- Only `$postListing` and `$editListing` write `needed`. A buy listing never has it, because `max_units` closes it, and nor does a new listing whose one trade takes the whole pool (`closingTrades()` in `listing.ts`).
+- An edit down to one such trade keeps `needed` when the listing had it (`keepNeeds()`), because a live trade may be bringing what the poster asks for after its own objekts left the pool. Without it the last objekt would be open to a second claim.
 
 ## Units
 

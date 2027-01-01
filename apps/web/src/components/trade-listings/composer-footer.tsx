@@ -6,9 +6,11 @@ import {
   composerBlock,
   type ComposerMode,
   formUnitSize,
+  mostTrades,
   parsedRanges,
 } from "@/lib/universal/trade-listing-form";
 import { rangeCounts } from "@/lib/universal/trade-listings";
+import { totalWanted } from "@apollo/trades/composer";
 import { useQueries } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { useWatch } from "react-hook-form";
@@ -38,10 +40,11 @@ export default function ComposerFooter({
   cancel: ReactNode;
 }) {
   const reasonId = useId();
-  const [unitSize, maxUnits, options, offeredPayment, payment, note] = useWatch({
+  const [unitSize, maxUnits, trades, options, offeredPayment, payment, note] = useWatch({
     control: form.control,
-    name: ["unitSize", "maxUnits", "options", "offeredPayment", "payment", "note"],
+    name: ["unitSize", "maxUnits", "trades", "options", "offeredPayment", "payment", "note"],
   });
+  const most = mostTrades({ offered, unitSize, maxUnits, trades, options });
   const rangeRows = options.flat().flatMap((want) => {
     if (want.kind !== "range") return [];
     const ranges = parsedRanges(want.ranges);
@@ -62,6 +65,7 @@ export default function ComposerFooter({
       payment,
       unitSize,
       maxUnits,
+      trades,
       rangeMatches,
       rosters,
       note: note ?? "",
@@ -93,6 +97,10 @@ export default function ComposerFooter({
           payment?.mode,
           currency,
         )}
+        {most !== null &&
+          most > 0 &&
+          totalWanted(options.flat()) > 0 &&
+          ` · ${m.listing_composer_up_to_trades({ count: most })}`}
       </span>
       {reason !== null && (
         <span

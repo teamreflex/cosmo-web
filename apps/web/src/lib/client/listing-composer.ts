@@ -1,9 +1,13 @@
 import { m } from "@/i18n/messages";
 import { formatAmount, joinOptions, withPayment } from "@/lib/client/trade-listings";
-import type { composerBlock, ListingFormValues } from "@/lib/universal/trade-listing-form";
+import type {
+  composerBlock,
+  ListingFormValues,
+  ListingFormWant,
+} from "@/lib/universal/trade-listing-form";
 import type { ListingOfferMode } from "@apollo/database/web/types";
 import { MAX_NOTE_LENGTH } from "@apollo/trades/caps";
-import { totalWanted } from "@apollo/trades/composer";
+import { type SplitOption, stepPerTrade, totalWanted } from "@apollo/trades/composer";
 import { amountSchema } from "@apollo/trades/payment";
 import { MAX_RANGE_VALUES } from "@apollo/trades/range";
 
@@ -13,6 +17,142 @@ import { MAX_RANGE_VALUES } from "@apollo/trades/range";
 export function wantedText(options: ListingFormValues["options"], currency: string) {
   const phrases = optionPhrases(options, currency, (count) => String(count));
   return phrases.length === 0 ? null : joinOptions(phrases);
+}
+
+/**
+ * The want side of the ratio: objekts or a price beside them, or a price
+ * alone (a sale), with what one trade asks for, "2 + $3.00"; or `offers`:
+ * no asking price, or several options, which trade at several ratios.
+ */
+export type RatioWant = { kind: "offers" } | { kind: "objekts" | "price"; text: string };
+
+export function ratioWant(options: ListingFormValues["options"], currency: string): RatioWant {
+  const text = wantedText(options, currency);
+  if (text === null || options.length > 1) return { kind: "offers" };
+  return { kind: totalWanted(options.flat()) > 0 ? "objekts" : "price", text };
+}
+
+// the price a claimer pays beside their objekts in each trade, null when the option has none
+export function claimerPrice(wants: readonly ListingFormWant[], currency: string) {
+  const amount = wants.find((want) => want.kind === "payment")?.amount;
+  return amount === undefined ? null : priceText(amount, currency);
+}
+
+const objektRows = (wants: readonly ListingFormWant[]) =>
+  wants.filter((want) => want.kind !== "payment");
+
+/**
+ * A listing's one option split into its trades (`closing`, from
+ * closingTrades()), null for several options, or when no number of trades
+ * fills it.
+ */
+export function ratioSplit(
+  options: ListingFormValues["options"],
+  closing: readonly number[] | undefined,
+): SplitOption<ListingFormWant> | null {
+  const [only, ...others] = options;
+  const trades = closing?.[0];
+  return only === undefined || trades === undefined || others.length > 0 || totalWanted(only) === 0
+    ? null
+    : { wants: only, trades };
+}
+
+/**
+ * Whether the poster can step how much each trade brings. Several rows that
+ * split only one way leave nothing to step: each trade brings them all.
+ */
+export function splitSteps(split: SplitOption<ListingFormWant>) {
+  return (
+    objektRows(split.wants).length === 1 ||
+    ([1, -1] as const).some((delta) => stepPerTrade(split, delta) !== null)
+  );
+}
+
+// how few trades fill one of the options, null when none does
+function fewestTrades(
+  options: ListingFormValues["options"],
+  closing: readonly number[] | undefined,
+) {
+  const fills = options.flatMap((wants, option) =>
+    totalWanted(wants) > 0 ? (closing?.[option] ?? []) : [],
+  );
+  return fills.length === 0 ? null : Math.min(...fills);
+}
+
+/**
+ * What the ratio lets people do. `short` when the pool is too small for one
+ * trade, or for all the poster needs.
+ */
+export type RatioNote = { text: string; short: boolean };
+
+/**
+ * What the ratio lets people do, and what the poster ends up with: trade
+ * everything in one go, or a few at a time until the poster has what they
+ * need (`closing`, how many trades fill each option) or their objekts run
+ * out.
+ */
+export function ratioNote({
+  offered,
+  unitSize,
+  want,
+  options,
+  closing,
+}: {
+  offered: number;
+  unitSize: number | undefined;
+  want: RatioWant;
+  options: ListingFormValues["options"];
+  closing: readonly number[] | undefined;
+}): RatioNote {
+  if (unitSize === undefined) {
+    return { text: m.listing_composer_ratio_bundle({ offered }), short: false };
+  }
+  if (unitSize > offered) {
+    return { text: m.listing_composer_reason_ratio({ unitSize, offered }), short: true };
+  }
+  const makes = Math.floor(offered / unitSize);
+  // how many objekts a trade brings when there is one option
+  const perTrade = totalWanted(options[0] ?? []);
+  const split = ratioSplit(options, closing);
+  if (split !== null) {
+    const needed = perTrade * split.trades;
+    if (split.trades > makes) {
+      return {
+        text: m.listing_composer_ratio_short({
+          count: makes,
+          get: makes * perTrade,
+          needed,
+          offered,
+        }),
+        short: true,
+      };
+    }
+    const done =
+      needed === 1
+        ? m.listing_composer_ratio_done_one({ offered })
+        : m.listing_composer_ratio_done({ count: split.trades, needed, offered });
+    return {
+      text:
+        objektRows(split.wants).length > 1 ? `${m.listing_composer_ratio_rows()} ${done}` : done,
+      short: false,
+    };
+  }
+  const fewest = fewestTrades(options, closing);
+  if (fewest !== null) {
+    return fewest > makes
+      ? { text: m.listing_composer_ratio_options_short({ count: makes, offered }), short: true }
+      : { text: m.listing_composer_ratio_options(), short: false };
+  }
+  if (unitSize === offered) {
+    return { text: m.listing_composer_ratio_held({ offered }), short: false };
+  }
+  return {
+    text:
+      want.kind === "objekts"
+        ? m.listing_composer_ratio_open({ count: makes, get: makes * perTrade, offered })
+        : m.listing_composer_ratio_times({ count: makes, offered }),
+    short: false,
+  };
 }
 
 /**
@@ -104,6 +244,8 @@ export function blockedReason(
       return m.listing_composer_reason_choice();
     case "choice_repeated":
       return m.listing_composer_reason_choice_repeated();
+    case "choice_need":
+      return m.listing_composer_reason_choice_need();
     case "exact_repeated":
       return m.listing_composer_reason_exact_repeated();
     case "ratio":

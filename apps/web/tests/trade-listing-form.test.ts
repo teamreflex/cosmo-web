@@ -12,14 +12,16 @@ import {
   followUnitSize,
   formUnitSize,
   formValuesToInput,
+  leavesTradeOut,
   type ListingFormValues,
   type ListingFormWant,
   listingToFormValues,
+  mostTrades,
   paymentPricing,
   type RangeFormFilter,
   rangeToChipFilters,
 } from "../src/lib/universal/trade-listing-form";
-import type { ListingSize, TradeListing } from "../src/lib/universal/trade-listings";
+import type { ListingSize, ListingTrade, TradeListing } from "../src/lib/universal/trade-listings";
 
 // each artist's members, keyed as ranges store artists
 const rosters = new Map([
@@ -71,6 +73,8 @@ const listing = {
       wants: [
         {
           kind: "range",
+          id: 1,
+          goal: null,
           count: 5,
           version: null,
           ranges: [
@@ -86,6 +90,8 @@ const listing = {
         },
         {
           kind: "exact",
+          id: 2,
+          goal: null,
           count: 1,
           version: "reprint",
           objekt: attributes("atom02-kimlip-201z", "KimLip"),
@@ -93,16 +99,20 @@ const listing = {
         },
         {
           kind: "choice",
+          id: 3,
+          goal: null,
           count: 2,
           options: [
             {
               ...attributes("atom02-haseul-201z", "HaSeul"),
               version: "reprint",
+              given: null,
               collection: null,
             },
             {
               ...attributes("atom02-jinsoul-201z", "JinSoul"),
               version: null,
+              given: null,
               collection: null,
             },
           ],
@@ -155,13 +165,14 @@ describe("composer prefill (CMP-04)", () => {
   test("submitting unchanged sends exactly the stored terms", () => {
     const submission = formValuesToInput(
       listingInputSchema.parse(values),
-      { kind: "edit", listing: { ...listing, ...fillers } },
+      { kind: "edit", listing: { ...listing, ...fillers }, trades: [] },
       rosters,
     );
     expect(submission).toEqual({
       kind: "edit",
       data: {
         listingId: listing.id,
+        received: 0,
         offered: [{ tokenId: 4021 }],
         unitSize: 1,
         options: [
@@ -305,6 +316,7 @@ describe("range rows on submit", () => {
         payment: undefined,
         unitSize: undefined,
         maxUnits: undefined,
+        trades: undefined,
         rangeMatches: [],
         rosters,
         note: "",
@@ -388,11 +400,12 @@ const block = ({
   offered,
   unitSize,
   maxUnits,
+  trades,
   options,
   offeredPayment,
   payment,
 }: Pick<ListingFormValues, "offered" | "unitSize" | "options" | "offeredPayment" | "payment"> &
-  Partial<Pick<ListingFormValues, "maxUnits">>) =>
+  Partial<Pick<ListingFormValues, "maxUnits" | "trades">>) =>
   composerBlock({
     offered: offered.length,
     refused: 0,
@@ -401,6 +414,7 @@ const block = ({
     payment,
     unitSize,
     maxUnits,
+    trades,
     rangeMatches: [],
     rosters,
     note: "",
@@ -416,6 +430,236 @@ const fillers = {
   state: { status: "open" },
   stop: null,
 } satisfies Omit<TradeListing, "id" | "items" | "options" | "note" | "units">;
+
+// options of a payment alone as the schema parses them, which no number of trades fills
+const asParsed = (options: readonly { wants: never[]; payment: ListingPayment }[]) =>
+  options.map((option) => ({ ...option, trades: null }));
+
+describe("a listing that closes once it has everything", () => {
+  const goal = (needed: number, received: number) => ({
+    needed,
+    received,
+    // one more is on its way in a live trade, which an edit still counts as needed
+    taken: received + 1,
+  });
+  const heejin = {
+    kind: "exact" as const,
+    id: 1,
+    count: 1,
+    version: null,
+    objekt: attributes("atom02-heejin-201z", "HeeJin"),
+    collection: null,
+  };
+  const anyOf = {
+    kind: "choice" as const,
+    id: 2,
+    count: 1,
+    options: [
+      {
+        ...attributes("atom02-haseul-201z", "HaSeul"),
+        version: null,
+        given: "received" as const,
+        collection: null,
+      },
+      {
+        ...attributes("atom02-jinsoul-201z", "JinSoul"),
+        version: null,
+        given: null,
+        collection: null,
+      },
+    ],
+  };
+  const closing = (options: TradeListing["options"]) =>
+    ({ ...listing, options }) satisfies Pick<
+      TradeListing,
+      "id" | "items" | "options" | "note" | "units"
+    >;
+
+  test("an edit starts from what the poster still needs", () => {
+    const values = listingToFormValues(
+      closing([
+        { wants: [{ ...heejin, goal: goal(3, 1) }], payment: null },
+        { wants: [{ ...anyOf, goal: goal(2, 1) }], payment: null },
+      ]),
+    );
+    expect(values.options).toEqual([
+      [{ kind: "exact", slug: "atom02-heejin-201z", count: 1, version: null }],
+      // the one collection left is an exact row
+      [{ kind: "exact", slug: "atom02-jinsoul-201z", count: 1, version: null }],
+    ]);
+    expect(values.trades).toEqual([2, 1]);
+  });
+
+  test("rows left asking for the same version of a collection become one", () => {
+    const slug = "atom02-jinsoul-201z";
+    const rows = (version: "original" | null) =>
+      listingToFormValues(
+        closing([
+          {
+            wants: [
+              { ...heejin, version, objekt: attributes(slug, "JinSoul"), goal: goal(2, 1) },
+              { ...anyOf, goal: goal(2, 1) },
+            ],
+            payment: null,
+          },
+        ]),
+      ).options;
+    expect(rows(null)).toEqual([[{ kind: "exact", slug, count: 2, version: null }]]);
+    expect(rows("original")).toEqual([
+      [
+        { kind: "exact", slug, count: 1, version: "original" },
+        { kind: "exact", slug, count: 1, version: null },
+      ],
+    ]);
+  });
+
+  test("one that has all of an option starts from an empty one", () => {
+    const values = listingToFormValues(
+      closing([
+        { wants: [{ ...heejin, goal: goal(1, 1) }], payment: null },
+        { wants: [{ ...anyOf, goal: goal(2, 1) }], payment: null },
+      ]),
+    );
+    expect(values.options).toEqual([[]]);
+    expect(values.trades).toEqual([1]);
+  });
+
+  test("starting empty drops the claimer's payment, not the poster's", () => {
+    const done = { ...heejin, goal: goal(1, 1) };
+    const price: ListingPayment = {
+      side: "to",
+      currency: "USD",
+      methods: ["wise"],
+      mode: "price_only",
+      amount: 300,
+    };
+    // the price may sit in the option that is done or in another
+    for (const options of [
+      [
+        { wants: [], payment: price },
+        { wants: [done], payment: null },
+      ],
+      [
+        { wants: [done], payment: null },
+        { wants: [], payment: price },
+      ],
+    ]) {
+      expect(listingToFormValues(closing(options))).toMatchObject({
+        options: [[]],
+        payment: undefined,
+      });
+    }
+    expect(
+      listingToFormValues(closing([{ wants: [done], payment: { ...price, side: "from" } }])),
+    ).toMatchObject({
+      options: [[]],
+      offeredPayment: { amount: "3.00" },
+      payment: { currency: "USD" },
+    });
+  });
+
+  test("only a ratio that never closed starts unticked", () => {
+    const { units, ...rest } = listing;
+    expect(listingToFormValues(listing).trades).toBeUndefined();
+    expect(listingToFormValues({ ...rest, units: { ...units, unitSize: 2 } }).trades).toEqual([1]);
+  });
+
+  test("how many trades fill each option counts with a ratio, not with a bundle", () => {
+    const values: ListingFormValues = {
+      ...emptyListingForm,
+      offered: offered(3),
+      unitSize: 1,
+      trades: [2],
+      options: [[{ kind: "exact", slug: "a", count: 1 }]],
+    };
+    // as the server reads what the composer sends
+    const submit = (sent: ListingFormValues) =>
+      listingInputSchema.parse(
+        formValuesToInput(listingInputSchema.parse(sent), { kind: "create" }, rosters).data,
+      ).options[0]?.trades;
+    expect(submit(values)).toBe(2);
+    expect(submit({ ...values, unitSize: undefined })).toBeNull();
+  });
+
+  test("an edit leaves out a live trade that no longer brings a whole trade", () => {
+    const trade: ListingTrade = {
+      tradeId: "1",
+      claimer: { user: null, cosmoUsername: null, rep: null },
+      acceptedAt: new Date(0),
+      tokenIds: [1],
+      units: null,
+      option: 0,
+      given: [{ tokenId: 9, version: null, ...heejin.objekt }],
+      payment: null,
+      status: "accepted",
+      deadlineAt: new Date(0),
+      nextStep: null,
+    };
+    const one = { kind: "exact" as const, slug: heejin.objekt.slug, count: 1 };
+    const values = { ...emptyListingForm, offered: offered(3), unitSize: 1, options: [[one]] };
+    const added = { ...values, options: [[one, { ...one, slug: "b" }]] };
+
+    const edited = (goalOf: ReturnType<typeof goal> | null, trades = [trade]) => ({
+      listing: {
+        ...closing([{ wants: [{ ...heejin, goal: goalOf }], payment: null }]),
+        ...fillers,
+      },
+      trades,
+    });
+    const edit = edited(goal(1, 0));
+
+    expect(leavesTradeOut(values, edit)).toBe(false);
+    expect(leavesTradeOut(added, edit)).toBe(true);
+    // a trade of a payment alone never counted, and nor does any while the listing never closes
+    expect(leavesTradeOut(added, { ...edit, trades: [{ ...trade, given: [] }] })).toBe(false);
+    expect(leavesTradeOut({ ...added, trades: undefined }, edit)).toBe(false);
+    // the last objekt's one trade is still needed by a listing that closed on it, and no other
+    const last = { ...added, offered: offered(1) };
+    expect(leavesTradeOut(last, edit)).toBe(true);
+    expect(leavesTradeOut(last, edited(null))).toBe(false);
+  });
+
+  test('an "any of" row needing more than one of each holds Post back', () => {
+    const needing = (trades: number, unitSize: number | undefined) =>
+      block({
+        offered: offered(3),
+        unitSize,
+        trades: [trades],
+        options: [[{ kind: "choice", options: [{ slug: "a" }, { slug: "b" }], count: 1 }]],
+      });
+    expect(needing(2, 1)).toBeNull();
+    expect(needing(3, 1)).toBe("choice_need");
+    expect(needing(3, undefined)).toBeNull();
+  });
+
+  test.each([
+    // one of the first option and one of the second fill the second
+    ["its needs", [2, 1], [], 2],
+    ["its needs, each option one short before one fills", [2, 2], [], 3],
+    ["its pool", [4, 4], [], 5],
+    [
+      "its pool while an option asks for a payment alone",
+      [1, 1, 1],
+      [[{ kind: "payment", amount: "3" }]],
+      5,
+    ],
+    ["its pool while it never closes", undefined, [], 5],
+  ] satisfies [string, number[] | undefined, ListingFormValues["options"], number][])(
+    "makes as many trades as %s allow",
+    (_, trades, extra, expected) => {
+      const row = { kind: "exact" as const, slug: "a", count: 1 };
+      expect(
+        mostTrades({
+          offered: offered(5),
+          unitSize: 1,
+          maxUnits: undefined,
+          trades,
+          options: [[row], [{ ...row, slug: "b" }], ...extra],
+        }),
+      ).toBe(expected);
+    },
+  );
+});
 
 describe("payments in the composer", () => {
   const price = {
@@ -446,7 +690,7 @@ describe("payments in the composer", () => {
     });
     const submission = formValuesToInput(
       listingInputSchema.parse(values),
-      { kind: "edit", listing: { ...sale, ...fillers } },
+      { kind: "edit", listing: { ...sale, ...fillers }, trades: [] },
       rosters,
     );
     expect(submission.data).toMatchObject({
@@ -455,7 +699,7 @@ describe("payments in the composer", () => {
     });
     const parsed = editListingInputSchema.parse(submission.data);
     expect(parsed.payment).toEqual(terms);
-    expect(parsed.options).toEqual(sale.options);
+    expect(parsed.options).toEqual(asParsed(sale.options));
   });
 
   test("a sale that only takes offers keeps no asking price through an edit", () => {
@@ -467,10 +711,12 @@ describe("payments in the composer", () => {
     expect(values.options).toEqual([[{ kind: "payment" }]]);
     const submission = formValuesToInput(
       listingInputSchema.parse(values),
-      { kind: "edit", listing: { ...offerOnly, ...fillers } },
+      { kind: "edit", listing: { ...offerOnly, ...fillers }, trades: [] },
       rosters,
     );
-    expect(editListingInputSchema.parse(submission.data).options).toEqual(offerOnly.options);
+    expect(editListingInputSchema.parse(submission.data).options).toEqual(
+      asParsed(offerOnly.options),
+    );
   });
 
   test.each([
@@ -522,7 +768,7 @@ describe("payments in the composer", () => {
     const either = {
       ...listing,
       options: [
-        { wants: [special], payment: null },
+        { wants: [{ ...special, id: 1, goal: null }], payment: null },
         { wants: [], payment: price },
       ],
     } satisfies Pick<TradeListing, "id" | "items" | "options" | "note" | "units">;
@@ -530,10 +776,13 @@ describe("payments in the composer", () => {
     expect(values.options).toEqual([[special], [{ kind: "payment", amount: "3.00" }]]);
     const submission = formValuesToInput(
       listingInputSchema.parse(values),
-      { kind: "edit", listing: { ...either, ...fillers } },
+      { kind: "edit", listing: { ...either, ...fillers }, trades: [] },
       rosters,
     );
-    expect(editListingInputSchema.parse(submission.data).options).toEqual(either.options);
+    expect(editListingInputSchema.parse(submission.data).options).toEqual([
+      { wants: [special], payment: null, trades: null },
+      { wants: [], payment: price, trades: null },
+    ]);
   });
 
   test("an empty option or two alike hold Post back", () => {
@@ -620,6 +869,8 @@ describe("buy listings in the composer", () => {
   } satisfies ListingPayment;
   const kimlip = {
     kind: "exact" as const,
+    id: 1,
+    goal: null,
     count: 1,
     version: null,
     objekt: attributes("atom02-kimlip-201z", "KimLip"),
@@ -644,7 +895,7 @@ describe("buy listings in the composer", () => {
     });
     const submission = formValuesToInput(
       listingInputSchema.parse(values),
-      { kind: "edit", listing: { ...buy, ...fillers } },
+      { kind: "edit", listing: { ...buy, ...fillers }, trades: [] },
       rosters,
     );
     expect(submission.data).toMatchObject({
@@ -683,7 +934,7 @@ describe("buy listings in the composer", () => {
     });
     const submission = formValuesToInput(
       parsed,
-      { kind: "edit", listing: { ...offers, ...fillers } },
+      { kind: "edit", listing: { ...offers, ...fillers }, trades: [] },
       rosters,
     );
     expect(submission.data.offeredPayment).toEqual({});

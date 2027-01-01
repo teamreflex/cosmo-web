@@ -50,6 +50,8 @@ const exact = (
   version: ObjektVersion | null = null,
 ): ListingFeedWant => ({
   kind: "exact",
+  id: 1,
+  goal: null,
   count,
   version,
   objekt: attributes(member, "101Z"),
@@ -59,6 +61,7 @@ const exact = (
 const choiceOf = (member: string, number: string, version: ObjektVersion | null = null) => ({
   ...attributes(member, number),
   version,
+  given: null,
   collection: null,
 });
 
@@ -68,6 +71,8 @@ const ranges = (
   version: ObjektVersion | null = null,
 ): ListingFeedWant => ({
   kind: "range",
+  id: 1,
+  goal: null,
   count,
   version,
   ranges: filters,
@@ -183,6 +188,13 @@ describe("askingLines", () => {
     expect(kinds(lines[2]?.chips ?? [])).toEqual(["payment"]);
   });
 
+  test("a row counts what the poster still needs, or one trade's beside a payment", () => {
+    const wants = [{ ...exact(1, "Xinyu"), goal: { needed: 3, received: 0, taken: 0 } }];
+    expect(askingLines([{ wants, payment: null }])[0]?.count).toBe(3);
+    expect(askingLines([{ wants, payment }])[0]?.count).toBe(1);
+    expect(askingLines([{ wants, payment: { ...payment, side: "from" } }])[0]?.count).toBe(1);
+  });
+
   test("each option is numbered on its first line", () => {
     const lines = askingLines([
       { wants: [exact(1, "Xinyu"), exact(1, "Kaede")], payment: null },
@@ -246,6 +258,8 @@ test("a want held to one version says so on every line, and an any of row on eac
         exact(1, "Kaede", "original"),
         {
           kind: "choice",
+          id: 1,
+          goal: null,
           count: 1,
           options: [choiceOf("HeeJin", "201Z", "reprint"), choiceOf("Choerry", "101Z")],
         },
@@ -266,6 +280,8 @@ test("askingCards takes the first three pictures across options", () => {
       wants: [
         {
           kind: "choice",
+          id: 1,
+          goal: null,
           count: 1,
           options: [choiceOf("Kaede", "313Z"), choiceOf("Xinyu", "301A")],
         },
@@ -285,6 +301,8 @@ describe("full lines", () => {
         wants: [
           {
             kind: "choice",
+            id: 1,
+            goal: null,
             count: 2,
             options: [choiceOf("Xinyu", "351A"), choiceOf("Xinyu", "352A")],
           },

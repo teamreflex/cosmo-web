@@ -132,7 +132,7 @@ export async function readCounterContext(userId: string, tradeId: string): Promi
   const held =
     flagged.length === 0 ? new Map<number, TokenState>() : await readIndexerTokens(flagged);
 
-  // the claimer's tokens go to the rows afresh, since the trade doesn't store which each was for
+  // the claimer's tokens go to the rows afresh, as accepting the offer would allocate them
   const tokens = terms.given.flatMap((tokenId): InventoryObjekt[] => {
     const state = indexed.states.get(tokenId);
     return state?.kind === "found" ? [{ tokenId, ...wantedCopy(state) }] : [];

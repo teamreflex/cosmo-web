@@ -26,18 +26,22 @@ import {
 } from "@/lib/server/trades/holdings.server";
 import {
   checkTerms,
+  creditLiveTrades,
   editedListing,
   endListingOffers,
   insertTerms,
+  keepNeeds,
   listingArrays,
-  listingOffers,
   listingRefusal,
+  listingTrades,
   lockLinkedPoster,
-  lockListingOffers,
+  lockListingTrades,
   lockPoster,
   ownListing,
   paymentColumns,
   posterRow,
+  readGivenTokens,
+  readReceived,
   readRecentBumps,
   recheckTokens,
   refuseEdit,
@@ -71,6 +75,7 @@ import {
   tradeOffers,
 } from "@apollo/database/web/schema";
 import { bumpUpdatedAt } from "@apollo/database/web/sql";
+import { liveTradeStatuses, openTradeStatuses } from "@apollo/database/web/types";
 import { MAX_LISTING_OPTIONS, MAX_WANT_ROWS } from "@apollo/trades/caps";
 import { tokenRefusals } from "@apollo/trades/holdings";
 import { listingTransition } from "@apollo/trades/lifecycle";
@@ -149,8 +154,11 @@ export const $postListing = createServerFn({ method: "POST" })
  * own copies of the objekts they took, whatever the edit drops, but its
  * pending offers were made on the old terms, so they turn stale and each
  * claimer hears of the offers and counters they proposed, not of the
- * poster's own counters. They are locked before the listing (docs/locking.md),
- * so one sent after they were read refuses the edit with `listing_updated`.
+ * poster's own counters. What its live trades bring counts toward the new
+ * wants (creditLiveTrades()). Both are locked before the listing
+ * (docs/locking.md), so an offer sent or a trade started after they were
+ * read refuses the edit with `listing_updated`, as does a trade completed
+ * since the form started from what the poster still needed (`received`).
  * `bumped_at` never changes, so the listing keeps its place in the feed.
  */
 export const $editListing = createServerFn({ method: "POST" })
@@ -174,23 +182,27 @@ export const $editListing = createServerFn({ method: "POST" })
     };
     const terms = await checkTerms(actor.address, data, data.listingId);
     if (terms.kind === "token_unavailable") return terms;
-    const seen = await listingOffers(db, actor.userId, data.listingId);
+    const seen = await listingTrades(db, userId, data.listingId, ["pending"]);
+    const seenTrades = await listingTrades(db, userId, data.listingId, liveTradeStatuses);
+    const given = await readGivenTokens(data.closes ? seenTrades : []);
 
     const { result, ended } = await db.transaction(
       async (tx): Promise<{ result: ListingWriteResult; ended: string[] }> => {
-        // the poster and the claimers, then the offers, then the listing
+        // the poster and the claimers, then the live trades, the offers and the listing
         const { address, users } = await lockLinkedPoster(
           tx,
           actor,
           seen.map((offer) => offer.toUserId),
         );
-        const offers = await lockListingOffers(tx, seen);
+        const trades = await lockListingTrades(tx, seenTrades, liveTradeStatuses);
+        const offers = await lockListingTrades(tx, seen, ["pending"]);
         const [listing] = await ownListing(tx, actor.userId, data.listingId).for("update");
         refuseEdit(listing);
         await refuseUnitsChange(tx, listing, data.units);
-        const locked = new Set(offers.map((offer) => offer.id));
-        const now = await listingOffers(tx, actor.userId, data.listingId);
-        if (now.some((offer) => !locked.has(offer.id))) {
+        const locked = new Set([...trades, ...offers].map(({ id }) => id));
+        const now = await listingTrades(tx, userId, data.listingId, openTradeStatuses);
+        const needs = await readReceived(tx, data.listingId);
+        if (now.some(({ id }) => !locked.has(id)) || needs.received !== data.received) {
           throw new ExpectedError("listing_updated");
         }
         const refusal = await recheckTokens(tx, address, terms);
@@ -210,7 +222,9 @@ export const $editListing = createServerFn({ method: "POST" })
           .delete(tradeOfferItems)
           .where(and(eq(tradeOfferItems.offerId, data.listingId), isNull(tradeOfferItems.leftAt)));
         await tx.delete(tradeListingWants).where(eq(tradeListingWants.listingId, data.listingId));
-        await insertTerms(tx, data.listingId, terms);
+        const edited = needs.closes && data.closes ? keepNeeds(terms) : terms;
+        const wantIds = await insertTerms(tx, data.listingId, edited);
+        await creditLiveTrades(tx, trades, given, edited, wantIds);
         return {
           result: { kind: "saved", listingId: data.listingId },
           ended: await endListingOffers(tx, actor.userId, offers, users, "edit"),
@@ -236,7 +250,7 @@ export const $withdrawListing = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = context.session.user.id;
     const { from, to } = listingTransition("withdraw");
-    const seen = await listingOffers(db, userId, data.listingId);
+    const seen = await listingTrades(db, userId, data.listingId, ["pending"]);
     const ended = await db.transaction(async (tx) => {
       // the poster and the claimers, then the offers, then the listing
       const users = await lockPoster(
@@ -244,7 +258,7 @@ export const $withdrawListing = createServerFn({ method: "POST" })
         userId,
         seen.map((offer) => offer.toUserId),
       );
-      const offers = await lockListingOffers(tx, seen);
+      const offers = await lockListingTrades(tx, seen, ["pending"]);
       const [withdrawn] = await tx
         .update(tradeOffers)
         .set({ status: to, endedAt: sql`now()`, updatedAt: bumpUpdatedAt })

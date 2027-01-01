@@ -1,0 +1,229 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "11314ac1-d8af-40e1-8f5b-02ede189e022",
+  "prevIds": [
+    "9ec1cc3e-4b69-46b9-a50e-ce696fef1b1d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_listing_wants",
+        "needed"
+      ],
+      "writes": [
+        "s|col|public.trade_listing_wants.needed",
+        "n|col|public.trade_listing_wants.needed",
+        "e|col|public.trade_listing_wants.needed"
+      ],
+      "reads": [
+        "n|tbl|public.trade_listing_wants",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trade_offer_items",
+        "want_id"
+      ],
+      "writes": [
+        "s|col|public.trade_offer_items.want_id",
+        "n|col|public.trade_offer_items.want_id",
+        "e|col|public.trade_offer_items.want_id"
+      ],
+      "reads": [
+        "n|tbl|public.trade_offer_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trade_offer_items",
+        "trade_offer_items_want_idx"
+      ],
+      "writes": [
+        "s|idx|public.trade_offer_items_want_idx",
+        "n|idx|public.trade_offer_items_want_idx",
+        "e|idx|public.trade_offer_items_want_idx",
+        "n|rel|public.trade_offer_items_want_idx"
+      ],
+      "reads": [
+        "n|tbl|public.trade_offer_items",
+        "n|sch|public",
+        "n|col|public.trade_offer_items.want_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_offer_items"
+      ],
+      "writes": [
+        "s|fk|public.trade_offer_items.trade_offer_items_want_id_trade_listing_wants_id_fkey",
+        "n|fk|public.trade_offer_items.trade_offer_items_want_id_trade_listing_wants_id_fkey",
+        "e|fk|public.trade_offer_items.trade_offer_items_want_id_trade_listing_wants_id_fkey",
+        "n|con|public.trade_offer_items.trade_offer_items_want_id_trade_listing_wants_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.trade_offer_items",
+        "n|sch|public",
+        "n|tbl|public.trade_listing_wants",
+        "n|sch|public",
+        "n|col|public.trade_offer_items.want_id",
+        "n|col|public.trade_listing_wants.id",
+        "e|uniqueness|public.trade_listing_wants.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_listing_wants"
+      ],
+      "writes": [
+        "s|ck|public.trade_listing_wants.trade_listing_wants_needed_chk",
+        "n|ck|public.trade_listing_wants.trade_listing_wants_needed_chk",
+        "e|ck|public.trade_listing_wants.trade_listing_wants_needed_chk",
+        "n|con|public.trade_listing_wants.trade_listing_wants_needed_chk"
+      ],
+      "reads": [
+        "n|tbl|public.trade_listing_wants",
+        "n|sch|public",
+        "n|col|public.trade_listing_wants.needed",
+        "n|col|public.trade_listing_wants.kind",
+        "n|col|public.trade_listing_wants.count"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "trade_offer_items"
+      ],
+      "writes": [
+        "s|ck|public.trade_offer_items.trade_offer_items_want_chk",
+        "n|ck|public.trade_offer_items.trade_offer_items_want_chk",
+        "e|ck|public.trade_offer_items.trade_offer_items_want_chk",
+        "n|con|public.trade_offer_items.trade_offer_items_want_chk"
+      ],
+      "reads": [
+        "n|tbl|public.trade_offer_items",
+        "n|sch|public",
+        "n|col|public.trade_offer_items.want_id",
+        "n|col|public.trade_offer_items.kind",
+        "n|col|public.trade_offer_items.sender"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_listing_wants",
+        "name": "needed",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_offer_items",
+        "name": "want_id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_offer_items",
+        "name": "trade_offer_items_want_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "want_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"want_id\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_offer_items",
+        "name": "trade_offer_items_want_id_trade_listing_wants_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "want_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trade_listing_wants",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_listing_wants",
+        "name": "trade_listing_wants_needed_chk",
+        "value": "\"needed\" IS NULL OR (\"kind\" <> 'payment' AND \"needed\" > 0 AND \"needed\" % \"count\" = 0)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trade_offer_items",
+        "name": "trade_offer_items_want_chk",
+        "value": "\"want_id\" IS NULL OR (\"kind\" = 'objekt' AND \"sender\" = 'to')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

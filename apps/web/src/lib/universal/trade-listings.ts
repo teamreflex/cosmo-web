@@ -10,9 +10,12 @@ import {
   type TradeWantKind,
 } from "@apollo/database/web/types";
 import {
+  type InventoryObjekt,
   listingOfferRefusal,
   type OfferedToken,
   offerUnits,
+  optionUnitsLeft,
+  stillNeeded,
   type TradeWant,
   unitsLeft,
   type WantedCopy,
@@ -103,40 +106,84 @@ const storedRangeSchema = z
   );
 
 /**
+ * How far a want row of a listing that closes once it has everything it asks for has got: the
+ * objekts it takes in all (`needed`), how many completed trades gave (`received`), and how many
+ * those and the live trades hold together (`taken`).
+ */
+export type WantGoal = { needed: number; received: number; taken: number };
+
+// a want row's id and the columns its goal is read from
+const wantProgress = {
+  id: z.int(),
+  needed: z.int().nullable(),
+  received: z.int(),
+  taken: z.int(),
+};
+
+/**
+ * How a choice row's collection was given, on a row that takes each once: `received` in a completed
+ * trade, `in_trade` by a live one, or null while the row still takes it.
+ */
+const choiceGivenSchema = z.enum(["received", "in_trade"]).nullable();
+export type ChoiceGiven = z.infer<typeof choiceGivenSchema>;
+
+/**
  * A want row as stored, parsed into its kind's shape, with a choice row's
  * collections (`options`, in slug order) and a range row's ranges
- * (`ranges`, in position order) read alongside it. The table's CHECK keeps
- * every kind's columns filled and the input schemas give every range row a
- * range, so a parse failure means the schema and this parser have drifted
- * apart.
+ * (`ranges`, in position order) read alongside it, and its `goal`
+ * (WantGoal), null while the listing takes the row for as long as its pool
+ * lasts. The table's CHECK keeps every kind's columns filled and the input
+ * schemas give every range row a range, so a parse failure means the schema
+ * and this parser have drifted apart.
  */
-export const storedWantSchema = z.discriminatedUnion("kind", [
-  z
-    .object({
-      kind: z.literal("exact"),
+export const storedWantSchema = z
+  .discriminatedUnion("kind", [
+    z
+      .object({
+        kind: z.literal("exact"),
+        count: z.int(),
+        version: versionSchema,
+        ...wantProgress,
+        ...collectionValues,
+      })
+      .transform(({ kind, count, version, id, needed, received, taken, ...objekt }) => ({
+        kind,
+        count,
+        version,
+        id,
+        needed,
+        received,
+        taken,
+        objekt,
+      })),
+    z.object({
+      kind: z.literal("range"),
       count: z.int(),
       version: versionSchema,
-      ...collectionValues,
-    })
-    .transform(({ kind, count, version, ...objekt }) => ({ kind, count, version, objekt })),
-  z.object({
-    kind: z.literal("range"),
-    count: z.int(),
-    version: versionSchema,
-    ranges: z.array(storedRangeSchema).min(1),
-  }),
-  z.object({
-    kind: z.literal("choice"),
-    count: z.int(),
-    options: z.array(z.object({ ...collectionValues, version: versionSchema })),
-  }),
-  // no amount when the listing only takes offers on its payment
-  z.object({
-    kind: z.literal("payment"),
-    amount: z.string().transform(fromNumeric).nullable(),
-    currency: z.string(),
-  }),
-]);
+      ...wantProgress,
+      ranges: z.array(storedRangeSchema).min(1),
+    }),
+    z.object({
+      kind: z.literal("choice"),
+      count: z.int(),
+      ...wantProgress,
+      options: z.array(
+        z.object({ ...collectionValues, version: versionSchema, given: choiceGivenSchema }),
+      ),
+    }),
+    // no amount when the listing only takes offers on its payment
+    z.object({
+      kind: z.literal("payment"),
+      amount: z.string().transform(fromNumeric).nullable(),
+      currency: z.string(),
+    }),
+  ])
+  .transform((row) => {
+    if (row.kind === "payment") return row;
+    const { needed, received, taken, ...want } = row;
+    const goal: WantGoal | null = needed === null ? null : { needed, received, taken };
+    return { ...want, goal };
+  });
 
 export type StoredWant = z.output<typeof storedWantSchema>;
 
@@ -292,10 +339,42 @@ export function rangeCounts(
 }
 
 /**
- * A stored want objekts fill, as allocation and the assignment check read
- * it.
+ * What a want row's goal leaves for more trades to give (WantLeft), as a property to spread, and
+ * none on a row without a goal.
  */
-export function toTradeWant(want: ObjektWant): TradeWant {
+function wantLeft(want: ObjektWant): Pick<TradeWant, "left"> {
+  return want.goal === null
+    ? {}
+    : {
+        left: {
+          count: Math.max(want.goal.needed - want.goal.taken, 0),
+          given:
+            want.kind === "choice"
+              ? want.options.flatMap(({ slug, given }) => (given === null ? [] : [slug]))
+              : [],
+        },
+      };
+}
+
+/**
+ * What a want row takes in each trade, as allocation reads it, whether the row is stored or an edit
+ * is about to store it.
+ */
+export function wantTerms(
+  want:
+    | { kind: "exact"; count: number; version: ObjektVersion | null; objekt: { slug: string } }
+    | {
+        kind: "range";
+        count: number;
+        version: ObjektVersion | null;
+        ranges: readonly RangeFilter[];
+      }
+    | {
+        kind: "choice";
+        count: number;
+        options: readonly { slug: string; version: ObjektVersion | null }[];
+      },
+): TradeWant {
   const { count } = want;
   switch (want.kind) {
     case "exact":
@@ -309,6 +388,70 @@ export function toTradeWant(want: ObjektWant): TradeWant {
         count,
       };
   }
+}
+
+/**
+ * A stored want objekts fill, as allocation and the assignment check read
+ * it, with what its goal leaves.
+ */
+export function toTradeWant(want: ObjektWant): TradeWant {
+  return { ...wantTerms(want), ...wantLeft(want) };
+}
+
+/**
+ * Whether the poster has all a want row asks for: it needs less than one more trade gives, as
+ * wantMet() in @apollo/database/web/sql decides it for closing.
+ */
+export function wantMet({ count, goal }: Pick<ObjektWant, "count" | "goal">) {
+  return goal !== null && goal.needed - goal.received < count;
+}
+
+/**
+ * How many objekts a listing's completed trades gave toward what it needs. A completion leaves the
+ * listing's `updated_at` alone, so an edit is held to this total too.
+ */
+export function receivedTotal(options: readonly { wants: readonly Pick<ObjektWant, "goal">[] }[]) {
+  return options
+    .flatMap(({ wants }) => wants)
+    .reduce((total, { goal }) => total + (goal?.received ?? 0), 0);
+}
+
+/**
+ * The collections an "any of" row still takes: all of them, but the ones its trades gave already on
+ * a row that takes each once.
+ */
+export function openChoices<TChoice extends { given: ChoiceGiven }>(want: {
+  options: readonly TChoice[];
+}) {
+  return want.options.filter(({ given }) => given === null);
+}
+
+/**
+ * How many objekts a feed row says a want asks for: what the poster still needs on a listing that
+ * closes once it has everything, or all of it once they have it, else what each trade gives.
+ */
+export function wantedCount({ count, goal }: Pick<ObjektWant, "count" | "goal">) {
+  if (goal === null) return count;
+  return wantMet({ count, goal }) ? goal.needed : goal.needed - goal.received;
+}
+
+/**
+ * What a listing still asks for: its options, their "any of" rows without the collections received.
+ */
+export function stillWanted<TWant extends ObjektWant>(
+  options: readonly ListingOption<TWant>[],
+): ListingOption<TWant>[] {
+  return options.map((option) => ({
+    ...option,
+    wants: option.wants.map((want) =>
+      want.kind === "choice"
+        ? {
+            ...want,
+            options: want.options.filter(({ given }) => given !== "received"),
+          }
+        : want,
+    ),
+  }));
 }
 
 /**
@@ -363,6 +506,7 @@ export type ListingFeedWant =
   | (Omit<Extract<StoredWant, { kind: "choice" }>, "options"> & {
       options: (ObjektAttributes & {
         version: ObjektVersion | null;
+        given: ChoiceGiven;
         collection: Objekt.Collection | null;
       })[];
     })
@@ -543,20 +687,22 @@ export type ListingItem = ListingFeedItem & { availability: PoolAvailability };
  * - `blocked`: a fault on the poster's side. Their account or terms refuse
  *   any claim (posterBlocked()), or fewer than a trade's worth of the pool
  *   is free or in a trade, the rest locked, moved or untransferable.
- * - `busy`: nothing is wrong, but trades hold so much of the pool, or of a
- *   buy listing's units, that no trade's worth is free until one of them
- *   ends.
+ * - `busy`: nothing is wrong, but trades hold so much of the pool, of a
+ *   buy listing's units, or of what the poster still needs, that no
+ *   trade's worth is free until one of them ends.
  */
 export type ListingStop = "blocked" | "busy";
 
 /**
  * What stops every claim on an open listing (ListingStop), or null when a
- * trade's worth of it is free and the poster's side allows a claim. A buy
- * listing has no pool, so only its units held by trades stop a claim.
+ * trade's worth of it is free, no option is all in trades (optionTaken()),
+ * and the poster's side allows a claim. A buy listing has no pool, so only
+ * its units held by trades stop a claim.
  */
 export function listingStop(
   pool: readonly { availability: PoolAvailability }[],
   units: ListingSize,
+  options: readonly { wants: readonly ObjektWant[] }[],
   posterRefused: boolean,
 ): ListingStop | null {
   if (posterRefused) return "blocked";
@@ -566,7 +712,34 @@ export function listingStop(
   const count = (kinds: readonly PoolAvailability["kind"][]) =>
     pool.filter(({ availability }) => kinds.includes(availability.kind)).length;
   if (count(["free", "in_trade"]) < units.unitSize) return "blocked";
-  return count(["free"]) < units.unitSize ? "busy" : null;
+  return count(["free"]) < units.unitSize || optionTaken(options) ? "busy" : null;
+}
+
+/**
+ * Whether completed and live trades bring all of one of the options, so the listing takes no more:
+ * it closes once the poster has it, and opens up again if one of the live ones falls through.
+ */
+function optionTaken(options: readonly { wants: readonly ObjektWant[] }[]) {
+  return options.some(({ wants }) => optionUnitsLeft(wants.map(toTradeWant)) === 0);
+}
+
+/**
+ * What trades hold all of on a `busy` listing (listingStop()): its free pool, a buy listing's
+ * units, or all of one of its options. `complete` when the poster already has all of an option, so
+ * the listing closes with its last live trade and never opens up again.
+ */
+export type BusyHold = "pool" | "units" | "wants" | "complete";
+
+export function busyHold({
+  units,
+  options,
+}: {
+  units: ListingSize;
+  options: readonly { wants: readonly ObjektWant[] }[];
+}): BusyHold {
+  if (units.kind === "buy") return "units";
+  if (options.some(({ wants }) => wants.some(wantMet))) return "complete";
+  return optionTaken(options) ? "wants" : "pool";
 }
 
 /**
@@ -858,19 +1031,23 @@ function failedOfferCheck(
   if (offer.expiresAt.getTime() <= now.getTime()) {
     return { check: "offer_expired" };
   }
-  // an edit that dropped the option the offer gives changed its terms
+  // an edit that dropped the option the offer gives, or the units it takes, changed its terms
   const option = listing.options[offer.option];
-  if (option === undefined) return { check: "listing_updated" };
+  const units = offerUnits(offer, listing.units);
+  if (option === undefined || units === null) {
+    return { check: "listing_updated" };
+  }
+  const given = offer.given.map((tokenId): OfferedToken => {
+    const state = tokens.states.get(tokenId);
+    return state?.kind === "found"
+      ? { kind: "found", tokenId, ...state.attributes, version: state.version }
+      : { kind: "missing", tokenId };
+  });
   const misfit = listingOfferRefusal(
     {
       picks: offer.picks,
       units: offer.units,
-      given: offer.given.map((tokenId): OfferedToken => {
-        const state = tokens.states.get(tokenId);
-        return state?.kind === "found"
-          ? { kind: "found", tokenId, ...state.attributes, version: state.version }
-          : { kind: "missing", tokenId };
-      }),
+      given,
       payment: offer.payment,
     },
     { ...listing, ...option },
@@ -886,7 +1063,15 @@ function failedOfferCheck(
   if (listing.posterRefusal !== null) {
     return { check: "poster", refusal: listing.posterRefusal };
   }
-  if (listing.units.kind === "buy" && (offer.units ?? 0) > unitsLeft(listing.units)) {
+  if (
+    (listing.units.kind === "buy" && units > unitsLeft(listing.units)) ||
+    !stillNeeded(
+      listing.options.map(({ wants }) => wants),
+      offer.option,
+      units,
+      given.flatMap((token) => (token.kind === "found" ? [token] : [])),
+    )
+  ) {
     return { check: "listing_full" };
   }
 
@@ -1107,8 +1292,9 @@ export function posterOffers(offers: readonly ListingOfferSummary[]) {
 /**
  * A trade a claim or an accepted offer started from the poster's listing:
  * the pool objekts it took, with any copy the claimer accepted in place of
- * one, how many the claimer gives, and where it stands
- * as My trades says it (the poster's nextStep() on an accepted one).
+ * one, the objekts the claimer gives (`given`) and the option they were
+ * for, and where it stands as My trades says it (the poster's nextStep() on
+ * an accepted one).
  */
 export type ListingTrade = {
   tradeId: string;
@@ -1117,7 +1303,8 @@ export type ListingTrade = {
   tokenIds: number[];
   // the units a trade from a buy listing fills, null on a pool listing's
   units: number | null;
-  givenCount: number;
+  option: number | null;
+  given: InventoryObjekt[];
   payment: TradePayment | null;
 } & (
   | {

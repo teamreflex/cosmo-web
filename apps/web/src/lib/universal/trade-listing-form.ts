@@ -1,16 +1,25 @@
 import { toUiArtist, type ValidArtist } from "@apollo/cosmo/types/common";
 import type { ListingOfferMode } from "@apollo/database/web/types";
+import { creditTokens, neededWants } from "@apollo/trades/allocate";
 import { MAX_NOTE_LENGTH } from "@apollo/trades/caps";
-import { type ArtistValues, rangeArtistUnused, setRangeArtists } from "@apollo/trades/composer";
 import {
+  type ArtistValues,
+  rangeArtistUnused,
+  setRangeArtists,
+  totalWanted,
+} from "@apollo/trades/composer";
+import {
+  choiceRepeats,
   choicesDistinct,
+  closingTrades,
   type editListingInputSchema,
   exactsDistinct,
   type ListingInput,
-  type listingInputSchema,
+  listingInputSchema,
   optionKey,
   type OptionWant,
   rangesDistinct,
+  takesWholePool,
 } from "@apollo/trades/listing";
 import {
   amountSchema,
@@ -31,10 +40,18 @@ import type { z } from "zod";
 import type { Objekt } from "./objekt-conversion";
 import type { cosmoSchema } from "./parsers";
 import {
+  hasRatio,
+  isLiveTrade,
+  type ListingFeedWant,
+  type ListingOption,
   listingPaymentTerms,
+  type ListingTrade,
   poolItems,
   type RangeCounts,
+  receivedTotal,
+  stillWanted,
   type TradeListing,
+  wantMet,
 } from "./trade-listings";
 
 /**
@@ -68,10 +85,11 @@ export type ListingDraft = {
 
 /**
  * Whether the composer posts a new listing, from an empty form or a draft, or replaces an open
- * one's terms.
+ * one's terms, whose live `trades` count toward the new ones.
  */
 export type ComposerMode =
-  { kind: "create"; draft?: ListingDraft } | { kind: "edit"; listing: TradeListing };
+  | { kind: "create"; draft?: ListingDraft }
+  | { kind: "edit"; listing: TradeListing; trades: readonly ListingTrade[] };
 
 /**
  * What the composer sends: the schema's input, which the server parses
@@ -83,12 +101,14 @@ export type ListingSubmission =
 
 /**
  * A new listing's form. A trade takes one of the offered objekts until the poster says otherwise,
- * so nobody gives a whole pool for one objekt without choosing to.
+ * so nobody gives a whole pool for one objekt without choosing to, and the listing closes once it
+ * has everything it asks for unless the poster unticks it.
  */
 export const emptyListingForm: ListingFormValues = {
   offered: [],
   unitSize: 1,
   maxUnits: undefined,
+  trades: [1],
   options: [[]],
   note: "",
 };
@@ -99,44 +119,135 @@ export function dirtyOptions(form: { formState: { isSubmitted: boolean } }) {
 }
 
 /**
- * A listing's current terms as the composer's starting values: its pool, not the objekts that left it, its options' rows, and its unit size, or a buy listing's most units. A listing that trades everything it offers starts at that number rather than as a bundle, so objekts added in the edit only join its one trade when the poster asks for all of them. The unit size isn't held to the pool: tokens sent in a live trade leave the pool while that trade keeps the listing open, which can leave fewer than a trade takes, and Save waits for the poster to lower the ratio or add objekts (composerBlock()). The claimer's payment comes back as the last want row of each option that asks for it, and the poster's as `offeredPayment`, with no amount when it only takes offers.
+ * A listing's current terms as the composer's starting values: its pool, not the objekts that left it, its options' rows, and its unit size, or a buy listing's most units. A listing that trades everything it offers starts at that number rather than as a bundle, so objekts added in the edit only join its one trade when the poster asks for all of them. The unit size isn't held to the pool: tokens sent in a live trade leave the pool while that trade keeps the listing open, which can leave fewer than a trade takes, and Save waits for the poster to lower the ratio or add objekts (composerBlock()). The claimer's payment comes back as the last want row of each option that asks for it, and the poster's as `offeredPayment`, with no amount when it only takes offers. A listing that closes once it has everything it asks for starts from what it still needs (stillToGet()), and one that never had a ratio (hasRatio(), against everything it has offered), which closes on its own, from a new listing's setting for the ratio it may get.
  */
 export function listingToFormValues(
   listing: Pick<TradeListing, "items" | "options" | "note" | "units">,
 ): ListingFormValues {
   const { units } = listing;
+  const ratio = units.kind === "pool" && hasRatio(units.unitSize, listing.items.length);
+  const closes = closesWhenDone(listing.options);
+  const options = stillToGet(listing.options);
   return {
     offered: poolItems(listing).map(({ tokenId }) => ({ tokenId })),
     unitSize: units.kind === "pool" ? units.unitSize : undefined,
     maxUnits: units.kind === "buy" ? units.maxUnits : undefined,
-    ...paymentFormFields(listing.options, listingPaymentTerms(listing.options), ({ wants }) =>
-      wants.map((want): ListingFormWant => {
-        switch (want.kind) {
-          case "exact":
-            return {
-              kind: "exact",
-              slug: want.objekt.slug,
-              count: want.count,
-              version: want.version,
-            };
-          case "range":
-            return {
-              kind: "range",
-              ranges: want.ranges,
-              count: want.count,
-              version: want.version,
-            };
-          case "choice":
-            return {
-              kind: "choice",
-              options: want.options.map(({ slug, version }) => ({ slug, version })),
-              count: want.count,
-            };
-        }
-      }),
-    ),
+    trades: closes || !ratio ? options.map(({ trades }) => trades) : undefined,
+    ...paymentFormFields(options, listingPaymentTerms(options), ({ wants }) => formWants(wants)),
     note: listing.note ?? "",
   };
+}
+
+// whether a stored listing closes once it has everything it asks for
+function closesWhenDone(options: TradeListing["options"]) {
+  return options.some(({ wants }) => wants.some(({ goal }) => goal !== null));
+}
+
+/**
+ * An option's stored want rows as the form edits them. An "any of" row with one collection left may
+ * ask for the same version of it as another row, and the schema takes one exact row for those, so
+ * they become one.
+ */
+function formWants(wants: readonly ListingFeedWant[]) {
+  const rows = Map.groupBy(wants.map(formWant), (row) =>
+    row.kind === "exact" ? `${row.version ?? null} ${row.slug}` : row,
+  );
+  return [...rows.values()].flatMap((same): ListingFormWant[] => {
+    const [row] = same;
+    if (row === undefined) return [];
+    return [row.kind === "exact" ? { ...row, count: totalWanted(same) } : row];
+  });
+}
+
+// a stored want row as the form edits it, an "any of" row with one collection left as an exact one
+function formWant(want: ListingFeedWant): ListingFormWant {
+  switch (want.kind) {
+    case "exact":
+      return {
+        kind: "exact",
+        slug: want.objekt.slug,
+        count: want.count,
+        version: want.version,
+      };
+    case "range":
+      return { kind: "range", ranges: want.ranges, count: want.count, version: want.version };
+    case "choice": {
+      const options = want.options.map(({ slug, version }) => ({ slug, version }));
+      const [only, ...others] = options;
+      return only !== undefined && others.length === 0
+        ? { kind: "exact", ...only, count: want.count }
+        : { kind: "choice", options, count: want.count };
+    }
+  }
+}
+
+/**
+ * What a listing still needs, as an edit starts from: its options (stillWanted()), each with how
+ * many more trades fill it, or one each on a listing that takes them for as long as its pool lasts.
+ * A listing that has all of an option only waits for its last trades, so its edit starts from an
+ * empty option, with only what the poster pays on top.
+ */
+function stillToGet(options: readonly ListingOption<ListingFeedWant>[]) {
+  if (options.some(({ wants }) => wants.some(wantMet))) {
+    const payment = options[0]?.payment ?? null;
+    return [{ wants: [], payment: payment?.side === "from" ? payment : null, trades: 1 }];
+  }
+  return stillWanted(options).map((option) => ({
+    ...option,
+    // nothing fills an option of a payment alone, which has no rows
+    trades:
+      option.wants.length === 0
+        ? 1
+        : Math.min(
+            ...option.wants.map(({ count, goal }) =>
+              goal === null ? 1 : Math.floor((goal.needed - goal.received) / count),
+            ),
+          ),
+  }));
+}
+
+/**
+ * Whether the composer's row counts say what the poster needs in all, across every trade, rather
+ * than what each trade asks for: always while everything goes in one trade, and with a ratio while
+ * the listing closes once it has it all.
+ */
+export function countsTotals({
+  offered,
+  unitSize,
+  maxUnits,
+  trades,
+}: Pick<ListingFormValues, "unitSize" | "maxUnits" | "trades"> & { offered: number }) {
+  return maxUnits === undefined && (trades !== undefined || takesWholePool({ offered, unitSize }));
+}
+
+/**
+ * How many trades the listing can make, or null for one that trades its whole pool at once or buys,
+ * which say so themselves: as many as its pool makes, and on one that closes once it has all of an option, no
+ * more than leave every option one short and then fill one, unless an option asks for a payment
+ * alone, which nothing fills.
+ */
+export function mostTrades({
+  offered,
+  unitSize,
+  maxUnits,
+  trades,
+  options,
+}: Pick<ListingFormValues, "offered" | "unitSize" | "maxUnits" | "trades" | "options">) {
+  const terms = { offered: offered.length, unitSize, maxUnits, trades };
+  if (
+    unitSize === undefined ||
+    maxUnits !== undefined ||
+    (takesWholePool(terms) && closingTrades(terms) === undefined)
+  ) {
+    return null;
+  }
+  const makes = Math.floor(offered.length / unitSize);
+  return trades === undefined || options.some((wants) => totalWanted(wants) === 0)
+    ? makes
+    : Math.min(
+        makes,
+        trades.reduce((sum, count) => sum + count - 1, 1),
+      );
 }
 
 /**
@@ -274,13 +385,15 @@ export function followUnits({
  * decimals.
  */
 export function formValuesToInput(
-  { payment, options, units, ...values }: ListingInput,
+  { payment, options, units, closes, ...values }: ListingInput,
   mode: ComposerMode,
   rosters: ReadonlyMap<string, readonly string[]>,
 ): ListingSubmission {
   const terms = {
     ...values,
     ...(units.kind === "pool" ? { unitSize: units.unitSize } : { maxUnits: units.maxUnits }),
+    // an option of a payment alone, or of the one trade that takes the whole pool, has none of its own
+    ...(closes && { trades: options.map(({ trades }) => trades ?? 1) }),
     ...paymentFormFields(options, payment, (option) =>
       option.wants.map((want) =>
         want.kind === "range" ? { ...want, ranges: collapseRanges(want.ranges, rosters) } : want,
@@ -289,7 +402,40 @@ export function formValuesToInput(
   };
   return mode.kind === "create"
     ? { kind: "create", data: terms }
-    : { kind: "edit", data: { ...terms, listingId: mode.listing.id } };
+    : {
+        kind: "edit",
+        data: {
+          ...terms,
+          listingId: mode.listing.id,
+          received: receivedTotal(mode.listing.options),
+        },
+      };
+}
+
+/**
+ * Whether saving `values` leaves one of the edited listing's live trades out of what the poster
+ * still needs (creditTokens()): it brings objekts, but not everything one trade now has to. A
+ * listing that closes once it has everything keeps needing one trade when that trade takes the
+ * whole pool, as the server saves it (keepNeeds()).
+ */
+export function leavesTradeOut(
+  values: ListingFormValues,
+  { listing, trades }: Pick<Extract<ComposerMode, { kind: "edit" }>, "listing" | "trades">,
+) {
+  const terms = listingInputSchema.safeParse(values);
+  if (!terms.success) return false;
+  const fallback = terms.data.closes && closesWhenDone(listing.options) ? 1 : null;
+  const needs = terms.data.options.map((option) =>
+    neededWants(option.wants, option.trades ?? fallback),
+  );
+  if (needs.every((wants) => wants.length === 0)) return false;
+  const live = trades.flatMap((trade) =>
+    isLiveTrade(trade) && trade.given.length > 0
+      ? [{ option: trade.option, tokens: trade.given }]
+      : [],
+  );
+  const credited = new Set(creditTokens(needs, live).map(({ tokenId }) => tokenId));
+  return !live.every(({ tokens }) => tokens.some(({ tokenId }) => credited.has(tokenId)));
 }
 
 type ChipColumns = Pick<
@@ -445,9 +591,11 @@ function namedBlock(options: ListingFormValues["options"]) {
  * one range twice, and no two rows of an option hold the same ranges. An
  * "any of" row needs two collections, and no two rows of an option may
  * name the same ones; the row itself stops at MAX_CHOICE_OPTIONS and never
- * names one twice. `unitSize` is the form's, which an edit prefills
- * unchanged even when the pool has fallen below it. A payment on either
- * side needs an amount the schema takes and at least one method.
+ * names one twice. On a listing that closes once it has everything it asks
+ * for, such a row takes one of each at most. `unitSize` is the form's, which
+ * an edit prefills unchanged even when the pool has fallen below it. A
+ * payment on either side needs an amount the schema takes and at least one
+ * method.
  */
 export function composerBlock({
   offered,
@@ -457,6 +605,7 @@ export function composerBlock({
   payment,
   unitSize,
   maxUnits,
+  trades,
   rangeMatches,
   rosters,
   note,
@@ -468,6 +617,7 @@ export function composerBlock({
   payment: ListingFormValues["payment"];
   unitSize: number | undefined;
   maxUnits: number | undefined;
+  trades: ListingFormValues["trades"];
   rangeMatches: readonly (RangeCounts | undefined)[];
   rosters: ReadonlyMap<string, readonly string[]>;
   note: string;
@@ -501,6 +651,14 @@ export function composerBlock({
   if (!sent.every(rangesDistinct)) return "range_repeated";
   const named = namedBlock(options);
   if (named !== null) return named;
+  const closing = closingTrades({ offered, unitSize, maxUnits, trades });
+  if (
+    options.some((wants, option) =>
+      wants.some((want) => choiceRepeats(want, closing?.[option] ?? 0)),
+    )
+  ) {
+    return "choice_need";
+  }
   /**
    * Two options asking for the same thing, compared as the schema compares
    * them (optionKey()): slugs and amounts as it reads them, ranges as

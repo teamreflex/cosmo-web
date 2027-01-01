@@ -369,7 +369,7 @@ function TradeRow({ trade }: { trade: ListingTrade }) {
       <span className="font-mono text-xs text-muted-foreground tabular-nums">
         {ratioText({
           give: trade.tokenIds.length,
-          get: trade.givenCount,
+          get: trade.given.length,
           payment: trade.payment,
         })}
       </span>

@@ -5,8 +5,10 @@ import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes } from "@apollo/trades/range";
 import { describe, expect, test } from "bun:test";
 import {
+  busyHold,
   type Candidate,
   candidatePanel,
+  type ChoiceGiven,
   claimerStanding,
   counterDiff,
   type EndedOffer,
@@ -15,6 +17,7 @@ import {
   type ListingFeedItem,
   type ListingItem,
   type ListingOfferSummary,
+  type ListingOption,
   listingOptions,
   type ListingSize,
   listingSize,
@@ -31,9 +34,12 @@ import {
   posterTabCounts,
   refusedOfferToken,
   shownPosterTab,
+  stillWanted,
   storedOfferTerms,
   takenPick,
   toggleOffered,
+  type WantGoal,
+  wantMet,
 } from "../src/lib/universal/trade-listings";
 import type { TradeParty } from "../src/lib/universal/trades";
 
@@ -230,6 +236,43 @@ describe("whether an offer on a listing can be accepted", () => {
         }),
       ).toEqual({ accepter: "from", code: "listing_full" });
     });
+  });
+
+  test("is refused once other trades bring all the poster still needs", () => {
+    const needs = (left: TradeWant["left"]) =>
+      posterJudge({
+        listing: {
+          options: [{ wants: wants.map((want) => ({ ...want, left })), payment: null }],
+        },
+      });
+    expect(needs({ count: 1, given: [] })).toBeNull();
+    expect(needs({ count: 0, given: [] })).toEqual({
+      accepter: "from",
+      code: "listing_full",
+    });
+  });
+
+  test("is refused once another trade gave its collection to an any of row", () => {
+    const slugs = ["atom02-kimlip-101z", "atom02-kimlip-102z"];
+    expect(
+      posterJudge({
+        listing: {
+          options: [
+            {
+              wants: [
+                {
+                  kind: "choice",
+                  count: 1,
+                  options: slugs.map((slug) => ({ slug, version: null })),
+                  left: { count: 1, given: slugs.slice(0, 1) },
+                },
+              ],
+              payment: null,
+            },
+          ],
+        },
+      }),
+    ).toEqual({ accepter: "from", code: "listing_full" });
   });
 
   /**
@@ -508,30 +551,88 @@ const candidate = (overrides: Partial<Candidate> = {}): Candidate => ({
   ...overrides,
 });
 
+// 1x HeeJin 101Z in each trade
+const heejin = (goal: WantGoal | null) => ({
+  kind: "exact" as const,
+  id: 1,
+  count: 1,
+  version: null,
+  goal,
+  objekt: attributes("atom02-heejin-101z"),
+});
+
+describe("what a listing still asks for", () => {
+  const anyOf = (goal: WantGoal, ...given: ChoiceGiven[]) => ({
+    kind: "choice" as const,
+    id: 2,
+    count: 1,
+    goal,
+    options: given.map((each, index) => ({
+      ...attributes(`atom02-kimlip-10${index}z`),
+      version: null,
+      given: each,
+    })),
+  });
+
+  test("drops the collections the poster has, not the ones on their way", () => {
+    const choice = anyOf({ needed: 3, received: 1, taken: 2 }, "received", "in_trade", null);
+    const options: ListingOption[] = [{ wants: [choice], payment: null }];
+    expect(stillWanted(options)).toEqual([
+      {
+        wants: [{ ...choice, options: choice.options.slice(1) }],
+        payment: null,
+      },
+    ]);
+  });
+
+  test("a row that needs less than another trade gives is met", () => {
+    const pair = (received: number) =>
+      wantMet({ count: 2, goal: { needed: 4, received, taken: received } });
+    expect(pair(2)).toBe(false);
+    expect(pair(3)).toBe(true);
+  });
+});
+
 describe("what stops every claim", () => {
   const pool = (...kinds: PoolAvailability[]) => kinds.map((availability) => ({ availability }));
   const free: PoolAvailability = { kind: "free" };
   const busy: PoolAvailability = { kind: "in_trade" };
   const locked: PoolAvailability = { kind: "blocked", reason: "locked" };
   const unit = (unitSize: number): ListingSize => ({ kind: "pool", unitSize });
+  // an option the listing takes for as long as its pool lasts
+  const endless = [{ wants: [] }];
+  const needing = (goal: WantGoal) => ({ wants: [heejin(goal)] });
 
   test("nothing while a trade's worth of the pool is free", () => {
-    expect(listingStop(pool(free, busy), unit(1), false)).toBeNull();
+    expect(listingStop(pool(free, busy), unit(1), endless, false)).toBeNull();
   });
 
   test("trades holding the rest of the pool make it busy, not blocked", () => {
-    expect(listingStop(pool(free, busy, locked), unit(2), false)).toBe("busy");
+    expect(listingStop(pool(free, busy, locked), unit(2), endless, false)).toBe("busy");
   });
 
   test("objekts the poster can't give, or their account, block it", () => {
-    expect(listingStop(pool(free, locked), unit(2), false)).toBe("blocked");
-    expect(listingStop(pool(free, free), unit(1), true)).toBe("blocked");
+    expect(listingStop(pool(free, locked), unit(2), endless, false)).toBe("blocked");
+    expect(listingStop(pool(free, free), unit(1), endless, true)).toBe("blocked");
   });
 
   test("objekts that left the pool count for nothing", () => {
-    expect(listingStop(pool(free, { kind: "traded", at: new Date(0) }), unit(2), false)).toBe(
-      "blocked",
-    );
+    expect(
+      listingStop(pool(free, { kind: "traded", at: new Date(0) }), unit(2), endless, false),
+    ).toBe("blocked");
+  });
+
+  test("trades bringing all of one option make it busy, whatever another still needs", () => {
+    const part = needing({ needed: 2, received: 1, taken: 1 });
+    const all = needing({ needed: 2, received: 1, taken: 2 });
+    expect(listingStop(pool(free), unit(1), [part, ...endless], false)).toBeNull();
+    expect(listingStop(pool(free), unit(1), [part, all], false)).toBe("busy");
+  });
+
+  test("a listing that has all of an option waits to close, not to open up", () => {
+    const hold = (goal: WantGoal) => busyHold({ units: unit(1), options: [needing(goal)] });
+    expect(hold({ needed: 1, received: 0, taken: 1 })).toBe("wants");
+    expect(hold({ needed: 1, received: 1, taken: 1 })).toBe("complete");
   });
 
   // a buy listing has no pool, so only the units its trades hold count
@@ -542,15 +643,15 @@ describe("what stops every claim", () => {
   });
 
   test("a buy listing with units left takes claims", () => {
-    expect(listingStop([], buying(2), false)).toBeNull();
+    expect(listingStop([], buying(2), endless, false)).toBeNull();
   });
 
   test("a buy listing whose trades hold every unit is busy", () => {
-    expect(listingStop([], buying(3), false)).toBe("busy");
+    expect(listingStop([], buying(3), endless, false)).toBe("busy");
   });
 
   test("a buy listing is blocked only by the poster's account", () => {
-    expect(listingStop([], buying(0), true)).toBe("blocked");
+    expect(listingStop([], buying(0), endless, true)).toBe("blocked");
   });
 });
 
@@ -620,7 +721,8 @@ const trade = (
     acceptedAt: new Date(acceptedAt),
     tokenIds,
     units: null,
-    givenCount: tokenIds.length,
+    option: 0,
+    given: [],
     payment: null,
   };
   switch (status) {
@@ -935,10 +1037,13 @@ describe("a listing's options", () => {
     paymentMethods: [],
     offers: null,
   } satisfies Parameters<typeof listingOptions>[0];
+  // a row the listing takes for as long as its pool lasts
+  const endless = { id: 1, needed: null, received: 0, taken: 0 };
   const exact = (option: number, slug: string) => ({
     option,
     kind: "exact",
     count: 1,
+    ...endless,
     version: null,
     slug,
     artist: "artms",
@@ -953,6 +1058,7 @@ describe("a listing's options", () => {
     option,
     kind: "range",
     count: 1,
+    ...endless,
     version: null,
     ranges: [
       {

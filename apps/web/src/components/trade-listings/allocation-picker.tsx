@@ -2,14 +2,16 @@ import type { PickerRow, Picks } from "@/hooks/use-listing-picks";
 import { m } from "@/i18n/messages";
 import { formatAmount, formatCount, objektName, pickShown } from "@/lib/client/trade-listings";
 import type { Objekt } from "@/lib/universal/objekt-conversion";
-import type {
-  CandidateOption,
-  CandidateRow,
-  ListingFeedWant,
-  ListingPick,
+import {
+  type CandidateOption,
+  type CandidateRow,
+  type ListingFeedWant,
+  type ListingPick,
+  openChoices,
 } from "@/lib/universal/trade-listings";
 import { cn } from "@/lib/utils";
 import type { ObjektVersion } from "@apollo/cosmo/reprints";
+import { takesEachOnce } from "@apollo/trades/allocate";
 import type { ListingAcceptance, TradeParts } from "@apollo/trades/lifecycle";
 import type { ListingPayment } from "@apollo/trades/payment";
 import { IconCircleCheck, IconPlus, IconX } from "@tabler/icons-react";
@@ -177,13 +179,18 @@ const slotClass = "@container flex w-[84px] flex-col gap-1.5 md:w-30";
 // the wanted version's tag on a slot's card
 const slotTagClass = "absolute top-[5cqi] left-[5cqi] w-[18cqi]";
 
-// a want row as the picker heads it, at the claim's count
+// a want row as the picker heads it, at the claim's count, an "any of" row by the collections it still takes
 function RowLabel({ want, count }: { want: ListingFeedWant; count: number }) {
-  return want.kind === "range" ? (
-    <RangeBadges count={count} ranges={want.ranges} version={want.version} matches={false} />
-  ) : (
-    <WantLabel want={{ ...want, count }} />
-  );
+  switch (want.kind) {
+    case "range":
+      return (
+        <RangeBadges count={count} ranges={want.ranges} version={want.version} matches={false} />
+      );
+    case "choice":
+      return <WantLabel want={{ ...want, count, options: openChoices(want) }} />;
+    case "exact":
+      return <WantLabel want={{ ...want, count }} />;
+  }
 }
 
 /**
@@ -195,8 +202,8 @@ function slotWant(want: ListingFeedWant, slug: string | null): ListingFeedWant {
   const option =
     want.kind === "choice" ? want.options.find((each) => each.slug === slug) : undefined;
   if (option === undefined) return want;
-  const { collection, version, ...objekt } = option;
-  return { kind: "exact", count: want.count, objekt, version, collection };
+  const { collection, version, given: _given, ...objekt } = option;
+  return { ...want, kind: "exact", objekt, version, collection };
 }
 
 function RowFrame({
@@ -240,7 +247,8 @@ type WantRowProps = {
  * copy still to pick, then a dashed one for each the viewer is short. An
  * "any of" row shows each of its collections instead while it has copies to
  * pick: first the ones the viewer can pick from, each opening the picker on
- * that collection, then the rest greyed out. Only the viewer's own
+ * that collection, then the rest greyed out, without the ones a row that
+ * takes each once has. Only the viewer's own
  * collection says how much of it they hold.
  */
 function WantRow({ row, count, side, picked, unusable, onPick, onRemove }: WantRowProps) {
@@ -276,9 +284,14 @@ function WantRow({ row, count, side, picked, unusable, onPick, onRemove }: WantR
         </>
       }
       footer={
-        <span className="ml-auto tabular-nums">
-          {m.listing_detail_picked({ picked: picked.length, count })}
-        </span>
+        <>
+          {count > 1 && takesEachOnce(row.trade) && (
+            <span>{m.listing_composer_choice_help_each()}</span>
+          )}
+          <span className="ml-auto tabular-nums">
+            {m.listing_detail_picked({ picked: picked.length, count })}
+          </span>
+        </>
       }
     >
       {picked.map((pick) => {
@@ -299,7 +312,10 @@ function WantRow({ row, count, side, picked, unusable, onPick, onRemove }: WantR
       {row.want.kind === "choice" ? (
         open + short > 0 && (
           <ChoiceSlots
-            options={row.want.options}
+            options={openChoices(row.want).filter(
+              ({ slug }) =>
+                !takesEachOnce(row.trade) || !picked.some((pick) => pick.attributes.slug === slug),
+            )}
             // someone else's collection doesn't say what it holds
             canPick={(slug) => open > 0 && (side === null || side.held.includes(slug))}
             onPick={onPick}

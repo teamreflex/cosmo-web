@@ -2607,7 +2607,6 @@
   "listing_composer_add_exact": "特定のオブジェクト",
   "listing_composer_add_range": "範囲",
   "listing_composer_wants_full": "この出品はすでに求められる上限に達しています。",
-  "listing_composer_count": "個数",
   "listing_composer_fewer": "減らす",
   "listing_composer_more": "増やす",
   "listing_composer_remove_row": "{position}行目を削除: {row}",
@@ -2678,6 +2677,7 @@
   "listing_composer_save": "保存",
   "listing_composer_posted": "出品しました",
   "listing_composer_saved": "出品を更新しました",
+  "listing_composer_changed": "編集中にこの出品の状況が変わったため、保存されませんでした。フォームの内容を確認して、もう一度「保存」を押してください。",
   "listing_composer_view": "見る",
   "listing_composer_rate_limited_title": "出品の変更が多すぎます",
   "listing_composer_rate_limited_description": "数分待ってからもう一度お試しください。",
@@ -2724,6 +2724,81 @@
   "listing_composer_ratio_fewer": "1回のトレードで出す数を減らす",
   "listing_composer_ratio_more": "1回のトレードで出す数を増やす",
   "listing_composer_ratio_all": "{offered}個すべて",
+  "listing_composer_ratio_get_label": "1回のトレードで受け取る数",
+  "listing_composer_ratio_get_fewer": "1回のトレードで求める数を減らす",
+  "listing_composer_ratio_get_more": "1回のトレードで求める数を増やす",
+  "listing_composer_need": "必要数",
+  "listing_composer_per_trade": "1回あたり",
+  "listing_composer_each_trade": "1回のトレード",
+  "listing_composer_close_when_done": "求めているものがすべて揃ったら終了する",
+  "listing_composer_close_when_option_done": "いずれかのオプションがすべて揃ったら終了する",
+  "listing_composer_up_to_trades": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "最大{count}回のトレード"
+      }
+    }
+  ],
+  "listing_composer_ratio_done_one": "1回のトレードで必要な1個が揃います。相手はあなたの{offered}個のどれを受け取るか選べます。",
+  "listing_composer_ratio_done": [
+    {
+      "declarations": [
+        "input count",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "{count}回のトレードで必要な{needed}個がすべて揃います。相手はあなたの{offered}個のどれを受け取るか選べます。"
+      }
+    }
+  ],
+  "listing_composer_ratio_short": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input needed",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "あなたの{offered}個でできるトレードは{count}回だけで、必要な{needed}個のうち{get}個しか揃いません。"
+      }
+    }
+  ],
+  "listing_composer_ratio_open": [
+    {
+      "declarations": [
+        "input count",
+        "input get",
+        "input offered",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "最大{count}回トレードでき、相手はあなたの{offered}個のどれを受け取るか選べます。最終的に{get}個届く可能性があります。"
+      }
+    }
+  ],
+  "listing_composer_ratio_rows": "1回のトレードでこれらすべてが必要です。",
+  "listing_composer_ratio_options": "いずれかのオプションが揃った時点で、別のオプションを一部受け取っていても出品は終了します。",
+  "listing_composer_ratio_options_short": [
+    {
+      "declarations": ["input count", "input offered", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "あなたの{offered}個でできるトレードは{count}回だけで、どのオプションも揃いません。"
+      }
+    }
+  ],
+  "listing_composer_live_trade_left_out": "進行中のトレードに、条件を変更する前に成立したものがあります。そのトレードのオブジェクトはそのまま受け取りますが、出品が求める数は減らないため、必要より多く受け取ることがあります。",
+  "listing_composer_choice_help_each": "それぞれ1つずつ、先に届いたものから",
+  "listing_composer_reason_choice_need": "「いずれか」の行で必要にできるのは、各コレクションにつき1つまでです。",
   "listing_composer_ratio_each": "1回のトレードは、出品するオブジェクト{#b}{give}{/b}個と、探しているもの{#b}{get}{/b}個の交換です。",
   "listing_composer_ratio_times": [
     {
@@ -2734,7 +2809,7 @@
       }
     }
   ],
-  "listing_composer_ratio_bundle": "{offered}個すべてを一度にトレードします。減らすと、相手はあなたのどれを受け取るか選びながら、少しずつトレードできます。",
+  "listing_composer_ratio_bundle": "{offered}個すべてを一度にトレードし、出品は終了します。減らすと、相手はあなたのどれを受け取るか選びながら、少しずつトレードできます。",
   "listing_composer_ratio_held": "今は1回のトレードで{offered}個すべてを渡します。「{offered}個すべて」を選ぶと、追加した分も含めて常にすべてを渡すようになります。",
   "listing_detail_you_give_total": "渡す · {count}",
   "listing_detail_poster_blocked_title": "現在、誰もこの出品を承諾できません。",
@@ -3016,6 +3091,11 @@
   "listing_poster_busy_body": "どれかのトレードが終わるまで、この出品は誰も受けられません。",
   "listing_detail_busy_title_buying": "この出品の購入分はすべて取引中です",
   "listing_poster_busy_title_buying": "購入分はすべて取引中です",
+  "listing_detail_busy_title_wants": "この出品に必要なものは、進行中のトレードですべて揃います",
+  "listing_detail_busy_title_complete": "この出品に必要なものはすべて揃いました",
+  "listing_poster_busy_title_wants": "必要なものは、進行中のトレードですべて揃います",
+  "listing_poster_busy_title_complete": "必要なものはすべて揃いました",
+  "listing_busy_body_complete": "進行中の最後のトレードが終わると、この出品は終了します。",
   "listing_detail_offerer_expired": "{poster}が期限内に返事をしなかったため、まもなく終了します。1分ほどで別のオファーを送れます。",
   "listing_poster_pill_sent": "送付済み",
   "listing_poster_note_sent_to": "{name}に送付済み",
@@ -3066,6 +3146,11 @@
   "market_listings_buying_up_to": "最大{count}",
   "market_listings_buying_left": "残り{left}/{max}",
   "market_listings_buying_all_bought": "すべて購入済み",
+  "listing_want_needed": "{count}個必要",
+  "listing_want_left": "残り{left}/{needed}",
+  "listing_want_received": "受け取り済み",
+  "listing_want_received_count": "{needed}個中{received}個受け取り済み",
+  "listing_want_open": "まだ募集中",
   "payment_method_paypal_ff": "PayPal F&F",
   "payment_method_paypal_gs": "PayPal G&S",
   "payment_method_wise": "Wise",

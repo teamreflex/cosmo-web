@@ -1,9 +1,11 @@
-import { fitsWant, type TradeWant, type WantedCopy } from "./allocate";
+import { isDistinct } from "@apollo/util";
+import { fitsWant, takesEachOnce, type TradeWant, type WantedCopy } from "./allocate";
 
 /**
  * Whether the tokens a claimer picked, one list per want row in the
  * listing's order, fit the listing: every row gets exactly its count, no
- * token is used twice, and each token fits its row. `copies` holds the
+ * token is used twice, each token fits its row, and a row that takes each
+ * collection once (takesEachOnce()) gets no copies. `copies` holds the
  * submitted tokens as the indexer has them.
  */
 export function validateAssignment(
@@ -23,6 +25,12 @@ export function validateAssignment(
         return false;
       }
       seen.add(tokenId);
+    }
+    if (
+      takesEachOnce(want) &&
+      !isDistinct(tokenIds.flatMap((tokenId) => copies.get(tokenId)?.slug ?? []))
+    ) {
+      return false;
     }
   }
   return true;

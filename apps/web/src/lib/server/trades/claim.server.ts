@@ -7,7 +7,16 @@ import {
   type TradeOfferStatus,
   type TradeSide,
 } from "@apollo/database/web/types";
-import { scaleWants, type TradeWant, unitsLeft, unitsOf } from "@apollo/trades/allocate";
+import {
+  allocate,
+  listingUnitsLeft,
+  offerUnits,
+  postedWants,
+  scaleWants,
+  type TradeWant,
+  unitsLeft,
+  unitsOf,
+} from "@apollo/trades/allocate";
 import { validateAssignment } from "@apollo/trades/assignment";
 import { firstRefusal } from "@apollo/trades/holdings";
 import {
@@ -36,6 +45,8 @@ import {
   offerRefusalError,
   storedObjektItemSchema,
   storedOfferTerms,
+  storedWantSchema,
+  toTradeWant,
   tradeOption,
   tradePayment,
 } from "../../universal/trade-listings";
@@ -131,6 +142,11 @@ type Preflight = {
   // the listing's option the claim gives, its index and its terms
   option: number;
   terms: ListingOption<TradeWant>;
+  // every option's objekt rows, since trades that bring all of one leave no room in the others
+  options: TradeWant[][];
+  // each of the option's objekt rows: its id (wantIdsOf()), and the claimer's tokens for it
+  wantIds: (number | null)[];
+  rows: ClaimRequest["rows"];
   units: number;
   // the listing's updated_at the sender saw, which the listing lock's guard holds it to
   seen: Date;
@@ -140,6 +156,20 @@ type Preflight = {
   // a claim or an offer, and the payment per unit it records
   claim: ClaimTerms;
 };
+
+// each objekt row's id while it has needs, which a trade's items name to count toward them
+function wantIdsOf(wants: ListingOption["wants"]) {
+  return wants.map(({ id, goal }) => (goal === null ? null : id));
+}
+
+// the tokens the indexer knows, by id, as a want row judges them
+function foundCopies(states: ReadonlyMap<number, TokenState>) {
+  return new Map(
+    [...states].flatMap(([tokenId, state]) =>
+      state.kind === "found" ? [[tokenId, wantedCopy(state)] as const] : [],
+    ),
+  );
+}
 
 /**
  * The checks that need no lock, in claim precedence, for a claim, an offer or a counter alike.
@@ -211,6 +241,7 @@ export async function preflightClaim(sender: ClaimSender, input: ClaimRequest): 
     (units.kind === "pool"
       ? unitsOf(picked.length, units.unitSize) !== input.units
       : picked.length > 0) ||
+    chosen === undefined ||
     terms === undefined ||
     claim === null
   ) {
@@ -237,13 +268,12 @@ export async function preflightClaim(sender: ClaimSender, input: ClaimRequest): 
       reason: "not_owned",
     });
   }
-  const found = claimerStates.flatMap((state) => (state.kind === "found" ? [state] : []));
   // a payment alone gives no objekts, so its rows are empty and fit
   if (
     !validateAssignment(
-      scaleWants(terms.wants, input.units),
+      scaleWants(postedWants(terms.wants), input.units),
       input.rows,
-      new Map(found.map((state) => [state.tokenId, wantedCopy(state)])),
+      foundCopies(states),
     )
   ) {
     refuse("claim_assignment_invalid");
@@ -272,6 +302,9 @@ export async function preflightClaim(sender: ClaimSender, input: ClaimRequest): 
     },
     option: input.option,
     terms,
+    options: options.map((each) => tradeOption(each).wants),
+    wantIds: wantIdsOf(chosen.wants),
+    rows: input.rows,
     units: input.units,
     seen: input.seen,
     states,
@@ -293,6 +326,30 @@ async function readTakenUnits(tx: WebTx, listingId: string) {
     .from(tradeOffers)
     .where(eq(tradeOffers.id, listingId));
   return held?.taken ?? 0;
+}
+
+/**
+ * Each option's rows (`options`, read before the lock) with what they still need, read in a
+ * statement of its own once the caller holds the listing's lock, as readTakenUnits() is: no claim
+ * or completion moves the listing's `updated_at`, so they may have been given more since. A listing
+ * without needs can't have changed, so it isn't read again.
+ */
+async function readNeeds(
+  tx: WebTx,
+  listingId: string,
+  options: TradeWant[][],
+): Promise<TradeWant[][]> {
+  if (options.flat().every(({ left }) => left === undefined)) return options;
+  const rows = await tx.query.tradeListingWants.findMany({
+    where: { listingId },
+    ...storedWants,
+  });
+  return options.map((_, option) =>
+    rows.flatMap((row) => {
+      const want = storedWantSchema.parse(row);
+      return row.option !== option || want.kind === "payment" ? [] : [toTradeWant(want)];
+    }),
+  );
 }
 
 /**
@@ -354,7 +411,7 @@ export async function lockAndRecheck(
 export async function recheckClaim(
   tx: WebTx,
   { by, claimer, countered }: ClaimSender,
-  { listing, seen, units, states, submitted }: Preflight,
+  { listing, seen, option, options, rows, units, states, submitted }: Preflight,
   users: readonly LockedUser[],
 ) {
   const linksOf = await readLockedLinks(tx, [claimer.userId, listing.fromUserId]);
@@ -406,6 +463,14 @@ export async function recheckClaim(
   ) {
     refuse("listing_full");
   }
+  // a listing that closes once it has all of an option takes no more than it still needs
+  const needs = await readNeeds(tx, listing.id, options);
+  if (
+    units > listingUnitsLeft(needs, option) ||
+    !validateAssignment(scaleWants(needs[option] ?? [], units), rows, foundCopies(states))
+  ) {
+    refuse("listing_full");
+  }
 
   // a claimer whose account is gone holds no link
   const claimerRow = users.find((row) => row.id === claimer.userId);
@@ -442,13 +507,14 @@ type TradeStart = { kind: "claim" } | { kind: "offer"; by: TradeSide; parentId: 
  * Creates a trade from the listing between its poster and the claimer and starts its timeline; who
  * hears of it is the caller's to decide.
  * The poster's items keep the listing's id, their payment included, so a trade from a buy listing
- * still finds it.
+ * still finds it, and on a listing that closes once it has everything it asks for the claimer's
+ * tokens keep the want row each is for, which is how the listing knows what it still needs.
  * A claim starts accepted with its items live; an offer starts pending, reserving nothing.
  */
 export async function insertTrade(
   tx: WebTx,
   claimerId: string,
-  { listing, option, terms, units, submitted, states, claim }: Preflight,
+  { listing, option, terms, wantIds, rows, units, submitted, states, claim }: Preflight,
   toAddress: string,
   start: TradeStart,
 ) {
@@ -506,21 +572,24 @@ export async function insertTrade(
   if (submitted.length > 0) {
     await refuseLiveClash(
       tx.insert(tradeOfferItems).values(
-        submitted.flatMap((tokenId) => {
-          const state = states.get(tokenId);
-          return state?.kind === "found"
-            ? [
-                {
-                  offerId: trade.id,
-                  sender: "to",
-                  kind: "objekt",
-                  live: !offer,
-                  tokenId,
-                  ...state.attributes,
-                } satisfies NewTradeOfferItem,
-              ]
-            : [];
-        }),
+        rows.flatMap((tokenIds, row) =>
+          tokenIds.flatMap((tokenId) => {
+            const state = states.get(tokenId);
+            return state?.kind === "found"
+              ? [
+                  {
+                    offerId: trade.id,
+                    sender: "to",
+                    kind: "objekt",
+                    live: !offer,
+                    tokenId,
+                    wantId: wantIds[row],
+                    ...state.attributes,
+                  } satisfies NewTradeOfferItem,
+                ]
+              : [];
+          }),
+        ),
       ),
       "claim_token_unavailable",
     );
@@ -596,9 +665,11 @@ export function refuseUnchangedCounter(
 /**
  * What accepting an offer on a listing judges it against, read before the
  * transaction: the listing's units and options, each with its want
- * rows and payment. Only an edit changes them, and an edit turns the
- * listing's pending offers stale after locking them, so these still hold
- * once the accept has locked the offer and found it pending.
+ * rows, their ids (wantIdsOf()) and payment. Only an edit changes them, and
+ * an edit turns the listing's pending offers stale after locking them, so
+ * these still hold once the accept has locked the offer and found it
+ * pending. What the rows still need is read again under the lock
+ * (readNeeds()).
  */
 export async function readListingTerms(listingId: string) {
   const row = await db.query.tradeOffers.findFirst({
@@ -614,9 +685,11 @@ export async function readListingTerms(listingId: string) {
     with: { wants: storedWants },
   });
   if (!row) refuse("listing_closed");
+  const options = listingOptions(row, row.wants);
   return {
     units: listingUnits(row),
-    options: listingOptions(row, row.wants).map(tradeOption),
+    options: options.map(tradeOption),
+    wantIds: options.map(({ wants }) => wantIdsOf(wants)),
   };
 }
 
@@ -626,6 +699,8 @@ export async function readListingTerms(listingId: string) {
  * open, after the offer (docs/locking.md), then refuses as offerRefusal() decides for the accepter,
  * the order the listing page shows.
  * The indexer states of both sides' tokens come from before the transaction.
+ * Returns the claimer's tokens by the want row they fill now, for the rows with needs, since a trade
+ * accepted meanwhile may have given an "any of" row the collection it was sent for.
  */
 export async function recheckListingOffer(
   tx: WebTx,
@@ -668,6 +743,16 @@ export async function recheckListingOffer(
   const given = trade.items.flatMap((item) =>
     item.sender === "to" && item.tokenId !== null ? [item.tokenId] : [],
   );
+  // what the options still need, once this holds the listing
+  const needs = await readNeeds(
+    tx,
+    listingId,
+    terms.options.map(({ wants }) => wants),
+  );
+  const options = terms.options.map((option, index) => ({
+    ...option,
+    wants: needs[index] ?? option.wants,
+  }));
   const linksOf = await readLockedLinks(tx, [trade.fromUserId, trade.toUserId]);
   const flagsFor = await readSharedTokenFlags(
     tx,
@@ -697,7 +782,7 @@ export async function recheckListingOffer(
         terms.units.kind === "buy"
           ? { ...terms.units, taken: await readTakenUnits(tx, listingId) }
           : terms.units,
-      options: terms.options,
+      options,
       posterRefusal: posterRefusal(
         poster === undefined ? null : { ...poster, cosmoAccounts: linksOf(poster.id) },
         trade.fromAddress,
@@ -718,4 +803,19 @@ export async function recheckListingOffer(
     trade.now,
   );
   if (refusal) throw offerRefusalError(refusal);
+
+  const units = offerUnits({ picks, units: trade.units }, terms.units);
+  if (units === null) {
+    throw new Error(`offer ${trade.id} takes no whole number of units`);
+  }
+  const wantIds = terms.wantIds[trade.listingOption] ?? [];
+  return allocate(
+    scaleWants(options[trade.listingOption]?.wants ?? [], units),
+    [...foundCopies(tokens)].flatMap(([tokenId, copy]) =>
+      given.includes(tokenId) ? [{ tokenId, ...copy }] : [],
+    ),
+  ).flatMap(({ tokenIds }, row) => {
+    const wantId = wantIds[row] ?? null;
+    return wantId === null ? [] : [{ wantId, tokenIds }];
+  });
 }

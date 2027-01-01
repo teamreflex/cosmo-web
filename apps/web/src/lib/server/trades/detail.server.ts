@@ -1,7 +1,12 @@
 import { sum } from "@/lib/utils";
 import { cosmoAccounts, tradeOfferItems, tradeOffers } from "@apollo/database/web/schema";
 import { listingTakenUnits } from "@apollo/database/web/sql";
-import type { TradeOfferItem, TradeOfferStatus, TradeSide } from "@apollo/database/web/types";
+import {
+  liveTradeStatuses,
+  type TradeOfferItem,
+  type TradeOfferStatus,
+  type TradeSide,
+} from "@apollo/database/web/types";
 import {
   allocateUnits,
   fitsWant,
@@ -226,7 +231,10 @@ export async function readPublicListing(listingId: string): Promise<{
       options: listing.options,
       state,
       // only an open listing can be claimed, so only an open one is judged
-      stop: state.status === "open" ? listingStop(items, units, refusal !== null) : null,
+      stop:
+        state.status === "open"
+          ? listingStop(items, units, listing.options, refusal !== null)
+          : null,
     },
     poster: {
       userId: row.fromUserId,
@@ -520,9 +528,15 @@ async function readPosterSide(listing: {
   });
   const offered = pending.flatMap(({ sides }) => [...sides.from, ...sides.to]);
   const tokenIds = [...new Set(offered.map((item) => item.tokenId))];
+  // what the live trades bring, whose versions decide which rows of an edit it counts toward
+  const bringing = rows.flatMap((row) =>
+    liveTradeStatuses.some((status) => status === row.status)
+      ? tradeSides(row).to.map((item) => item.tokenId)
+      : [],
+  );
   const indexed = await readIndexed(
     [...new Set(offered.map((item) => item.attributes.slug))],
-    tokenIds,
+    [...new Set([...tokenIds, ...bringing])],
   );
   const flagsFor = await readSharedTokenFlags(db, tokenIds, [
     listing.fromAddress,
@@ -591,7 +605,15 @@ async function readPosterSide(listing: {
             : [],
         ),
         units: row.units,
-        givenCount: to.length,
+        option: row.listingOption,
+        given: to.map(({ tokenId, attributes }) => {
+          const state = indexed.states.get(tokenId);
+          return {
+            tokenId,
+            ...attributes,
+            version: state?.kind === "found" ? state.version : null,
+          };
+        }),
         payment: tradePayment(row.items),
       };
       switch (row.status) {

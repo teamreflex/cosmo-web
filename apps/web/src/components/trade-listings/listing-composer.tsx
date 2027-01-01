@@ -49,6 +49,7 @@ import { Button } from "../ui/button";
 import AccountPicker from "./account-picker";
 import ComposerDiscardDialog from "./composer-discard-dialog";
 import ComposerFooter from "./composer-footer";
+import ComposerLiveTrades from "./composer-live-trades";
 import ComposerPicker from "./composer-picker";
 import ComposerRangeConfirm from "./composer-range-confirm";
 import {
@@ -206,13 +207,14 @@ export default function ListingComposer({
         return;
       }
 
-      toast.error(formatError(error));
-      // the listing moved on while the dialog was open, so its terms are gone
-      if (
-        mode.kind === "edit" &&
-        (error.message === "listing_closed" || error.message === "listing_not_found")
-      ) {
-        onOpenChange(false);
+      // the listing's trades or offers moved while the poster was editing, not its terms
+      toast.error(
+        error.message === "listing_updated" ? m.listing_composer_changed() : formatError(error),
+      );
+      // the listing moved on while the dialog was open: its terms are gone, or the form may start over
+      const gone = error.message === "listing_closed" || error.message === "listing_not_found";
+      if (mode.kind === "edit" && (gone || error.message === "listing_updated")) {
+        if (gone) onOpenChange(false);
         void invalidateListings();
       }
     },
@@ -493,6 +495,7 @@ export default function ListingComposer({
             </div>
             <PaymentStrip form={form} onOffers={(open) => setPaymentPricing(open)} />
             <RatioStrip form={form} currency={currency} />
+            {mode.kind === "edit" && <ComposerLiveTrades form={form} mode={mode} />}
             <BuyStrip form={form} />
             <NoteStrip form={form} />
           </div>

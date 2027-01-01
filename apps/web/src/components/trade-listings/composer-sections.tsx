@@ -1,6 +1,12 @@
 import type { ComposerForm, OfferedRefusals } from "@/hooks/use-offered-refusals";
 import { m } from "@/i18n/messages";
-import { wantedText } from "@/lib/client/listing-composer";
+import {
+  claimerPrice,
+  ratioNote,
+  ratioSplit,
+  ratioWant,
+  splitSteps,
+} from "@/lib/client/listing-composer";
 import type { ComposerDisplay } from "@/lib/client/trade-listings";
 import {
   claimerAmounts,
@@ -10,19 +16,23 @@ import {
   offersOpen,
 } from "@/lib/universal/trade-listing-form";
 import { MAX_NOTE_LENGTH } from "@apollo/trades/caps";
-import { paymentTakesOffers } from "@apollo/trades/listing";
+import { optionTotals, totalWanted } from "@apollo/trades/composer";
+import { closingTrades, paymentTakesOffers, takesWholePool } from "@apollo/trades/listing";
 import { useId } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { Field, FieldError, FieldLabel } from "../ui/field";
 import { Textarea } from "../ui/textarea";
 import ComposerBuyUnits from "./composer-buy-units";
+import ComposerCheckbox from "./composer-checkbox";
 import ComposerOffered from "./composer-offered";
 import {
   ComposerOfferedPayment,
   ComposerOfferedPaymentButton,
   ComposerPaymentStrip,
 } from "./composer-payment";
+import PerTradeStepper from "./composer-per-trade";
 import ComposerRatio from "./composer-ratio";
+import { writeSplit } from "./composer-split";
 
 type FormProps = {
   form: ComposerForm;
@@ -136,36 +146,89 @@ export function PaymentStrip({
 
 /**
  * The ratio, once the want rows ask for something and there are two or more objekts to split it
- * over, or an edit's ratio takes more than the objekts left in the pool, so the poster can lower it.
- * A listing with no asking price, or with several options, shows only the poster's side.
+ * over, or the pool is too small for the ratio or for all the poster needs, so they can change it.
+ * A listing with no asking price, or with several options, shows only the poster's side. Unless one
+ * trade takes everything, the poster says whether the listing closes once it has everything it asks
+ * for, which lets them step the want side too, since the rows then say what they need in all.
  */
 export function RatioStrip({ form, currency }: FormProps & { currency: string }) {
-  const [offered, unitSize, options] = useWatch({
+  const [offered, unitSize, maxUnits, options, trades] = useWatch({
     control: form.control,
-    name: ["offered", "unitSize", "options"],
+    name: ["offered", "unitSize", "maxUnits", "options", "trades"],
   });
-  const taken = formUnitSize({ offered, unitSize });
-  const wanted = wantedText(options, currency);
+  const terms = { offered: offered.length, unitSize, maxUnits, trades };
+  const closing = closingTrades(terms);
+  const want = ratioWant(options, currency);
+  const asks = totalWanted(options.flat()) > 0;
+  const split = ratioSplit(options, closing);
+  const note = ratioNote({ offered: offered.length, unitSize, want, options, closing });
 
-  return options.every((wants) => wants.length === 0) ||
-    (offered.length < 2 && taken <= offered.length) ? null : (
+  if (
+    options.every((wants) => wants.length === 0) ||
+    offered.length === 0 ||
+    (offered.length === 1 && !note.short)
+  ) {
+    return null;
+  }
+
+  return (
     <ComposerRatio
-      unitSize={taken}
+      unitSize={formUnitSize({ offered, unitSize })}
       bundle={unitSize === undefined}
       offered={offered.length}
-      want={
-        // several options trade at several ratios, so only the poster's side shows
-        wanted === null || options.length > 1
-          ? { kind: "offers" }
+      want={want}
+      get={
+        split === null || !splitSteps(split)
+          ? null
           : {
-              kind: options.every((wants) => wants.every((want) => want.kind === "payment"))
-                ? "price"
-                : "objekts",
-              text: wanted,
+              stepper: <PerTradeStepper form={form} option={0} split={split} size="lg" />,
+              price: claimerPrice(split.wants, currency),
             }
       }
-      onChange={(next) => form.setValue("unitSize", next, dirtyOptions(form))}
-    />
+      note={note}
+      onChange={(next) => {
+        form.setValue("unitSize", next, dirtyOptions(form));
+        // one trade for everything brings all the poster needs
+        if (next === undefined) {
+          options.forEach((wants, option) =>
+            writeSplit(form, option, {
+              wants: optionTotals({ wants, trades: closing?.[option] ?? 1 }),
+              trades: 1,
+            }),
+          );
+        }
+      }}
+    >
+      {asks && (closing !== undefined || !takesWholePool(terms)) && (
+        <CloseWhenDone form={form} closes={trades !== undefined} several={options.length > 1} />
+      )}
+    </ComposerRatio>
+  );
+}
+
+/**
+ * Whether a listing with a ratio closes once the poster has everything it asks for, or all of one of
+ * `several` options. Unticking it keeps the ratio: the rows go back to saying what each trade asks
+ * for, for as long as the pool lasts, and ticking it again starts from needing that much.
+ */
+function CloseWhenDone({
+  form,
+  closes,
+  several,
+}: FormProps & { closes: boolean; several: boolean }) {
+  return (
+    <ComposerCheckbox
+      checked={closes}
+      onChange={(checked) =>
+        form.setValue(
+          "trades",
+          checked ? form.getValues("options").map(() => 1) : undefined,
+          dirtyOptions(form),
+        )
+      }
+    >
+      {several ? m.listing_composer_close_when_option_done() : m.listing_composer_close_when_done()}
+    </ComposerCheckbox>
   );
 }
 

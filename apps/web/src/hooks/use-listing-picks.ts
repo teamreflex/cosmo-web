@@ -8,7 +8,7 @@ import {
   pickedCopy,
   toggleOffered,
 } from "@/lib/universal/trade-listings";
-import { fitsWant, scaleWants, type TradeWant } from "@apollo/trades/allocate";
+import { fitsWant, scaleWants, takesEachOnce, type TradeWant } from "@apollo/trades/allocate";
 import { validateAssignment } from "@apollo/trades/assignment";
 import { totalWanted } from "@apollo/trades/composer";
 import type { ListingAcceptance } from "@apollo/trades/lifecycle";
@@ -76,7 +76,14 @@ export function useListingPicks(
   );
   if (viewer === null) return null;
 
-  const { units, picked } = state;
+  const { units } = state;
+  // another trade may have brought a pick's collection to a row that takes each once
+  const fitting = (rowPicks: readonly ListingPick[][]) =>
+    rowPicks.map((picks, index) => {
+      const want = wants[index];
+      return want === undefined ? picks : picks.filter((pick) => fitsWant(want, pickedCopy(pick)));
+    });
+  const picked = fitting(state.picked);
   const ratio = listingRatio(listing, listing.items.length);
   const offeredCount = unitSize * units;
   // a bundle takes its whole pool, so only a ratio's pool picks are the viewer's to make
@@ -87,7 +94,10 @@ export function useListingPicks(
   const scaled = scaleWants(wants, units);
   const giveTotal = totalWanted(scaled);
   const update = (next: (current: typeof state) => Partial<typeof state>) =>
-    setState((current) => ({ ...current, ...next(current) }));
+    setState((current) => {
+      const shown = { ...current, picked: fitting(current.picked) };
+      return { ...shown, ...next(shown) };
+    });
 
   return {
     viewer,
@@ -162,7 +172,8 @@ export function useListingPicks(
       })),
     /**
      * Takes a copy out of the row, or adds it while the row has room and it
-     * fits the row. The picker lists only what fits, so the fit check only
+     * fits the row, in place of another copy of its collection on a row that
+     * takes each once. The picker lists only what fits, so the fit check only
      * mirrors the server's rule.
      */
     toggle: (row: number, pick: ListingPick) =>
@@ -173,11 +184,13 @@ export function useListingPicks(
             return picks.filter((shown) => shown.tokenId !== pick.tokenId);
           }
           const want = wants[row];
-          return want !== undefined &&
-            picks.length < want.count * current.units &&
-            fitsWant(want, pickedCopy(pick))
-            ? [...picks, pick]
+          if (want === undefined || !fitsWant(want, pickedCopy(pick))) {
+            return picks;
+          }
+          const kept = takesEachOnce(want)
+            ? picks.filter((shown) => shown.attributes.slug !== pick.attributes.slug)
             : picks;
+          return kept.length < want.count * current.units ? [...kept, pick] : picks;
         }),
       })),
   };

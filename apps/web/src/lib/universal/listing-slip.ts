@@ -2,11 +2,12 @@ import type { ObjektVersion } from "@apollo/cosmo/reprints";
 import type { ListingPayment } from "@apollo/trades/payment";
 import type { ObjektAttributes, RangeFilter } from "@apollo/trades/range";
 import type { Objekt } from "./objekt-conversion";
-import type {
-  ListingFeedItem,
-  ListingFeedWant,
-  ListingOption,
-  ListingSlip,
+import {
+  type ListingFeedItem,
+  type ListingFeedWant,
+  type ListingOption,
+  type ListingSlip,
+  wantedCount,
 } from "./trade-listings";
 
 /**
@@ -191,13 +192,13 @@ function seasonsChip(key: string, seasons: readonly string[]): SlipChip {
 }
 
 // a want's lines: one per range of a range row, the count on the first
-function wantLines(key: string, want: ListingFeedWant, mode: SlipMode): SlipLine[] {
+function wantLines(key: string, want: ListingFeedWant, count: number, mode: SlipMode): SlipLine[] {
   switch (want.kind) {
     case "exact":
       return [
         collectionsLine(
           key,
-          want.count,
+          count,
           [
             {
               attributes: want.objekt,
@@ -214,8 +215,8 @@ function wantLines(key: string, want: ListingFeedWant, mode: SlipMode): SlipLine
       return [
         collectionsLine(
           key,
-          want.count,
-          want.options.map(({ collection, version, ...attributes }) => ({
+          count,
+          want.options.map(({ collection, version, given: _given, ...attributes }) => ({
             attributes,
             collection,
             serial: null,
@@ -229,7 +230,7 @@ function wantLines(key: string, want: ListingFeedWant, mode: SlipMode): SlipLine
       return want.ranges.map((range, index): SlipLine => ({
         key: `${key}:${index}`,
         gutter: index === 0 ? null : { kind: "or" },
-        count: index === 0 ? want.count : null,
+        count: index === 0 ? count : null,
         chips: [
           ...rangeChips(`${key}:${index}`, range, mode),
           ...(want.version === null
@@ -282,7 +283,8 @@ function paymentLine(
 /**
  * What one option asks for: each want row's lines, a "+" before each row
  * after the first, then the claimer's payment, on its own line after the
- * rows or alone.
+ * rows or alone. A payment on either side is for one trade, so the rows
+ * beside it count what one trade brings, not what the poster still needs.
  */
 function optionLines(
   key: string,
@@ -290,7 +292,12 @@ function optionLines(
   mode: SlipMode,
 ): SlipLine[] {
   const rows = option.wants.flatMap((want, index) =>
-    wantLines(`${key}:${index}`, want, mode).map((line, position): SlipLine =>
+    wantLines(
+      `${key}:${index}`,
+      want,
+      option.payment === null ? wantedCount(want) : want.count,
+      mode,
+    ).map((line, position): SlipLine =>
       index > 0 && position === 0 ? { ...line, gutter: { kind: "and" } } : line,
     ),
   );
