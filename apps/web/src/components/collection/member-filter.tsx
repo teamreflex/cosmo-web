@@ -269,7 +269,7 @@ type FormerMembersMenuProps = MemberButtonsProps & {
 };
 
 /**
- * Members who have left, kept apart because COSMO replaces the photos of current members only.
+ * Members COSMO doesn't list, kept apart because it replaces the photos of current members only.
  * The button takes the color of the one picked, which the closed menu hides.
  */
 function FormerMembersMenu({ artistColor, ...props }: FormerMembersMenuProps) {

@@ -2,13 +2,14 @@ import type { CosmoArtistWithMembersBFF, CosmoMemberBFF } from "@apollo/cosmo/ty
 
 type FormerMember = {
   // when COSMO removed them, after which their alias is free for a new member
-  removedAt: string;
-  // as COSMO last returned them
+  removedAt?: string;
+  // the photo is a path under public/, which withFormerMembers() makes a URL
   member: CosmoMemberBFF;
 };
 
 /**
- * Members COSMO has removed from its artists.
+ * Members with objekts that COSMO doesn't list: those it has removed, as it last returned them, and
+ * the candidates of idntt's find id Gravity who weren't chosen, whom it never listed.
  */
 const FORMER_MEMBERS: FormerMember[] = [
   {
@@ -18,7 +19,7 @@ const FORMER_MEMBERS: FormerMember[] = [
       name: "JuHo",
       units: "unevermet",
       alias: "id6",
-      profileImageUrl: "https://static.cosmo.fans/uploads/member-profile/idntt-주호.jpg",
+      profileImageUrl: "/members/juho.webp",
       backgroundImageUrl: "",
       order: 6,
       createdAt: "2025-07-11T15:09:29.308Z",
@@ -28,27 +29,63 @@ const FORMER_MEMBERS: FormerMember[] = [
       primaryColorHex: "#FF833E",
     },
   },
+  { member: findIdCandidate(-1, "HyeongJun", "kihyeongjun", "#49A252") },
+  { member: findIdCandidate(-2, "DongHyuk", "yoodonghyuk", "#711337") },
+  { member: findIdCandidate(-3, "JeongHan", "kimjeonghan", "#E96533") },
+  { member: findIdCandidate(-4, "Kenshiro", "kenshiro", "#4181E3") },
+  { member: findIdCandidate(-5, "YoonSung", "leeyoonsung", "#C94133") },
 ];
 
 /**
- * Whether COSMO has removed the member. No two members share a name.
+ * A find id Gravity candidate in the shape of a COSMO member. The alias is what the polls call
+ * them, the id is negative to stay clear of COSMO's, and the order puts them after every member.
+ */
+function findIdCandidate(
+  id: number,
+  name: string,
+  alias: string,
+  primaryColorHex: string,
+): CosmoMemberBFF {
+  return {
+    id,
+    name,
+    units: "",
+    alias,
+    profileImageUrl: `/members/${name.toLowerCase()}.webp`,
+    backgroundImageUrl: "",
+    order: 1000,
+    createdAt: "2026-10-18T00:00:00.000Z",
+    updatedAt: "2026-10-18T00:00:00.000Z",
+    mainObjektImageUrl: null,
+    artistId: "idntt",
+    primaryColorHex,
+  };
+}
+
+/**
+ * Whether COSMO leaves the member out of its artists. No two members share a name.
  */
 export function isFormerMember({ name }: Pick<CosmoMemberBFF, "name">) {
   return FORMER_MEMBERS.some(({ member }) => member.name === name);
 }
 
 /**
- * Put an artist's former members back in the places they had, because their objekts still exist.
- * Where a current member has the same order, the current one comes first.
+ * Add an artist's former members to the ones COSMO lists, because their objekts still exist. One
+ * COSMO removed goes back in the place they had, after any current member with the same order.
+ * Their photos are on `origin`, and need it because share cards download them.
  */
-export function withFormerMembers(artist: CosmoArtistWithMembersBFF): CosmoArtistWithMembersBFF {
+export function withFormerMembers(
+  artist: CosmoArtistWithMembersBFF,
+  origin: string,
+): CosmoArtistWithMembersBFF {
   return {
     ...artist,
     artistMembers: [
       ...artist.artistMembers,
-      ...FORMER_MEMBERS.map(({ member }) => member).filter(
-        (member) => member.artistId === artist.id,
-      ),
+      ...FORMER_MEMBERS.filter(({ member }) => member.artistId === artist.id).map(({ member }) => ({
+        ...member,
+        profileImageUrl: `${origin}${member.profileImageUrl}`,
+      })),
     ].toSorted((a, b) => a.order - b.order),
   };
 }
@@ -59,7 +96,7 @@ export function withFormerMembers(artist: CosmoArtistWithMembersBFF): CosmoArtis
  */
 export function membersAt(members: CosmoMemberBFF[], date: string) {
   const notYetRemoved = FORMER_MEMBERS.filter(
-    ({ removedAt }) => new Date(date) < new Date(removedAt),
+    ({ removedAt }) => removedAt === undefined || new Date(date) < new Date(removedAt),
   ).map(({ member }) => member);
 
   return members.filter((member) =>
