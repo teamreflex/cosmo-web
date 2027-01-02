@@ -1,3 +1,4 @@
+import { useImageLoaded } from "@/hooks/use-image-loaded";
 import { useObjektBands } from "@/hooks/use-objekt-bands";
 import { m } from "@/i18n/messages";
 import { getObjektFrontImageUrl } from "@/lib/client/objekt-util";
@@ -7,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { bands } from "@apollo/cosmo/bands";
 import { toUiArtist } from "@apollo/cosmo/types/common";
 import { formatSerial } from "@apollo/util";
-import { Fragment, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import type { ComponentProps, PropsWithChildren } from "react";
 import ArtistLogo from "./artist-logo";
 import { getVariantGradient, getVariantRibbon } from "./variant-gradients";
@@ -50,7 +51,18 @@ function SidebarText(props: SidebarTextProps) {
  */
 function useBandDisplay(collection: Pick<Objekt.Collection, "artist" | "bandImageUrl" | "class">) {
   const { hidden } = useObjektBands();
-  const [bandLoaded, setBandLoaded] = useState(false);
+  const { isLoaded, checkDecoded, onLoad } = useImageLoaded(false);
+  const [bandFailed, setBandFailed] = useState(false);
+  const bandLoaded = isLoaded && !bandFailed;
+
+  // a band can load or fail before hydration attaches its handlers
+  const checkBand = useCallback(
+    (img: HTMLImageElement | null) => {
+      checkDecoded(img);
+      if (img?.complete && img.naturalWidth === 0) setBandFailed(true);
+    },
+    [checkDecoded],
+  );
 
   const artist = toUiArtist(collection.artist);
   const useCustomBand = artist === "idntt";
@@ -68,7 +80,7 @@ function useBandDisplay(collection: Pick<Objekt.Collection, "artist" | "bandImag
     artist,
     bandImageUrl,
     bandLoaded,
-    setBandLoaded,
+    bandImageProps: { ref: checkBand, onLoad, onError: () => setBandFailed(true) },
     showBand,
     useBackground,
     useCustomBand,
@@ -80,7 +92,7 @@ export function ObjektSidebar({ collection, serial }: ObjektSidebarProps) {
     artist,
     bandImageUrl,
     bandLoaded,
-    setBandLoaded,
+    bandImageProps,
     showBand,
     useBackground,
     useCustomBand,
@@ -95,13 +107,13 @@ export function ObjektSidebar({ collection, serial }: ObjektSidebarProps) {
     <Fragment>
       {showBand && bandImageUrl && (
         <img
+          {...bandImageProps}
           src={bandImageUrl}
           className={cn(
             "pointer-events-none absolute top-0 left-0 h-full w-full object-cover opacity-0 transition-opacity",
             bandLoaded && "opacity-100",
           )}
           alt={m.objekt_band_image({ artist: collection.artist })}
-          onLoad={() => setBandLoaded(true)}
         />
       )}
 
