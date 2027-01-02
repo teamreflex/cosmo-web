@@ -52,6 +52,7 @@ import { Route as TradeIdRouteImport } from './routes/trade/$id'
 import { Route as AtChar123usernameChar125BinderSlugRouteImport } from './routes/@{$username}/binder.$slug'
 import { Route as AtChar123usernameChar125ListSlugRouteImport } from './routes/@{$username}/list.$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiAuthJwksRouteImport } from './routes/api/auth/jwks'
 import { Route as ApiV1CollectionCopiesRouteImport } from './routes/api/v1/collection-copies'
 import { Route as ApiV1TransfersRouteImport } from './routes/api/v1/transfers'
 import { Route as GravityArtistIdRouteImport } from './routes/gravity/$artist/$id'
@@ -305,6 +306,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthJwksRoute = ApiAuthJwksRouteImport.update({
+  id: '/api/auth/jwks',
+  path: '/api/auth/jwks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1CollectionCopiesRoute = ApiV1CollectionCopiesRouteImport.update({
   id: '/api/v1/collection-copies',
   path: '/api/v1/collection-copies',
@@ -495,6 +501,7 @@ export interface FileRoutesByFullPath {
   '/@{$username}/binder/$slug': typeof AtChar123usernameChar125BinderSlugRoute
   '/@{$username}/list/$slug': typeof AtChar123usernameChar125ListSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/jwks': typeof ApiAuthJwksRoute
   '/api/v1/collection-copies': typeof ApiV1CollectionCopiesRoute
   '/api/v1/transfers': typeof ApiV1TransfersRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
@@ -565,6 +572,7 @@ export interface FileRoutesByTo {
   '/@{$username}/binder/$slug': typeof AtChar123usernameChar125BinderSlugRoute
   '/@{$username}/list/$slug': typeof AtChar123usernameChar125ListSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/jwks': typeof ApiAuthJwksRoute
   '/api/v1/collection-copies': typeof ApiV1CollectionCopiesRoute
   '/api/v1/transfers': typeof ApiV1TransfersRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
@@ -639,6 +647,7 @@ export interface FileRoutesById {
   '/@{$username}/binder/$slug': typeof AtChar123usernameChar125BinderSlugRoute
   '/@{$username}/list/$slug': typeof AtChar123usernameChar125ListSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/auth/jwks': typeof ApiAuthJwksRoute
   '/api/v1/collection-copies': typeof ApiV1CollectionCopiesRoute
   '/api/v1/transfers': typeof ApiV1TransfersRoute
   '/gravity/$artist/$id': typeof GravityArtistIdRoute
@@ -714,6 +723,7 @@ export interface FileRouteTypes {
     | '/@{$username}/binder/$slug'
     | '/@{$username}/list/$slug'
     | '/api/auth/$'
+    | '/api/auth/jwks'
     | '/api/v1/collection-copies'
     | '/api/v1/transfers'
     | '/gravity/$artist/$id'
@@ -784,6 +794,7 @@ export interface FileRouteTypes {
     | '/@{$username}/binder/$slug'
     | '/@{$username}/list/$slug'
     | '/api/auth/$'
+    | '/api/auth/jwks'
     | '/api/v1/collection-copies'
     | '/api/v1/transfers'
     | '/gravity/$artist/$id'
@@ -857,6 +868,7 @@ export interface FileRouteTypes {
     | '/@{$username}/binder/$slug'
     | '/@{$username}/list/$slug'
     | '/api/auth/$'
+    | '/api/auth/jwks'
     | '/api/v1/collection-copies'
     | '/api/v1/transfers'
     | '/gravity/$artist/$id'
@@ -907,6 +919,7 @@ export interface RootRouteChildren {
   GravityIndexRoute: typeof GravityIndexRoute
   ObjektsIndexRoute: typeof ObjektsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiAuthJwksRoute: typeof ApiAuthJwksRoute
   ApiV1CollectionCopiesRoute: typeof ApiV1CollectionCopiesRoute
   ApiV1TransfersRoute: typeof ApiV1TransfersRoute
   GravityArtistIdRoute: typeof GravityArtistIdRoute
@@ -1239,6 +1252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/jwks': {
+      id: '/api/auth/jwks'
+      path: '/api/auth/jwks'
+      fullPath: '/api/auth/jwks'
+      preLoaderRoute: typeof ApiAuthJwksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/collection-copies': {
       id: '/api/v1/collection-copies'
       path: '/api/v1/collection-copies'
@@ -1545,6 +1565,7 @@ const rootRouteChildren: RootRouteChildren = {
   GravityIndexRoute: GravityIndexRoute,
   ObjektsIndexRoute: ObjektsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiAuthJwksRoute: ApiAuthJwksRoute,
   ApiV1CollectionCopiesRoute: ApiV1CollectionCopiesRoute,
   ApiV1TransfersRoute: ApiV1TransfersRoute,
   GravityArtistIdRoute: GravityArtistIdRoute,

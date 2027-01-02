@@ -203,7 +203,8 @@ Changes that must end a user's chat streams are published as JSON on the Redis c
 
 apps/chat verifies short-lived JWTs from the `jwt` plugin. The chat side (verification, the session, ban and role read) is in [`apps/chat/README.md`](../apps/chat/README.md).
 
-- The browser fetches a token from `GET /api/auth/token` with its session cookie. Public keys are served at `/api/auth/jwks`.
+- The browser fetches a token from `GET /api/auth/token` with its session cookie.
+- Public keys are served at `/api/auth/jwks`, by a route that calls `auth.api.getJwks()` directly. `auth.handler()` rate limits by client IP, and chat's requests over the private network don't have one.
 - Keys are Ed25519. The payload carries `sub` (user id) and `sid` (session id), never the role.
 - `aud` is the origin of `VITE_CHAT_URL` (or `baseUrl()` when unset) and `iss` is `baseUrl()`.
 - `expirationTime` is the duration string `` `${CHAT_TOKEN_LIFETIME_SECONDS}s` ``, because the plugin reads a number as an absolute `exp`.
